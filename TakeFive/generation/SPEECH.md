@@ -18,6 +18,20 @@ Inspect `motion.json` for the selected model, prompt and framing of each speaker
 
 For prerecorded speech, add `--recording "shot001-l1=C:\takes\june.mp3"` to the episode command. Use the line ID in `dialogue.json` and the matching words in the script. MP3 or mono 16-bit PCM WAV works. Keep music off the recording. The importer matches the level, preserves pauses and places the same performance on the 48 kHz edit and camera tracks. The scored export adds music afterward.
 
+## Does the recording control the mouth?
+
+[Watch the timing experiment](../films/review/h3-voice-delay.mp4). Each pair plays twice. The gold line shows which side you hear. The right side uses the same recording after 72,000 additional samples of silence at 48 kHz. The original had enough silence at the end to remove the same number of samples without dropping speech.
+
+| Start | H3 input | Audio change | Measured shift in mouth movement |
+| --- | --- | ---: | ---: |
+| 0:00 | June, FL2VA from the first frame | +36 frames | +35 frames |
+| 0:09 | June, REF2VA with a structured speech prompt | +36 frames | +35 frames |
+| 0:18 | Nora, REF2VA with a moving Blender reference | +36 frames | +37 frames |
+
+The seed, prompt, reference assets and graph stayed fixed within each pair. Even Nora's original dialogue timestamps and animated guide stayed fixed. The only change was the input WAV. These are native outputs at 352 × 640, 24 fps. The end of this comparison includes the normal H3 padding.
+
+For each pair, measure inner lip separation divided by mouth width using `aperture` in [review_sync.py](review_sync.py). Correlate frames 0–53 of the original motion with equal windows in the delayed take, starting 0–53 frames later. The peak correlations were 0.93, 0.74 and 0.82 in playback order. This tests response to a recording. It cannot prove exact phoneme alignment. In the delayed June reference take, the mouth starts to open before the words. Check short lines and turns away from camera carefully.
+
 ## Optional MuseTalk installation
 
 This Windows workstation already has this renderer in `TakeFive/runtime/sync`. No server or download is required. The rendering environment is isolated from the main ComfyUI Python installation. Run the installer **only** to provision an empty installation from trusted local files. Use PowerShell from `TakeFive`.
