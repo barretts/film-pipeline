@@ -20,6 +20,29 @@ from takefive.script import dump
 
 
 class PerformanceTests(unittest.TestCase):
+    @unittest.skipUnless((ROOT/"runtime/sync/python.exe").exists(), "Requires local OpenCV review runtime")
+    def test_background_movement_can_be_flagged_even_without_reliable_zoom_tracks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory)
+            shots = project/"edit"/"shots"
+            shots.mkdir(parents=True)
+            dump(project/"run.json", {"edit":"edit"})
+            dump(project/"motion.json", {"shots":{"actor":{"photo_frames":[0,12]},
+                "doors":{"photo_frames":[0,12]}, "moving":{"photo_frames":[0]}}})
+            for name, x in (("actor",44), ("doors",0)):
+                ffmpeg("-f","lavfi","-i","color=c=black:s=108x192:r=24","-frames:v","24",
+                       "-vf",f"drawbox=x={x}:y=0:w=20:h=52:c=white:t=fill:enable='gte(n,8)'",
+                       "-c:v","libx264","-threads","1",shots/(name+".mp4"))
+            shutil.copyfile(shots/"doors.mp4",shots/"moving.mp4")
+            raw = subprocess.check_output([ROOT/"runtime/sync/python.exe","-I","-B",
+                                           ROOT/"generation/review_camera.py",project],text=True)
+            rows = {name:json.loads(record) for name,record in
+                    (line.split(" ",1) for line in raw.splitlines())}
+            self.assertNotIn("inspect",rows["actor"])
+            self.assertNotIn("inspect",rows["moving"])
+            self.assertIn("inspect",rows["doors"])
+            self.assertGreaterEqual(rows["doors"]["peak_frame"],8)
+
     def test_opening_retry_is_bounded_to_the_untrackable_speaker(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

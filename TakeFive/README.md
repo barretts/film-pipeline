@@ -109,6 +109,8 @@ For a new export from a completed edit, run `.\Make-Film.cmd $revision --score` 
 
 Pass an exported `episode.mp4` to `takefive.review` to check that file with its receipts. It decodes the picture and compares recorded dialogue at the planned sample positions. Review the mouths, acting, backgrounds and hands visually. The camera estimate can include motion by the actor.
 
+For locked shots, `review_camera.py` checks the image scale and both upper corners. It prints `inspect` for a scale change over 10% or sustained corner changes. `peak_frame` is the zero-based frame in that shot with the largest sampled corner change. Check that frame against the opening. A passing hand or a light change can also trigger the check.
+
 Add `--costs` to the review command for a production estimate. `selected_job_seconds` sums the original still, motion and speech jobs behind the selected shots, even after a cache hit. It excludes model startup, discarded takes and shots retained from an earlier edit. Missing job times show up as `null`. The run figures cover the GPU stages of the completed revision, including cache checks and any retries during those stages. Earlier samples and preflight runs have their own entries in `costs.jsonl`. Board energy covers the whole GPU. The export time is separate.
 
 ## Make a landscape film from a paragraph

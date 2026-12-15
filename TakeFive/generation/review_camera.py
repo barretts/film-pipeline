@@ -1,4 +1,4 @@
-"""Measure apparent scale changes in uncut takes using tracked image features.
+"""Measure apparent scale and background changes in uncut takes.
 
 Run under runtime/sync. A moving subject may dominate the measurement. Confirm
 the camera against background landmarks before deciding to order another take.
@@ -25,9 +25,18 @@ def step(first, second):
     return float(np.linalg.norm(matrix[0, :2]))
 
 
-def measure(path):
+def upper_corners(frame):
+    # Keep a face in the middle of a portrait out of the background check.
+    small = cv2.resize(frame, (108,192), interpolation=cv2.INTER_AREA)
+    blurred = cv2.GaussianBlur(small, (7,7), 1.8)
+    return np.stack((blurred[:54,:24], blurred[:54,-24:])).astype(np.float32)
+
+
+def measure(path, locked=False):
     video = cv2.VideoCapture(str(path))
     previous = None
+    background = None
+    changes = {}
     scales = [1.]
     missed = 0
     try:
@@ -42,6 +51,10 @@ def measure(path):
             ok, frame = video.retrieve()
             if not ok:
                 raise ValueError(f"Unreadable frame {index} in {path}")
+            corners = upper_corners(frame)
+            if background is None:
+                background = corners
+            changes[index] = float(np.abs(corners - background).mean())
             height, width = frame.shape[:2]
             size = (round(width*512/max(width,height)), round(height*512/max(width,height)))
             current = cv2.cvtColor(cv2.resize(frame, size), cv2.COLOR_BGR2GRAY)
@@ -54,10 +67,17 @@ def measure(path):
             previous = current
     finally:
         video.release()
+    peak = max(changes, key=changes.get)
+    delta = float(np.percentile(list(changes.values()), 90))
+    result = {"corner_delta_p90":round(delta,1), "peak_frame":peak}
     if missed > .1*(len(scales)-1+missed):
-        return {"warning":"insufficient tracks"}
-    return {"min":round(min(scales),3), "max":round(max(scales),3), "end":round(scales[-1],3),
-            "missed":missed}
+        result["warning"] = "insufficient tracks"
+    else:
+        result.update(min=round(min(scales),3), max=round(max(scales),3),
+                      end=round(scales[-1],3), missed=missed)
+    if locked and (delta > 15 or max(scales)>1.1 or min(scales)<.9):
+        result["inspect"] = "movement in locked shot"
+    return result
 
 
 if __name__ == "__main__":
@@ -67,7 +87,10 @@ if __name__ == "__main__":
     for src in cli.parse_args().path:
         if src.is_dir():
             receipt = json.loads((src/"run.json").read_text(encoding="utf-8"))
+            motion = src/"motion.json"
+            shots = json.loads(motion.read_text(encoding="utf-8"))["shots"] if motion.exists() else {}
             for clip in sorted((src/receipt["edit"]/"shots").glob("*.mp4")):
-                print(clip.stem, json.dumps(measure(clip)), flush=True)
+                locked = len(shots.get(clip.stem,{}).get("photo_frames",[])) > 1
+                print(clip.stem, json.dumps(measure(clip,locked)), flush=True)
         else:
             print(src.name, json.dumps(measure(src)), flush=True)
