@@ -242,6 +242,12 @@ def from_draft(plan, prior=None, *, offset=0):
         state["place"] = src["place"]
         shot = _beat(state,[src["action"]],lines,None,i,src["seconds"])
         shot.update({k:src[k] for k in ("opening","visible","camera","cue")})
+        if src.get("stage_direction"):
+            shot["stage_direction"] = src["stage_direction"]
+        # A prop can appear in a written action or opening even when the
+        # director compresses the action down to "she speaks".
+        action = " ".join(src.get(k,"") for k in ("stage_direction","opening","action"))
+        shot["props"] = {p:state["props"][p]["owner"] for p in names_in(action,state["props"])}
         views = state["places"][src["place"]].get("views",{})
         shot["view"] = views.get(src["visible"][0]) if len(src["visible"])==1 else None
         shot.update(id=key,wardrobe={p:state["people"][p]["wardrobe"] for p in src["visible"]})

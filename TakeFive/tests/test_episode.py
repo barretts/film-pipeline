@@ -15,7 +15,7 @@ from takefive.review import check_dialogue, costs
 from story_pictures import episode_recipes, tripod_direction
 from takefive.audio import save_wav,read_wav
 from takefive.casting import cast, read_json
-from takefive.screenplay import screenplay
+from takefive.screenplay import screenplay, from_draft
 from takefive.script import dump
 from takefive.story_audio import write_performances, RATE, FRAME
 from takefive.reuse import changes, check_openings, compare
@@ -169,6 +169,39 @@ Tom (off): I see him.
                            performers={"Iris":{"appearance":"Copper hair","voice":"Kristin"}})
         self.assertEqual(result["shots"][0]["visible"],["Iris"])
         self.assertEqual(result["shots"][0]["line"],"Wait.")
+
+    def test_spoken_paragraphs_retain_their_action_props_and_each_line_once(self):
+        prior = screenplay("""Cast Iris (Kristin): Copper hair
+Cast Peter (Ryan): Dark hair
+Prop ticket: A single blue rail ticket
+Holder ticket: Iris
+INT. Hall
+Iris waits.
+""")["state"]
+        story = ('A small station at night.\n\nIn a medium tracking shot Iris walks with the ticket. '
+                 'Iris says, "Stay."\n\nThe bell rings. In close-up Peter replies, "No."')
+        def ask(system,user,schema,*_):
+            if "people" in schema["properties"]:
+                return {"title":"The station","places":[{"name":"Hall","appearance":"Station"}],
+                        "people":[dict(name=name,**p) for name,p in prior["people"].items()]}
+            fields = schema["properties"]
+            self.assertEqual(list(fields),["shot01","shot02"])
+            self.assertEqual(fields["shot01"]["properties"]["camera"]["enum"],["medium"])
+            self.assertEqual(fields["shot01"]["properties"]["speaker"]["enum"],["Iris"])
+            self.assertEqual(fields["shot02"]["properties"]["cue"]["enum"],["bell"])
+            return {k:dict(place="Hall",visible=[who],camera="medium",opening=who+" waits.",
+                           action=who+' says, "'+line+'"',mode="onscreen",speaker=who,
+                           delivery="early",seconds=5,cue="bell")
+                    for k,who,line in (("shot01","Iris","Stay."),("shot02","Peter","No."))}
+        with patch("takefive.director.ask",side_effect=ask):
+            plan = from_draft(draft(story,None,3,ROOT,continuity=prior),prior)
+        a,b = plan["shots"]
+        self.assertIn("Iris walks",a["stage_direction"])
+        self.assertEqual(a["props"],{"ticket":"Iris"})
+        self.assertEqual(b["props"],{})
+        self.assertEqual([a["cue"],b["cue"]],["none","bell"])
+        self.assertEqual([s["lines"][0]["text"] for s in (a,b)],["Stay.","No."])
+        self.assertNotIn("Stay.",a["action"])
 
     def test_edit_decisions_distinguish_visible_speech_from_offscreen_audio(self):
         before = {"a":{"visible speech":"stop","soundtrack":"stop"},

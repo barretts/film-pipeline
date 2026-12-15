@@ -130,7 +130,7 @@ def delivery_modes(context):
 
 
 def camera_choices(context):
-    cues = re.findall(r"\b(close[- ]?up|medium shot|wide shot|insert shot)\b",context.lower())
+    cues = re.findall(r"\b(close[- ]?up|medium(?: tracking)? shot|wide(?: tracking)? shot|insert shot)\b",context.lower())
     if not cues:
         return ["wide","medium","close","insert"]
     name = cues[-1]
@@ -141,6 +141,15 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
     if not story.strip():
         raise ValueError("The story is empty.")
     matches = list(re.finditer(r'["“]([^"“”]+)["”]',story))
+    paragraphs = re.split(r"\n[ \t]*\n",story.strip())
+    beats = []
+    if (continuity is not None and len(matches)>1 and count in (None,len(matches))
+            and len(paragraphs) in (len(matches),len(matches)+1)
+            and all(len(re.findall(r'["“][^"“”]+["”]',p))==1 for p in paragraphs[-len(matches):])):
+        # An opening description and one spoken beat per paragraph give
+        # stronger cut boundaries than a quotation's position in the whole file.
+        beats = [clean(re.sub(r'["“][^"“”]+["”]',"",p)) for p in paragraphs[-len(matches):]]
+        count = len(beats)
     count = count if count is not None else min(16,max(5,len(matches)+1))
     if not 1 <= count <= 16 or len(matches)>count:
         raise ValueError("Choose 1–16 shots and at least one shot per quoted speaking turn.")
@@ -185,12 +194,18 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
             modes = ["silent","onscreen","offscreen","radio"] if names else ["silent"]
             speakers = ["none",*names]
         context = quote_context[slots[i].start()] if i in slots else story if count==1 else ""
+        if beats:
+            context = beats[i]
+            named = [who for who in names if re.search(r"\b"+re.escape(who)+r"\s+(?:says|asks|whispers|replies|answers)\b",context,re.I)]
+            if len(named)==1:
+                speakers = named
         fields[key] = record(place=choice(places),visible=items(choice(names),maximum=len(names)) if names else
                              {"type":"array","items":TEXT,"maxItems":0},camera=choice(camera_choices(context)),
                              opening=TEXT,action=TEXT,speaker=choice(speakers),mode=choice(modes),
                              **({} if matches else {"line":TEXT}),
                              delivery=choice(["early","after_beat","across_cut"]),
-                             cue=choice(["none","knock","footsteps","door","wind","rain","bell","click","static"]),
+                             cue=choice(["bell"] if beats and re.search(r"\bbell\b",context,re.I) else
+                                        ["none","knock","footsteps","door","wind","rain","bell","click","static"]),
                              seconds={"type":"integer","enum":[5,8,10]})
     schema = record(**fields)
     instruction = SHOTS_INSTRUCTION + (" timed_lines fixes the dialogue for each shot. Locate each line "
@@ -201,6 +216,10 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
         instruction += (" Use the assigned cast exactly. In opening and action refer to performers by name. "
                         "Describe framing and physical movement only. The cast supplies their features and clothing. "
                         "Keep the words of dialogue out of action and opening.")
+    if beats:
+        instruction += (" Each numbered beat is a single shot. Its action happens during its own dialogue. "
+                        "Start on the named speaker in that beat. Keep the speaker visible from the first frame.")
+        request = json.dumps({**json.loads(request),"beats":dict(zip(keys,beats))},ensure_ascii=False)
     if continuity:
         request=json.dumps({"previous":continuity["history"][-2:], "props":continuity["props"],
                             **json.loads(request)},ensure_ascii=False)
@@ -213,7 +232,7 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
                 raise ValueError(f"Shot {i+1} has a line. Assign its speaker and an audible mode")
     shots=ask(instruction,request,schema,seed,cache,min(6250,350*count+280),check)
     result=[]
-    for key in keys:
+    for index,key in enumerate(keys):
         s=dict(shots[key])
         s["line"]=assigned[key] if matches else clean(s["line"])
         if not s["line"]:
@@ -223,6 +242,17 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
                 s["mode"]="onscreen" if s["speaker"] in s["visible"] else "offscreen"
             if s["mode"]=="onscreen":
                 s["visible"]=[s["speaker"]]
+                if any(name!=s["speaker"] and re.search(r"\b"+re.escape(name)+r"\b",s["opening"],re.I) for name in names):
+                    s["opening"]=f"{s['speaker']} faces the unseen listener in {s['place']}."
+        if beats:
+            s["stage_direction"] = beats[index].rstrip(", ")
+            # Some local planners echo the dialogue inside the description.
+            # Only the authoritative line belongs in the H3 speech tokens.
+            for field in ("opening","action"):
+                stripped = re.sub(r"""[‘'"“]?\s*"""+re.escape(s["line"])+r"""\s*['’"”]?""","",s[field],flags=re.I)
+                s[field] = stripped.rstrip(" ,:") or f"{s['speaker']} speaks."
+            if s["cue"]=="bell" and not re.search(r"\bbell\b",beats[index],re.I):
+                s["cue"]="none"
         s["visible"]=list(dict.fromkeys(s["visible"]))
         result.append(s)
     return {**cast,"shots":result}
