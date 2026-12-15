@@ -55,6 +55,23 @@ class SceneTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"Scene changed"):
                 direct(screenplay(SCRIPT.replace("Rose","Rosa")),self.args)
 
+    def test_revise_only_dependent_beats_offline(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            direct(self.plan,self.args)
+            saved = self.plan["scene_direction"]
+            saved["decisions"]["shot007"]["reason"] = "Keep the visitor in focus."
+            saved["decisions"]["shot004"]["reason"] = "Stale reading from earlier dialogue."
+            self.args.reuse_direction = Path(tmp)/"director.json"
+            self.args.reuse_direction.write_text(json.dumps(self.plan),encoding="utf8")
+            self.args.reuse_unchanged = True
+            fresh = screenplay(SCRIPT.replace("Rose","Rosa"))
+            with patch("steering.openrouter_client.OpenRouter",side_effect=AssertionError):
+                direct(fresh,self.args)
+            result = fresh["scene_direction"]
+            self.assertEqual(result["revised"],["shot003","shot004","shot005"])
+            self.assertEqual(result["decisions"]["shot007"],saved["decisions"]["shot007"])
+            self.assertNotEqual(result["decisions"]["shot004"],saved["decisions"]["shot004"])
+
     def test_budget_includes_failed_calls_and_deduplicates_cached_receipts(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)

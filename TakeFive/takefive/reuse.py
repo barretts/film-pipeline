@@ -129,6 +129,9 @@ def stable_guides(previous,stage,generated,project):
         return {}
     old = {s["id"]:s for s in prior["shots"]}
     manifest = read_json(previous/"blocking"/"guides.json")["shots"]
+    from pathlib import Path
+    earlier = previous/"equivalent-guides.json"
+    inherited = read_json(earlier) if earlier.exists() else {}
     chosen = {}
     for shot in stage["shots"]:
         name = shot["id"]
@@ -136,10 +139,15 @@ def stable_guides(previous,stage,generated,project):
             continue
         ref = manifest[name]
         path = previous/"blocking"/ref["picture"]
+        expected = ref["picture_sha256"]
+        if name in inherited:
+            prior_path = Path(inherited[name]["path"]).resolve()
+            if prior_path.is_relative_to(previous.parent.resolve()) and prior_path.is_file():
+                path,expected = prior_path,inherited[name]["sha256"]
         voice = name+"-camera.wav"
-        if (path.exists() and ref["picture_sha256"]==checksum(path)
+        if (path.exists() and expected==checksum(path)
                 and checksum(previous/voice)==checksum(project/voice)
-                and ref["picture_sha256"]!=checksum(generated[name])
+                and expected!=checksum(generated[name])
                 and same_guide(path,generated[name],shot["frames"])):
             chosen[name] = path
     if chosen:

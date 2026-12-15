@@ -33,6 +33,7 @@ def options(cli):
     group.add_argument("--sample-lora",type=Path,help="Compare one local H3 .safetensors adapter on --sample only")
     group.add_argument("--speech-handles",action="append",default=[],metavar="SHOT",
                        help="Render extra head and tail around native dialogue and trim to the edit")
+    group.add_argument("--reuse-unchanged",action="store_true",help="Keep matching saved decisions and replan affected beats locally")
     group.add_argument("--reuse-direction",type=Path,help="Keep lenses and pose notes from a previous director.json with matching cuts")
     group.add_argument("--director-key-file",type=Path,help="OpenRouter key or env file")
     group.add_argument("--vertical", action="store_true",help="Direct a paragraph as a portrait episode")
@@ -191,6 +192,8 @@ def run(story, args):
         previous = current(folder.parent/f"e{args.episode-1:02}") if args.episode>1 else None
         base = None
     plan, sources = compile_script(story,args,previous,len(base[2]["shots"]) if base else 0)
+    if getattr(args,"reuse_unchanged",False) and not args.scene_director:
+        raise ValueError("--reuse-unchanged requires --scene-director and --reuse-direction")
     if getattr(args,"scene_director",False):
         from takefive.scene_director import direct
         if args.reuse_direction and args.director_model:

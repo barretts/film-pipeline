@@ -4,7 +4,7 @@
 
 ## Scene director pilot
 
-The [hotel script](../TakeFive/examples/spare-key/01-directed.txt) and [saved DeepSeek decisions](../TakeFive/examples/spare-key/01-direction.json) replay offline. The final film cuts to June at 9.54 seconds on “my hand.” Last Train uses the same workflow with local decisions and a new cast and prop. Both exports passed decode and cut checks. The director remains opt-in pending phone and two-viewer review. See [pilot results](director-results.md) and [commands](../TakeFive/README.md#direct-a-conversation).
+The [hotel script](../TakeFive/examples/spare-key/01-directed.txt) and [saved DeepSeek decisions](../TakeFive/examples/spare-key/01-direction.json) replay offline. The final film cuts to June at 9.54 seconds on “my hand.” Last Train uses the same workflow with local decisions and a new cast and prop. Both exports passed decode and cut checks. Use `--reuse-unchanged` with saved scene decisions to replan only affected beats locally. The director remains opt-in pending phone and two-viewer review. See [pilot results](director-results.md) and [commands](../TakeFive/README.md#direct-a-conversation).
 
 ## Verified episodes
 

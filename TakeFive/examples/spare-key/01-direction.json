@@ -77,6 +77,16 @@
         "ending": "",
         "reason": "The final accusation is delivered in the established shot, with June leaning down and locking eyes off camera."
       }
+    },
+    "dependencies": {
+      "shot001": "5043bb426e356943c7344864339fd0555fb0f3ea7c1685f52ed37272b67905c0",
+      "shot002": "ad286ad9aeae7ce0ed2da28e37ae99767a891b5a318db54c4350b583dbbdd785",
+      "shot003": "d22621cd46bcbc34e72e13070428053eebb85555a5cf66659f9e493518162e36",
+      "shot004": "b696fe7fb01f587dc14e79ea51c89c310a97a1c8800c06584b6aa97914ae2006",
+      "shot005": "05975e7493adee61fd1a6d9e16e09fd004d8471574e71661b656450752825b4b",
+      "shot006": "ac92dabaac3530ea24f522d838d6a7482a5c76b3f2623bd395dc00c7e5aa7476",
+      "shot007": "d9bce89d8e52c45c030342fc497c99a4f6560d32e005048ca8c6efe618e5bd25",
+      "shot008": "dcec77264d6aca62ec96e55bc6c81d596bc733340d6e088ceba3db4ea0779180"
     }
   }
 }

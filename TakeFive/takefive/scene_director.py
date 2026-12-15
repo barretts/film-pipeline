@@ -85,16 +85,60 @@ def review(answer,schema):
     if sum(r["pacing"]=="bridge" for r in answer.values())>1:
         raise ValueError("Use at most one dialogue bridge")
 
+def beat_dependencies(plan,scene,schema):
+    """Include neighboring staging and the latest physical state for returning actors."""
+    state = plan["state"]
+    keys,marks = {},{}
+    for i,(beat,shot) in enumerate(zip(scene["beats"],plan["shots"],strict=True)):
+        key = beat["id"]
+        roles = list(beat["visible"])
+        if "shoulder" in schema["properties"][key]["properties"]["coverage"]["enum"]:
+            roles = scene["cast"]
+        cast = {n:state["people"][n]["appearance"] for n in roles}
+        carried = {n:marks.get((beat["place"],n)) for n in roles}
+        props = {n:state["props"][n]["appearance"] for n in beat["props"]}
+        adjacent = [b for b in scene["beats"][max(0,i-1):i+2] if b["place"]==beat["place"]]
+        keys[key] = digest(beat,schema["properties"][key],scene["places"][beat["place"]],
+                           adjacent,cast,carried,props,shot["lines"])
+        for n in beat["visible"]:
+            marks[beat["place"],n] = digest(beat["action"],beat["wardrobe"],beat["props"],
+                                             beat["end_frame_note"],beat["lens"])
+    return keys
+
+
+def revise_saved(saved,keys,schema,local):
+    prior = saved.get("dependencies")
+    if not prior:
+        raise ValueError("Replay the original script once to save per-shot dependencies")
+    kept = {k for k in keys if prior.get(k)==keys[k] and k in saved["decisions"]}
+    answer = {k:saved["decisions"][k] if k in kept else local[k] for k in keys}
+    # A changed beat may have supplied the only shoulder angle in the old cut.
+    eligible = [k for k in keys if "shoulder" in schema["properties"][k]["properties"]["coverage"]["enum"]]
+    if len(eligible)>=3 and not any(r["coverage"]=="shoulder" for r in answer.values()):
+        target = next((k for k in eligible if k not in kept),None)
+        if target:
+            answer[target]["coverage"] = "shoulder"
+    return answer,[k for k in keys if k not in kept]
+
+
 def direct(plan,args):
     scene,schema,local = specification(plan)
     skill = SKILL.read_text(encoding="utf8")
     signature = digest(scene,schema)
+    keys = beat_dependencies(plan,scene,schema)
+    revised = []
     model,receipt = "local",None
+    if getattr(args,"reuse_unchanged",False) and not args.reuse_direction:
+        raise ValueError("--reuse-unchanged requires --reuse-direction")
     if args.reuse_direction:
         saved = json.loads(args.reuse_direction.read_text(encoding="utf8"))["scene_direction"]
-        if saved["input"]!=signature:
-            raise ValueError("Scene changed. Replan before editing saved decisions.")
-        answer = saved["decisions"]
+        if getattr(args,"reuse_unchanged",False):
+            answer,revised = revise_saved(saved,keys,schema,local)
+            print("Local revision of",", ".join(revised) or "no shots",flush=True)
+        else:
+            if saved["input"]!=signature or saved.get("dependencies",keys)!=keys:
+                raise ValueError("Scene changed. Use --reuse-unchanged or replan.")
+            answer = saved["decisions"]
         model = "saved"
     elif args.director_model:
         from steering.openrouter_client import CloudPlanner,OpenRouter
@@ -116,7 +160,7 @@ def direct(plan,args):
         answer = local
     review(answer,schema)
     plan["scene_direction"] = dict(version=1,skill=digest(skill),input=signature,model=model,
-                                   decisions=answer,receipt=receipt)
+                                   decisions=answer,receipt=receipt,dependencies=keys,revised=revised)
     notes = {}
     for s in plan["shots"]:
         key = s["id"]
@@ -152,6 +196,8 @@ def direct(plan,args):
 
 def shot_list(plan):
     lines = ["# Scene direction",""]
+    if revised := plan["scene_direction"].get("revised"):
+        lines.extend(["Replanned locally after script changes — "+", ".join(revised),""])
     for s in plan["shots"]:
         r = plan["scene_direction"]["decisions"][s["id"]]
         ids = ", ".join(l["id"] for l in s["lines"]) or "silent"
