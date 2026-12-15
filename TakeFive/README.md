@@ -8,14 +8,20 @@ Run from `F:\film-pipeline\TakeFive` in PowerShell. The launcher starts and stop
 .\Make-Film.cmd .\examples\spare-key\01.txt --series spare-key --episode 1 --preview --seed 4101 --save-actor June=june --save-actor Eli=eli --lip-sync musetalk --score
 .\Make-Film.cmd .\examples\spare-key\02.txt --series spare-key --episode 2 --preview --seed 4102 --lip-sync musetalk --score
 .\Make-Film.cmd .\examples\spare-key\03.txt --series spare-key --episode 3 --seed 4103 --lip-sync musetalk --score
-.\Make-Film.cmd .\examples\spare-key\04.txt --series spare-key --episode 4 --seed 4104 --lip-sync musetalk --score
+.\Make-Film.cmd .\examples\spare-key\04.txt --series spare-key --episode 4 --seed 4104 --lip-sync musetalk --retake shot009=41409 --score
 ~~~
 
 **Watch the pilots** · [The Guest](films/spare-key/01-the-guest.mp4) · [Something Borrowed](output/series/spare-key/e02/9464217514f5bc03/exports/51357410ef869241/episode.mp4)
 
 Run the commands in order. The first casts two actors from text and saves them to the library. Each following episode reads the previous episode's last completed revision. It inherits portraits, voices, clothes, locations, camera views, props and story history. The writer supplies the next events. The two short pilots use preview resolution. The last two scripts use the same production workflow at full size.
 
-For a new episode, write `05.txt` alongside the other scripts and change the last command to `05.txt`, `--episode 5` and a new seed. Run with `--through plan` first to hear the timing in `mix.wav` and see which actor, outfit and props appear in each shot of `scene.json`. Remove that option for the finished video.
+Episode four uses a specific take of June's reaction. Leave that `--retake` off a new episode. After writing `05.txt` alongside the other scripts, preview its timing and shots with
+
+~~~powershell
+.\Make-Film.cmd .\examples\spare-key\05.txt --series spare-key --episode 5 --seed 4105 --lip-sync musetalk --through plan
+~~~
+
+Listen to `mix.wav` and check the actor, outfit and props in each shot of `scene.json`. Replace `--through plan` with `--score` for the finished episode.
 
 ### Write the script
 

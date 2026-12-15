@@ -41,6 +41,13 @@ class ScreenplayTests(unittest.TestCase):
                 prior = state
         self.assertEqual(len(result["shots"]),21)
         self.assertEqual(sum(len(s["lines"]) for s in result["shots"]),29)
+        memory, reaction = result["shots"][5:7]
+        self.assertEqual(memory["camera"], "insert")
+        self.assertEqual(memory["props"], {"pendant": "Memory"})
+        self.assertEqual(memory["visible"], [])
+        self.assertEqual([line["mode"] for line in memory["lines"]], ["offscreen", "offscreen"])
+        self.assertEqual(memory["lines"][-1]["delivery"], "across_cut")
+        self.assertEqual((reaction["place"], reaction["visible"]), ("Corridor", ["June"]))
         self.assertEqual(result["shots"][1]["wardrobe"]["Eli"],prior["people"]["Eli"]["wardrobe"])
         self.assertNotEqual(result["shots"][3]["wardrobe"]["Eli"],prior["people"]["Eli"]["wardrobe"])
         self.assertEqual(prior["people"]["June"],state["people"]["June"])

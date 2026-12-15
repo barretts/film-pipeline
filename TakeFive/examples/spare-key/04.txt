@@ -1,10 +1,13 @@
 Title: The Spare Key - Six Minutes
 Location Corridor: The upstairs hallway of the Art Deco hotel. Polished walnut doors, dark peacock blue wallpaper and amber shell-shaped sconces. A tarnished brass lock on the door to room nine. Midnight.
 Location Suite: A small hotel bedroom at midnight. The only light comes from two gold pleated bedside lamps. Closed dark teal velvet drapes, carved walnut bed, rumpled white linen and a round oak nightstand. Deep warm shadows.
+Location Memory: A hazy recollection of a hospital ward. The pale blue cotton of a nurse's uniform lit by soft white morning light.
+Prop pendant: A single delicate polished gold swallow with two outstretched wings on a fine gold chain.
 Prop envelope: A cream paper envelope closed with a red wax seal. Plain, unmarked.
 Prop bands: A pair of tiny white plastic hospital wristbands lying next to each other. One with a pink stripe and one with a blue stripe.
 Holder envelope: Suite
 Holder bands: Suite
+Holder pendant: Memory
 
 INT. Corridor
 View June: Soft amber light on midnight blue wallpaper and a long row of glowing shell-shaped sconces receding in the distance.
@@ -19,7 +22,8 @@ Hold: 3.6
 Eli tugs at his bow tie, looking left.
 Eli: Her name is Lily. It's right under the date.
 
-Camera: close, still camera
+View June: Reverse angle. A continuous expanse of dark peacock blue wallpaper illuminated by a single fixed amber shell-shaped sconce, softly out of focus.
+Camera: close, locked camera, near frontal portrait
 June freezes, both eyes wide.
 June (softly): Lily was my mother's name.
 June: I only told one person I was going to call her that.
@@ -30,28 +34,31 @@ Hold: 2.4
 Eli looks toward screen left, worried.
 Eli (quietly): Who did you tell?
 
+View June: Soft amber light on midnight blue wallpaper and a long row of glowing shell-shaped sconces receding in the distance.
 Camera: medium, facing almost directly forward
 June shivers.
 June: The nurse. The one who held me when I woke up.
 
-Camera: close, side light, still camera
+INT. Memory
+Camera: insert, dreamlike macro close-up in pale blue and gold
 Hold: 3.3
-Eli furrows his brow.
-Eli: Did she wear a gold necklace?
-Eli (bridge): A little bird on a chain?
+A tiny gold swallow pendant sways on a fine chain against the pale blue cotton of a nurse's uniform. A glint of morning sunlight touches its wing.
+Eli (off): Did she wear a gold necklace?
+Eli (off, bridge): A little bird on a chain?
 
+INT. Corridor
 Camera: close, focus on the eyes
 June takes a moment to remember.
 June (beat): It caught in my hair when she leaned down.
 June: How did you know?
 
-Camera: close, intimate portrait, warm light
+Camera: close, locked camera, chest-up portrait facing almost straight ahead in warm light
 Hold: 3.6
-Eli looks slightly left, stunned. His hands stay by his sides.
+Eli looks just to the left of the lens, his brow creased, his jaw tense.
 Eli (slow): I gave Rose that necklace on our honeymoon.
 
-Camera: close, still camera
-June turns toward camera right in disbelief.
+Camera: close, locked camera, eye level portrait nearly front on
+June holds a steady gaze just to the right of the lens, stunned, lips relaxed.
 June: Your wife was my nurse?
 June: She told me my baby died.
 
