@@ -10,7 +10,7 @@ import performance
 from render_cost import measure
 from takefive import reuse
 from story_pictures import episode_recipes, SERIAL_STYLE, STYLE
-from takefive.casting import cast, freeze, materialize, read_json, save_actor
+from takefive.casting import cast, freeze, load_actor, materialize, read_json, save_actor
 from takefive.director import draft
 from takefive.extension import prefix, prepend
 from takefive.finishing import checksum, finish
@@ -93,15 +93,23 @@ def library_action(args, project=None):
 
 def compile_script(story, args, previous, offset=0):
     prior = read_json(previous/"continuity.json") if previous else None
+    assigned, voices = pairs(args.cast), pairs(args.voice)
     if re.search(r"^(?:Title:|Cast .+?:|(?:INT|EXT)\.\s)",story,re.M|re.I):
         plan = screenplay(story,prior,offset=offset)
     else:
         context = None if not prior else {k:prior[k] for k in ("people","places","history","props")}
         if context:
             context["history"] = context["history"][-2:]
-        planned = draft(story,args.shots,args.seed,WORK/"story-plans",continuity=context or {})
+        performers = {}
+        for role,selector in assigned.items():
+            version,info,_ = load_actor(args.library,selector)
+            assigned[role] = version
+            performers[role] = {k:info[k] for k in ("appearance","voice")}
+        for role,voice in voices.items():
+            performers.setdefault(role,{})["voice"] = voice
+        planned = draft(story,args.shots,args.seed,WORK/"story-plans",continuity=context or {},performers=performers)
         plan = from_draft(planned,prior,offset=offset)
-    sources = cast(plan,args.library,pairs(args.cast),pairs(args.voice),previous)
+    sources = cast(plan,args.library,assigned,voices,previous)
     return plan,sources
 
 

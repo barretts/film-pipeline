@@ -129,7 +129,15 @@ def delivery_modes(context):
     return ["onscreen"]
 
 
-def draft(story, count, seed, cache, *, continuity=None):
+def camera_choices(context):
+    cues = re.findall(r"\b(close[- ]?up|medium shot|wide shot|insert shot)\b",context.lower())
+    if not cues:
+        return ["wide","medium","close","insert"]
+    name = cues[-1]
+    return ["close" if name.startswith("close") else name.split()[0]]
+
+
+def draft(story, count, seed, cache, *, continuity=None, performers=None):
     if not story.strip():
         raise ValueError("The story is empty.")
     matches = list(re.finditer(r'["“]([^"“”]+)["”]',story))
@@ -138,6 +146,9 @@ def draft(story, count, seed, cache, *, continuity=None):
         raise ValueError("Choose 1–16 shots and at least one shot per quoted speaking turn.")
     def check_people(answer):
         check_cast(answer)
+        missing = set(performers or {})-{p["name"] for p in answer["people"]}
+        if missing:
+            raise ValueError("Use the requested cast names: "+", ".join(sorted(missing)))
         if matches and not answer["people"]:
             raise ValueError("The quoted dialogue requires at least one speaking character or narrator")
     instruction, brief, schema = CAST_INSTRUCTION, story, CAST_SCHEMA
@@ -154,6 +165,10 @@ def draft(story, count, seed, cache, *, continuity=None):
                 known = continuity[group].get(item["name"])
                 if known:
                     item.update({k: known[k] for k in ("appearance","voice","wardrobe") if k in known})
+    # Resolve the performer before asking for blocking. Otherwise a generated
+    # description from casting can contradict the selected portrait in a shot.
+    for person in cast["people"]:
+        person.update((performers or {}).get(person["name"],{}))
     names = [p["name"] for p in cast["people"]]
     places = [p["name"] for p in cast["places"]]
     slots = dialogue_slots(story,matches,count)
@@ -169,8 +184,9 @@ def draft(story, count, seed, cache, *, continuity=None):
         else:
             modes = ["silent","onscreen","offscreen","radio"] if names else ["silent"]
             speakers = ["none",*names]
+        context = quote_context[slots[i].start()] if i in slots else story if count==1 else ""
         fields[key] = record(place=choice(places),visible=items(choice(names),maximum=len(names)) if names else
-                             {"type":"array","items":TEXT,"maxItems":0},camera=choice(["wide","medium","close","insert"]),
+                             {"type":"array","items":TEXT,"maxItems":0},camera=choice(camera_choices(context)),
                              opening=TEXT,action=TEXT,speaker=choice(speakers),mode=choice(modes),
                              **({} if matches else {"line":TEXT}),
                              delivery=choice(["early","after_beat","across_cut"]),
@@ -181,6 +197,10 @@ def draft(story, count, seed, cache, *, continuity=None):
                   "in the story to identify its speaker, action and source. Empty slots show intervening action."
                   if matches else " Supply a line only if the brief calls for speech. Respect silent action.")
     request=json.dumps({"story":story,"cast_and_locations":cast,"shot_order":keys,"timed_lines":assigned},ensure_ascii=False)
+    if continuity is not None:
+        instruction += (" Use the assigned cast exactly. In opening and action refer to performers by name. "
+                        "Describe framing and physical movement only. The cast supplies their features and clothing. "
+                        "Keep the words of dialogue out of action and opening.")
     if continuity:
         request=json.dumps({"previous":continuity["history"][-2:], "props":continuity["props"],
                             **json.loads(request)},ensure_ascii=False)

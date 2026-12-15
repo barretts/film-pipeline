@@ -20,4 +20,6 @@ Target four connected vertical episodes from new scripts through Make-Film. The 
 
 - The first long episode is staged from 17 scripted shots and 25 lines, timed at 67.5 seconds. A pronunciation override fixes Eli's name and preserves the caption spelling. The preflight now screens speaking shots for a usable face and bounds retries to one alternate.
 
-Next check the new elevator reverse, the key insert and both dialogue bridges before accepting the production edit.
+- The prose director now sees the selected actor before it plans the camera and action. A one-shot test casts June as Iris in a railway uniform and conforms a five-second Blender guide to 124 model frames. 50 tests passed.
+
+Next inspect the key insert, both dialogue bridges and the finished elevator sequence.

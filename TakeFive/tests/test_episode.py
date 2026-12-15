@@ -10,6 +10,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"generation"))
 import h3
+from takefive.director import draft
 from story_pictures import episode_recipes
 from takefive.audio import save_wav,read_wav
 from takefive.casting import cast
@@ -19,6 +20,22 @@ from takefive.reuse import changes
 
 
 class EpisodeTests(unittest.TestCase):
+    def test_prose_director_sees_cast_actor_and_requested_framing(self):
+        def ask(system,user,schema,*_):
+            if "people" in schema["properties"]:
+                return {"title":"The clerk","places":[{"name":"Hall","appearance":"Stone walls"}],
+                        "people":[{"name":"Iris","appearance":"Invented hair","voice":"Ryan","wardrobe":"Navy"}]}
+            import json
+            self.assertEqual(json.loads(user)["cast_and_locations"]["people"][0],
+                             {"name":"Iris","appearance":"Copper hair","voice":"Kristin","wardrobe":"Navy"})
+            self.assertEqual(schema["properties"]["shot01"]["properties"]["camera"]["enum"],["close"])
+            return {"shot01":{"visible":[],"camera":"close","mode":"onscreen","speaker":"Iris"}}
+        with patch("takefive.director.ask",side_effect=ask):
+            result = draft('In a close-up Iris says "Wait."',1,3,ROOT,continuity={},
+                           performers={"Iris":{"appearance":"Copper hair","voice":"Kristin"}})
+        self.assertEqual(result["shots"][0]["visible"],["Iris"])
+        self.assertEqual(result["shots"][0]["line"],"Wait.")
+
     def test_edit_decisions_distinguish_visible_speech_from_offscreen_audio(self):
         before = {"a":{"visible speech":"stop","soundtrack":"stop"},
                   "b":{"visible speech":"","soundtrack":"go"},
