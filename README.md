@@ -1,5 +1,9 @@
 # TakeFive | Start here
 
+**Project goal** — Turn a plain-text script into a shot-by-shot video script and a finished film in one workflow. Start with a fresh cast or reuse actors and voices across films.
+
+Start with the [implementation plan](docs/implementation-plan.md) for casting, dialogue and longer films. The [H3 feature breakdown](docs/script-to-video.md) covers the research behind it.
+
 **Green take approved on December 14, 2026.** Watch [James in green](TakeFive/films/signal-in-the-snow/crossing-first/takes/pinned-e0f9b2d7ba481ea2258b3714f641f01e/cross/guided-h3/video.mp4) beside the [red original](TakeFive/films/signal-in-the-snow/crossing-first/takes/429f483a7a304ae583c4844bb6a2124e/cross/guided-h3/video.mp4), or open the [matched frames](TakeFive/films/signal-in-the-snow/crossing-first/takes/pinned-e0f9b2d7ba481ea2258b3714f641f01e/cross/guided-h3/comparison.jpg).
 
 ## Continue Three Taps
