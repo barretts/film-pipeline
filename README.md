@@ -6,7 +6,11 @@ Start with the [writer's guide and copyable prompt](TakeFive/WRITING.md). Save s
 
 **Watch The Spare Key** · [The Guest](TakeFive/films/spare-key/01-the-guest.mp4) · [Something Borrowed](TakeFive/films/spare-key/02-something-borrowed.mp4) · [The Last Page](TakeFive/films/spare-key/03-the-last-page.mp4) · [Six Minutes](TakeFive/films/spare-key/04-six-minutes.mp4)
 
-On the night before her wedding, a hotel clerk checks in a guest whose funeral she attended. The four vertical episodes follow June and Eli from the lobby to room nine. The [production notes](docs/production.md) cover camera direction, render costs and the final checks.
+On the night before her wedding, a hotel clerk checks in a guest whose funeral she attended. The four vertical episodes follow June and Eli from the lobby to room nine. [See how the key carries through the cuts](TakeFive/films/spare-key/key-continuity.jpg). All four links open the native H3 versions. The [earlier MuseTalk cuts](TakeFive/films/spare-key/earlier-musetalk/) remain available.
+
+**Watch Night Desk** · [Midnight Liar](TakeFive/films/night-desk/01-midnight-liar.mp4) · [The Will](TakeFive/films/night-desk/02-the-will.mp4) · [Sealed envelope handoff](TakeFive/films/night-desk/envelope-continuity.jpg)
+
+[Where to resume](docs/progress.md#when-you-return) · [Reproduce all six releases](docs/production.md#launch-and-replay) · [Costs and checks](docs/production.md#render-costs)
 
 The [vertical series guide](TakeFive/README.md#produce-a-vertical-series) covers the command line and controls for a single shot. Compare [Night Desk in prose](TakeFive/examples/night-desk/) with [The Spare Key in screenplay format](TakeFive/examples/spare-key/). The [progress log](docs/progress.md) records the tests and cuts. The [implementation plan](docs/implementation-plan.md) and [H3 research](docs/script-to-video.md) explain the design.
 
