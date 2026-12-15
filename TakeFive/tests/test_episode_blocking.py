@@ -74,6 +74,21 @@ class EpisodeBlockingTests(unittest.TestCase):
         self.assertEqual((d["actors"],d["dialogue"],d["placement"],d["camera"]["focus"]),({},[],"lock","door"))
         self.assertEqual(stage["props"]["key"]["shade"],"B92432")
 
+    def test_handoff_uses_the_wrist_facing_each_reverse_camera(self):
+        self.plan["shots"][1].update(props={"key":"Leon"},action="Leon holds the key.")
+        stage = self.direct()
+        _,left,right,_ = stage["shots"]
+        self.assertEqual(left["actors"]["Leon"]["prop_hand"],"L")
+        self.assertEqual(right["actors"]["Nora"]["prop_hand"],"R")
+        self.assertGreater(left["camera"]["side"],0)
+        self.assertLess(right["camera"]["side"],0)
+        self.assertLess(abs(left["camera"]["side"]),.25)
+        self.assertLess(abs(right["camera"]["side"]),.25)
+        edits = deepcopy(stage)
+        edits["shots"][1]["actors"]["Leon"]["prop_hand"] = "X"
+        with self.assertRaisesRegex(ValueError,"prop_hand"):
+            episode.revise(stage,edits)
+
     def test_directed_movement_uses_the_written_action_and_the_recording_together(self):
         self.plan["shots"][0].update(action="Nora says.",stage_direction="Nora walks toward the desk.")
         stage = self.direct()

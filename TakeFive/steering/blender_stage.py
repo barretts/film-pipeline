@@ -107,7 +107,7 @@ def pose(rig, start, end, p):
     apply_pose(rig, start.lerp(end, p), math.atan2(delta.y, delta.x), p*length, gait)
 
 
-def apply_pose(rig, position, heading, dist, gait, *, seated=False, gesture=None):
+def apply_pose(rig, position, heading, dist, gait, *, seated=False, gesture=None, hand="R"):
     stride, duty = 1.04, .56
     cycle = dist/stride
     bob = .015*math.sin(2*math.pi*cycle)**2*gait
@@ -139,8 +139,8 @@ def apply_pose(rig, position, heading, dist, gait, *, seated=False, gesture=None
     angles["spine"] += .61*g.get("lean", 0.)
     angles["head"] += .25*g.get("nod", 0.) + .15*g.get("talk",0.) + .29*g.get("lean",0.) - .36*g.get("look_up",0.)
     talk = 0. if g.get("raise_hand") else g.get("talk", 0.)
-    angles["upper_arm.R"] -= 1.48*g.get("point", 0.) + 1.68*g.get("raise_hand", 0.) + .58*talk
-    angles["forearm.R"] -= 1.30*g.get("point", 0.) + 2.46*g.get("raise_hand", 0.) + 1.02*talk
+    angles["upper_arm."+hand] -= 1.48*g.get("point", 0.) + 1.68*g.get("raise_hand", 0.) + .58*talk
+    angles["forearm."+hand] -= 1.30*g.get("point", 0.) + 2.46*g.get("raise_hand", 0.) + 1.02*talk
     rotations = {n: Quaternion((0, 1, 0), a) for n, a in angles.items()}
     rotations["head"] = Quaternion((0, 0, 1), .70*g.get("look", 0.)) @ rotations["head"]
     for pb in rig.pose.bones:

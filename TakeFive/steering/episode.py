@@ -103,6 +103,10 @@ def stage_plan(plan, timing, events):
                             "start_frame":0,"end_frame":max(1,round((length-1)*.78)) if name==moving else length-1,
                             "moving_at_start":False,"moving_at_end":False,"turn_at_end":name==moving,
                             "poses":poses}
+            if name in shot["props"].values():
+                # Hold a prop on the camera side of the body. The opposite
+                # wrist can be completely outside a portrait reverse shot.
+                actors[name]["prop_hand"] = "L" if list(state["people"]).index(name)%2 else "R"
         view = shot["camera"]
         move = camera_move(shot.get("lens") or words,moving)
         focus = moving or (visible[0] if visible else "work" if view=="insert" else "room")
@@ -110,7 +114,8 @@ def stage_plan(plan, timing, events):
             focus = "door"
         camera = {"view":view,"focus":focus,"move":move}
         if len(visible)==1:
-            camera["side"] = -.35 if list(state["people"]).index(focus)%2==0 else .35
+            angle = .18 if "prop_hand" in actors[focus] else .35
+            camera["side"] = -angle if list(state["people"]).index(focus)%2==0 else angle
         shots.append({"id":key,"script":words,"set":place,"frames":length,"camera":camera,
                       "source_frames":length,"source_actors":digest(actors),
                       "actors":actors,"dialogue":lines,"props":shot["props"],"placement":placement,
@@ -161,6 +166,8 @@ def revise(auto, edited):
             shot["use_guide"] = True
         if shot["placement"] not in ("table","palm","lock","hanging") or type(shot["use_guide"]) is not bool:
             raise ValueError(f"{shot['id']}: invalid prop placement or use_guide")
+        if any(a.get("prop_hand","R") not in ("L","R") for a in shot["actors"].values()):
+            raise ValueError(f"{shot['id']}: choose L or R for prop_hand")
     validate(edited)
     return edited
 

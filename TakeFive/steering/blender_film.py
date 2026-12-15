@@ -237,7 +237,8 @@ def bake(plan, dest):
                     rate = max(0.,1.-away/min(24.,shot["frames"]*.25))
                     strength = rate*rate*(3.-2.*rate)*key["weight"]
                     gestures[key["pose"]] = max(gestures.get(key["pose"],0.),strength)
-                apply_pose(rig,point.copy(),heading,phase,gait,seated=a["seated"],gesture=gestures)
+                apply_pose(rig,point.copy(),heading,phase,gait,seated=a["seated"],gesture=gestures,
+                           hand=a["b"].get("prop_hand","R"))
                 for attr in ("location","rotation_euler"):
                     rig.keyframe_insert(data_path=attr,frame=f,group="Blocking")
                 for pb in rig.pose.bones:
@@ -262,12 +263,14 @@ def bake(plan, dest):
                 elif owner in actors:
                     bpy.context.view_layer.update()
                     rig = rigs[owner]
-                    arm = rig.pose.bones["forearm.R"]
+                    hand = actors[owner]["b"].get("prop_hand","R")
+                    side = 1 if hand=="L" else -1
+                    arm = rig.pose.bones["forearm."+hand]
                     palm = rig.matrix_world @ arm.matrix @ arm.bone.matrix_local.inverted()
                     # The grip follows the wrist, while gravity keeps the
                     # object below the fingers as the wrist turns over.
-                    prop.location = (palm @ Vector((.010,-.235,.843))
-                                     + rig.matrix_world.to_quaternion() @ Vector((.052,.047,-.034)))
+                    prop.location = (palm @ Vector((.010,side*.235,.843))
+                                     + rig.matrix_world.to_quaternion() @ Vector((.052,-side*.047,-.034)))
                 else:
                     prop.location = insert_mark(shot,room)
                     if shot["placement"] in ("table","palm"):
