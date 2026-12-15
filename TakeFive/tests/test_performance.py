@@ -21,6 +21,62 @@ from takefive.script import dump
 
 class PerformanceTests(unittest.TestCase):
     @unittest.skipUnless((ROOT/"runtime/sync/python.exe").exists(), "Requires local OpenCV review runtime")
+    def test_native_review_identifies_fixed_lips_even_with_a_visible_face(self):
+        code = """
+import json,sys,numpy as np
+sys.path.insert(0,sys.argv[1])
+from review_sync import summary
+speech = np.repeat([0.,.08,.22,0.],12)
+static = np.linspace(.08,.1,len(speech))
+moving = static + speech*1.2
+print(json.dumps([summary(speech,static),summary(speech,moving),summary(speech,static*np.nan),
+                  summary(speech*0,static),summary(speech[:15],static[:15])]))
+"""
+        out = subprocess.check_output([ROOT/"runtime/sync/python.exe","-I","-B","-c",code,ROOT/"generation"])
+        flat,active,lost,listener,short = json.loads(out)
+        self.assertIn("little mouth movement",flat["speech_warning"])
+        self.assertEqual(flat["single_face"],48)
+        self.assertIn("untrackable",lost["speech_warning"])
+        for report in (active,listener,short):
+            self.assertNotIn("speech_warning",report)
+
+    def test_native_retry_replaces_only_the_frozen_mouth_and_preserves_both_receipts(self):
+        import make_film
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory)
+            direction = {"shots":{"speaker":{"model":"fl2va","seed":13},"listener":{"seed":44}}}
+            rendered = []
+            def prepare(project,looks,recipe,*args):
+                return project/str(len(rendered)),{"direction":recipe,
+                    "shots":{k:{"key":str(v["seed"]),"frames":48} for k,v in recipe["shots"].items()}}
+            def render(job,plan,models,nodes,keys,*,activity):
+                rendered.append(list(keys))
+                job.mkdir()
+                result = {}
+                for key in keys:
+                    activity[key] = {"source":"generated","seconds":1}
+                    result[key] = job/(key+".mp4")
+                    result[key].write_bytes(bytes([len(rendered)]))
+                return result
+            reviews = [{"speaker":{"speech_warning":"little mouth movement during speech"}},
+                       {"speaker":{"speech_span":.28}}]
+            with patch.object(make_film.h3,"prepare",side_effect=prepare), \
+                    patch.object(make_film.h3,"render_takes",side_effect=render), \
+                    patch.object(make_film,"inspect",side_effect=lambda *_:dict(black=False,frozen=False,possible_cuts=[])), \
+                    patch.object(performance,"check_dialogue_takes",side_effect=reviews):
+                takes = make_film.choose_takes(project,project,direction,22)
+            self.assertEqual(rendered,[["speaker","listener"],["speaker"]])
+            self.assertEqual(takes["listener"].parent.name,"0")
+            self.assertEqual(takes["speaker"].parent.name,"1")
+            report = read_json(project/"take-selection.json")
+            self.assertEqual(report["flagged_after_selection"],[])
+            self.assertEqual(report["selected"],{"speaker":1,"listener":0})
+            a,b = report["attempts"]["speaker"]
+            self.assertNotEqual(a["seed"],b["seed"])
+            self.assertIn("speech_warning",a["inspection"]["dialogue"])
+            self.assertEqual(b["inspection"]["dialogue"]["speech_span"],.28)
+
+    @unittest.skipUnless((ROOT/"runtime/sync/python.exe").exists(), "Requires local OpenCV review runtime")
     def test_background_movement_can_be_flagged_even_without_reliable_zoom_tracks(self):
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)

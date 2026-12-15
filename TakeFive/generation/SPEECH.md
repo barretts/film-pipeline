@@ -42,3 +42,5 @@ Run a CPU review against an episode revision containing the film, scene and came
 ~~~
 
 For an individual raw take, append `--shot shot001 --video $clip`. Add `--report $path` to save the output as JSON. The review estimates lip opening relative to mouth width and compares it with the recorded voice level across a few possible delays. Positive delay means the mouth is late. Silence, breaths, consonants and head turns can distort the comparison. Inspect the moving shots, including the speaker's pauses, before accepting an edit.
+
+With the local face tracker installed, Make-Film also checks raw native dialogue before the edit. For shots with at least 12 voiced frames, it flags a missing face on more than half those frames or a change in mouth opening below 7% of mouth width between the 10th and 90th percentiles. That threshold caught the frozen mouths in the original pilot. A flagged shot gets one alternative seed. If both fail, the launcher stops before publishing and names the shot. Inspect `take-selection.json` for both attempts and change only that shot with `--retake` or `--restage`. This test detects a lack of motion. It cannot verify individual consonants.

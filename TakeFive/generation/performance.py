@@ -20,6 +20,18 @@ def check_openings(project, runtime):
     return read_json(path)
 
 
+def check_dialogue_takes(project, runtime, direction, takes):
+    files = [path for name,path in takes.items() if direction["shots"][name].get("model") in ("ref2va","fl2va")]
+    python = runtime/"sync"/"python.exe"
+    if not files or not python.is_file():
+        return {}
+    with staging(project) as folder:
+        path = folder/"mouths.json"
+        subprocess.run([python,"-I","-B",REVIEW,project,"--takes",*files,"--report",path],
+                       check=True,stdout=subprocess.DEVNULL)
+        return read_json(path)
+
+
 def restage(project,runtime,stills):
     """One closer alternative for an untrackable single. Leave listeners untouched."""
     from opening_frames import render

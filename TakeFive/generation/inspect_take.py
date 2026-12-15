@@ -28,4 +28,5 @@ def inspect(path, expected):
 
 
 def defects(assessment):
-    return (int(assessment["black"]),int(assessment["frozen"]),len(assessment["possible_cuts"]))
+    return (int(assessment["black"]),int(assessment["frozen"]),len(assessment["possible_cuts"]),
+            int(bool(assessment.get("dialogue",{}).get("speech_warning"))))

@@ -77,6 +77,17 @@ def summary(audio,lips):
         if len(vals):
             data[label+"_median"] = round(float(np.median(vals)),3)
             data[label+"_p90"] = round(float(np.quantile(vals,.9)),3)
+    spoken = lips[valid & active]
+    if active.sum() >= 12:
+        if len(spoken) < .5 * active.sum():
+            data["speech_warning"] = "speaker out of view or untrackable"
+        else:
+            # Compare only voiced frames. A nod, zoom or blink can pass a
+            # whole-frame motion check while the speaker's lips stay fixed.
+            low,high = np.quantile(spoken,[.1,.9])
+            data["speech_span"] = round(float(high-low),3)
+            if high-low < .07:
+                data["speech_warning"] = "little mouth movement during speech"
     if valid.sum()<24 or active.sum()<8 or np.nanstd(lips)<.005:
         return data
 
@@ -122,6 +133,7 @@ if __name__=="__main__":
     cli.add_argument("project",type=Path)
     cli.add_argument("--shot",help="Inspect just one raw take (requires --video)")
     cli.add_argument("--video",type=Path)
+    cli.add_argument("--takes",type=Path,nargs="+",help="Check unedited H3 files named after their shots")
     cli.add_argument("--report",type=Path)
     cli.add_argument("--openings",action="store_true",help="Check speaker staging before motion generation")
     args = cli.parse_args()
@@ -131,7 +143,13 @@ if __name__=="__main__":
     names = [s["id"] for s in scene["shots"]]
     if args.shot and args.shot not in names:
         cli.error("Unknown shot")
-    if args.openings:
+    if args.takes:
+        result = {}
+        for path in args.takes:
+            if path.stem not in names:
+                cli.error(f"Unknown shot {path.stem}")
+            result.update(review(args.project,path,[path.stem]))
+    elif args.openings:
         result = stage_report(args.project)
         print(json.dumps(result),flush=True)
     else:

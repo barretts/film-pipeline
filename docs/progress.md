@@ -4,7 +4,9 @@
 
 ## Native dialogue follow-up
 
-The original pilot's opening take barely articulated its line. In a controlled 352 × 640 test with the same June portrait and seed, moving the recording 36 frames moved the strongest match in the FL2VA mouth motion by 35 frames. The original REF2VA recipe missed it. A structured shot prompt also restored visible speech on REF2VA. The existing numbered cuts below use MuseTalk. A separate native workflow is being checked against the actual edits.
+The original pilot's opening take barely articulated its line. In a controlled 352 × 640 test with the same June portrait and seed, moving the recording 36 frames moved the strongest match in the FL2VA mouth motion by 35 frames. The original REF2VA recipe missed it. A structured shot prompt also restored visible speech on REF2VA.
+
+New episodes default to [native H3 dialogue](../TakeFive/generation/SPEECH.md). MP3 and mono PCM WAV performances follow the same edit clock. The local face tracker correctly flagged shots 1–3 in the original raw pilot and cleared their replacements. A failed shot gets one selective retry. All 67 tests passed. The numbered cuts below use MuseTalk until the new episodes have passed media review.
 
 ## Verified episodes
 

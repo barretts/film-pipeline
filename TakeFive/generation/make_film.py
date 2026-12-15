@@ -88,6 +88,7 @@ def compile_story(story, count, seed, style, project):
 
 
 def choose_takes(project, runtime, direction, seed, only=None):
+    from performance import check_dialogue_takes
     looks = project/"looks"
     keys = [only] if only else list(direction["shots"])
     jobs = WORK/"story-motion"
@@ -98,24 +99,32 @@ def choose_takes(project, runtime, direction, seed, only=None):
     takes = h3.render_takes(job,plan,models,nodes,keys,activity=activity)
     attempts = {}
     selected = {}
-    def assess(name, path, receipt):
+    def assess(name, path, receipt, dialogue):
         shot = receipt["shots"][name]
+        inspection = inspect(path,shot["frames"])
+        if name in dialogue:
+            inspection["dialogue"] = dialogue[name]
+            if reason := dialogue[name].get("speech_warning"):
+                print(name,reason,flush=True)
         return {"seed":receipt["direction"]["shots"][name]["seed"],"graph_key":shot["key"],
-                "sha256":checksum(path),"inspection":inspect(path,shot["frames"]),**activity[name]}
+                "sha256":checksum(path),"inspection":inspection,**activity[name]}
+    dialogue = check_dialogue_takes(project,runtime,direction,takes)
     for name,path in takes.items():
-        attempts[name] = [assess(name,path,plan)]
+        attempts[name] = [assess(name,path,plan,dialogue)]
         selected[name] = 0
     flagged = [name for name in keys if any(defects(attempts[name][0]["inspection"]))]
     plans = [job]
     if flagged:
-        print(f"Automatic second takes for {len(flagged)} clips with a freeze, black picture or possible internal cut.",flush=True)
+        print("Automatic second takes after picture and dialogue checks:",", ".join(flagged),flush=True)
         alternate = deepcopy(direction)
         for name in flagged:
             alternate["shots"][name]["seed"] = seed_for(seed,"second-take",name)
         altjob, altplan = h3.prepare(project,looks,alternate,jobs,machine)
         plans.append(altjob)
-        for name,path in h3.render_takes(altjob,altplan,models,nodes,flagged,activity=activity).items():
-            choice = assess(name,path,altplan)
+        retries = h3.render_takes(altjob,altplan,models,nodes,flagged,activity=activity)
+        dialogue = check_dialogue_takes(project,runtime,alternate,retries)
+        for name,path in retries.items():
+            choice = assess(name,path,altplan,dialogue)
             attempts[name].append(choice)
             if defects(choice["inspection"]) < defects(attempts[name][0]["inspection"]):
                 takes[name], selected[name] = path, 1
