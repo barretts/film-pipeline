@@ -1,0 +1,51 @@
+"""Social mastering checks use an encoded timeline and a real FFmpeg caption pass."""
+from pathlib import Path
+import tempfile
+import unittest
+
+import numpy as np
+
+from takefive.audio import save_wav
+from takefive.finishing import checksum
+from takefive.production import ffmpeg, probe, verify_film
+from takefive.script import dump
+from takefive.social import captions, export, timestamp
+
+
+class DeliveryTests(unittest.TestCase):
+    def test_caption_breaks_retain_every_word_and_do_not_overlap(self):
+        line = "You took my wedding ring, buried it in the garden and told me it had never been there."
+        audio = np.zeros(7*48000)
+        events = [{"at_sample":25700,"samples":220000,"text":line,"mode":"onscreen"},
+                  {"at_sample":260000,"samples":62000,"text":"You knew?","mode":"offscreen"}]
+        cues = captions(events,audio)
+        self.assertEqual(" ".join(s for c in cues for s in c[2]),line+" You knew?")
+        self.assertEqual(cues[-1][3],"offscreen")
+        for i,(start,stop,parts,_) in enumerate(cues):
+            self.assertLess(start,stop)
+            self.assertLessEqual(len(parts),2)
+            self.assertLessEqual(stop,cues[i+1][0] if i+1<len(cues) else 7.)
+        self.assertEqual(timestamp(59.9999),"00:01:00,000")
+        self.assertEqual(timestamp(60.001,True),"0:01:00.00")
+        with self.assertRaises(ValueError):
+            captions(events,np.zeros(180000))
+
+    def test_social_export_is_separate_verifiable_and_reusable(self):
+        with tempfile.TemporaryDirectory() as work:
+            project = Path(work)
+            movie = project/"film.mp4"
+            save_wav(project/"mix.wav",np.sin(np.arange(96000)*.03)*.12)
+            ffmpeg("-f","lavfi","-i","testsrc2=size=180x320:rate=24","-i",project/"mix.wav",
+                   "-t","2","-c:v","libx264","-threads","1","-c:a","aac",movie)
+            original = checksum(movie)
+            dump(project/"run.json",{"sha256":original,"media":verify_film(movie,48,180,320)})
+            dump(project/"dialogue.json",[{"at_sample":18000,"samples":50000,"text":"Keep the key.","mode":"offscreen"}])
+            dump(project/"scene.json",{"title":"Check in - The Room"})
+            delivered = export(project,2)
+            self.assertEqual(verify_film(delivered,48,720,1280)["seconds"],2.)
+            self.assertEqual(next(s for s in probe(delivered)["streams"] if s["codec_type"]=="audio")["channels"],2)
+            self.assertIn("Keep the key.",(delivered.parent/"captions.srt").read_text(encoding="utf-8"))
+            modified = delivered.stat().st_mtime_ns
+            self.assertEqual(delivered,export(project,2))
+            self.assertEqual(modified,delivered.stat().st_mtime_ns)
+            self.assertEqual(original,checksum(movie))

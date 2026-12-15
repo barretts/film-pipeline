@@ -43,6 +43,7 @@ def options(cli):
     group.add_argument("--episode",type=int,default=1,help="Episode number, starting at 1")
     group.add_argument("--extend",type=Path,metavar="REVISION",help="Append this script to a finished revision")
     group.add_argument("--preview",action="store_true",help="Generate at 352x640, master at 360x640")
+    group.add_argument("--social",action="store_true",help="Also deliver phone captions and an original suspense score")
     group.add_argument("--lip-sync",choices=["auto","native","musetalk"],default="auto",
                        help="Refine visible speakers with local MuseTalk if installed, or use native H3")
     group.add_argument("--through",choices=["plan","frames","film"],default="film",
@@ -85,6 +86,16 @@ def publish(project):
     with staging(project.parent) as temp:
         dump(temp/"current.json",{"version":project.name})
         os.replace(temp/"current.json",project.parent/"current.json")
+
+
+def deliver(project, args):
+    path = project/"film.mp4"
+    if args.through=="film":
+        if args.social:
+            from takefive.social import export
+            path = export(project,args.episode)
+        publish(project)
+    return path
 
 
 def library_action(args, project=None):
@@ -148,10 +159,8 @@ def run(story, args):
             if prior["key"]==key and checksum(movie)==prior["sha256"]:
                 verify_film(movie,prior["media"]["frames"],width,height)
                 print("Reused verified film. No generation required.",flush=True)
-                if args.through=="film":
-                    publish(project)
                 library_action(args,project)
-                return movie
+                return deliver(project,args)
         (project/"input.txt").write_text(story,encoding="utf-8")
         materialize(project,sources)
         dump(project/"director.json",plan)
@@ -218,5 +227,4 @@ def run(story, args):
                 "retakes":retakes,"restages":restages})
             os.replace(ready,movie)
             os.replace(temp/"run.json",receipt)
-        publish(project)
-    return movie
+        return deliver(project,args)
