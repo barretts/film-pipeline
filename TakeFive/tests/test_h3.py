@@ -63,6 +63,54 @@ class H3Tests(unittest.TestCase):
     def test_frame_grid_covers_both_edit_lengths(self):
         self.assertEqual([h3.model_frames(n) for n in (5, 120, 192, 240)], [5, 124, 192, 243])
 
+    def test_first_frame_runs_both_audio_outputs_into_the_dense_sampler(self):
+        shot = {"model":"fl2va","cast":["manager"],"seed":41,"prompt":"<d>[English] My answer. </d>"}
+        graph, _ = h3.graph_for(self.direction, "manager", shot, 107, self.cast)
+        nodes = {node["class_type"]:(key,node["inputs"]) for key,node in graph.items()}
+        self.assertNotIn("MiniMaxH3ReferenceToVideo", nodes)
+        self.assertNotIn("LoraLoaderModelOnly", nodes)
+        self.assertNotIn("Ref2VAVSAGatePatch", nodes)
+        self.assertTrue(nodes["UNETLoader"][1]["unet_name"].endswith(Path(h3.FL2VA).name))
+        source, image = nodes["MiniMaxH3ImageToVideo"]
+        self.assertEqual(graph[image["first_frame"][0]]["inputs"]["image"], "layout-manager.png")
+        self.assertNotIn("last_frame", image)
+        self.assertEqual(image["length"],107)
+        sync, audio = nodes["LCH3AudioSync"]
+        self.assertEqual(audio["positive"], [source,0])
+        self.assertEqual(audio["latent"], [source,1])
+        self.assertEqual(graph[audio["audio"][0]]["inputs"]["audio"], "voice-manager.wav")
+        self.assertEqual(nodes["BasicGuider"][1]["conditioning"], [sync,3])
+        sampler, sample = nodes["SamplerCustomAdvanced"]
+        self.assertEqual(sample["latent_image"], [sync,0])
+        shift, settings = nodes["MiniMaxH3SigmaShift"]
+        self.assertEqual((settings["shift_video"],settings["shift_audio"]),(12.,3.))
+        self.assertEqual(nodes["BetaSamplingScheduler"][1],dict(model=[shift,0],alpha=.5,beta=.7,steps=8))
+        self.assertEqual(nodes["VAEDecode"][1]["samples"], [sampler,1])
+        self.assertNotIn("audio",nodes["CreateVideo"][1])
+        for conflict in [{"guide":{"frames":107}},{"photo_frames":[0,50]}]:
+            with self.assertRaisesRegex(ValueError,"Use REF2VA"):
+                h3.graph_for(self.direction, "manager", dict(shot,**conflict), 107, self.cast)
+
+    def test_first_frame_install_requires_verified_weights(self):
+        from unittest.mock import patch
+        import setup_h3
+        import hashlib
+        with tempfile.TemporaryDirectory() as temp, patch.object(setup_h3,"ROOT",Path(temp)):
+            models = Path(temp)/"runtime"/"h3-models"
+            source = Path(temp)/"source"
+            source.write_bytes(b"checkpoint")
+            self.assertFalse(h3.installed_fl2va(models))
+            with self.assertRaisesRegex(ValueError,"Unexpected SHA-256"):
+                setup_h3.install_fl2va(source)
+            self.assertFalse((models/h3.FL2VA).exists())
+            with patch.object(setup_h3,"FL2VA_SHA256",hashlib.sha256(source.read_bytes()).hexdigest()):
+                setup_h3.install_fl2va(source)
+                self.assertTrue(h3.installed_fl2va(models))
+                (models/h3.FL2VA).write_bytes(b"changed")
+                with self.assertRaisesRegex(ValueError,"checkpoint changed"):
+                    h3.installed_fl2va(models)
+                self.assertEqual(source.read_bytes(),b"checkpoint")
+
     def test_seven_shot_edit_keeps_radio_speech_off_camera(self):
         bundle = ROOT/"films"/"signal-in-the-snow"
         direction = h3.read(ROOT/"generation"/"h3-snow.json")

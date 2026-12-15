@@ -1,4 +1,4 @@
-"""Render a prepared film with local MiniMax H3 reference-to-video and recorded dialogue."""
+"""Render a prepared film with local MiniMax H3 and recorded dialogue."""
 import argparse
 import json
 import math
@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT))
 from local_engine import private_engine
 from prepare import voice_stem
 from realistic import accept, saved
-from setup_h3 import EXTENSIONS, NODES, WEIGHTS
+from setup_h3 import EXTENSIONS, FL2VA, FL2VA_SHA256, NODES, WEIGHTS, fl2va_receipt
 from takefive.finishing import checksum, finish
 from takefive.production import staging
 from takefive.script import SHOTS, digest, dump, shot_ids
@@ -38,19 +38,22 @@ def crop_photo(source, target, crop):
         im.convert("RGB").crop(box).save(target)
 
 
-def graph_for(direction, name, shot, length, cast):
-    g = Graph()
-    model = g.add("UNETLoader", unet_name="minimax_h3_ref2va_pruned_int8_convrot.safetensors", weight_dtype="default")
-    clip = g.add("CLIPLoader", clip_name="qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors", type="minimax", device="default")
-    vae = g.add("VAELoader", vae_name="minimax_h3_video_vae_fp16.safetensors")
-    audio_vae = g.add("VAELoader", vae_name="minimax_h3_audio_vae_fp32.safetensors")
+def installed_fl2va(models):
+    receipt = models/"fl2va.json"
+    if not receipt.is_file():
+        return False
+    if not (models/FL2VA).is_file() or read(receipt) != fl2va_receipt(models):
+        raise ValueError("FL2VA checkpoint changed. Verify it with generation/setup_h3.py --fl2va CHECKPOINT")
+    return True
+
+
+def reference_inputs(g, direction, name, shot, length, text, clip, vae, audio_vae):
     refs = {f"ref_images.ref_image_{i}": g.add("LoadImage", image=f"cast-{role}.png")
             for i, role in enumerate(shot["cast"])}
     if not refs:
         refs["ref_images.ref_image_0"] = g.add("LoadImage", image=f"layout-{name}.png")
     if shot.get("guide"):
         refs["ref_videos.ref_video_0"] = steering_frames(g,f"steering-{name}.mp4")
-    text = shot["prompt"].replace("{line}", shot.get("line", cast.get(name, {}).get("line", "")))
     reference = g.add("MiniMaxH3ReferenceToVideo", clip=clip, vae=vae, audio_vae=audio_vae,
                       width=direction["camera_width"], height=direction["camera_height"],
                       length=length, ref_image_size="match", prompt=text, **refs)
@@ -65,19 +68,44 @@ def graph_for(direction, name, shot, length, cast):
                 raise ValueError(f"Photographic anchor outside the {name} shot: {index}")
             conditioning = g.add("MiniMaxH3AddGuide", positive=conditioning, latent=slot(reference, 1),
                                  vae=vae, image=image, frame_idx=index)
+    return reference, conditioning
+
+
+def graph_for(direction, name, shot, length, cast):
+    g = Graph()
+    first_frame = shot.get("model") == "fl2va"
+    checkpoint = Path(FL2VA).name if first_frame else "minimax_h3_ref2va_pruned_int8_convrot.safetensors"
+    model = g.add("UNETLoader", unet_name=checkpoint, weight_dtype="default")
+    clip = g.add("CLIPLoader", clip_name="qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors", type="minimax", device="default")
+    vae = g.add("VAELoader", vae_name="minimax_h3_video_vae_fp16.safetensors")
+    audio_vae = g.add("VAELoader", vae_name="minimax_h3_audio_vae_fp32.safetensors")
+    text = shot["prompt"].replace("{line}", shot.get("line", cast.get(name, {}).get("line", "")))
+    if first_frame:
+        if shot.get("guide") or shot.get("photo_frames",[0]) != [0]:
+            raise ValueError(f"Use REF2VA for steering or extra photo anchors in {name}")
+        image = g.add("LoadImage", image=f"layout-{name}.png")
+        reference = conditioning = g.add("MiniMaxH3ImageToVideo", clip=clip, vae=vae, first_frame=image,
+                                         width=direction["camera_width"], height=direction["camera_height"],
+                                         length=length, prompt=text)
+    else:
+        reference, conditioning = reference_inputs(g, direction, name, shot, length, text, clip, vae, audio_vae)
     voice = g.add("LoadAudio", audio=f"voice-{name}.wav")
     conditioned_audio = g.add("LCH3AudioSync", latent=slot(reference, 1), positive=conditioning,
                               audio_vae=audio_vae, audio=voice, start_seconds=0.0, when_short="silence")
-    turbo = g.add("LoraLoaderModelOnly", model=model, lora_name="minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors", strength_model=1.0)
-    sparse = g.add("Ref2VAVSAGatePatch", model=turbo, gate_file="fasth3_vsa_gate.safetensors", sparsity=direction["sparsity"])
-    shifted = g.add("MiniMaxH3SigmaShift", model=sparse, shift_video=direction["shift_video"], shift_audio=direction["shift_audio"])
-    schedule = g.add("BasicScheduler", model=shifted, scheduler="sgm_uniform", steps=direction["steps"], denoise=1.0)
+    if first_frame:
+        shifted = g.add("MiniMaxH3SigmaShift", model=model, shift_video=12.0, shift_audio=3.0)
+        schedule = g.add("BetaSamplingScheduler", model=shifted, steps=8, alpha=.5, beta=.7)
+    else:
+        turbo = g.add("LoraLoaderModelOnly", model=model, lora_name="minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors", strength_model=1.0)
+        sparse = g.add("Ref2VAVSAGatePatch", model=turbo, gate_file="fasth3_vsa_gate.safetensors", sparsity=direction["sparsity"])
+        shifted = g.add("MiniMaxH3SigmaShift", model=sparse, shift_video=direction["shift_video"], shift_audio=direction["shift_audio"])
+        schedule = g.add("BasicScheduler", model=shifted, scheduler="sgm_uniform", steps=direction["steps"], denoise=1.0)
     guider = g.add("BasicGuider", model=shifted, conditioning=slot(conditioned_audio, 3))
     noise = g.add("RandomNoise", noise_seed=shot["seed"])
     sampler = g.add("KSamplerSelect", sampler_name="er_sde")
     samples = g.add("SamplerCustomAdvanced", noise=noise, guider=guider, sampler=sampler,
                     sigmas=schedule, latent_image=conditioned_audio)
-    picture = g.add("VAEDecode", samples=samples, vae=vae)
+    picture = g.add("VAEDecode", samples=slot(samples, 1) if first_frame else samples, vae=vae)
     video = g.add("CreateVideo", images=picture, fps=24)
     dest = g.add("SaveVideo", video=video, filename_prefix="h3-"+name, format="mp4", **{"format.codec": "auto"})
     return g.nodes, dest[0]
@@ -97,7 +125,7 @@ def prepare(bundle, looks, direction, jobs, machine):
         inputs.mkdir(parents=True)
         for role, crop in direction["cast_crops"].items():
             crop_photo(looks/(role+".png"), inputs/f"cast-{role}.png", crop)
-        plan = {"direction": direction, "shots": {}, "runtime": machine, "weights": WEIGHTS}
+        plan = {"direction": direction, "shots": {}, "runtime": machine, "weights": WEIGHTS.copy()}
         for name, scripted, frames in zip(names, scene["shots"], timing["lengths"], strict=True):
             shot = direction["shots"][name].copy()
             if "dialogue" in scripted:
@@ -123,7 +151,12 @@ def prepare(bundle, looks, direction, jobs, machine):
             assets = {n["inputs"][field] for n in graph.values() for kind,field in
                       (("LoadAudio","audio"),("LoadImage","image"),("LoadVideo","file")) if n["class_type"] == kind}
             media = {filename: checksum(inputs/filename) for filename in sorted(assets)}
-            key = digest("h3-reference-v1", graph, media, WEIGHTS, NODES, machine["tested_comfy_commit"])
+            weights = WEIGHTS
+            if shot.get("model") == "fl2va":
+                plan["weights"][FL2VA] = FL2VA_SHA256
+                weights = {key:value for key,value in plan["weights"].items()
+                           if key == FL2VA or key.startswith(("text_encoders/", "vae/"))}
+            key = digest("h3-reference-v1", graph, media, weights, NODES, machine["tested_comfy_commit"])
             plan["shots"][name] = {"frames": frames, "guide_frames": length, "graph": graph,
                                    "output": output, "media": media, "key": key}
         job = jobs/digest(plan)[:16]
@@ -150,6 +183,8 @@ def render_takes(job, plan, models, nodes, selected, *, activity=None):
             raise ValueError(f"H3 node implementation changed: {rel}")
     if any(name not in plan["shots"] for name in selected):
         raise ValueError(f"Unknown shot. Choose from {', '.join(plan['shots'])}.")
+    if any(plan["direction"]["shots"][name].get("model") == "fl2va" for name in selected) and not installed_fl2va(models):
+        raise ValueError("Install the dialogue checkpoint with generation/setup_h3.py --fl2va CHECKPOINT")
     cache = job.parent/"shot-cache"
     missing = []
     for name in selected:

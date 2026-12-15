@@ -2,6 +2,10 @@
 
 [Run the four scripts](../TakeFive/README.md#produce-a-vertical-series) · [Render costs and review](production.md) · [Plan](implementation-plan.md)
 
+## Native dialogue follow-up
+
+The original pilot's opening take barely articulated its line. In a controlled 352 × 640 test with the same June portrait and seed, moving the recording 36 frames moved the strongest match in the FL2VA mouth motion by 35 frames. The original REF2VA recipe missed it. A structured shot prompt also restored visible speech on REF2VA. The existing numbered cuts below use MuseTalk. A separate native workflow is being checked against the actual edits.
+
 ## Verified episodes
 
 | The Spare Key | Source | Duration | Phone export | Shots | Lines |
