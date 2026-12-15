@@ -1,6 +1,6 @@
 Title: The Spare Key - Six Minutes
 Location Corridor: The upstairs hallway of the Art Deco hotel. Polished walnut doors, dark peacock blue wallpaper and amber shell-shaped sconces. A tarnished brass lock on the door to room nine. Midnight.
-Location Suite: A small empty bedroom inside room nine. Gold pleated bedside lamps, dark teal velvet drapes, carved walnut bed, rumpled white linen and a round oak nightstand. Rain on the windows.
+Location Suite: A small hotel bedroom at midnight. The only light comes from two gold pleated bedside lamps. Closed dark teal velvet drapes, carved walnut bed, rumpled white linen and a round oak nightstand. Deep warm shadows.
 Prop envelope: A cream paper envelope closed with a red wax seal. Plain, unmarked.
 Prop bands: A pair of tiny white plastic hospital wristbands lying next to each other. One with a pink stripe and one with a blue stripe.
 Holder envelope: Suite
@@ -63,11 +63,11 @@ The brass key hangs from the brass lock in a dark walnut door. The scarlet diamo
 Holder key: Corridor
 INT. Suite
 View June: Cream lampshades against teal drapes with a sliver of moonlight at the window.
-View Eli: Reverse angle. A polished walnut headboard, a gold reading lamp, warm light on rumpled white bed linen.
-Camera: wide, a slow moving shot of an empty room
+View Eli: Reverse angle. A polished walnut headboard against a dark wood wall. A single gold reading lamp casts soft amber light on rumpled white bed linen at midnight.
+Camera: wide, a slow moving shot of an empty room at midnight
 Hold: 3.6
 Cue: door
-An empty unmade bed. Rain behind the thin curtains. No one is here.
+An empty unmade bed lit by the bedside lamps. Deep midnight blue outside. Moonlight on a rain-streaked pane of glass between dark curtains. No one is here.
 June (off, beat): Lily, sweetheart?
 
 Camera: medium, chest-up, static camera
@@ -85,23 +85,23 @@ June looks at a sheet of paper below the frame, her lips clearly visible.
 June: It's from Rose.
 June (reading): Eli's father made me choose.
 
-Camera: close, locked on his silent reaction
+Camera: medium, locked waist-up shot in the shadows at the foot of the bed
 Hold: 3.4
 Eli listens, his eyes narrowing, mouth closed.
 June (off, slow): I could only save one.
 
-Camera: close, still camera
+Camera: close, tight on his face in the lamplight, still camera
 Hold: 2.4
 Eli stops breathing for a moment.
 Eli: One what?
 
-Camera: insert, locked tripod, macro detail on dark oak
+Camera: insert, locked tripod, extreme macro close-up from above
 Hold: 3.9
-Two hospital bands side by side on the wooden nightstand under warm lamplight.
+Two tiny hospital bands side by side fill the frame. Pink and blue stripes on white plastic. Polished dark oak beneath them in warm lamplight.
 June (off): Two hospital bands.
 June (off): They both have my name.
 
-Camera: medium, hold steady
+Camera: medium, locked camera, hold steady
 Eli looks down, keeping his face in view.
 Eli: Six fourteen. Six twenty.
 Eli: They were born six minutes apart.
