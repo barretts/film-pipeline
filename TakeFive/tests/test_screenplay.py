@@ -28,6 +28,27 @@ Inez (off): I signed it.
 
 
 class ScreenplayTests(unittest.TestCase):
+    def test_serial_keeps_the_two_roles_and_changes_one_look_after_the_cut(self):
+        root = Path(__file__).resolve().parents[1]/"examples"/"spare-key"
+        state = None
+        for episode in range(1,5):
+            result = screenplay((root/f"{episode:02}.txt").read_text(encoding="utf-8"),state)
+            state = result["state"]
+            self.assertEqual(len(state["history"]),episode)
+            self.assertEqual({k:v["voice"] for k,v in state["people"].items()},
+                             {"Eli":"Ryan","June":"Kristin"})
+            if episode==3:
+                prior = state
+        self.assertEqual(len(result["shots"]),21)
+        self.assertEqual(result["shots"][1]["wardrobe"]["Eli"],prior["people"]["Eli"]["wardrobe"])
+        self.assertNotEqual(result["shots"][3]["wardrobe"]["Eli"],prior["people"]["Eli"]["wardrobe"])
+        self.assertEqual(prior["people"]["June"],state["people"]["June"])
+        self.assertEqual(prior["props"]["key"]["owner"],"June")
+        self.assertEqual(state["props"]["key"]["owner"],"Corridor")
+        self.assertEqual(state["props"]["envelope"]["owner"],"June")
+        self.assertEqual(state["places"]["Landing"],prior["places"]["Landing"])
+        self.assertEqual(result["shots"][13]["lines"][-1]["spoken_text"],"Ee-lie's father made me choose.")
+
     def test_continuation_needs_no_repeat_cast_or_scene_heading(self):
         prior = screenplay(STORY)["state"]
         for text in ("Inez: Hello.", " Glen (off): Wait.", "Wardrobe Glen: Suit\nGlen walks in.",
