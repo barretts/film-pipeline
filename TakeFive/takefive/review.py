@@ -149,7 +149,57 @@ def costs(project, run, delivery=None, *, photos=ROOT/"work"/"opening-frames", m
             "run_board_wh":run.get("gpu_board_wh"), "export_seconds":delivery["seconds"] if delivery else None}
 
 
-def review(path, include_costs=False):
+def prop_cuts(project, scene, timing, state, prop):
+    """Trace real reference inputs. A matching hash alone can't certify a visible result."""
+    from .screenplay import tag
+    key = "prop_"+tag(prop)
+    expected = state["references"].get(key)
+    openings = read_json(project/"opening-takes.json")
+    cuts = []
+    for shot, start, length in zip(scene["shots"],timing["starts"],timing["lengths"],strict=True):
+        if prop not in shot.get("props",{}):
+            continue
+        name = shot["id"]
+        if not expected or openings.get(name,{}).get("references",{}).get(key)!=expected:
+            raise ValueError(f"{name} has no matching opening reference for {prop} in {project}")
+        cuts.append({"shot":name,"holder":shot["props"][prop],"location":shot["place"],
+                     "frame":start+min(FPS//2,length//2)})
+    if not cuts:
+        raise ValueError(f"No shots show {prop} in {project}")
+    return {"name":prop,"reference_sha256":expected,"cuts":cuts}
+
+
+def prop_sheet(paths, results, target):
+    """Decode frames from verified movies so changes in appearance are easy to see."""
+    from PIL import Image, ImageDraw, ImageFont
+    if len({r["prop"]["reference_sha256"] for r in results})!=1:
+        raise ValueError("The prop reference changed between episodes")
+    if target.suffix.lower() not in (".png",".jpg",".jpeg"):
+        raise ValueError("Use a .png or .jpg file for the prop review")
+    cells = [(p,c) for p,r in zip(paths,results,strict=True) for c in r["prop"]["cuts"]]
+    w,h = 324,576
+    columns = min(4,len(cells))
+    board = Image.new("RGB",((w+10)*columns+10,(h+82)*((len(cells)+columns-1)//columns)+10),"#101b1d")
+    draw = ImageDraw.Draw(board)
+    try:
+        bold = ImageFont.truetype("segoeuib.ttf",20)
+        normal = ImageFont.truetype("segoeui.ttf",18)
+    except OSError:
+        bold = normal = ImageFont.load_default()
+    for i,(path,cut) in enumerate(cells):
+        video = path/"film.mp4" if path.is_dir() else path
+        episode = video.parents[3 if video.name=="episode.mp4" else 1].name.upper()
+        x,y = 10+(i%columns)*(w+10),10+(i//columns)*(h+82)
+        rgb = subprocess.check_output([binary("ffmpeg"),"-v","error","-ss",str(cut["frame"]/FPS),
+              "-i",video,"-frames:v","1","-vf",f"scale={w}:{h}:flags=lanczos",
+              "-f","rawvideo","-pix_fmt","rgb24","pipe:1"])
+        board.paste(Image.frombytes("RGB",(w,h),rgb),(x,y+34))
+        draw.text((x+4,y+1),f"{episode}     /     {cut['shot'].upper()}",font=bold,fill="#efc47c")
+        draw.text((x+4,y+h+41),f"{cut['location']}   /   {cut['frame']/FPS:.2f} s",font=normal,fill="#f2f1e7")
+    board.save(target,quality=94,subsampling=0)
+
+
+def review(path, include_costs=False, prop=None):
     if path.is_dir():
         path = path / "film.mp4"
     social = path.name == "episode.mp4"
@@ -180,6 +230,8 @@ def review(path, include_costs=False):
     check_timestamps(path, timing["frames"])
     decoded, warnings = decode(path)
     result = check_dialogue(project, scene, timing, decoded)
+    if prop:
+        result["prop"] = prop_cuts(project,scene,timing,state,prop)
     if include_costs:
         result["costs"] = costs(project, data, delivery if social else None)
     return {"title": scene["title"], "media": checked, "shots": len(scene["shots"]),
@@ -188,10 +240,17 @@ def review(path, include_costs=False):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("path", type=Path, help="Episode revision directory, film.mp4 or its exported episode.mp4")
+    cli.add_argument("path", type=Path, nargs="+", help="Episode revision directory, film.mp4 or its exported episode.mp4")
     cli.add_argument("--costs", action="store_true", help="Show selected job times and last run costs separately")
+    cli.add_argument("--prop",help="Verify this prop's opening references and report the relevant cuts")
+    cli.add_argument("--sheet",type=Path,help="Compare a prop across the supplied edits in one PNG or JPEG")
     args = cli.parse_args()
-    result = review(args.path.resolve(), args.costs)
-    print(json.dumps(result, indent=2))
-    if result["picture_warnings"]:
+    if args.sheet and not args.prop:
+        cli.error("Choose a prop for the sheet with --prop")
+    paths = [p.resolve() for p in args.path]
+    results = [review(p,args.costs,args.prop) for p in paths]
+    if args.sheet:
+        prop_sheet(paths,results,args.sheet)
+    print(json.dumps(results[0] if len(results)==1 else results, indent=2))
+    if any(r["picture_warnings"] for r in results):
         raise SystemExit(1)

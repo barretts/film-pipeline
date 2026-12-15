@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"generation"))
 import h3
 from takefive.director import draft
-from takefive.review import check_dialogue, costs
+from takefive.review import check_dialogue, costs, prop_cuts, prop_sheet
 from story_pictures import episode_recipes, tripod_direction
 from takefive.audio import save_wav,read_wav
 from takefive.casting import cast, read_json
@@ -22,6 +22,23 @@ from takefive.reuse import changes, check_openings, compare
 
 
 class EpisodeTests(unittest.TestCase):
+    def test_prop_review_checks_reference_at_the_cut_not_only_in_the_final_state(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            scene = {"shots":[{"id":"s1","props":{}},{"id":"s2","place":"Lobby","props":{"key":"June"}}]}
+            timing = {"starts":[0,48],"lengths":[48,20]}
+            state = {"references":{"prop_key":"c"*64},"props":{"key":{"owner":"Corridor"}}}
+            dump(root/"opening-takes.json",{"s2":{"references":state["references"]}})
+            info = prop_cuts(root,scene,timing,state,"key")
+            self.assertEqual(info["cuts"],[dict(shot="s2",frame=58,holder="June",location="Lobby")])
+            with self.assertRaisesRegex(ValueError,"No shots"):
+                prop_cuts(root,scene,timing,state,"ring")
+            dump(root/"opening-takes.json",{"s2":{"references":{"prop_key":"d"*64}}})
+            with self.assertRaisesRegex(ValueError,"s2 has no matching"):
+                prop_cuts(root,scene,timing,state,"key")
+            with self.assertRaisesRegex(ValueError,"reference changed"):
+                prop_sheet([root,root],[{"prop":info},{"prop":dict(info,reference_sha256="d"*64)}],root/"proof.jpg")
+
     def test_selected_job_costs_use_accepted_take_and_are_separate_from_warm_run(self):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)

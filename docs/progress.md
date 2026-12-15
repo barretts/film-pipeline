@@ -6,7 +6,13 @@
 
 The original pilot's opening take barely articulated its line. In a controlled 352 × 640 test with the same June portrait and seed, moving the recording 36 frames moved the strongest match in the FL2VA mouth motion by 35 frames. The original REF2VA recipe missed it. A structured shot prompt also restored visible speech on REF2VA.
 
-New episodes default to [native H3 dialogue](../TakeFive/generation/SPEECH.md). MP3 and mono PCM WAV performances follow the same edit clock. The local face tracker correctly flagged shots 1–3 in the original raw pilot and cleared their replacements. A failed shot gets one selective retry. All 67 tests passed. The numbered cuts below use MuseTalk until the new episodes have passed media review.
+New episodes default to [native H3 dialogue](../TakeFive/generation/SPEECH.md). MP3 and mono PCM WAV performances follow the same edit clock. The local face tracker flagged shots 1–3 in the original raw pilot and cleared their replacements. The new [first](../TakeFive/films/spare-key/h3-dialogue/01-the-guest.mp4) and [second](../TakeFive/films/spare-key/h3-dialogue/02-something-borrowed.mp4) episodes passed audio and picture review. The table below preserves the original MuseTalk editions.
+
+## Editable Blender cuts
+
+- `ab3d3dd` keeps a speaking paragraph's actor, exact quote, action and known props together for the local director. [Night Desk](../TakeFive/examples/continuity/night-desk.txt) recasts June and Eli as Nora and Leon.
+- `fb9c9db` adds a voiced Blender edit to Make-Film. The walking shot used the Blender clip and dry voice together in REF2VA. Static dialogue defaults to FL2VA. All 75 tests passed.
+- Four voiced previews cover 4,607 frames, including the scarlet key fob in June's hand and at the lock. Changing only the second camera's lens in Blender changed only the second H3 job. The other guides decoded identically and all audio was unchanged.
 
 ## Verified episodes
 
