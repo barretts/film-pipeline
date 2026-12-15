@@ -4,9 +4,7 @@
 
 ## Scene director pilot
 
-The opt-in scene director now compiles text decisions into staged camera angles, gestures and timed reaction cuts. The hotel pilot has a replayable [DeepSeek plan](../TakeFive/examples/spare-key/01-direction.json). [Last Train](../TakeFive/examples/01-last-train.txt) exercises the local path with a different cast, set and prop. Both Blender rehearsals passed the framing checks. Full motion review is pending.
-
-The controlled Eli comparison kept 74 edit frames and identical audio. Adding speech handles reduced the measured range of mouth opening from 0.342 to 0.169, so handles remain optional. The shoulder test showed a collar release and a stronger relationship between voice and mouth movement. This metric alone does not establish phoneme sync.
+The [hotel script](../TakeFive/examples/spare-key/01-directed.txt) and [saved DeepSeek decisions](../TakeFive/examples/spare-key/01-direction.json) replay offline. The final film cuts to June at 9.54 seconds on “my hand.” Last Train uses the same workflow with local decisions and a new cast and prop. Both exports passed decode and cut checks. The director remains opt-in pending phone and two-viewer review. See [pilot results](director-results.md) and [commands](../TakeFive/README.md#direct-a-conversation).
 
 ## Verified episodes
 
