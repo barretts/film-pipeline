@@ -106,6 +106,14 @@ def make_camera(shot, room, actors):
         origin = Vector((room["offset"],0,0))
         pos, target = origin+Vector(cam["position"]), origin+Vector(cam["target"])
         lens = cam.get("lens",37.)
+    elif (cam.get("move")=="still" and cam["view"]=="wide" and len(actors)>1
+          and cam["focus"] in actors and actors[cam["focus"]]["b"]["from"]=="far"
+          and actors[cam["focus"]]["b"]["to"]=="work"):
+        # Frame the entire approach from behind the guest at a fixed angle.
+        start = actors[cam["focus"]]["path"][0]
+        pos = start+Vector((1.55,-3.05,1.62))
+        target = start+Vector((0,1.20,1.10))
+        lens = 35.
     elif cam.get("move")=="track" and cam["focus"] in actors:
         subject = actors[cam["focus"]]
         loc = subject["path"][0]
