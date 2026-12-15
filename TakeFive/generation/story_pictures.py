@@ -51,6 +51,10 @@ def dialogue_direction(shot, labels, setting, style, lines, start, end, guided):
         camera += " "+lens.rstrip(".")+"."
     if locked:
         camera += " Static shot, camera locked off, no camera movement."
+    action = shot.get("stage_direction",shot["action"]) if guided else shot["action"]
+    if guided:
+        camera += (" Reproduce the movement, framing, and camera path of <Video 1>. "
+                   "Replace the animated stand-in with the live actor from <Picture 1>.")
     subject = " ".join(labels).replace("..",".").rstrip(".")
     performance = []
     for line in lines:
@@ -61,7 +65,7 @@ def dialogue_direction(shot, labels, setting, style, lines, start, end, guided):
     return (f"For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced. "
             "The composition retains the character and scene from the opening frame.\n\n"
             f"S1 is the person in <Picture 1>, {subject}. {setting}\n\n{style} {camera}\n\n"
-            f"integrated_multimodal_description:\n[Shot 1] [0.00-{(end-start)/48000:.2f}] {shot['action']} "
+            f"integrated_multimodal_description:\n[Shot 1] [0.00-{(end-start)/48000:.2f}] {action} "
             "S1's lips form each word and relax in the pauses.\n"+"\n".join(performance)+
             "\n\noverall_soundscape:\nS1's clear voice follows the supplied recording. Faint room tone, no other speech."
             "\nnon_diegetic_music: None.\n"), locked

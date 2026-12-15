@@ -8,6 +8,7 @@ import time
 import opening_frames
 import performance
 import h3
+from steering import episode as blocking
 from render_cost import measure
 from takefive import reuse
 from story_pictures import episode_recipes, SERIAL_STYLE, STYLE
@@ -32,8 +33,10 @@ def options(cli):
     group.add_argument("--social",action="store_true",help="Also deliver phone captions and an original suspense score")
     group.add_argument("--lip-sync",choices=["auto","native","musetalk"],default="auto",
                        help="Use native H3 dialogue by default. Select musetalk for the legacy mouth pass.")
-    group.add_argument("--through",choices=["plan","frames","film"],default="film",
-                       help="Stop after audio and planning, stills or final export")
+    group.add_argument("--through",choices=["plan","guides","frames","film"],default="film",
+                       help="Stop after planning, the voiced Blender cut, stills or final export")
+    group.add_argument("--blocking",type=Path,help="Use an edited blocking.json for shot lengths, actor marks and poses")
+    group.add_argument("--blend",type=Path,help="Use an edited stage.blend with matching camera cuts")
     group.add_argument("--sample",metavar="shot001",
                        help="Render one shot with the production sound. Do not publish a new episode.")
     group.add_argument("--library",type=Path,default=ROOT/"output"/"actors")
@@ -139,12 +142,19 @@ def run(story, args):
         previous = current(folder.parent/f"e{args.episode-1:02}") if args.episode>1 else None
         base = None
     plan, sources = compile_script(story,args,previous,len(base[2]["shots"]) if base else 0)
+    edited = read_json(args.blocking) if args.blocking else None
+    if edited is not None:
+        blocking.apply_cuts(plan,edited)
     names = [s["id"] for s in plan["shots"]]
     if args.sample and args.sample not in names:
         raise ValueError(f"Choose a shot from this script to sample. Received {args.sample}")
     retakes, restages = seeds(args.retake,names), seeds(args.restage,names)
     recordings = {k:Path(v).resolve() for k,v in pairs(args.recording).items()}
-    guides = {k:Path(v).resolve() for k,v in pairs(args.guide).items()}
+    requests = pairs(args.guide)
+    forced = {k for k,v in requests.items() if v=="blender"}
+    if set(requests)-set(names):
+        raise ValueError("Unknown guide shots: "+", ".join(sorted(set(requests)-set(names))))
+    guides = {k:Path(v).resolve() for k,v in requests.items() if k not in forced}
     guide_hashes = {k:checksum(path) for k,path in guides.items()}
     style = args.style if args.style != STYLE else SERIAL_STYLE
     sync = performance.resolve(runtime,args.lip_sync)
@@ -155,6 +165,7 @@ def run(story, args):
                        checksum(Path(__file__).with_name("directed_video.py")),
                        [checksum(ROOT/"takefive"/file) for file in ("screenplay.py","casting.py","extension.py")])
     key = digest("episode-v1",story,plan,args.seed,style,args.preview,signature,retakes,restages,guide_hashes,
+                 blocking.version(),edited,checksum(args.blend) if args.blend else None,sorted(forced),
                  base[0]["sha256"] if base else None,
                  {k:checksum(path) for k,path in recordings.items()})
     project = folder/key[:16]
@@ -168,6 +179,12 @@ def run(story, args):
                 verify_film(movie,prior["media"]["frames"],width,height)
                 print("Reused verified film. No generation required.",flush=True)
                 library_action(args,project)
+                if args.through=="guides":
+                    return project/"blocking"/"preview.mp4"
+                if args.through=="plan":
+                    return project/"scene.json"
+                if args.through=="frames":
+                    return project/"looks"
                 if args.sample:
                     return sample(project,args.sample,project/prior["edit"]/"shots"/(args.sample+".mp4"))
                 return deliver(project,args)
@@ -183,8 +200,22 @@ def run(story, args):
         dump(project/"render.json",{"format":1,"renderer":"TakeFive portrait","width":width,
                                     "height":height,"timing":timing,"shot_keys":{}})
         write_shot_list(project, names, timing["lengths"])
+        stage = blocking.revise(blocking.stage_plan(plan,timing,events),edited)
+        for shot in stage["shots"]:
+            if shot["id"] in requests:
+                shot["use_guide"] = shot["id"] in forced
+        dump(project/"blocking.json",stage)
+        guided = {s["id"] for s in stage["shots"] if s["use_guide"]}
+        if args.through!="plan":
+            print("Building the voiced Blender edit on CPU.",flush=True)
+            generated = blocking.render(project,stage,args.blend)
+            guided.update(generated)
+            for name,path in generated.items():
+                if name not in guides:
+                    guides[name] = path
+                    guide_hashes[name] = checksum(path)
         stills,direction,assets = episode_recipes(plan,timing,events,args.seed,style,args.preview,retakes,
-                                                 dialogue_model=dialogue_model,guided=guides)
+                                                 dialogue_model=dialogue_model,guided=guided|guides.keys())
         episode_guides(project,direction,timing,guides,guide_hashes)
         for name,value in restages.items():
             stills["shots"][name]["seed"] = value
@@ -195,6 +226,8 @@ def run(story, args):
         print(f'{len(names)} shots, {len(events)} lines, {timing["frames"]/24:.2f} seconds',flush=True)
         if args.through=="plan":
             return project/"scene.json"
+        if args.through=="guides":
+            return project/"blocking"/"preview.mp4"
 
         queue = WORK/"story-gpu"
         queue.mkdir(parents=True,exist_ok=True)

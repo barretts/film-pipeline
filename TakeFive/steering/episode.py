@@ -1,0 +1,201 @@
+"""Block an episode from its directed shots and measured performances, without a second edit clock."""
+import re
+from pathlib import Path
+import shutil
+import time
+
+from steering.blocking import PALETTE, directed_poses, validate
+from takefive.casting import read_json
+from takefive.finishing import checksum
+from takefive.script import ROOT, WORK, digest, dump
+
+
+COLORS = {**PALETTE,"copper":"A74E2B","emerald":"107555","green":"187453","ivory":"F3EAD9",
+          "mustard":"D19D2D","yellow":"E7BC47","cobalt":"235DB5","silver":"B6B7B4","scarlet":"B92432"}
+
+
+def color(words, fallback):
+    match = re.search(r"\b("+"|".join(COLORS)+r")\b",words,re.I)
+    return COLORS[match[0].lower()] if match else fallback
+
+
+def camera_move(words, walking):
+    if re.search(r"\b(?:static|fixed|locked|tripod|no camera movement|camera (?:stays )?still)\b",words,re.I):
+        return "still"
+    if walking:
+        return "track"
+    if re.search(r"\b(?:push[ -]in|zoom in|dolly in|slow moving shot|camera pushes in)\b",words,re.I):
+        return "push"
+    if re.search(r"\b(?:pull[ -]out|pull back|dolly back)\b",words,re.I):
+        return "pull"
+    side = re.search(r"\b(?:dolly|truck|pan|movement) (?:to (?:the )?)?(left|right)\b",words,re.I)
+    return side[1].lower() if side else "still"
+
+
+def stage_plan(plan, timing, events):
+    state = plan["state"]
+    cast,sets,shots = {},{},[]
+    staged = set()
+    for shot,start,length in zip(plan["shots"],timing["starts"],timing["lengths"],strict=True):
+        key,place,visible = shot["id"],shot["place"],shot["visible"]
+        setting = state["places"][place]["appearance"]
+        outside = re.search(r"\b(street|outdoors|outside|sidewalk|exterior)\b",place,re.I)
+        sets[place] = dict(kind="street" if outside else "interior",description=setting,
+                           door_side="left",door_color="brown",door_hex="70492E",door_id=place)
+        lines = [{"id":line["id"],"speaker":line["speaker"],"mode":line["mode"],"text":line["text"],
+                  "frame":line["at_sample"]//2000-start,"samples":line["samples"],
+                  "start_sample":line["at_sample"]-start*2000} for line in events if line["shot"]==key]
+        words = shot.get("stage_direction") or shot["action"]
+        placement = ("lock" if re.search(r"\b(?:lock|keyhole)\b",words,re.I) else
+                     "palm" if re.search(r"\bpalm\b",words,re.I) else
+                     "hanging" if re.search(r"\b(?:hangs?|swings?|sways?)\b",words,re.I) else "table")
+        actors = {}
+        moving = None
+        for i,name in enumerate(visible):
+            person = state["people"][name]
+            appearance = person["appearance"]
+            clothing = shot["wardrobe"].get(name) or appearance
+            dark = re.search(r"\b(?:deep brown|dark brown|dark|brown) skin\b",appearance,re.I)
+            hair = re.search(r"(\w+)(?:[- ]\w+)? (hair|bob|curls|braids)\b",appearance,re.I)
+            cast.setdefault(name,dict(description=appearance,coat=color(clothing,"485776"),
+                skin="855444" if dark else "DCA589",hair=color(hair[0] if hair else "","432A21"),cap=None,
+                shaved=bool(re.search(r"\b(?:shaved head|bald)\b",appearance,re.I)),bob="bob" in appearance.lower(),
+                bare_hands="gloves" not in clothing.lower(),
+                pants="354052",boots="27222A",glasses="glasses" in appearance.lower(),bun="bun" in appearance.lower()))
+            # Limit a walk or a gesture to its subject in a shared shot.
+            clause = words
+            if len(visible)>1:
+                tokens = re.split(r"(?<!\w)("+"|".join(map(re.escape,visible))+r")(?!\w)",words,flags=re.I)
+                clause = " ".join(v for n,v in zip(tokens[1::2],tokens[2::2]) if n.casefold()==name.casefold())
+            speech = [line for line in lines if line["mode"]=="onscreen" and line["speaker"]==name]
+            action = "talk" if speech else "listen"
+            source = ("center" if len(visible)==1 else "visitor" if i==0 else "staff")
+            if (place,name) in staged:
+                source = "carry"
+            dest = source
+            if re.search(r"\b(?:exits|walks out|leaves the room)\b",clause,re.I):
+                action,source,dest,moving = "exit","center","outside",name
+            elif re.search(r"\b(?:walks?|walking|crosses|crossing|strides?|approaches|moves across)\b",clause,re.I):
+                reverse = re.search(r"(?:toward|to|screen|moves?) (?:the )?left\b",clause,re.I)
+                source,dest = ("right","center") if reverse else ("door","work")
+                action,moving = "walk",name
+            elif re.search(r"\b(?:enters|comes in|steps inside)\b",clause,re.I):
+                action,source,dest,moving = "enter","outside","center",name
+            elif re.search(r"\b(?:sits|seated|sitting)\b",clause,re.I):
+                action,source,dest = action+"_seated","staff","staff"
+            if action=="exit":
+                staged.discard((place,name))
+            else:
+                staged.add((place,name))
+            poses = directed_poses(clause,length)
+            for pose in poses:
+                if pose["pose"]=="lean" and shot["camera"]=="close":
+                    pose["weight"] = .35
+            if re.search(r"\b(?:turns|glances|looks) (?:toward|to|at|away|left|right)",clause,re.I):
+                poses.append({"frame":length//2,"pose":"look","weight":.6,"hold_frames":length//4})
+            if name in shot["props"].values() and not any(p["pose"]=="raise_hand" for p in poses):
+                at = min(12,length//4) if re.search(r"\b(?:lifts?|raises?)\b",clause,re.I) else 0
+                poses.append({"frame":at,"pose":"raise_hand","weight":.78,"hold_frames":length-1-at})
+            for line in speech:
+                at = min(length-1,line["frame"]+min(8,line["samples"]//4000))
+                poses.append({"frame":at,"pose":"talk","weight":.48})
+            actors[name] = {"action":action,"from":source,"to":dest,"face":"front",
+                            "start_frame":0,"end_frame":max(1,round((length-1)*.78)) if name==moving else length-1,
+                            "moving_at_start":False,"moving_at_end":False,"turn_at_end":name==moving,
+                            "poses":poses}
+        view = shot["camera"]
+        move = camera_move(shot.get("lens") or words,moving)
+        focus = moving or (visible[0] if visible else "work" if view=="insert" else "room")
+        if not visible and shot["props"] and placement=="lock":
+            focus = "door"
+        camera = {"view":view,"focus":focus,"move":move}
+        if len(visible)==1:
+            camera["side"] = -.35 if list(state["people"]).index(focus)%2==0 else .35
+        shots.append({"id":key,"script":words,"set":place,"frames":length,"camera":camera,
+                      "source_frames":length,"source_actors":digest(actors),
+                      "actors":actors,"dialogue":lines,"props":shot["props"],"placement":placement,
+                      "use_guide":bool(moving or move!="still")})
+    result = {"version":1,"title":plan["title"],"fps":24,"width":216,"height":384,
+              "cast":cast,"sets":sets,"shots":shots,"props":{
+                  n:{**spec,"shade":color(spec["appearance"],"D3AC58")} for n,spec in state["props"].items()}}
+    validate(result)
+    return result
+
+
+def version():
+    sources = [Path(__file__).with_name(n) for n in ("episode.py","blocking.py","film.py","blender_film.py",
+                                                      "blender_stage.py","sets.py","guide_bundle.py")]
+    return digest([checksum(p) for p in [*sources,ROOT/"takefive"/"stage.py"]])
+
+
+def apply_cuts(plan, edited):
+    """Recompute the audio edit from the changed cut lengths before baking animation."""
+    if [s["id"] for s in edited["shots"]] != [s["id"] for s in plan["shots"]]:
+        raise ValueError("Blocking must match the script's shot IDs in order")
+    for source,shot in zip(plan["shots"],edited["shots"],strict=True):
+        if source["place"]!=shot["set"] or set(source["visible"])!=set(shot["actors"]):
+            raise ValueError(f"{source['id']}: change cast and location in the script")
+        if type(shot["frames"]) is not int or not 18<=shot["frames"]<=360:
+            raise ValueError(f"{source['id']}: use 18 to 360 frames for the cut")
+        if shot["frames"]!=shot.get("source_frames"):
+            source["seconds"] = shot["frames"]/24
+
+
+def revise(auto, edited):
+    if edited is None:
+        return auto
+    for original,shot in zip(auto["shots"],edited["shots"],strict=True):
+        if shot["frames"]!=original["frames"]:
+            raise ValueError(f"{shot['id']} needs at least {original['frames']} frames for its recording")
+        shot["dialogue"] = original["dialogue"]
+        shot["props"] = original["props"]
+        if digest(shot["actors"])==shot.get("source_actors"):
+            # Preserve an automatic cue's relation to the cut or the speech
+            # when users edit length alone, even across a dialogue bridge.
+            shot["actors"] = original["actors"]
+            shot["source_actors"] = original["source_actors"]
+        else:
+            for actor in shot["actors"].values():
+                actor["end_frame"] = min(actor["end_frame"],shot["frames"]-1)
+        if any(shot.get(field)!=original.get(field) for field in ("camera","actors","placement")):
+            shot["use_guide"] = True
+        if shot["placement"] not in ("table","palm","lock","hanging") or type(shot["use_guide"]) is not bool:
+            raise ValueError(f"{shot['id']}: invalid prop placement or use_guide")
+    validate(edited)
+    return edited
+
+
+def render(project, stage, blend=None):
+    from steering.film import build
+    cache = WORK/"episode-blocking"
+    started = time.monotonic()
+    base,report = build(stage,cache,soundtrack=project/"mix.wav")
+    take = base
+    if blend:
+        take,report = build(stage,cache,blend,soundtrack=project/"mix.wav")
+    shots = read_json(take/"guides.json")["shots"]
+    before = read_json(base/"guides.json")["shots"]
+    output = project/"blocking"
+    (output/"guides").mkdir(exist_ok=True,parents=True)
+    for rel in report["media"]:
+        if rel in ("draft.mp4","depth.mp4"):
+            continue
+        destination = output/rel
+        destination.parent.mkdir(exist_ok=True,parents=True)
+        if not destination.exists():
+            shutil.copyfile(take/rel,destination)
+        elif checksum(destination)!=checksum(take/rel):
+            raise ValueError(f"Edited preview asset {destination}. Pass the edited stage with --blend or save your copy separately.")
+    used = {}
+    for shot in stage["shots"]:
+        name = shot["id"]
+        changed = before[name]["picture_sha256"]!=shots[name]["picture_sha256"]
+        if changed or shot["use_guide"]:
+            used[name] = output/shots[name]["picture"]
+    dump(output/"review.json",{"take":take.name,"seconds":round(time.monotonic()-started,2),
+         "frames":report["settings"]["frames"],"warnings":report["warnings"],"steering":list(used)})
+    for warning in report["warnings"]:
+        print(warning,flush=True)
+    print("Blender preview",output/"preview.mp4",flush=True)
+    print("Editable stage",output/"stage.blend",flush=True)
+    return used

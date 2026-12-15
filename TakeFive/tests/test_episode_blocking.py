@@ -1,0 +1,145 @@
+"""The author, the Blender draft and the H3 guide share the performance clock."""
+from copy import deepcopy
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/"generation"))
+from steering import episode
+from story_pictures import episode_recipes
+from takefive.casting import cast
+from takefive.screenplay import screenplay
+from takefive.story_audio import RATE, FRAME, write_performances
+from takefive.script import dump
+
+
+SCRIPT = """Title: Night desk
+Cast Nora (Kristin): Pale skin, copper bob
+Wardrobe Nora: Green blouse
+Cast Leon (Ryan): Deep brown skin, shaved head
+Prop key: Brass key with a scarlet fob
+Holder key: Nora
+INT. Lobby
+Camera: medium, tracking shot
+Nora walks from the door to the desk.
+Nora (beat): Wait.
+
+Camera: close, locked camera
+Leon nods.
+Leon: For whom?
+
+Camera: close
+Nora lifts the key.
+Nora (bridge): Your wife.
+
+Camera: insert
+The key swings in the door lock.
+"""
+
+
+class EpisodeBlockingTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.plan = screenplay(SCRIPT)
+        cast(self.plan,ROOT,{}, {})
+
+    def direct(self, edits=None):
+        if edits:
+            episode.apply_cuts(self.plan,edits)
+        with patch("takefive.story_audio.speech",return_value=(None,np.sin(.1*np.arange(RATE)),[])):
+            self.timing,self.events = write_performances(self.plan["shots"],self.folder,self.folder/"voices",41)
+        stage = episode.stage_plan(self.plan,self.timing,self.events)
+        return episode.revise(stage,edits)
+
+    def test_track_static_reverse_prop_cutaway_and_bridge(self):
+        stage = self.direct()
+        self.assertEqual([s["frames"] for s in stage["shots"]],self.timing["lengths"])
+        a,b,c,d = stage["shots"]
+        self.assertEqual([s["use_guide"] for s in stage["shots"]],[True,False,False,False])
+        self.assertEqual((a["camera"]["move"],a["actors"]["Nora"]["action"]),("track","walk"))
+        self.assertEqual(a["dialogue"][0]["start_sample"],int(.78*RATE))
+        self.assertLess(a["camera"]["side"]*b["camera"]["side"],0)
+        self.assertEqual(c["actors"]["Nora"]["from"],"carry")
+        self.assertEqual(c["props"],{"key":"Nora"})
+        self.assertIn("raise_hand",[p["pose"] for p in c["actors"]["Nora"]["poses"]])
+        line, = c["dialogue"]
+        self.assertGreater(line["samples"]+line["start_sample"],c["frames"]*FRAME)
+        self.assertEqual((d["actors"],d["dialogue"],d["placement"],d["camera"]["focus"]),({},[],"lock","door"))
+        self.assertEqual(stage["props"]["key"]["shade"],"B92432")
+
+    def test_directed_movement_uses_the_written_action_and_the_recording_together(self):
+        self.plan["shots"][0].update(action="Nora says.",stage_direction="Nora walks toward the desk.")
+        stage = self.direct()
+        guided = {s["id"] for s in stage["shots"] if s["use_guide"]}
+        _,motion,_ = episode_recipes(self.plan,self.timing,self.events,41,"cinema",
+                                     dialogue_model="fl2va",guided=guided)
+        a,b,c,d = motion["shots"].values()
+        self.assertEqual(a["model"],"ref2va")
+        self.assertIn("Nora walks toward the desk.",a["prompt"])
+        self.assertIn("<Video 1>",a["prompt"])
+        self.assertIn("[0.78-1.78]",a["prompt"])
+        self.assertTrue(b["locked_camera"])
+        self.assertEqual(c["model"],"fl2va")
+        self.assertNotIn("Your wife.",d["prompt"])
+
+    def test_recut_retimes_auto_poses_but_keeps_the_other_cuts_and_speech(self):
+        before = self.direct()
+        old_events = self.events
+        edits = deepcopy(before)
+        edits["shots"][1]["frames"] = 51
+        edits["shots"][1]["dialogue"][0]["text"] = "Incorrect"
+        after = self.direct(edits)
+        a,b,c,d = after["shots"]
+        self.assertEqual((a,c,d),tuple(before["shots"][i] for i in (0,2,3)))
+        self.assertEqual(b["frames"],51)
+        self.assertEqual(b["actors"]["Leon"]["end_frame"],50)
+        self.assertEqual(b["actors"]["Leon"]["poses"][0]["frame"],25)
+        self.assertEqual(b["dialogue"][0]["text"],"For whom?")
+        self.assertFalse(b["use_guide"])
+        delta = before["shots"][1]["frames"]-51
+        self.assertEqual(self.events[2]["at_sample"],old_events[2]["at_sample"]-delta*FRAME)
+
+    def test_recut_rejects_clipped_dialogue_and_wrong_cast(self):
+        edits = self.direct()
+        edits["shots"][0]["frames"] = 18
+        with self.assertRaisesRegex(ValueError,"needs at least"):
+            self.direct(edits)
+        edits["shots"][0]["actors"].clear()
+        with self.assertRaisesRegex(ValueError,"change cast"):
+            self.direct(edits)
+
+    def test_changing_one_pose_steers_one_more_shot(self):
+        edits = self.direct()
+        edits["shots"][1]["actors"]["Leon"]["poses"][0]["frame"] = 29
+        self.assertEqual([s["use_guide"] for s in self.direct(edits)["shots"]],[True,True,False,False])
+
+    def test_changed_blender_pixels_select_only_the_edited_and_moving_cuts(self):
+        stage = self.direct()
+        def take(name):
+            folder = self.folder/name
+            folder.mkdir()
+            index = {"shots":{s["id"]:{"picture":s["id"]+".mp4",
+                        "picture_sha256":name if s["id"]=="shot002" else s["id"]} for s in stage["shots"]}}
+            dump(folder/"guides.json",index)
+            return folder,{"settings":{"frames":self.timing["frames"]},"media":{},"warnings":[]}
+        with patch("steering.film.build",side_effect=[take("generated"),take("edited")]):
+            guides = episode.render(self.folder,stage,self.folder/"changed.blend")
+        self.assertEqual(list(guides),["shot001","shot002"])
+
+    def test_moves_respect_the_camera_instruction(self):
+        for text,expected in [("slow push in","push"),("dolly to the right","right"),
+                              ("slow movement to the left","left"),("pull back","pull"),
+                              ("no camera movement","still")]:
+            self.assertEqual(episode.camera_move(text,False),expected)
+        self.assertEqual(episode.camera_move("fixed camera",True),"still")
+
+
+if __name__=="__main__":
+    unittest.main()

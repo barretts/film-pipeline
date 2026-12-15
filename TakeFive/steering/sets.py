@@ -1,7 +1,67 @@
 """Build each named location once. Marks and prop geometry share the same local coordinates."""
 import math
+import re
 from mathutils import Vector
 from takefive import stage
+
+
+def build_prop(name, spec):
+    """One editable stand-in for a declared object. Its origin is the grip."""
+    root = stage.empty("Prop / "+name)
+    text = f"{name} {spec['appearance']}".lower()
+    shade = spec["shade"]
+    brass = "DEA83F"
+    if re.search(r"\bkey\b",text):
+        # The key and tag hang from the same ring throughout the edit.
+        for i in range(16):
+            a,b = math.tau*i/16,math.tau*(i+1)/16
+            stage.bar("Ring",(.023*math.cos(a),0,.023*math.sin(a)),
+                      (.023*math.cos(b),0,.023*math.sin(b)),.0038,brass,root)
+        if "fob" in text or "tag" in text:
+            tag = stage.box("Fob",(0,0,-.086),(.083,.009,.083),shade,root)
+            tag.rotation_euler.y = math.pi/4 if "diamond" in text else 0
+            stage.bar("Loop",(0,0,-.016),(0,0,-.05),.008,shade,root)
+        stage.bar("Key",(0,-.012,-.016),(.028,-.012,-.120),.006,brass,root)
+        stage.box("Teeth",(.035,-.012,-.108),(.025,.009,.017),brass,root)
+    elif "pendant" in text:
+        for side in (-1,1):
+            stage.bar("Chain",(side*.055,0,.18),(0,0,-.044),.002,brass,root)
+            wing = stage.oval("Charm",(side*.018,0,-.056),(.026,.009,.009),brass,root)
+            wing.rotation_euler.y = -side*.5
+    elif "wristband" in text:
+        for x,stripe in ((-.035,"E08396"),(.035,"467ECB")):
+            stage.box("Band",(x,0,-.065),(.041,.006,.15),"F3F2EB",root)
+            stage.box("Stripe",(x,-.004,-.065),(.009,.004,.15),stripe,root)
+    else:
+        stage.box(name,(0,0,-.058),(.159,.009,.097),shade,root)
+        if "seal" in text:
+            stage.oval("Seal",(0,-.006,-.055),(.015,.005,.015),"AB2532",root)
+    return root
+
+
+def insert_mark(shot, room):
+    place = shot["placement"]
+    if place=="lock":
+        return room["marks"]["door"]+Vector((-.45*room["sign"],.49,.88))
+    return room["marks"]["work"]+Vector((0,.66,{"table":.884,"palm":1.07,"hanging":1.32}[place]))
+
+
+def insert_support(shot, room, cast):
+    """Support a detail shot with a lock or hand, inside its own cut."""
+    pos = insert_mark(shot,room)
+    root = stage.empty(shot["id"]+" / Insert")
+    if shot["placement"]=="lock":
+        stage.oval("Keyhole",(0,.054,.007),(.041,.034,.068),"A7834B",root)
+        stage.bar("Pin",(0,0,0),(0,.056,0),.009,"513A2A",root)
+    elif shot["placement"]=="palm":
+        actor = cast.get(next(iter(shot["props"].values())),{})
+        skin = actor.get("skin","BE9370")
+        stage.oval("Palm",(0,-.064,-.05),(.082,.106,.033),skin,root)
+        for i in range(4):
+            stage.oval("Finger",((i-1.5)*.034,.032,-.039),(.018,.066,.019),skin,root)
+        stage.oval("Thumb",(-.072,-.062,-.028),(.022,.057,.021),skin,root)
+        stage.bar("Cuff",(0,-.12,-.065),(0,-.48,-.09),.075,actor.get("coat","445563"),root)
+    return root,pos
 
 
 def build(name, spec, offset):

@@ -69,8 +69,12 @@ def build_rig(name, colors):
     part("Mouth",(.122,0,1.601),(.007,.024,.004),"boots","head")
     if colors.get("cap"):
         part("Wool cap", (.001, 0, 1.743), (.125, .111, .092), "cap", "head")
-    else:
+    elif not colors.get("shaved"):
         part("Hair", (-.012, 0, 1.727), (.116, .105, .075), "hair", "head")
+        if colors.get("bob"):
+            part("Bob",(-.069,0,1.62),(.094,.122,.178),"hair","head")
+            for sign in (-1,1):
+                part("Bob side",(.014,.098*sign,1.623),(.062,.025,.141),"hair","head")
     if colors.get("bun"):
         part("Hair bun",(-.112,0,1.72),(.07,.065,.067),"hair","head")
     if colors.get("glasses"):
@@ -88,7 +92,10 @@ def build_rig(name, colors):
             a, b, _ = bones[key]
             attach(stage.bar(bone, a, b, radius, colors[color]), key)
             part(bone+" joint", a, (radius, radius, radius), color, key)
-        part("Glove", (.010, sign*.235, .843), (.051, .047, .075), "boots", "forearm."+side)
+        if colors.get("bare_hands"):
+            part("Hand", (.010, sign*.235, .843), (.051, .047, .075), "skin", "forearm."+side)
+        else:
+            part("Glove", (.010, sign*.235, .843), (.051, .047, .075), "boots", "forearm."+side)
         part("Boot", (.055, sign*.11, .012), (.151, .078, .073), "boots", "boot."+side)
     return rig
 
@@ -131,8 +138,9 @@ def apply_pose(rig, position, heading, dist, gait, *, seated=False, gesture=None
     g = gesture or {}
     angles["spine"] += .61*g.get("lean", 0.)
     angles["head"] += .25*g.get("nod", 0.) + .15*g.get("talk",0.) + .29*g.get("lean",0.) - .36*g.get("look_up",0.)
-    angles["upper_arm.R"] -= 1.48*g.get("point", 0.) + 1.68*g.get("raise_hand", 0.) + .58*g.get("talk", 0.)
-    angles["forearm.R"] -= 1.30*g.get("point", 0.) + 2.46*g.get("raise_hand", 0.) + 1.02*g.get("talk", 0.)
+    talk = 0. if g.get("raise_hand") else g.get("talk", 0.)
+    angles["upper_arm.R"] -= 1.48*g.get("point", 0.) + 1.68*g.get("raise_hand", 0.) + .58*talk
+    angles["forearm.R"] -= 1.30*g.get("point", 0.) + 2.46*g.get("raise_hand", 0.) + 1.02*talk
     rotations = {n: Quaternion((0, 1, 0), a) for n, a in angles.items()}
     rotations["head"] = Quaternion((0, 0, 1), .70*g.get("look", 0.)) @ rotations["head"]
     for pb in rig.pose.bones:

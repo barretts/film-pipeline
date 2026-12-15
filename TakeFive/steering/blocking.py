@@ -283,6 +283,9 @@ def validate(plan):
         if (shot["set"] not in plan["sets"] or cam["view"] not in VIEWS
                 or cam["focus"] not in ["room","door","work",*shot["actors"]]):
             raise ValueError(f"{ident}: invalid set, camera or focus")
+        if (cam.get("move","still") not in ("still","track","push","pull","left","right")
+                or (cam.get("move")=="track" and cam["focus"] not in shot["actors"])):
+            raise ValueError(f"{ident}: invalid camera move or missing tracking subject")
         for name,b in shot["actors"].items():
             if (name not in plan["cast"] or b["action"] not in ROLES[1:] or b["from"] not in MARKS
                     or b["to"] not in MARKS or b["face"] not in ["carry","front","door","work","left","right",*plan["cast"]]):
