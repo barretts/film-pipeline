@@ -129,7 +129,7 @@ def delivery_modes(context):
     return ["onscreen"]
 
 
-def draft(story, count, seed, cache):
+def draft(story, count, seed, cache, *, continuity=None):
     if not story.strip():
         raise ValueError("The story is empty.")
     matches = list(re.finditer(r'["“]([^"“”]+)["”]',story))
@@ -140,7 +140,20 @@ def draft(story, count, seed, cache):
         check_cast(answer)
         if matches and not answer["people"]:
             raise ValueError("The quoted dialogue requires at least one speaking character or narrator")
-    cast = ask(CAST_INSTRUCTION,story,CAST_SCHEMA,seed,cache,1400,check_people)
+    instruction, brief, schema = CAST_INSTRUCTION, story, CAST_SCHEMA
+    if continuity is not None:
+        schema = {**CAST_SCHEMA, "properties":{**CAST_SCHEMA["properties"],
+                  "people":items(record(name=TEXT, appearance=TEXT, wardrobe=TEXT, voice=choice(["Kristin","Ryan"])))}}
+        instruction = instruction.replace("hair and a specific outfit.", "and hair. Put clothing only in wardrobe.")
+        instruction += " Use exact existing cast and location names for returning characters and sets."
+        brief = json.dumps({"continuity": continuity, "new_story": story},ensure_ascii=False)
+    cast = ask(instruction,brief,schema,seed,cache,1400,check_people)
+    if continuity:
+        for group in ("people","places"):
+            for item in cast[group]:
+                known = continuity[group].get(item["name"])
+                if known:
+                    item.update({k: known[k] for k in ("appearance","voice","wardrobe") if k in known})
     names = [p["name"] for p in cast["people"]]
     places = [p["name"] for p in cast["places"]]
     slots = dialogue_slots(story,matches,count)
@@ -168,6 +181,9 @@ def draft(story, count, seed, cache):
                   "in the story to identify its speaker, action and source. Empty slots show intervening action."
                   if matches else " Supply a line only if the brief calls for speech. Respect silent action.")
     request=json.dumps({"story":story,"cast_and_locations":cast,"shot_order":keys,"timed_lines":assigned},ensure_ascii=False)
+    if continuity:
+        request=json.dumps({"previous":continuity["history"][-2:], "props":continuity["props"],
+                            **json.loads(request)},ensure_ascii=False)
     def check(answer):
         for i,key in enumerate(keys):
             s = answer[key]

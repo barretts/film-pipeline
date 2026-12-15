@@ -1,0 +1,82 @@
+from pathlib import Path
+import tempfile
+import unittest
+
+from PIL import Image
+
+from takefive.casting import cast, freeze, load_actor, materialize, read_json, save_actor
+from takefive.screenplay import screenplay
+
+STORY = """Title: Platform Six
+Cast Inez (Kristin): Dark curly hair.
+Wardrobe Inez: Red coat.
+Cast Glen (Ryan): Shaved head and moustache.
+Location Hall: White marble lobby
+Prop ticket: Gold paper ticket
+Holder ticket: Inez
+INT. Hall
+Inez (bitter): I paid for it.
+Inez (bridge): You were never here.
+Glen (beat): You knew?
+
+Inez passes Glen the ticket.
+Holder ticket: Glen
+EXT. Station
+Glen holds the ticket.
+Inez (off): I signed it.
+"""
+
+
+class ScreenplayTests(unittest.TestCase):
+    def test_story_state_and_camera_follow_the_script(self):
+        plan = screenplay(STORY)
+        first, reverse, transfer, station = plan["shots"]
+        self.assertEqual(first["visible"],["Inez"])
+        self.assertEqual(first["lines"][1]["delivery"],"across_cut")
+        self.assertEqual(reverse["visible"],["Glen"])
+        self.assertEqual(transfer["props"],{"ticket":"Inez"})
+        self.assertEqual(station["props"],{"ticket":"Glen"})
+        self.assertEqual(station["visible"],["Glen"])
+        later = screenplay("Wardrobe Inez: Blue jacket.\nInez holds out her hand.\nInez: The ticket, please.",
+                           plan["state"], offset=4)
+        self.assertEqual(later["shots"][0]["wardrobe"]["Inez"],"Blue jacket.")
+        self.assertEqual(later["shots"][0]["place"],"Station")
+        self.assertEqual(later["shots"][0]["id"],"shot005")
+        self.assertEqual(plan["state"]["people"]["Inez"]["wardrobe"],"Red coat.")
+
+    def test_bad_names_are_rejected_before_render(self):
+        for extra in ["Unknown: What?", "Holder ticket: Nobody", "Voice Glen: Someone", "Hold: -3"]:
+            with self.subTest(extra=extra),self.assertRaises(ValueError):
+                screenplay(STORY+"\n"+extra)
+
+    def test_recast_keeps_face_and_voice_but_leaves_film_state_behind(self):
+        with tempfile.TemporaryDirectory() as folder:
+            project = Path(folder)
+            library = project/"library"
+            plan = screenplay(STORY)
+            cast(plan,library,{},{})
+            (project/"looks").mkdir()
+            for person in ("inez","glen"):
+                Image.new("RGB",(8,12),"red").save(project/"looks"/f"face_{person}.png")
+            freeze(project,plan,["face_inez","face_glen"])
+            version = save_actor(project,library,"Inez","star")
+            self.assertEqual(load_actor(library,"star")[0], version)
+            other = screenplay("Cast Kay (Ryan): New face\nWardrobe Kay: Green suit\nINT. Bank\nKay: Hello.")
+            sources = cast(other,library,{"Kay":version},{})
+            self.assertEqual(set(sources),{"face_kay"})
+            self.assertEqual(other["shots"][0]["lines"][0]["voice"],"Kristin")
+            self.assertEqual(other["state"]["people"]["Kay"]["appearance"],"Dark curly hair.")
+            self.assertEqual(other["shots"][0]["wardrobe"]["Kay"],"Green suit")
+            self.assertEqual(other["state"]["props"],{})
+            second = project/"second"
+            second.mkdir()
+            materialize(second,sources)
+            freeze(second,other,sources)
+            old = read_json(second/"continuity.json")
+            sources["face_kay"].write_bytes(b"bad")
+            with self.assertRaisesRegex(ValueError,"changed reference"):
+                load_actor(library,"star")
+            episode = screenplay("Kay: Again.",old)
+            inherited = cast(episode,library,{},{"Kay":"Ryan"},second)
+            self.assertEqual(episode["shots"][0]["lines"][0]["voice"],"Ryan")
+            self.assertEqual(set(inherited),{"face_kay"})
