@@ -22,7 +22,7 @@ Run from `F:\film-pipeline\TakeFive` in PowerShell. The launcher starts and stop
 .\Make-Film.cmd .\examples\spare-key\04.txt --series spare-key --episode 4 --seed 4104 --lip-sync native --score
 ~~~
 
-[The Guest](films/spare-key/01-the-guest.mp4) and [Something Borrowed](films/spare-key/02-something-borrowed.mp4) use different views of the lobby for June and Eli. The [production notes](../docs/production.md) identify the release revisions, render costs and verification steps. Previous editions with a separate mouth pass are in [earlier-musetalk](films/spare-key/earlier-musetalk/). Changing a script creates a new revision under `output`. The release copies under `films` stay intact.
+[The Guest](films/spare-key/01-the-guest.mp4) and [Something Borrowed](films/spare-key/02-something-borrowed.mp4) use different views of the lobby for June and Eli. [The Last Page](films/spare-key/03-the-last-page.mp4) and [Six Minutes](films/spare-key/04-six-minutes.mp4) continue the story in full-size episodes. All four main files use native H3 dialogue. [Compare the key across all four cuts](films/spare-key/key-continuity.jpg). The [production notes](../docs/production.md) identify the release revisions, render costs and verification steps. Previous editions with a separate mouth pass are in [earlier-musetalk](films/spare-key/earlier-musetalk/). Changing a script creates a new revision under `output`. The release copies under `films` stay intact.
 
 Run the commands in order. The first casts two actors from text and saves them to the library. Each following episode reads the previous episode's last completed revision. It inherits portraits, voices, clothes, locations, camera views, props and story history. The writer supplies the next events. The two short pilots use preview resolution. The last two scripts use the same production workflow at full size.
 
@@ -103,11 +103,11 @@ The normal run makes the Blender preview automatically. A walk, requested camera
 
 ### Reproduce Night Desk
 
-The two prose scripts use the June and Eli actors saved by the first Make-Film command above. The first command keeps the original walking performance by selecting a [saved Blender guide](examples/night-desk/nora-walk.mp4). Leave off the final `--guide` option for a fresh walk from the automatic Blender stage. The second script brings the performers back without a casting option. It assigns one recurring envelope to three shots.
+The two prose scripts use the June and Eli actors saved by the first Make-Film command above. The first command keeps the original walking performance by selecting a [saved Blender guide](examples/night-desk/nora-walk.mp4). Leave off the final `--guide` option for a fresh walk from the automatic Blender stage. The second script brings the performers back without a casting option. It assigns one recurring envelope to three shots. The final option on episode two selects Nora's alternate take on “I know that seal.” Omit it for the original performance.
 
 ~~~powershell
 .\Make-Film.cmd .\examples\night-desk\01.txt --series night-desk --preview --seed 7180 --cast Nora=june --cast Leon=eli --score --guide shot001=.\examples\night-desk\nora-walk.mp4
-.\Make-Film.cmd .\examples\night-desk\02.txt --series night-desk --episode 2 --preview --seed 7181 --score
+.\Make-Film.cmd .\examples\night-desk\02.txt --series night-desk --episode 2 --preview --seed 7181 --score --retake shot002=718102
 ~~~
 
 The everyday Make-Episode launcher creates its own library names, such as `spare-key-june` and `spare-key-eli`. A new show can start with plain text and no casting options. To recast someone, use the saved actor ID from `--list-actors`.
