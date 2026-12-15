@@ -15,6 +15,6 @@ Produce four connected vertical episodes from text through [Make-Film](../TakeFi
 
 - The first edit of *The Last Page* passed full decode with 17 shots, 25 lines and two dialogue bridges over 67.5 seconds. The brass key and scarlet fob remain clear. One reaction lost June from frame. Testing the older tripod wording on the same inputs.
 - *Six Minutes* has 21 shots and 29 lines. Fixing the sound of Lily's name and the pauses kept 25 recordings and all the staging recipes intact. Its 81.38-second mix passed the bridge check and the plan inherits all nine prior references.
-- The railway tests cover a returning actor in a new role with a timed Blender guide, plus a fresh ticket handoff followed by an appended platform scene.
+- [Last Train](../TakeFive/output/series/last-train/e01/cdb17f4a0d9459ac/film.mp4) uses the exact June portrait and voice as Iris in a navy uniform. A five-second Blender guide and dry speech reached H3 together. The face was detected in 120/120 frames. The head turn follows the guide approximately.
 
 Next check the matched camera test and both longer exports, then verify the ticket extension and selective edits.

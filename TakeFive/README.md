@@ -72,7 +72,8 @@ A full run saves `film.mp4` at 24 fps with 48 kHz sound. Both phone options prin
 ~~~powershell
 .\Make-Film.cmd --list-actors
 .\Make-Film.cmd --series spare-key --episode 1 --save-actor June=june
-.\Make-Film.cmd .\examples\continuity\last-train.txt --series last-train --preview --shots 1 --cast Iris=june --seed 6601 --lip-sync musetalk
+.\Make-Steering-Video.cmd .\examples\continuity\counter.json
+.\Make-Film.cmd .\examples\continuity\last-train.txt --series last-train --preview --shots 1 --cast Iris=june@33eac10af8297b79 --seed 6601 --lip-sync musetalk --guide shot001=.\output\steering\counter\draft.mp4
 ~~~
 
 `--cast Iris=june` selects the current actor for a new role. To pin a version, use the exact ID printed by `--list-actors`, such as `--cast Iris=june@33eac10af8297b79`. Only identity and default voice travel to a new film. `--voice Iris=Ryan` overrides the voice independently. The installed English voices are Kristin and Ryan.
