@@ -29,6 +29,8 @@ def save(path, value):
 def read_key(env_file):
     if env_file:
         for line in Path(env_file).read_text(encoding="utf-8-sig").splitlines():
+            if re.fullmatch(r"sk-or-[\w-]+",line.strip()):
+                return line.strip()
             match = re.fullmatch(r"\s*(?:export\s+)?OPENROUTER_API_KEY\s*=\s*(.*?)\s*", line)
             if match:
                 value = match[1]
@@ -128,6 +130,8 @@ class CloudPlanner:
             "response_format": {"type": "json_schema", "json_schema": {
                 "name": "steering_plan", "strict": True, "schema": schema}},
         }
+        if self.model in ("deepseek/deepseek-v4-flash-0731","qwen/qwen3.8-flash"):
+            payload["provider"] = {"max_price":{"prompt":.30,"completion":1.0}}
         directory.mkdir(parents=True, exist_ok=True)
         path = directory / (digest("openrouter-chat-v1", payload) + ".json")
         if path.exists():

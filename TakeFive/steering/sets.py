@@ -109,9 +109,26 @@ def build(name, spec, offset):
     box("Beyond the doorway",(door_x,4.70,1.30),(8,.15,3.20),"CEDBDE" if snowy else "A9B9B7")
     reception = not outdoor and re.search(r"\b(?:front|reception) desk\b",spec.get("description",""),re.I)
     wx = work_x
-    box("Window surround",(wx,1.60,1.80),(1.99,.13,1.03),"465961")
-    box("Daylight window",(wx,1.49,1.80),(1.84,.055,.88),"C8E0DF")
-    box("Mullion",(wx,1.44,1.80),(.055,.06,.91),"64787A")
+    if reception:
+        box("Upper reverse",(0,-6.84,4.14),(12,.18,1.1),"164C50")
+        box("Upper wall",(0,1.74,4.14),(12,.18,1.1),"164C50")
+        box("Teal key wall",(wx,1.57,2.33),(5.0,.10,4.7),"104344")
+        for col in range(-5,6):
+            x = wx+col*.22
+            box("Brass rail",(x,1.49,1.8),(.012,.028,1.42),"D5A153")
+            for row in range(5):
+                z = 1.27+row*.26
+                box("Brass hook",(x,1.46,z),(.06,.045,.036),"F4BA64")
+                box("Key tag",(x,1.45,z-.064),(.036,.015,.08),"C48742")
+        for side in (-1,1):
+            oval("Globe",(wx+side*1.45,1.33,1.93),(.17,)*3,"FFE4A3")
+            box("Marble column",(wx+side*2.2,-5.8,2.3),(.55,.55,4.6),"255053")
+            box("Glass entry",(wx+side*.95,-6.49,1.95),(1.88,.08,3.9),"315079")
+            box("Entry handle",(wx+side*.15,-6.39,1.42),(.045,.08,.85),"DFA84D")
+    else:
+        box("Window surround",(wx,1.60,1.80),(1.99,.13,1.03),"465961")
+        box("Daylight window",(wx,1.49,1.80),(1.84,.055,.88),"C8E0DF")
+        box("Mullion",(wx,1.44,1.80),(.055,.06,.91),"64787A")
     if outdoor:
         box("Pavement",(0,-.25,-.010),(13,3.8,.04),"DFE6E7" if snowy else "A4A19A")
         box("Curb",(0,-2.10,-.01),(13,.13,.11),"CCD6D4")
@@ -125,7 +142,7 @@ def build(name, spec, offset):
         for side in (-1,1):
             box("Side wall",(side*5.94,-2.52,1.80),(.17,8.7,3.6),wall)
         box("Reverse wall",(0,-6.84,1.80),(12,.17,3.60),wall)
-        box("Ceiling",(0,-2.50,3.64),(12,8.85,.13),"C5CAC5")
+        box("Ceiling",(0,-2.50,4.68 if reception else 3.64),(12,8.85,.13),"C5CAC5")
         box("Reverse wall trim",(0,-6.72,.81),(12,.07,.075),"748687" if snowy else "A69983")
         box("Notice board",(1.2,-6.7,1.58),(1.45,.10,.70),"667575")
         for x,z in ((.78,1.65),(1.13,1.53),(1.52,1.62)):
@@ -136,9 +153,9 @@ def build(name, spec, offset):
             box("Desk support",(wx+x,.37,.39),(.10,.58,.78),"5B6363")
         box("Desk apron",(wx,.085,.59),(1.59,.075,.35),color)
         if reception:
-            box("Reception ledge",(wx,.23,.99),(1.80,.44,.07),"784429")
-            box("Walnut fascia",(wx,.045,.54),(1.78,.08,.9),"693925")
-            box("Brass trim",(wx,.002,.94),(1.78,.016,.032),"DAA651")
+            box("Reception ledge",(wx,.23,.99),(4.8,.44,.07),"784429")
+            box("Walnut fascia",(wx,.045,.54),(4.78,.08,.9),"693925")
+            box("Brass trim",(wx,.002,.94),(4.78,.016,.032),"DAA651")
         else:
             box("Seat",(wx,.94,.43),(.43,.44,.07),"49575C")
             box("Seat back",(wx,1.13,.76),(.42,.075,.65),"49575C")

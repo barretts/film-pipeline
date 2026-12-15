@@ -11,6 +11,30 @@
 .\Make-Episode.cmd .\examples\spare-key\03.txt .\examples\spare-key\04.txt --score
 ~~~
 
+### Keep one room across cuts
+
+Write one location and describe two different walls. Give each actor a fixed side of the counter. Put everyone visible in the wide shot in one paragraph. Start a new paragraph for each reverse. See [the front desk script](examples/spare-key/01-front-desk.txt).
+
+~~~text
+View June: Wall only. Brass key rack between amber lamps on the teal wall.
+View Eli: Wall only. Blue glass entrance doors across the marble floor.
+Camera: wide, tracking two-shot
+Eli walks to the front desk. June stands behind the desk and smiles.
+End frame: Eli stops with his hands resting on the counter. June smiles across it.
+~~~
+
+An optional `End frame:` in any shot enables Blender start and end references for the episode. Other shots use their scripted action. Describe what should be visible at the cut in plain language. TakeFive combines the opening photograph with the last Blender pose. For a sliding prop, the final layout comes first so the prop can leave the original grip. Check the two images under `looks` before spending time on video. Use `--bookends` to enable the same workflow without adding script lines.
+
+~~~powershell
+$film = '.\examples\spare-key\01-front-desk.txt'
+.\Make-Film.cmd $film --series spare-key-desk --seed 4101 --bookends --through frames
+.\Make-Film.cmd $film --series spare-key-desk --seed 4101 --bookends
+~~~
+
+For optional paid direction, replace `--bookends` with `--director-model deepseek/deepseek-v4-flash-0731` or `--director-model qwen/qwen3.8-flash`. Set `OPENROUTER_API_KEY` or pass `--director-key-file` with a local key file. Only scene descriptions, names, actions, camera and view notes go to OpenRouter. The model chooses lenses and final poses. Scripted endings take priority. TakeFive caches identical requests in `work/camera-notes`. Reuse the same options when moving from frames to film.
+
+To adjust one cut, change its action or ending. Use `--restage shot006=1234` for a different opening or `--retake shot006=1234` for different motion. You can still pass a revised scene with `--blend`. Review fine details such as fingers and window reflections in the finished clip.
+
 ### Controlling individual episodes
 
 Run from `F:\film-pipeline\TakeFive` in PowerShell. The launcher starts and stops a private ComfyUI process. It uses the installed models. Keep `runtime` and `work` with the project.

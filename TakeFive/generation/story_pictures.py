@@ -1,7 +1,9 @@
 """Compile cast, locations and story beats into local FLUX and H3 conditioning."""
 import re
+import subprocess
+import json
 
-from takefive.script import digest
+from takefive.script import binary, digest
 from takefive.screenplay import tag
 
 
@@ -86,6 +88,78 @@ def dialogue_direction(shot, labels, setting, style, lines, start, end, guided):
     return prompt, locked, prefix+focus+"\n"+spoken+tail+sound
 
 
+def match_blocking(project,stage,stills,notes=None,motion=None):
+    """Use a single staged reference for each returning reception camera."""
+    shots = stills["shots"]
+    layouts = {}
+    previous = None
+    manifest = json.loads((project/"blocking"/"guides.json").read_text())["shots"]
+    for shot in stage["shots"]:
+        place = shot["set"]
+        if not notes and not re.search(r"\b(?:reception|front) desk\b",stage["sets"][place]["description"],re.I):
+            continue
+        name,cam = shot["id"],shot["camera"]
+        if not notes and cam["view"]=="insert" and not shot.get("slide"):
+            continue
+        key = name if notes else (place,cam["view"],cam["focus"],cam.get("side"),tuple(shot["actors"]))
+        if key not in layouts:
+            ref = "blocking_"+name
+            source = project/"blocking"/manifest[name]["picture"]
+            subprocess.run([binary("ffmpeg"),"-nostdin","-v","error","-y","-i",str(source),
+                            "-frames:v","1",str(project/"looks"/(ref+".png"))],check=True)
+            layouts[key] = ref
+        recipe = shots[name]
+        recipe["references"].append(layouts[key])
+        index = len(recipe["references"])
+        recipe["prompt"] = (f"Live action photograph. Image {index} is a staging diagram only. "
+            "Use its camera angle, subject positions, scale and background layout. "
+            "Replace every proxy with a real human and realistic materials. "+recipe["prompt"])
+        if cam["view"]=="wide" and len(shot["actors"])>1 and "front desk" in shot["script"].lower():
+            # The establishing plate has its own perspective. Replace it with
+            # the actual shared set layout, keeping the cast image indices.
+            recipe["references"] = [layouts[key],*recipe["references"][1:-1]]
+            recipe["prompt"] = recipe["prompt"].split("Film still. ",1)[-1].replace(
+                "Image 1 supplies only the location and light.",
+                "Transform image 1 into a live action film photograph. Preserve the exact count and positions "
+                "of the people, the empty floor between them and the long horizontal counter across the back wall.")
+        if shot.get("slide"):
+            recipe["prompt"] = (f"Recreate image {index} as a realistic overhead photograph with the exact "
+                "object from image 1. Entire frame is flat walnut wood. "
+                +shot["script"]+" Macro cinematography, soft amber lighting, realistic anatomy.")
+        if notes:
+            if (previous and previous["set"]==place and previous["camera"]==cam and
+                    len(shot["actors"])==1 and shot["actors"].keys()==previous["actors"].keys()
+                    and cam.get("move")=="still" and not shot["props"] and not previous["props"]):
+                # Begin a continuous performance in the same pose as the preceding cut.
+                earlier = "end_"+previous["id"]
+                recipe["references"] = [earlier,layouts[key]]
+                recipe["prompt"] = ("Hold image 1 exactly, including the expression and gaze. "
+                    "Use image 2 for framing only. Photorealistic continuation of the same shot.")
+                shots[name] = shots.pop(name)
+            previous = shot
+            last = shot["frames"]-1
+            ref = "blocking_end_"+name
+            source = project/"blocking"/manifest[name]["picture"]
+            subprocess.run([binary("ffmpeg"),"-nostdin","-v","error","-y","-i",str(source),
+                            "-vf",f"select=eq(n\\,{last})","-frames:v","1",
+                            str(project/"looks"/(ref+".png"))],check=True)
+            end = "end_"+name
+            shots[end] = {"references":[name,ref],"seed":seed_for(recipe["seed"],"end",name),
+                          "prompt":("Edit the live action photograph in image 1. Keep its people, faces, skin tones, "
+                            "clothes, furniture, windows, lighting and architecture exactly the same. "
+                            "Image 2 is a diagram of the final framing and pose. Match its positions and scale. "
+                            "Maintain photographic realism. "+notes[name]["ending"])}
+            if notes[name].get("override"):
+                shots[end]["prompt"] = notes[name]["override"]
+            if shot.get("slide"):
+                # The object must leave the first photo's grip. Prioritize the
+                # new spatial layout and keep a clean identity view of the prop.
+                shots[end]["references"] = [ref,*recipe["references"][:-1]]
+                shots[end]["prompt"] = ("Recreate image 1 as a real film still. Match its object and hand "
+                    "positions precisely. Image 2 supplies the object design. "+notes[name].get("override",notes[name]["ending"]))
+            motion["shots"][name]["end_frame"] = last
+
+
 def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=None, *,
                     dialogue_model=None, guided=()):
     """Bind names to the actual images used by both FLUX and H3."""
@@ -123,7 +197,7 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
         if shot.get("view"):
             view = shot["view"]
             key_view = f"{location}_view_{digest(view)[:10]}"
-            if shot.get("countershot"):
+            if shot.get("countershot") or view.lower().startswith("wall only."):
                 # The establishing prompt may contain a doorway behind the
                 # listener. Feeding it here would put that door on both walls.
                 location = still(key_view,f"One empty architectural film still of the {shot['place']}. "
@@ -174,7 +248,17 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
             framing += ". "+shot["lens"]
         occupants = ("Only "+", ".join(shot["visible"])+" in view." if shot["visible"] else "No people visible.")
         descriptions = " ".join(f"Image {j+2}: {label}." for j,label in enumerate(labels))
-        if shot["camera"]=="insert" and not shot["visible"] and cast:
+        if len(shot["visible"])==1 and (shot.get("view") or "").lower().startswith("wall only."):
+            # Return to the same portrait and wall when cutting back to this camera.
+            still(key,f"Single close-up portrait photograph of one person. {descriptions} "
+                  f"Face centered, nearly frontal, looking slightly {gaze} of lens, both eyes visible, lips relaxed. "
+                  f"Frame from shoulders to top of head. Only one face. Clear foreground. "
+                  f"Image 1 is the entire softly defocused background. {setting} "
+                  "Preserve the facial identity and clothing exactly.",[location,*cast],persistent=False)
+            photos[key]["seed"] = seed_for(seed,"coverage",digest(location,cast,shot["camera"]))
+        elif shot["camera"]=="insert" and not shot["visible"] and cast:
+            if re.search(r"\bslides?\b.*\bacross\b",shot["action"],re.I):
+                setting = "Directly overhead. The countertop fills every edge. One key lies flat on the wood between two hands."
             objects = " ".join(f"Image {j+1}: {label}." for j,label in enumerate(labels))
             still(key,f"Cinematic macro close-up. {objects} {shot['opening']} {framing}. "
                   f"Match the entire object in each photograph, in exact detail. No faces. "

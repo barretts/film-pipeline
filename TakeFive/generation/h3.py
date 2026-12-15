@@ -84,11 +84,19 @@ def graph_for(direction, name, shot, length, cast):
         if shot.get("guide") or shot.get("photo_frames",[0]) != [0]:
             raise ValueError(f"Use REF2VA for steering or extra photo anchors in {name}")
         image = g.add("LoadImage", image=f"layout-{name}.png")
-        reference = conditioning = g.add("MiniMaxH3ImageToVideo", clip=clip, vae=vae, first_frame=image,
+        last = {}
+        if shot.get("end_frame")==length-1:
+            last["last_frame"] = g.add("LoadImage",image=f"end-{name}.png")
+        reference = conditioning = g.add("MiniMaxH3ImageToVideo", clip=clip, vae=vae, first_frame=image, **last,
                                          width=direction["camera_width"], height=direction["camera_height"],
                                          length=length, prompt=text)
     else:
         reference, conditioning = reference_inputs(g, direction, name, shot, length, text, clip, vae, audio_vae)
+    if "end_frame" in shot and not (first_frame and shot["end_frame"]==length-1):
+        # Padded model clips must hit the end pose before the editor trims them.
+        end = g.add("LoadImage",image=f"end-{name}.png")
+        conditioning = g.add("MiniMaxH3AddGuide",positive=conditioning,latent=slot(reference,1),
+                             vae=vae,image=end,frame_idx=shot["end_frame"])
     voice = g.add("LoadAudio", audio=f"voice-{name}.wav")
     conditioned_audio = g.add("LCH3AudioSync", latent=slot(reference, 1), positive=conditioning,
                               audio_vae=audio_vae, audio=voice, start_seconds=0.0, when_short="silence")
@@ -136,6 +144,10 @@ def prepare(bundle, looks, direction, jobs, machine):
                 crop_photo(source, target, shot["opening_crop"])
             else:
                 shutil.copyfile(source, target)
+            if "end_frame" in shot:
+                if shot["end_frame"]!=frames-1:
+                    raise ValueError(f"End pose must match the last edit frame of {name}")
+                shutil.copyfile(looks/f"end_{name}.png",inputs/f"end-{name}.png")
             length = model_frames(frames)
             guide = shot.get("guide")
             if guide:

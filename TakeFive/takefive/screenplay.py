@@ -133,15 +133,19 @@ def screenplay(text, prior=None, *, offset=0):
     title = ""
     directions, lines = [], []
     seconds = None
+    ending = ""
     camera, cue = "", "none"
 
     def flush():
-        nonlocal directions, lines, seconds, camera, cue
+        nonlocal directions, lines, seconds, camera, cue, ending
         if not directions and not lines:
             return
         idx = offset+len(scenes)
         shot = _beat(state, directions, lines, scenes[-1] if scenes else None, idx, seconds,camera,cue)
         shot["id"] = f"shot{idx+1:03}"
+        if ending:
+            shot["end_frame_note"] = ending
+            ending = ""
         scenes.append(shot)
         directions, lines, seconds = [], [], None
         camera, cue = "", "none"
@@ -175,6 +179,9 @@ def screenplay(text, prior=None, *, offset=0):
             seconds = float(value)
             if not .75<=seconds<=12:
                 raise ValueError(f"Line {number} needs a hold between 0.75 and 12 seconds")
+            continue
+        if label.casefold()=="end frame":
+            ending = value
             continue
         if label.casefold()=="camera":
             camera = value

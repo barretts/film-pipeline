@@ -12,6 +12,8 @@ def dependencies(project):
     scene = read_json(project/"scene.json")
     lengths = {s["id"]:f for s,f in zip(scene["shots"],timing["lengths"],strict=True)}
     references = dict(plan["state"]["references"])
+    for layout in (project/"looks").glob("blocking_*.png"):
+        references[layout.stem] = checksum(layout)
     for key,record in recipe["shots"].items():
         references[key] = digest(record,[references[name] for name in record["references"]])
     settings = {k:v for k,v in camera.items() if k not in ("cast_crops","shots")}
@@ -23,7 +25,7 @@ def dependencies(project):
             "wardrobe":shot["wardrobe"],"location":shot["place"],"prop":shot["props"],
             "framing":[shot["camera"],shot.get("view"),shot.get("lens") or ""],
             "cast and prop references":{k:references[k] for k in direction["cast"]},
-            "opening picture":references[name],"motion seed":direction["seed"],
+            "ending picture":references.get("end_"+name),"opening picture":references[name],"motion seed":direction["seed"],
             "motion guide":direction.get("guide"),"photo frames":direction.get("photo_frames",[0]),
             "performance direction":direction["prompt"],"H3 model":direction.get("model","ref2va"),
             "visible speech":checksum(project/(name+"-camera.wav")),"duration":lengths[name],

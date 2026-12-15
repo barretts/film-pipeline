@@ -72,6 +72,21 @@ class H3Tests(unittest.TestCase):
     def test_frame_grid_covers_both_edit_lengths(self):
         self.assertEqual([h3.model_frames(n) for n in (5, 120, 192, 240)], [5, 124, 192, 243])
 
+    def test_bookends_hit_the_edit_before_padding_and_preserve_audio_guidance(self):
+        for model,frame in [("fl2va",106),("fl2va",93),("ref2va",93)]:
+            shot = {"model":model,"cast":["manager"],"seed":41,"prompt":"Welcome.","end_frame":frame}
+            graph,_ = h3.graph_for(self.direction,"manager",shot,107,self.cast)
+            sync = next(n["inputs"] for n in graph.values() if n["class_type"]=="LCH3AudioSync")
+            node = graph[sync["positive"][0]]
+            if frame==106:
+                self.assertEqual(node["class_type"],"MiniMaxH3ImageToVideo")
+                final = node["inputs"]["last_frame"]
+            else:
+                self.assertEqual(node["class_type"],"MiniMaxH3AddGuide")
+                self.assertEqual(node["inputs"]["frame_idx"],frame)
+                final = node["inputs"]["image"]
+            self.assertEqual(graph[final[0]]["inputs"]["image"],"end-manager.png")
+
     def test_first_frame_runs_both_audio_outputs_into_the_dense_sampler(self):
         shot = {"model":"fl2va","cast":["manager"],"seed":41,"prompt":"<d>[English] My answer. </d>"}
         graph, _ = h3.graph_for(self.direction, "manager", shot, 107, self.cast)

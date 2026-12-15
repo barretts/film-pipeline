@@ -11,7 +11,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"generation"))
 from steering import episode
-from story_pictures import episode_recipes
+from story_pictures import episode_recipes, match_blocking
 from takefive.casting import cast
 from takefive.screenplay import screenplay
 from takefive.story_audio import RATE, FRAME, write_performances
@@ -49,6 +49,52 @@ class EpisodeBlockingTests(unittest.TestCase):
         self.folder = Path(folder.name)
         self.plan = screenplay(SCRIPT)
         cast(self.plan,ROOT,{}, {})
+
+    def test_reception_angles_use_their_own_blender_layout(self):
+        story = (ROOT/"examples/spare-key/01-front-desk.txt").read_text(encoding="utf8")
+        self.plan = screenplay(story)
+        cast(self.plan,ROOT,{}, {})
+        stage = self.direct()
+        photos,motion,_ = episode_recipes(self.plan,self.timing,self.events,4101,"film")
+        manifest = {x["id"]:{"picture":x["id"]+".mp4"} for x in stage["shots"]}
+        (self.folder/"blocking").mkdir(exist_ok=True)
+        dump(self.folder/"blocking"/"guides.json",{"shots":manifest})
+        with patch("story_pictures.subprocess.run") as extract:
+            match_blocking(self.folder,stage,photos)
+        shots = photos["shots"]
+        self.assertEqual(extract.call_count,4)
+        self.assertEqual(shots["shot002"],shots["shot005"])
+        self.assertEqual(shots["shot004"],shots["shot007"])
+        self.assertNotEqual(shots["shot002"]["references"][0],shots["shot004"]["references"][0])
+        self.assertEqual(shots["shot006"]["references"],["prop_key","blocking_shot006"])
+        self.assertIn("emerald",shots["shot006"]["prompt"])
+        self.assertIn("Black",shots["shot006"]["prompt"])
+        self.assertNotIn("chandelier",motion["shots"]["shot006"]["prompt"])
+        self.assertNotEqual(motion["shots"]["shot002"]["prompt"],motion["shots"]["shot005"]["prompt"])
+        stills,motion,_ = episode_recipes(self.plan,self.timing,self.events,4101,"film")
+        notes = {s["id"]:{"ending":s["action"]} for s in self.plan["shots"]}
+        with patch("story_pictures.subprocess.run"):
+            match_blocking(self.folder,stage,stills,notes,motion)
+        self.assertEqual(stills["shots"]["shot003"]["references"],["end_shot002","blocking_shot003"])
+        self.assertEqual(stills["shots"]["end_shot006"]["references"],
+                         ["blocking_end_shot006","prop_key"])
+
+    def test_camera_bookends_use_last_edit_frame_and_the_generated_opening(self):
+        stage = self.direct()
+        notes = {s["id"]:{"ending":"Stay in the room."} for s in stage["shots"]}
+        stills,motion,_ = episode_recipes(self.plan,self.timing,self.events,42,"film")
+        (self.folder/"blocking").mkdir(exist_ok=True)
+        dump(self.folder/"blocking"/"guides.json",
+             {"shots":{k:{"picture":k+".mp4"} for k in notes}})
+        with patch("story_pictures.subprocess.run") as extract:
+            match_blocking(self.folder,stage,stills,notes,motion)
+        self.assertEqual(extract.call_count,2*len(notes))
+        for i,s in enumerate(stage["shots"]):
+            name = s["id"]
+            last = s["frames"]-1
+            self.assertEqual(motion["shots"][name]["end_frame"],last)
+            self.assertIn(f"select=eq(n\\,{last})",extract.call_args_list[2*i+1].args[0])
+            self.assertEqual(stills["shots"]["end_"+name]["references"],[name,"blocking_end_"+name])
 
     def direct(self, edits=None):
         if edits:

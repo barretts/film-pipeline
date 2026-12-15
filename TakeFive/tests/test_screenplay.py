@@ -28,6 +28,13 @@ Inez (off): I signed it.
 
 
 class ScreenplayTests(unittest.TestCase):
+    def test_end_frame_is_visual_only_and_scoped_to_one_cut(self):
+        story = "Cast June (Kristin): Red hair.\nINT. Lobby\nJune waves.\nEnd frame: Hand at rest.\n\nJune: Hi."
+        a,b = screenplay(story)["shots"]
+        self.assertEqual(a["end_frame_note"],"Hand at rest.")
+        self.assertNotIn("Hand at rest",a["action"])
+        self.assertNotIn("end_frame_note",b)
+
     def test_front_desk_timing_and_guide(self):
         from unittest.mock import patch
         import numpy as np
@@ -55,6 +62,11 @@ class ScreenplayTests(unittest.TestCase):
             self.assertTrue(shots[2]["actors"]["June"]["typing"])
             self.assertEqual(shots[5]["hands"],["June","Eli"])
             self.assertTrue(shots[5]["slide"])
+            self.assertEqual(shots[5]["placement"],"table")
+            self.assertEqual(shots[3]["actors"]["Eli"]["from"],"carry")
+            self.assertEqual(shots[4]["actors"]["June"]["from"],"carry")
+            self.assertIn("brass grid",plan["shots"][1]["view"])
+            self.assertIn("glass entrance",plan["shots"][3]["view"])
             self.assertEqual(events[1]["at_sample"],(clock["starts"][2]+2)*FRAME)
             self.assertEqual(events[3]["at_sample"]-events[2]["at_sample"],len(tone)+3*FRAME)
             dry,_ = read_wav(path/"shot003-camera.wav")

@@ -48,7 +48,7 @@ def stage_plan(plan, timing, events):
                   "start_sample":line["at_sample"]-start*2000} for line in events if line["shot"]==key]
         words = shot.get("stage_direction") or shot["action"]
         placement = ("lock" if re.search(r"\b(?:lock|keyhole)\b",words,re.I) else
-                     "palm" if re.search(r"\bpalm\b",words,re.I) else
+                     "palm" if re.search(r"\bpalm\b(?![ -]down)",words,re.I) else
                      "hanging" if re.search(r"\b(?:hangs?|swings?|sways?)\b",words,re.I) else "table")
         reception = bool(re.search(r"\b(?:front|reception) desk\b",setting,re.I))
         slide = bool(reception and shot["props"] and placement=="table" and shot["camera"]=="insert"
@@ -138,6 +138,8 @@ def stage_plan(plan, timing, events):
         if not visible and shot["props"] and placement=="lock":
             focus = "door"
         camera = {"view":view,"focus":focus,"move":move}
+        if shot.get("direction"):
+            camera["lens"] = int(shot["direction"]["lens"])
         if len(visible)==1:
             angle = .18 if "prop_hand" in actors[focus] else .35
             camera["side"] = -angle if list(state["people"]).index(focus)%2==0 else angle

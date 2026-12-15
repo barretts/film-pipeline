@@ -119,7 +119,9 @@ def make_camera(shot, room, actors):
                 # Look past the approaching guest to the clerk across the desk.
                 pos = loc+Vector((1.72,-3.05,1.62))
                 target = loc+Vector((0,.72,1.1))
-        lens = 40. if wide and len(actors)>1 else 45. if wide else 55.
+        lens = 45. if wide else 55.
+        if wide and len(actors)>1 and subject["b"]["from"]=="far":
+            lens = 31.
     elif cam.get("include_prop") in room["props"] and cam["focus"] in actors:
         subject = actors[cam["focus"]]
         loc = subject["path"][-1]
@@ -159,6 +161,7 @@ def make_camera(shot, room, actors):
         # Keep a reverse camera inside the back wall.
         pos.y = min(pos.y,1.39)
         lens = 56. if close else 44.
+    lens = cam.get("lens",lens)
     camera = stage.camera(shot["id"]+" / "+cam["view"], pos, target, lens)
     d = (target-pos).length
     return camera, (max(.08,d-1.4),d+2.7)

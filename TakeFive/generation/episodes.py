@@ -11,7 +11,7 @@ import h3
 from steering import episode as blocking
 from render_cost import measure
 from takefive import reuse
-from story_pictures import episode_recipes, SERIAL_STYLE, STYLE
+from story_pictures import episode_recipes, match_blocking, SERIAL_STYLE, STYLE
 from takefive.casting import cast, freeze, load_actor, materialize, read_json, save_actor
 from takefive.director import draft, reverse_views
 from takefive.extension import prefix, prepend
@@ -24,6 +24,11 @@ from takefive.story_audio import write_performances
 
 def options(cli):
     group = cli.add_argument_group("Vertical episodes")
+    group.add_argument("--bookends",action="store_true",
+                       help="Use both Blender camera endpoints for each shot, including local-only runs")
+    group.add_argument("--director-model",choices=["deepseek/deepseek-v4-flash-0731","qwen/qwen3.8-flash"],
+                       help="Send screenplay text only to OpenRouter for camera and end pose direction")
+    group.add_argument("--director-key-file",type=Path,help="OpenRouter key or env file")
     group.add_argument("--vertical", action="store_true",help="Direct a paragraph as a portrait episode")
     group.add_argument("--series",help="Series name. Reuse the preceding episode's cast and sets.")
     group.add_argument("--episode",type=int,default=1,help="Episode number, starting at 1")
@@ -133,6 +138,30 @@ def seeds(values, names):
     return result
 
 
+def camera_notes(plan,args):
+    from steering.openrouter_client import OpenRouter, CloudPlanner
+    from takefive.director import record,choice,TEXT
+    import json
+    director = CloudPlanner(OpenRouter(args.director_key_file),args.director_model)
+    fields,beats = {},[]
+    for shot in plan["shots"]:
+        lenses = {"wide":["31","32","35"],"medium":["40","44","48"],
+                  "close":["52","56","58"],"insert":["39","41","43"]}
+        fields[shot["id"]] = record(lens=choice(lenses[shot["camera"]]),ending=TEXT)
+        beats.append({k:shot.get(k) for k in ("id","place","visible","camera","view","lens","action")})
+    def check(data):
+        if any(not 3<=len(row["ending"])<=420 for row in data.values()):
+            raise ValueError("Expected a concise physical end pose for each cut")
+    prompt = ("Direct this vertical drama for Blender. Return a focal length in mm and one short visual sentence "
+              "describing the final pose for each cut. Keep lenses constant on returning angles. Preserve positions, "
+              "background landmarks, clothing, skin tones and eyelines, only the camera changes sides. "
+              "Use only visible people. Inserts show hands and object only. No dialogue or camera instructions in ending.")
+    text = json.dumps({"shots":beats,"locations":{k:v["appearance"] for k,v in plan["state"]["places"].items()}})
+    result = director.ask(prompt,text,record(**fields),args.seed,WORK/"camera-notes",2048,check)
+    print("Camera plan usage",director.receipts[-1]["usage"].get("cost"),flush=True)
+    return result
+
+
 def run(story, args):
     from directed_video import episode_guides
     from make_film import choose_takes, exclusive, inputs_signature
@@ -147,6 +176,16 @@ def run(story, args):
         previous = current(folder.parent/f"e{args.episode-1:02}") if args.episode>1 else None
         base = None
     plan, sources = compile_script(story,args,previous,len(base[2]["shots"]) if base else 0)
+    notes = camera_notes(plan,args) if getattr(args,"director_model",None) else {}
+    if notes:
+        for shot in plan["shots"]:
+            shot["direction"] = notes[shot["id"]]
+    elif getattr(args,"bookends",False) or any(s.get("end_frame_note") for s in plan["shots"]):
+        notes = {s["id"]:{"ending":s["action"]} for s in plan["shots"]}
+        plan["bookends"] = True
+    for shot in plan["shots"]:
+        if shot.get("end_frame_note"):
+            notes[shot["id"]]["override"] = shot["end_frame_note"]
     edited = read_json(args.blocking) if args.blocking else None
     if edited is not None:
         blocking.apply_cuts(plan,edited)
@@ -221,6 +260,8 @@ def run(story, args):
                     guide_hashes[name] = checksum(path)
         stills,direction,assets = episode_recipes(plan,timing,events,args.seed,style,args.preview,retakes,
                                                  dialogue_model=dialogue_model,guided=guided|guides.keys())
+        if args.through!="plan":
+            match_blocking(project,stage,stills,notes,direction)
         episode_guides(project,direction,timing,guides,guide_hashes)
         for name,value in restages.items():
             stills["shots"][name]["seed"] = value
