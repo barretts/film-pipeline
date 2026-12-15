@@ -44,7 +44,14 @@ class ScreenplayTests(unittest.TestCase):
                 clock,events = write_performances(plan["shots"],path,path/"cache",41)
             shots = stage_plan(plan,clock,events)["shots"]
             self.assertEqual(shots[0]["actors"]["Eli"]["to"],"work")
-            self.assertEqual(shots[1]["actors"]["June"]["to"],"staff")
+            self.assertEqual(shots[0]["camera"]["focus"],"Eli")
+            june = shots[0]["actors"]["June"]
+            self.assertEqual((june["from"],june["to"]),("staff_back","staff"))
+            self.assertGreater(june["smile"],0)
+            self.assertNotIn("smile",shots[0]["actors"]["Eli"])
+            self.assertEqual(shots[1]["actors"]["June"]["from"],"carry")
+            self.assertEqual(shots[1]["actors"]["June"]["smile"],0)
+            self.assertNotIn("smile",shots[2]["actors"]["June"])
             self.assertTrue(shots[2]["actors"]["June"]["typing"])
             self.assertEqual(shots[5]["hands"],["June","Eli"])
             self.assertTrue(shots[5]["slide"])

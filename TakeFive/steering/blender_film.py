@@ -115,8 +115,11 @@ def make_camera(shot, room, actors):
         pos = target+Vector((.81*direction,-3.18 if wide else -2.18,.14))
         if wide and subject["b"]["from"]=="far" and subject["b"]["to"]=="work":
             pos = target+Vector((.82,-3.08,.54))
-            lens = 35.
-        lens = 45. if wide else 55.
+            if len(actors)>1:
+                # Look past the approaching guest to the clerk across the desk.
+                pos = loc+Vector((1.72,-3.05,1.62))
+                target = loc+Vector((0,.72,1.1))
+        lens = 40. if wide and len(actors)>1 else 45. if wide else 55.
     elif cam.get("include_prop") in room["props"] and cam["focus"] in actors:
         subject = actors[cam["focus"]]
         loc = subject["path"][-1]
@@ -172,11 +175,20 @@ def bake(plan, dest):
     supports = {s["id"]:insert_support(s,rooms[s["set"]],plan["cast"]) for s in plan["shots"]
                 if s.get("props") and s["camera"]["view"]=="insert" and (s["placement"] in ("lock","palm") or s.get("hands"))}
     levels = json.loads((dest/"levels.json").read_text()) if (dest/"levels.json").is_file() else {}
-    mouths = {}
-    if levels:
+    mouths, smiles = {}, {}
+    smiling = {name for shot in plan["shots"] for name,b in shot["actors"].items() if "smile" in b}
+    if levels or smiling:
         for name,rig in rigs.items():
             mouth = next(o for o in rig.children if o.name.startswith(name+" / Mouth"))
             mouth.shape_key_add(name="Rest")
+            if name in smiling:
+                smile = mouth.shape_key_add(name="Smile")
+                for point in smile.data:
+                    corner = (point.co.y/.024)**2
+                    point.co.y *= 1.55
+                    point.co.z += .019*corner-.003
+                    point.co.x -= .004*corner
+                smiles[name] = smile
             opened = mouth.shape_key_add(name="Speech")
             for point in opened.data:
                 point.co.z = 1.593+(point.co.z-1.601)*3.5
@@ -202,6 +214,12 @@ def bake(plan, dest):
                 for frame,value in enumerate(levels[shot["id"]]):
                     shape.value = value if performs else 0.
                     shape.keyframe_insert(data_path="value",frame=first+frame)
+        for name,shape in smiles.items():
+            at = shot["actors"].get(name,{}).get("smile")
+            last = shot["frames"]-1
+            for frame in sorted({0,last,at or 0,min(last,(at or 0)+9)}):
+                shape.value = float(at is not None and (at==0 or frame>at))
+                shape.keyframe_insert(data_path="value",frame=first+frame)
         camera, depths = make_camera(shot,room,actors)
         origin = camera.location.copy()
         cam = shot["camera"]

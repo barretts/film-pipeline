@@ -9,13 +9,14 @@ Holder key: June
 
 INT. Lobby
 View Eli: Reverse angle. Dark teal fluted wall and the curved brass banister of the hotel staircase in soft focus. A warm amber globe sconce.
-Camera: wide, slow tracking shot from behind and slightly to one side, reception in the distance
-Eli walks across the empty hotel lobby toward the walnut front desk. His footsteps echo on the marble. He stops at the counter.
+Camera: wide, tracking two-shot from behind the guest and to one side, keep the guest to frame left and the clerk visible on the right
+Eli walks across the otherwise empty lobby toward the walnut front desk. His footsteps echo on the marble.
+June stands behind the desk. As he approaches, she recognizes him, takes one step forward and smiles at him.
 Cue: footsteps
 Hold: 3.1
 
 Camera: close, locked on the staff side of the counter, brass room hooks behind her
-June takes one step forward from the hooks behind the desk to the counter. She recognizes him just off camera right. A small, familiar smile.
+June holds his gaze just off camera right, still smiling.
 June (tight, warmly): Hey, Eli.
 Hold: 0.95
 

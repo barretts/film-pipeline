@@ -77,7 +77,11 @@ def stage_plan(plan, timing, events):
             if (place,name) in staged:
                 source = "carry"
             dest = source
-            if re.search(r"\b(?:exits|walks out|leaves the room)\b",clause,re.I):
+            behind = reception and "behind the desk" in clause.lower() and "step" in clause.lower()
+            if behind:
+                action,source,dest = "walk","staff_back","staff"
+                moving = moving or name
+            elif re.search(r"\b(?:exits|walks out|leaves the room)\b",clause,re.I):
                 action,source,dest,moving = "exit","center","outside",name
             elif re.search(r"\b(?:walks?|walking|crosses|crossing|strides?|approaches|moves across)\b",clause,re.I):
                 reverse = re.search(r"(?:toward|to|screen|moves?) (?:the )?left\b",clause,re.I)
@@ -87,13 +91,10 @@ def stage_plan(plan, timing, events):
                 action,source,dest,moving = "enter","outside","center",name
             elif re.search(r"\b(?:sits|seated|sitting)\b",clause,re.I):
                 action,source,dest = action+"_seated","staff","staff"
-            approaching = reception and action=="walk" and "front desk" in clause.lower()
-            behind = reception and "behind the desk" in clause.lower() and "step" in clause.lower()
+            approaching = reception and not behind and action=="walk" and "front desk" in clause.lower()
             typing = reception and shot.get("cue")=="typing"
             if approaching:
                 source,dest = "far","work"
-            elif behind:
-                action,source,dest,moving = "walk","staff_back","staff",name
             elif typing:
                 source = dest = "staff"
             if action=="exit":
@@ -119,11 +120,14 @@ def stage_plan(plan, timing, events):
             if approaching:
                 actors[name]["face"] = "work"
             elif behind:
-                actors[name]["end_frame"] = min(12,length-1)
+                end = min(length-1, round(.72*length) if len(visible)>1 else 12)
+                actors[name].update(start_frame=max(0,end-12),end_frame=end)
             elif typing:
                 actors[name]["typing"] = True
             elif reception and source=="carry":
                 actors[name]["face"] = "carry"
+            if re.search(r"\b(?:smiles|smiling)\b",clause,re.I):
+                actors[name]["smile"] = 0 if "still smiling" in clause.lower() else length//2
             if name in shot["props"].values():
                 # Hold a prop on the camera side of the body. The opposite
                 # wrist can be completely outside a portrait reverse shot.
