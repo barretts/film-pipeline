@@ -7,11 +7,15 @@ Run from `F:\film-pipeline\TakeFive` in PowerShell. The launcher starts and stop
 ~~~powershell
 .\Make-Film.cmd .\examples\spare-key\01.txt --series spare-key --episode 1 --preview --seed 4101 --save-actor June=june --save-actor Eli=eli --lip-sync musetalk --score
 .\Make-Film.cmd .\examples\spare-key\02.txt --series spare-key --episode 2 --preview --seed 4102 --lip-sync musetalk --score
+.\Make-Film.cmd .\examples\spare-key\03.txt --series spare-key --episode 3 --seed 4103 --lip-sync musetalk --score
+.\Make-Film.cmd .\examples\spare-key\04.txt --series spare-key --episode 4 --seed 4104 --lip-sync musetalk --score
 ~~~
 
 **Watch the pilots** · [The Guest](output/series/spare-key/e01/f7160d9bc8dd46aa/exports/f55e7dccbd655d34/episode.mp4) · [Something Borrowed](output/series/spare-key/e02/9464217514f5bc03/exports/51357410ef869241/episode.mp4)
 
-The first command casts two actors from text. The second reads the previous episode's last completed revision. It inherits portraits, voices, clothes, locations, camera views, props and story history. The writer supplies the next events. Each cut can start from the saved references, so a scene can last several minutes.
+Run the commands in order. The first casts two actors from text and saves them to the library. Each following episode reads the previous episode's last completed revision. It inherits portraits, voices, clothes, locations, camera views, props and story history. The writer supplies the next events. The two short pilots use preview resolution. The last two scripts use the same production workflow at full size.
+
+For a new episode, write `05.txt` alongside the other scripts and change the last command to `05.txt`, `--episode 5` and a new seed. Run with `--through plan` first to hear the timing in `mix.wav` and see which actor, outfit and props appear in each shot of `scene.json`. Remove that option for the finished video.
 
 ### Write the script
 
@@ -104,6 +108,8 @@ $revision = Join-Path $folder (Get-Content -Raw "$folder\current.json" | Convert
 For a new export from a completed edit, run `.\Make-Film.cmd $revision --score` or `.\Make-Film.cmd $revision --social`. This skips generation and keeps the series pointer unchanged.
 
 Pass an exported `episode.mp4` to `takefive.review` to check that file with its receipts. It decodes the picture and compares recorded dialogue at the planned sample positions. Review the mouths, acting, backgrounds and hands visually. The camera estimate can include motion by the actor.
+
+Add `--costs` to the review command for a production estimate. `selected_job_seconds` sums the original still, motion and speech jobs behind the selected shots, even after a cache hit. It excludes model startup, discarded takes and shots retained from an earlier edit. Missing job times show up as `null`. The run figures cover the GPU stages of the completed revision, including cache checks and any retries during those stages. Earlier samples and preflight runs have their own entries in `costs.jsonl`. Board energy covers the whole GPU. The export time is separate.
 
 ## Make a landscape film from a paragraph
 

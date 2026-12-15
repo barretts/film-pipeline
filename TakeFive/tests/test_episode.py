@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"generation"))
 import h3
 from takefive.director import draft
-from takefive.review import check_dialogue
+from takefive.review import check_dialogue, costs
 from story_pictures import episode_recipes, tripod_direction
 from takefive.audio import save_wav,read_wav
 from takefive.casting import cast, read_json
@@ -22,6 +22,30 @@ from takefive.reuse import changes, check_openings, compare
 
 
 class EpisodeTests(unittest.TestCase):
+    def test_selected_job_costs_use_accepted_take_and_are_separate_from_warm_run(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            cache = root/("a"*64)
+            cache.mkdir()
+            dump(cache/"cost.json", {"seconds":81.4})
+            dump(root/"opening-takes.json", {"shot":{"key":"b"*64, "seconds":7.1}})
+            dump(root/"take-selection.json", {
+                "selected":{"shot":1}, "attempts":{"shot":[
+                    {"source":"generated", "seconds":44.2},
+                    {"source":"job", "graph_key":cache.name, "seconds":0}]}})
+            dump(root/"performances.json", {"shot":{"action":"reused","seconds":5.8},
+                                            "listener":{"action":"original"}})
+            run = {"frames_seconds":.1,"motion_seconds":.6,"performance_seconds":.1,"gpu_board_wh":.002}
+            result = costs(root,run,{"seconds":3.4},motion=root)
+            self.assertEqual(result["selected_job_seconds"],{"stills":7.1,"motion":81.4,"speech":5.8})
+            self.assertEqual((result["motion_reused"],result["run_stage_seconds"],result["run_board_wh"],
+                              result["export_seconds"]),(1,.8,.002,3.4))
+            missing = costs(root,{},motion=root/"empty")
+            self.assertEqual(missing["missing_job_times"],["motion/shot"])
+            self.assertIsNone(missing["selected_job_seconds"]["motion"])
+            self.assertIsNone(missing["run_stage_seconds"])
+            self.assertIsNone(missing["run_board_wh"])
+
     def test_preflight_alternate_is_an_edit_even_if_the_shot_recipe_matched(self):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
