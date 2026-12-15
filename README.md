@@ -1,21 +1,19 @@
-# Local film pipeline
+# TakeFive | Start here
 
-## CPU-only short-film workflow
+**Green take approved on December 14, 2026.** Watch [James in green](TakeFive/films/signal-in-the-snow/crossing-first/takes/pinned-e0f9b2d7ba481ea2258b3714f641f01e/cross/guided-h3/video.mp4) beside the [red original](TakeFive/films/signal-in-the-snow/crossing-first/takes/429f483a7a304ae583c4844bb6a2124e/cross/guided-h3/video.mp4), or open the [matched frames](TakeFive/films/signal-in-the-snow/crossing-first/takes/pinned-e0f9b2d7ba481ea2258b3714f641f01e/cross/guided-h3/comparison.jpg).
 
-The active work track is the local **Signal in the Snow** short. See [CPU_FILM_WORKFLOW.md](CPU_FILM_WORKFLOW.md) for its Toonflow node, local model, timed animatic, reviews, API and CLI. Start with `.\.venv\Scripts\python.exe tools/start_cpu_film.py`. This entry point leaves GPU services alone; real shot generation is deferred.
+## Continue Three Taps
 
-The original promo brief and previous series/media remain available below.
+The [active film](TakeFive/films/signal-in-the-snow/crossing-first/film.json) selects `james_green` for the six-second `cross` shot. The retake reuses the approved Blender movement and seed. The prompt and reference images changed. [Run notes and commands](docs/handoff/sol.md#green-suit-test) · [Working preferences](docs/handoff/film-direction-working-notes.md)
 
-Build and run a film on this Windows PC. The current target is the personal Unsloth Studio promo in `brief.md`; the same workflow should also work with a different brief. Coding and media-model inference must run locally. Internet access is allowed for setup, model downloads, and research.
+## Go from text to a full film
 
-Start with [START_HERE.md](START_HERE.md), then read [STATUS.md](STATUS.md) and [handoff.md](handoff.md). Those files describe what has actually been done and the exact next action. `CONTEXT.md` holds the constraints, `TOOLS.md` the verified interfaces, and `MODELS.md` the measured model choices.
+The earlier automatic run produced a [25-second film](TakeFive/output/text-films/snow-25deed3219ce/film.mp4) from [this script](TakeFive/output/text-films/snow-25deed3219ce/input.txt). The green retake is separate.
 
-The project is not a finished film pipeline yet. The first production target is a short pilot that proves a real image or video, sound, and final playable render before committing to the full film. It is not enough to produce a test pattern and call the pilot complete.
+For a new film, drag a UTF-8 text file onto [Make-Film.cmd](TakeFive/Make-Film.cmd). This starts generation. Results go under `TakeFive/output/text-films/`. See the [TakeFive guide](TakeFive/README.md) for options.
 
-A local coding model and media models may take turns on the same GPU. Strata is optional; the owner has authorized stopping it when its resources are needed. Persist work before switching. See `START_HERE.md` for the handoff and recovery procedure.
+## Where things live
 
-## Unattended local film jobs
+Keep `TakeFive` together. It contains the launchers, source, models, runtime, takes and working files. The root `tools` and `logs` support the project audit hook.
 
-For the local prompt form, offline planner and voice, MiniMax H3 speech-driven rendering, continuations, assembly and review reports, see [LOCAL_FILM_INSTALL_GUIDE.md](LOCAL_FILM_INSTALL_GUIDE.md). Start the form with `python -m local_film.server` after setting up the isolated dependencies. The guide distinguishes the tested machine from untested fresh-machine installation steps. Older workflows remain available.
-
-For a short, practical walkthrough, see [HOW_TO_MAKE_A_VIDEO.md](HOW_TO_MAKE_A_VIDEO.md).
+Older projects, environments, experiments and previous startup instructions are in [overflow](overflow/). Original paths are mirrored there. To restore an old workflow, move its files and dependencies back to their original relative paths, checking for conflicts first. Some launchers and environments depend on those paths. Keep a local backup because Git excludes generated media and models.

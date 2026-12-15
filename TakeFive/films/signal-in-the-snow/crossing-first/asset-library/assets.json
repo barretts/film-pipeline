@@ -96,5 +96,18 @@
       ],
       "description": "Wide frontal photograph from inside an empty polar station. Left wall has a fully closed flush steel hatch: an opaque rectangular blue steel panel with latch, all four edges seated snugly in its steel jamb. Right wall has a birch radio desk, amber practical lamp, radio equipment and a frosted window. Continuous dry interior floor from left to right. Snow visible through window glass only. Single finished photographic room."
     }
+  },
+  "james_green": {
+    "sha256": "ea21da198cc2eb6640970884ec7907338379d215041226731064b6747ae26909",
+    "seed": 2551319558,
+    "script_sha256": "5d2957a1be98c1242b7896e29d49d264cc04d0db0bc328358314e33fdb8b547b",
+    "definition": {
+      "label": "James, forest-green suit",
+      "parent": null,
+      "references": [
+        "james"
+      ],
+      "description": "Edit the supplied James character sheet. Recolor the faded vermilion fabric of his survival suit to clearly visible forest green in every view. Keep the same man's face, head study, poses, suit construction, graphite knees, charcoal earflap hat, black gloves, boots and neutral gray backdrop. Preserve every detail outside the red fabric."
+    }
   }
 }

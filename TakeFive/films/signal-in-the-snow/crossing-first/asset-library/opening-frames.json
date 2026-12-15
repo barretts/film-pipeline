@@ -2,13 +2,12 @@
   "width": 1024,
   "height": 768,
   "shots": {
-    "cabin_sealed": {
-      "prompt": "Restrained photographic polar drama, practical warm lamp and cold blue fill. No captions. Wide frontal photograph from inside an empty polar station. Left wall has a fully closed flush steel hatch: an opaque rectangular blue steel panel with latch, all four edges seated snugly in its steel jamb. Right wall has a birch radio desk, amber practical lamp, radio equipment and a frosted window. Continuous dry interior floor from left to right. Snow visible through window glass only. Single finished photographic room.",
+    "james_green": {
+      "prompt": "Restrained photographic polar drama, practical warm lamp and cold blue fill. No captions. Edit the supplied James character sheet. Recolor the faded vermilion fabric of his survival suit to clearly visible forest green in every view. Keep the same man's face, head study, poses, suit construction, graphite knees, charcoal earflap hat, black gloves, boots and neutral gray backdrop. Preserve every detail outside the red fabric.",
       "references": [
-        "door",
-        "workstation"
+        "james"
       ],
-      "seed": 462673894
+      "seed": 2551319558
     }
   }
 }

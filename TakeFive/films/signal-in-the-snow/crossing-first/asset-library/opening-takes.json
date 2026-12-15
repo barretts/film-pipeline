@@ -101,5 +101,12 @@
       "door": "06e6c7635c75b2721890998ba94e07f6a6e47ec8d0445448874d98d2787f15aa",
       "workstation": "8321b35306dda546b025a6919b86064799335f55dba27093ae6f45d37ddacce6"
     }
+  },
+  "james_green": {
+    "key": "a93284cb652accc81ff98e28a0f0198d65f1505e492f23ead41458b6dff79163",
+    "sha256": "ea21da198cc2eb6640970884ec7907338379d215041226731064b6747ae26909",
+    "references": {
+      "james": "76a3d41b1f7bec8e7641ff5eb3816dcab8eae4bbb74c85f888f19974645f2b02"
+    }
   }
 }
