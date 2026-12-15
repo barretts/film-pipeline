@@ -10,7 +10,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"generation"))
 import h3
-from takefive.director import draft, hand_props
+from takefive.director import draft, hand_props, reverse_views
 from takefive.review import check_dialogue, costs, prop_cuts, prop_sheet
 from story_pictures import episode_recipes, tripod_direction
 from takefive.audio import save_wav,read_wav
@@ -345,6 +345,57 @@ Iris: I have it.
         self.assertIn("wardrobe",decision["c"]["why"])
         self.assertEqual(decision["d"]["action"],"reuse")
         self.assertEqual(decision["e"]["action"],"omit")
+
+    def test_prose_singles_use_distinct_plates_even_when_the_next_scene_opens_in_reverse(self):
+        first = screenplay("""Cast Tim (Ryan): Dark curls
+Cast Jan (Kristin): Short blonde hair
+Location Lobby: Lift doors, warm light.
+INT. Lobby
+Tim: Wait.
+Jan: Why?
+Tim: Your bag.
+Jan: Leave it.
+""")
+        with patch("takefive.director.ask",return_value=dict(wall="Oak",
+                   landmark="A black telephone",lighting="A brass lamp")) as planner:
+            reverse_views(first,5,ROOT,use_planner=True)
+            second = screenplay("INT. Lobby\nJan: Wait.\nTim: What?",first["state"])
+            reverse_views(second,6,ROOT,use_planner=True)
+        self.assertEqual(planner.call_count,1)
+        a,b,c,d = first["shots"]
+        self.assertIsNone(a["view"])
+        self.assertEqual(c["view"],a["view"])
+        self.assertIn("telephone",b["view"])
+        self.assertEqual(d["view"],b["view"])
+        self.assertEqual([s["view"] for s in second["shots"]],[b["view"],a["view"]])
+        cast(first,ROOT,{}, {})
+        timing = {"starts":[0,48,96,144],"lengths":[48]*4}
+        stills,_,_ = episode_recipes(first,timing,[],5,"drama")
+        images = stills["shots"]
+        backgrounds = [images[s["id"]]["references"][0] for s in first["shots"]]
+        self.assertEqual(backgrounds[:2],backgrounds[2:])
+        self.assertNotEqual(*backgrounds[:2])
+        self.assertIn("Lift doors",images[backgrounds[0]]["prompt"])
+        self.assertNotIn("Lift doors",images[backgrounds[1]]["prompt"])
+        self.assertIn("telephone",images[backgrounds[1]]["prompt"])
+        self.assertEqual(images[backgrounds[1]]["references"],[])
+        self.assertIn("screen left",images["shot002"]["prompt"])
+
+    def test_screenplay_countershot_needs_no_model_and_respects_a_later_view(self):
+        first = screenplay("""Cast Sam (Ryan): Short hair
+Cast Amy (Kristin): Curls
+INT. Booth
+Sam: Here?
+Amy: Here.
+""")
+        with patch("takefive.director.ask") as planner:
+            reverse_views(first,1,ROOT,use_planner=False)
+            other = screenplay("INT. Booth\nView Amy: A blue window\nAmy: Now.\nSam: When?",first["state"])
+            reverse_views(other,2,ROOT,use_planner=False)
+        planner.assert_not_called()
+        self.assertIn("Reverse angle",first["shots"][1]["view"])
+        self.assertEqual(other["shots"][0]["view"],"A blue window")
+        self.assertIsNone(other["shots"][1]["view"])
 
     def test_reverse_view_insert_and_performance_notes_are_persistent(self):
         plan = screenplay("""Cast Jim (Ryan): Bald

@@ -197,6 +197,55 @@ def hand_props(story, shots, continuity, seed, cache):
     return list(props.values())
 
 
+def reverse_views(plan, seed, cache, *, use_planner):
+    """Give partners in a dialogue distinct, persistent lines of sight."""
+    groups = {}
+    for shot in plan["shots"]:
+        if len(shot["visible"])==1 and shot["camera"] in ("close","medium"):
+            groups.setdefault(shot["place"],{}).setdefault(shot["visible"][0],[]).append(shot)
+    for place,roles in groups.items():
+        room = plan["state"]["places"][place]
+        views = room.get("views",{})
+        saved = room.get("countershots",{})
+        # Reuse the first actor's plate on cuts back to them, even when a
+        # sequel starts on their partner. An authored View takes priority.
+        base = next((role for role in roles if role not in views and role not in saved),None)
+        for role,shots in roles.items():
+            if role==base or role in views or any(shot.get("view") for shot in shots):
+                continue
+            if role in saved:
+                for shot in shots:
+                    shot.update(view=saved[role]["view"],countershot=saved[role]["designed"])
+                continue
+            first = roles[base][0]
+            outside = re.search(r"\b(street|exterior|outdoor|garden|beach|park|forest|field|road)\b",place,re.I)
+            angle = ("From the other side of the path, the near landscape in soft focus." if outside else
+                     "Eye-level close view of the opposite wall, practical lighting and architectural details in soft focus.")
+            if use_planner and not outside:
+                instruction = ("You are a production designer for a TV drama. Design a close, eye-level reverse angle "
+                               "for a conversation in this location. The camera points directly at the wall BEHIND "
+                               "the second actor. For wall give a specific wall material and color. For landmark "
+                               "invent one practical fixture, decoration or piece of furniture on that wall that "
+                               "fits this actor's work or the setting. It must be absent from the first view. "
+                               "For lighting match the light sources in the original scene. Keep each field under "
+                               "twelve words. Do not describe people, windows onto the original view, floors, "
+                               "ceilings or distances.")
+                brief = json.dumps(dict(place=place,establishing=room["appearance"],
+                                   first=first["opening"].split(". ")[0].rstrip(".")+".",
+                                   reverse=shots[0]["opening"]),ensure_ascii=False)
+                def check(answer):
+                    if not all(clean(answer[k]) for k in ("wall","landmark","lighting")):
+                        raise ValueError("Give the reverse angle a wall, landmark and light.")
+                details = ask(instruction,brief,record(wall=TEXT,landmark=TEXT,lighting=TEXT),seed,cache,190,check)
+                angle = (f"Eye-level close view of the opposite wall. {details['wall'].rstrip('.')}. "
+                         f"{details['landmark'].rstrip('.')}. {details['lighting'].rstrip('.')}.")
+            view = "Reverse angle. "+angle
+            designed = use_planner and not outside
+            room.setdefault("countershots",{})[role] = {"view":view,"designed":designed}
+            for shot in shots:
+                shot.update(view=view,countershot=designed)
+
+
 def draft(story, count, seed, cache, *, continuity=None, performers=None):
     if not story.strip():
         raise ValueError("The story is empty.")

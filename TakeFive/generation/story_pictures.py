@@ -123,7 +123,13 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
         if shot.get("view"):
             view = shot["view"]
             key_view = f"{location}_view_{digest(view)[:10]}"
-            if view.casefold().startswith("reverse angle"):
+            if shot.get("countershot"):
+                # The establishing prompt may contain a doorway behind the
+                # listener. Feeding it here would put that door on both walls.
+                location = still(key_view,f"One empty architectural film still of the {shot['place']}. "
+                                 f"{view} The wall fills the frame behind the empty foreground. No people.")
+                setting = view
+            elif view.casefold().startswith("reverse angle"):
                 # Feeding the opposite wall back into FLUX tends to reproduce that
                 # wall behind both actors. Give a reverse its own background plate.
                 location = still(key_view,f"Single empty architectural photograph. {view} "
@@ -159,6 +165,11 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
             gaze = "right" if side==0 else "left"
             framing += (f", one person in a vertical composition, looking slightly to camera {gaze}, "
                         "both eyes and lips clear, space above head, natural three-quarter view")
+            if shot.get("countershot"):
+                position = "right" if gaze=="left" else "left"
+                framing += (f". Solo portrait. Face slightly {position} of center, eyes in the upper third. "
+                            f"Nearly frontal, looking a little toward screen {gaze} just beside the lens. "
+                            "Keep the entire head inside the shot and the foreground clear")
         if shot.get("lens"):
             framing += ". "+shot["lens"]
         occupants = ("Only "+", ".join(shot["visible"])+" in view." if shot["visible"] else "No people visible.")

@@ -13,7 +13,7 @@ from render_cost import measure
 from takefive import reuse
 from story_pictures import episode_recipes, SERIAL_STYLE, STYLE
 from takefive.casting import cast, freeze, load_actor, materialize, read_json, save_actor
-from takefive.director import draft
+from takefive.director import draft, reverse_views
 from takefive.extension import prefix, prepend
 from takefive.finishing import checksum, finish, sample, write_shot_list
 from takefive.production import staging, verify_film
@@ -109,6 +109,8 @@ def compile_script(story, args, previous, offset=0):
         context = None if not prior else {k:prior[k] for k in ("people","places","history","props")}
         if context:
             context["history"] = context["history"][-2:]
+            # A stored camera plate is not an extra location or a script fact.
+            context["places"] = {k:{"appearance":v["appearance"]} for k,v in context["places"].items()}
         performers = {}
         for role,selector in assigned.items():
             version,info,_ = load_actor(args.library,selector)
@@ -118,6 +120,7 @@ def compile_script(story, args, previous, offset=0):
             performers.setdefault(role,{})["voice"] = voice
         planned = draft(story,args.shots,args.seed,WORK/"story-plans",continuity=context or {},performers=performers)
         plan = from_draft(planned,prior,offset=offset)
+    reverse_views(plan,args.seed,WORK/"story-plans",use_planner=prose is not None)
     sources = cast(plan,args.library,assigned,voices,previous)
     return plan,sources
 
