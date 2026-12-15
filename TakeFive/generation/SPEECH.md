@@ -1,8 +1,22 @@
 # Local speech performance
 
-The episode launcher uses the installed Piper voices, or a supplied performance for an individual line. The clean recording reaches H3 for a visible speaker. A listener, a radio voice and room effects stay separate. Only a shot with a nonempty dry camera recording goes through the optional speech renderer.
+The episode launcher uses the installed Piper voices or a supplied performance for an individual line. H3 receives the visible speaker's clean recording. A listener, a radio voice and room effects stay separate. The editor uses the original timed recordings for the mix.
 
-## Install once
+## Native H3 dialogue
+
+Use the default or pass `--lip-sync native`. The launcher describes one visible speaker, a camera, a performance and timed `<d>[English] … </d>` lines in the H3 prompt. The same recording conditions the H3 latent and the positive guidance through LCH3AudioSync. There is no separate mouth pass. For the prompt format see [ComfyUI's H3 guide](https://github.com/Comfy-Org/docs/blob/main/tutorials/video/minimax/minimax-h3-prompt-guide.mdx).
+
+On this machine, speaking singles use the FL2VA checkpoint with the cast and location already staged in the first image. The eight-step sampler uses dense attention, beta scheduling (0.5, 0.7), video shift 12 and audio shift 3. A Blender guide requires REF2VA. With just the [base H3 installation](README.md#generate-the-minimax-h3-version), the launcher also uses REF2VA for dialogue and keeps the structured prompt. Silent listeners, props and wide shots retain their original reference recipes.
+
+To add the first-frame checkpoint to another base installation, point this command at its local file. PowerShell should be in `TakeFive`. The installer copies about 21 GB, checks SHA-256 and records the verified installation separately so earlier REF2VA caches remain usable.
+
+~~~powershell
+.\runtime\inference-env\Scripts\python.exe -B .\generation\setup_h3.py --fl2va 'F:\path\to\minimax_h3_fl2va_pruned_int8_convrot.safetensors'
+~~~
+
+Inspect `motion.json` for the selected model, prompt and framing of each speaker. Use `--sample shot001` to review a take with its original timed sound before rendering the full script.
+
+## Optional MuseTalk installation
 
 This Windows workstation already has this renderer in `TakeFive/runtime/sync`. No server or download is required. The rendering environment is isolated from the main ComfyUI Python installation. Run the installer **only** to provision an empty installation from trusted local files. Use PowerShell from `TakeFive`.
 
@@ -14,7 +28,7 @@ The three paths can point to equivalent offline installations on another drive. 
 
 ## Render and check
 
-- `--lip-sync auto` selects the speech pass when installed. Select `--lip-sync musetalk` to require it. `--lip-sync native` keeps the original H3 motion.
+- Only `--lip-sync musetalk` selects the older REF2VA recipe and speech pass. An installed face tracker can still check opening photographs in native mode.
 - The single-subject pass tracks the existing moving face, conditions MuseTalk 1.5 on Whisper features, and replaces a feathered area around the lips. It uses one model load per batch. H3 has already exited when this runs. Captions and final sound are separate from this step.
 - Keep a clear view of one visible speaker. On a profile or an obstructed face, cut to a listener and mark the words offscreen. A dry track drives the mouth only during the relevant camera shot. If the worker cannot track the speaker, it stops before publishing and keeps the original takes and successful passes.
 - `performances.json` lists tracking coverage, missed voiced frames, VRAM allocation, processing time and reuse per shot. Matching video, guide and model inputs reuse the prior pass. A change to the speech code can trigger new mouth renders while leaving accepted H3 clips intact.

@@ -62,7 +62,7 @@ Holder ticket: Owen
 
 The measured recordings set the final duration. Split a beat that needs more than 15 seconds. The screenplay can exceed 16 shots. For free-form prose, use `--vertical` or `--series` with the paragraph workflow below.
 
-For a fixed single, write `Camera: close, locked camera` or `Camera: medium, static shot`. “The camera stays still.” in the action works too. Directions after the comma take precedence. H3 gets a tripod direction and the opening composition again two thirds of the way through the cut. This works best for expressions and small gestures. Use a moving direction for a subject crossing the room. A supplied motion guide takes control after the opening frame. For an insert, `locked tripod` adds the camera wording while keeping the prop free to move.
+Native H3 dialogue defaults to a fixed camera. To request a move, write `Camera: close, slow push in` or supply a motion guide. To specify a fixed single, use `Camera: close, locked camera` or `Camera: medium, static shot`. “The camera stays still.” in the action works too. Directions after the comma take precedence. The older reference recipe can repeat the opening composition two thirds of the way through an explicitly locked single. A motion guide takes control after the opening frame. For an insert, `locked tripod` adds the camera wording while keeping the prop free to move.
 
 ### Choose what to render
 
@@ -71,6 +71,7 @@ For a fixed single, write `Camera: close, locked camera` or `Camera: medium, sta
 | `--through plan` | Review `scene.json`, `dialogue.json`, `mix.wav`, `motion.json` and `changes.json` before spending GPU time. |
 | `--through frames` | Review the cast, sets and shot openings under `looks`. |
 | `--sample shot003` | After the stills, perform just that shot against the production mix. Find it under `samples`. The series pointer stays unchanged. |
+| `--lip-sync native` | Default for new episodes. H3 follows the timed recording directly. Only `--lip-sync musetalk` runs a second mouth pass. |
 | `--recording shot003-l1=voice.wav` | Replace one line with a mono 16-bit PCM WAV. The editor adapts to its duration. |
 | `--guide shot003=movement.mp4` | Use a portrait Blender guide alongside the cast, opening and dry speech. Match the duration from `render.json` at 24 fps. |
 | `--restage shot003=57` | Change one opening image seed. |

@@ -90,7 +90,8 @@ if __name__ == "__main__":
             motion = src/"motion.json"
             shots = json.loads(motion.read_text(encoding="utf-8"))["shots"] if motion.exists() else {}
             for clip in sorted((src/receipt["edit"]/"shots").glob("*.mp4")):
-                locked = len(shots.get(clip.stem,{}).get("photo_frames",[])) > 1
+                shot = shots.get(clip.stem,{})
+                locked = shot.get("locked_camera",False) or len(shot.get("photo_frames",[])) > 1
                 print(clip.stem, json.dumps(measure(clip,locked)), flush=True)
         else:
             print(src.name, json.dumps(measure(src)), flush=True)

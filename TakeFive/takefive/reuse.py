@@ -25,7 +25,7 @@ def dependencies(project):
             "cast and prop references":{k:references[k] for k in direction["cast"]},
             "opening picture":references[name],"motion seed":direction["seed"],
             "motion guide":direction.get("guide"),"photo frames":direction.get("photo_frames",[0]),
-            "performance direction":direction["prompt"],
+            "performance direction":direction["prompt"],"H3 model":direction.get("model","ref2va"),
             "visible speech":checksum(project/(name+"-camera.wav")),"duration":lengths[name],
             "camera settings":settings,
             "soundtrack":[checksum(project/"voices"/(line["id"]+".wav")) for line in shot["lines"]]

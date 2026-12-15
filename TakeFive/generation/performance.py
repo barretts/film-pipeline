@@ -47,7 +47,7 @@ def restage(project,runtime,stills):
 def resolve(runtime, choice):
     home = runtime/"sync"
     manifest = home/"installed.json"
-    if choice=="native" or (choice=="auto" and not manifest.is_file()):
+    if choice in ("auto","native"):
         return None
     if not manifest.is_file() or not (home/"python.exe").is_file():
         raise ValueError("Run generation/setup_sync.py before using --lip-sync musetalk")

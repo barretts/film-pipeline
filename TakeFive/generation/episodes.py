@@ -7,6 +7,7 @@ import time
 
 import opening_frames
 import performance
+import h3
 from render_cost import measure
 from takefive import reuse
 from story_pictures import episode_recipes, SERIAL_STYLE, STYLE
@@ -30,7 +31,7 @@ def options(cli):
     group.add_argument("--score",action="store_true",help="Deliver the stereo phone mix without text on the picture")
     group.add_argument("--social",action="store_true",help="Also deliver phone captions and an original suspense score")
     group.add_argument("--lip-sync",choices=["auto","native","musetalk"],default="auto",
-                       help="Refine visible speakers with local MuseTalk if installed, or use native H3")
+                       help="Use native H3 dialogue by default. Select musetalk for the legacy mouth pass.")
     group.add_argument("--through",choices=["plan","frames","film"],default="film",
                        help="Stop after audio and planning, stills or final export")
     group.add_argument("--sample",metavar="shot001",
@@ -147,8 +148,10 @@ def run(story, args):
     guide_hashes = {k:checksum(path) for k,path in guides.items()}
     style = args.style if args.style != STYLE else SERIAL_STYLE
     sync = performance.resolve(runtime,args.lip_sync)
+    dialogue_model = None if sync else ("fl2va" if h3.installed_fl2va(runtime/"h3-models") else "ref2va")
+    review_faces = bool(sync) or (runtime/"sync"/"python.exe").is_file()
     signature = digest(inputs_signature(runtime),checksum(Path(__file__)),checksum(Path(performance.__file__)),sync,
-                       checksum(performance.REVIEW) if sync else None,
+                       dialogue_model, checksum(performance.REVIEW) if review_faces else None,
                        checksum(Path(__file__).with_name("directed_video.py")),
                        [checksum(ROOT/"takefive"/file) for file in ("screenplay.py","casting.py","extension.py")])
     key = digest("episode-v1",story,plan,args.seed,style,args.preview,signature,retakes,restages,guide_hashes,
@@ -180,7 +183,8 @@ def run(story, args):
         dump(project/"render.json",{"format":1,"renderer":"TakeFive portrait","width":width,
                                     "height":height,"timing":timing,"shot_keys":{}})
         write_shot_list(project, names, timing["lengths"])
-        stills,direction,assets = episode_recipes(plan,timing,events,args.seed,style,args.preview,retakes)
+        stills,direction,assets = episode_recipes(plan,timing,events,args.seed,style,args.preview,retakes,
+                                                 dialogue_model=dialogue_model,guided=guides)
         episode_guides(project,direction,timing,guides,guide_hashes)
         for name,value in restages.items():
             stills["shots"][name]["seed"] = value
@@ -197,7 +201,7 @@ def run(story, args):
         with exclusive(queue):
             with measure(project,"stills") as photos:
                 opening_frames.render(project,runtime)
-                review = performance.restage(project,runtime,stills) if sync else []
+                review = performance.restage(project,runtime,stills) if review_faces else []
             freeze(project,plan,assets)
             reuse.check_openings(project,baseline)
             library_action(args,project)

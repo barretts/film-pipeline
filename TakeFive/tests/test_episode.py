@@ -70,6 +70,53 @@ class EpisodeTests(unittest.TestCase):
         for lens in ("slight dolly right","slow push in","rain reflected in her eyes",""):
             self.assertEqual(tripod_direction({"lens":lens,"visible":["June"]}),"")
 
+    def test_native_dialogue_keeps_voices_singles_and_deliberate_moves_separate(self):
+        plan = screenplay("""Title: The message
+Cast Ann (Kristin): Copper bob
+Cast Tom (Ryan): Dark hair
+INT. Theatre
+Ann looks up.
+Ann (beat, quietly): He's here.
+Ann: Go.
+
+Camera: close, slow push in
+Tom: Now?
+
+Ann listens.
+Tom (off): I see him.
+""")
+        cast(plan,ROOT,{}, {})
+        with tempfile.TemporaryDirectory() as folder, patch("takefive.story_audio.speech") as voice:
+            voice.return_value = (None,np.sin(.1*np.arange(RATE)),[])
+            timing,events = write_performances(plan["shots"],Path(folder),Path(folder)/"voices",3)
+        args = (plan,timing,events,3,"cinematic",True)
+        photos,old,_ = episode_recipes(*args)
+        reused,motion,_ = episode_recipes(*args,dialogue_model="fl2va")
+        self.assertEqual(reused,photos)
+        first,push,listener = motion["shots"].values()
+        self.assertEqual(first["model"],"fl2va")
+        self.assertEqual(first["photo_frames"],[0])
+        self.assertTrue(first["locked_camera"])
+        self.assertIn("Static shot, camera locked off, no camera movement.",first["prompt"])
+        self.assertIn("integrated_multimodal_description:",first["prompt"])
+        self.assertIn("[0.78-1.78]",first["prompt"])
+        self.assertIn("<d>[English] He's here. </d>",first["prompt"])
+        self.assertIn("<d>[English] Go. </d>",first["prompt"])
+        self.assertNotIn("Now?",first["prompt"])
+        self.assertIn("[0.32-1.32]",push["prompt"])
+        self.assertIn("slow push in",push["prompt"])
+        self.assertNotIn("no camera movement",push["prompt"])
+        self.assertFalse(push["locked_camera"])
+        self.assertEqual(listener,old["shots"]["shot003"])
+        self.assertNotIn("I see him",listener["prompt"])
+        _,motion,_ = episode_recipes(*args,dialogue_model="fl2va",guided={"shot001"})
+        guide = motion["shots"]["shot001"]
+        self.assertEqual(guide["model"],"ref2va")
+        self.assertFalse(guide["locked_camera"])
+        self.assertEqual(motion["shots"]["shot002"],push)
+        _,motion,_ = episode_recipes(*args,dialogue_model="ref2va")
+        self.assertEqual(motion["shots"]["shot001"],dict(first,model="ref2va"))
+
     def test_camera_lock_in_action_prose_follows_the_camera_and_respects_lens_notes(self):
         pilot = screenplay((ROOT/"examples/spare-key/01.txt").read_text(encoding="utf-8"))
         shot = pilot["shots"][3]
@@ -229,6 +276,9 @@ Mae (off): Third.
             prompt = motion["shots"]["shot001"]["prompt"]
             self.assertIn("Second.",prompt)
             self.assertNotIn("Third.",motion["shots"]["shot002"]["prompt"])
+            _,native,_ = episode_recipes(plan,timing,events,1,"live action",True,dialogue_model="fl2va")
+            self.assertIn(f'-{cut/RATE:.2f}] S1',native["shots"]["shot001"]["prompt"])
+            self.assertEqual(native["shots"]["shot002"],motion["shots"]["shot002"])
 
     def test_portrait_and_ref_inputs_survive_wardrobe_change(self):
         plan = screenplay("""Cast India (Kristin): Bright red hair

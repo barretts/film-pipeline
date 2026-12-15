@@ -28,12 +28,14 @@ class PerformanceTests(unittest.TestCase):
             shots.mkdir(parents=True)
             dump(project/"run.json", {"edit":"edit"})
             dump(project/"motion.json", {"shots":{"actor":{"photo_frames":[0,12]},
-                "doors":{"photo_frames":[0,12]}, "moving":{"photo_frames":[0]}}})
+                "doors":{"photo_frames":[0,12]}, "moving":{"photo_frames":[0]},
+                "native":{"photo_frames":[0],"locked_camera":True}}})
             for name, x in (("actor",44), ("doors",0)):
                 ffmpeg("-f","lavfi","-i","color=c=black:s=108x192:r=24","-frames:v","24",
                        "-vf",f"drawbox=x={x}:y=0:w=20:h=52:c=white:t=fill:enable='gte(n,8)'",
                        "-c:v","libx264","-threads","1",shots/(name+".mp4"))
             shutil.copyfile(shots/"doors.mp4",shots/"moving.mp4")
+            shutil.copyfile(shots/"doors.mp4",shots/"native.mp4")
             raw = subprocess.check_output([ROOT/"runtime/sync/python.exe","-I","-B",
                                            ROOT/"generation/review_camera.py",project],text=True)
             rows = {name:json.loads(record) for name,record in
@@ -41,6 +43,7 @@ class PerformanceTests(unittest.TestCase):
             self.assertNotIn("inspect",rows["actor"])
             self.assertNotIn("inspect",rows["moving"])
             self.assertIn("inspect",rows["doors"])
+            self.assertIn("inspect",rows["native"])
             self.assertGreaterEqual(rows["doors"]["peak_frame"],8)
 
     def test_opening_retry_is_bounded_to_the_untrackable_speaker(self):
@@ -71,8 +74,9 @@ class PerformanceTests(unittest.TestCase):
             (root/"sync"/"python.exe").touch()
             dump(root/"sync"/"installed.json",{"model":"missing"})
             self.assertIsNone(performance.resolve(root,"native"))
+            self.assertIsNone(performance.resolve(root,"auto"))
             with self.assertRaisesRegex(FileNotFoundError,"Missing performance"):
-                performance.resolve(root,"auto")
+                performance.resolve(root,"musetalk")
 
     def test_cache_keys_ignore_unrelated_lines_and_never_animate_listener(self):
         with tempfile.TemporaryDirectory() as directory:

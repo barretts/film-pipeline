@@ -39,7 +39,36 @@ def tripod_direction(shot):
             f"size and background geometry for the entire shot. {movement} Keep the camera and background stationary.")
 
 
-def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=None):
+def dialogue_direction(shot, labels, setting, style, lines, start, end, guided):
+    lens = shot.get("lens") or ""
+    movement = re.search(
+        r"\b(?:dolly|pan|tilt|zoom|truck|crane|arc|tracking|handheld|push[ -]in|pull[ -]out|"
+        r"moving shot|movement to|camera (?:moves|pans|follows|tracks|pushes|pulls|tilts|zooms))\b",
+        lens or " ".join(re.findall(r"camera\s+\w+",shot["action"],re.I)),re.I)
+    locked = not guided and (bool(tripod_direction(shot)) or not movement)
+    camera = f"One continuous {CAMERAS[shot['camera']]}."
+    if lens:
+        camera += " "+lens.rstrip(".")+"."
+    if locked:
+        camera += " Static shot, camera locked off, no camera movement."
+    subject = " ".join(labels).replace("..",".").rstrip(".")
+    performance = []
+    for line in lines:
+        onset = (line["at_sample"]-start)/48000
+        stop = (min(end,line["at_sample"]+line["samples"])-start)/48000
+        tone = f" ({line['tone']})" if line["tone"] else ""
+        performance.append(f'[{onset:.2f}-{stop:.2f}] S1 speaks clearly{tone} <d>[English] {line["text"]} </d>')
+    return (f"For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced. "
+            "The composition retains the character and scene from the opening frame.\n\n"
+            f"S1 is the person in <Picture 1>, {subject}. {setting}\n\n{style} {camera}\n\n"
+            f"integrated_multimodal_description:\n[Shot 1] [0.00-{(end-start)/48000:.2f}] {shot['action']} "
+            "S1's lips form each word and relax in the pauses.\n"+"\n".join(performance)+
+            "\n\noverall_soundscape:\nS1's clear voice follows the supplied recording. Faint room tone, no other speech."
+            "\nnon_diegetic_music: None.\n"), locked
+
+
+def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=None, *,
+                    dialogue_model=None, guided=()):
     """Bind names to the actual images used by both FLUX and H3."""
     state = plan["state"]
     people = state["people"]
@@ -127,12 +156,18 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
         refs = " ".join(f"<Picture {j+1}> shows {label}." for j,label in enumerate(labels))
         start = timing["starts"][i]*2000
         end = start+timing["lengths"][i]*2000
+        lines = [e for e in events if e["mode"]=="onscreen" and shot["visible"]==[e["speaker"]]
+                 and start <= e["at_sample"] < end]
+        take_seed = (retakes or {}).get(key,seed_for(seed,"motion",key))
+        if dialogue_model and lines:
+            prompt,locked = dialogue_direction(shot,labels,setting,style,lines,start,end,key in guided)
+            motion["shots"][key] = {"cast":cast,"seed":take_seed,"photo_frames":[0],"prompt":prompt,
+                                    "model":"ref2va" if key in guided else dialogue_model,"locked_camera":locked}
+            continue
         dialogue = []
-        for e in events:
-            if (e["mode"]=="onscreen" and shot["visible"]==[e["speaker"]]
-                    and start <= e["at_sample"] < end):
-                tone = f" with {e['tone']}" if e["tone"] else ""
-                dialogue.append(f'At {(e["at_sample"]-start)/48000:.2f}s {e["speaker"]} says{tone}, "{e["text"]}".')
+        for e in lines:
+            tone = f" with {e['tone']}" if e["tone"] else ""
+            dialogue.append(f'At {(e["at_sample"]-start)/48000:.2f}s {e["speaker"]} says{tone}, "{e["text"]}".')
         performance = (" ".join(dialogue)+" Match the supplied recording. Lips at rest in pauses."
                        if dialogue else "Silent reaction, mouth closed, nobody speaks.")
         prompt = (f"One continuous {framing}. {occupants} {refs} In {shot['place']}, {setting}. "
@@ -144,7 +179,7 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
                 # Reassert the composition within the cut (not H3's padding).
                 # The dry performance still runs on the original speech clock.
                 anchors.append(round((timing["lengths"][i]-1)*2/3))
-        motion["shots"][key] = {"cast":cast,"seed":(retakes or {}).get(key,seed_for(seed,"motion",key)),
+        motion["shots"][key] = {"cast":cast,"seed":take_seed,
                                 "photo_frames":anchors,"prompt":prompt}
     return {"width":576,"height":1024,"shots":photos},motion,sorted(assets)
 
