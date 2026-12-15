@@ -17,7 +17,7 @@ from takefive.director import draft
 from takefive.extension import prefix, prepend
 from takefive.finishing import checksum, finish, sample, write_shot_list
 from takefive.production import staging, verify_film
-from takefive.screenplay import from_draft, is_screenplay, screenplay, tag
+from takefive.screenplay import from_draft, prose_input, screenplay, tag
 from takefive.script import ROOT, WORK, digest, dump
 from takefive.story_audio import write_performances
 
@@ -101,9 +101,11 @@ def library_action(args, project=None):
 def compile_script(story, args, previous, offset=0):
     prior = read_json(previous/"continuity.json") if previous else None
     assigned, voices = pairs(args.cast), pairs(args.voice)
-    if is_screenplay(story, prior):
+    prose = prose_input(story,prior)
+    if prose is None:
         plan = screenplay(story,prior,offset=offset)
     else:
+        story,prior = prose
         context = None if not prior else {k:prior[k] for k in ("people","places","history","props")}
         if context:
             context["history"] = context["history"][-2:]

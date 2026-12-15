@@ -8,6 +8,7 @@ from itertools import combinations
 
 from .script import ROOT, binary, digest, dump, file_stamp
 from .production import staging
+from .screenplay import PROP_ID, prop_ids
 
 
 def record(**fields):
@@ -202,7 +203,21 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
     matches = list(re.finditer(r'["“]([^"“”]+)["”]',story))
     paragraphs = re.split(r"\n[ \t]*\n",story.strip())
     beats = []
-    if (continuity is not None and len(matches)>1 and count in (None,len(matches))
+    marked = continuity is not None and PROP_ID.search(story)
+    if marked:
+        prop_ids(story,continuity.get("props",{}))
+        if any(PROP_ID.search(m[1]) for m in matches):
+            raise ValueError("Put @prop IDs in actions and write spoken words inside the quotes.")
+        if len(paragraphs)>1 and not re.search(r'["“@]',paragraphs[0]):
+            paragraphs = paragraphs[1:]
+        turns = [len(re.findall(r'["“][^"“”]+["”]',p)) for p in paragraphs]
+        if max(turns)>1 or sum(turns)!=len(matches):
+            raise ValueError("With @prop IDs, separate speaking turns with a blank line.")
+        if count not in (None,len(paragraphs)):
+            raise ValueError("With @prop IDs, use one paragraph per shot or omit --shots.")
+        beats = [clean(re.sub(r'["“][^"“”]+["”]',"",p)) for p in paragraphs]
+        count = len(beats)
+    elif (continuity is not None and len(matches)>1 and count in (None,len(matches))
             and len(paragraphs) in (len(matches),len(matches)+1)
             and all(len(re.findall(r'["“][^"“”]+["”]',p))==1 for p in paragraphs[-len(matches):])):
         # An opening description and one spoken beat per paragraph give
@@ -225,6 +240,8 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
                   "people":items(record(name=TEXT, appearance=TEXT, wardrobe=TEXT, voice=choice(["Kristin","Ryan"])))}}
         instruction = instruction.replace("hair and a specific outfit.", "and hair. Put clothing only in wardrobe.")
         instruction += " Use exact existing cast and location names for returning characters and sets."
+        if marked:
+            instruction += " Words beginning with @ identify objects in continuity.props. Never cast them as people."
         brief = json.dumps({"continuity": continuity, "new_story": story},ensure_ascii=False)
     cast = ask(instruction,brief,schema,seed,cache,1400,check_people)
     if continuity:
@@ -239,12 +256,14 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
         person.update((performers or {}).get(person["name"],{}))
     names = [p["name"] for p in cast["people"]]
     places = [p["name"] for p in cast["places"]]
-    slots = dialogue_slots(story,matches,count)
+    slots = (dict(zip([i for i,n in enumerate(turns) if n],matches,strict=True)) if marked
+             else dialogue_slots(story,matches,count))
+    fixed_lines = bool(matches or marked)
     keys = [f"shot{i:02}" for i in range(1,count+1)]
     fields, assigned = {}, {}
     quote_context = {m.start():story[matches[j-1].end() if j else 0:m.start()] for j,m in enumerate(matches)}
     for i,key in enumerate(keys):
-        if matches:
+        if fixed_lines:
             speaking = i in slots
             modes = delivery_modes(quote_context[slots[i].start()]) if speaking else ["silent"]
             speakers = names if speaking else ["none"]
@@ -256,12 +275,12 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
         if beats:
             context = beats[i]
             named = [who for who in names if re.search(r"\b"+re.escape(who)+r"\s+(?:says|asks|whispers|replies|answers)\b",context,re.I)]
-            if len(named)==1:
+            if len(named)==1 and i in slots:
                 speakers = named
         fields[key] = record(place=choice(places),visible=items(choice(names),maximum=len(names)) if names else
                              {"type":"array","items":TEXT,"maxItems":0},camera=choice(camera_choices(context)),
                              opening=TEXT,action=TEXT,speaker=choice(speakers),mode=choice(modes),
-                             **({} if matches else {"line":TEXT}),
+                             **({} if fixed_lines else {"line":TEXT}),
                              delivery=choice(["early","after_beat","across_cut"]),
                              cue=choice(["bell"] if beats and re.search(r"\bbell\b",context,re.I) else
                                         ["none","knock","footsteps","door","wind","rain","bell","click","static"]),
@@ -269,7 +288,7 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
     schema = record(**fields)
     instruction = SHOTS_INSTRUCTION + (" timed_lines fixes the dialogue for each shot. Locate each line "
                   "in the story to identify its speaker, action and source. Empty slots show intervening action."
-                  if matches else " Supply a line only if the brief calls for speech. Respect silent action.")
+                  if fixed_lines else " Supply a line only if the brief calls for speech. Respect silent action.")
     request=json.dumps({"story":story,"cast_and_locations":cast,"shot_order":keys,"timed_lines":assigned},ensure_ascii=False)
     if continuity is not None:
         instruction += (" Use the assigned cast exactly. In opening and action refer to performers by name. "
@@ -279,6 +298,9 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
         instruction += (" Each numbered beat is a single shot. Its action happens during its own dialogue. "
                         "Start on the named speaker in that beat. Keep the speaker visible from the first frame.")
         request = json.dumps({**json.loads(request),"beats":dict(zip(keys,beats))},ensure_ascii=False)
+        if marked:
+            instruction += (" Object IDs beginning with @ belong to the named beat. Stage the referenced prop "
+                            "as described in props. A beat without words is silent. For an insert keep faces out.")
     if continuity:
         request=json.dumps({"previous":continuity["history"][-2:], "props":continuity["props"],
                             **json.loads(request)},ensure_ascii=False)
@@ -293,7 +315,7 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
     result=[]
     for index,key in enumerate(keys):
         s=dict(shots[key])
-        s["line"]=assigned[key] if matches else clean(s["line"])
+        s["line"]=assigned[key] if fixed_lines else clean(s["line"])
         if not s["line"]:
             s.update(mode="silent",speaker="none")
         else:
@@ -305,15 +327,17 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
                     s["opening"]=f"{s['speaker']} faces the unseen listener in {s['place']}."
         if beats:
             s["stage_direction"] = beats[index].rstrip(", ")
+            if marked and s["camera"]=="insert" and not s["line"]:
+                s["visible"] = []
             # Some local planners echo the dialogue inside the description.
             # Only the authoritative line belongs in the H3 speech tokens.
-            for field in ("opening","action"):
+            for field in (("opening","action") if s["line"] else ()):
                 stripped = re.sub(r"""[‘'"“]?\s*"""+re.escape(s["line"])+r"""\s*['’"”]?""","",s[field],flags=re.I)
                 s[field] = stripped.rstrip(" ,:") or f"{s['speaker']} speaks."
             if s["cue"]=="bell" and not re.search(r"\bbell\b",beats[index],re.I):
                 s["cue"]="none"
         s["visible"]=list(dict.fromkeys(s["visible"]))
         result.append(s)
-    if continuity is not None:
+    if continuity is not None and not marked:
         cast["props"] = hand_props(story,result,continuity,seed,cache)
     return {**cast,"shots":result}

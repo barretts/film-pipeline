@@ -10,9 +10,14 @@ New episodes default to [native H3 dialogue](../TakeFive/generation/SPEECH.md). 
 
 ## Editable Blender cuts
 
-- `ab3d3dd` keeps a speaking paragraph's actor, exact quote, action and known props together for the local director. [Night Desk](../TakeFive/examples/continuity/night-desk.txt) recasts June and Eli as Nora and Leon.
+- `ab3d3dd` keeps a speaking paragraph's actor, exact quote, action and known props together for the local director. [Night Desk](../TakeFive/examples/night-desk/01.txt) recasts June and Eli as Nora and Leon. The [second script](../TakeFive/examples/night-desk/02.txt) names one sealed envelope in three shots.
 - `fb9c9db` adds a voiced Blender edit to Make-Film. The walking shot used the Blender clip and dry voice together in REF2VA. Static dialogue defaults to FL2VA. All 75 tests passed.
 - Four voiced previews cover 4,607 frames, including the scarlet key fob in June's hand and at the lock. Changing only the second camera's lens in Blender changed only the second H3 job. The other guides decoded identically and all audio was unchanged.
+
+## From a writer's draft
+
+- [Make-Episode.cmd](../TakeFive/Make-Episode.cmd) accepts numbered text files in any order, builds the cast and keeps playable copies under Watch. The first test in an empty project produced a voiced Blender edit.
+- A writer can declare `Prop envelope: A long ivory envelope with a red wax seal.` once. Use `@envelope` in each action where it should appear. IDs stay out of speech and unknown names stop before rendering. On the [second Night Desk script](../TakeFive/examples/night-desk/02.txt), Qwen 2.5 3B and the script reader tracked Leon, a cutaway, Leon and finally Nora.
 
 ## Verified episodes
 

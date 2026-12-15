@@ -15,7 +15,7 @@ from takefive.review import check_dialogue, costs, prop_cuts, prop_sheet
 from story_pictures import episode_recipes, tripod_direction
 from takefive.audio import save_wav,read_wav
 from takefive.casting import cast, read_json
-from takefive.screenplay import screenplay, from_draft
+from takefive.screenplay import screenplay, from_draft, prose_input
 from takefive.script import dump
 from takefive.story_audio import write_performances, RATE, FRAME
 from takefive.reuse import changes, check_openings, compare
@@ -276,6 +276,59 @@ Iris waits.
         draft["props"].append(dict(name="key",appearance="Brass key"))
         shots[2]["stage_direction"] = "Iris holds out the envelope and the key."
         self.assertEqual(from_draft(draft)["shots"][-1]["props"],{})
+
+    def test_writer_ids_survive_a_silent_insert_and_override_the_planners_object_guess(self):
+        brief,prior = prose_input("""Prop room_key: A brass key with a scarlet fob
+Prop desk_key: The tiny silver office key
+
+A hotel lobby. Nora waits for Peter.
+
+Nora lifts the @room_key. Nora says, "I found it."
+
+An insert shot of the @desk_key on the counter.
+
+Peter takes the @room_key. Peter says, "Too late."
+""",None)
+        def ask(system,user,schema,*_):
+            if "people" in schema["properties"]:
+                return dict(title="Hotel",places=[dict(name="Lobby",appearance="Stone walls")],
+                            people=[dict(name=n,appearance="Short dark hair",voice="Ryan") for n in ("Nora","Peter")])
+            self.assertEqual(schema["properties"]["shot02"]["properties"]["mode"]["enum"],["silent"])
+            return {f"shot{i:02}":dict(place="Lobby",visible=["Nora"],speaker=who,seconds=5,
+                    camera="insert" if i==2 else "medium",opening="The desk key.",action="The desk key.",
+                    cue="none",mode="silent" if i==2 else "onscreen",delivery="early")
+                    for i,who in enumerate(("Nora","none","Peter"),1)}
+        with patch("takefive.director.ask",side_effect=ask) as call:
+            plan = from_draft(draft(brief,None,41,ROOT,continuity=prior),prior)
+        self.assertEqual(call.call_count,2)
+        a,b,c = plan["shots"]
+        self.assertEqual([s["props"] for s in (a,b,c)],
+                         [{"room_key":"Nora"},{"desk_key":""},{"room_key":"Peter"}])
+        self.assertEqual((b["visible"],b["lines"]),([],[]))
+        self.assertEqual([a["lines"][0]["text"],c["lines"][0]["text"]],["I found it.","Too late."])
+        self.assertNotIn("@",a["stage_direction"])
+        self.assertEqual(a["opening"],"Nora lifts the room key.")
+        self.assertEqual(c["action"],"Peter takes the room key.")
+        self.assertIn("desk key",b["action"])
+        self.assertEqual(plan["state"]["props"]["room_key"]["owner"],"Peter")
+        with self.assertRaisesRegex(ValueError,"Unknown prop @bad"):
+            prose_input("Nora has the @bad.",plan["state"])
+
+    def test_screenplay_ids_recall_the_object_in_a_later_episode(self):
+        a = screenplay("""Cast Iris (Kristin): Copper bob
+Prop room_key: A brass key
+Holder room_key: Iris
+INT. Hall
+Iris holds the @room_key.
+Iris: I have it.
+""")
+        b = screenplay("INT. Lobby\nIris raises the @room_key.",a["state"])
+        self.assertEqual(b["shots"][0]["action"],"Iris raises the room key.")
+        self.assertEqual(b["shots"][0]["props"],{"room_key":"Iris"})
+        with self.assertRaisesRegex(ValueError,"Unknown prop @room_keey"):
+            screenplay("Iris raises @room_keey.",a["state"])
+        with self.assertRaisesRegex(ValueError,"put @prop IDs"):
+            screenplay("Iris: Give me @room_key.",a["state"])
 
     def test_edit_decisions_distinguish_visible_speech_from_offscreen_audio(self):
         before = {"a":{"visible speech":"stop","soundtrack":"stop"},

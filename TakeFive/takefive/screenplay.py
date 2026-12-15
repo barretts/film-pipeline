@@ -8,6 +8,38 @@ import re
 
 from .story_audio import VOICES
 
+PROP_ID = re.compile(r"(?<!\w)@([a-zA-Z0-9][a-zA-Z0-9_-]*)")
+
+
+def prop_ids(text, inventory):
+    by_id = {name.casefold():name for name in inventory}
+    marked = []
+    for token in PROP_ID.findall(text):
+        if token.casefold() not in by_id:
+            raise ValueError(f"Unknown prop @{token}. Check its spelling or add 'Prop {token}: description' above the scene.")
+        name = by_id[token.casefold()]
+        if name not in marked:
+            marked.append(name)
+    return marked
+
+
+def without_ids(text):
+    return PROP_ID.sub(lambda m:re.sub("[-_]"," ",m[1]),text)
+
+
+def prose_input(text, prior):
+    """Share a Prop declaration between free prose and the full screenplay format."""
+    header = re.compile(r"^[ \t]*Prop[ \t]+@?([\w-]+)[ \t]*:([^\n]*)$",re.I|re.M)
+    body = header.sub("",text).strip() if header.search(text) else text
+    if not body or is_screenplay(body,prior):
+        return None
+    if header.search(text):
+        prior = deepcopy(prior) if prior else initial_state()
+        for name,description in header.findall(text):
+            _declare(prior,"props",name,description.strip())
+    prop_ids(body,(prior or {}).get("props",{}))
+    return body,prior
+
 
 def is_screenplay(text, prior=None):
     """A continuation may begin with just a line from a returning character."""
@@ -75,7 +107,8 @@ def _beat(state, directions, lines, previous, index, seconds=None, camera_note="
     elif lines and not visible and not requested:
         candidates = [who for who in people if who not in hidden]
         visible = candidates[:1]
-    referenced = names_in(action,state["props"])
+    referenced = prop_ids(action,state["props"]) or names_in(action,state["props"])
+    action = without_ids(action)
     if speakers:
         camera = "close" if index%3 != 1 else "medium"
     elif not visible:
@@ -155,6 +188,8 @@ def screenplay(text, prior=None, *, offset=0):
         if declaration:
             flush()
             kind, name = declaration[1].lower(), declaration[2].strip()
+            if kind in ("prop","holder"):
+                name = name.removeprefix("@")
             if kind == "cast":
                 person = re.fullmatch(r"(.+?)\s*\((\w+)\)",name)
                 if not person or person[2] not in VOICES:
@@ -181,6 +216,8 @@ def screenplay(text, prior=None, *, offset=0):
         if not speech or speech[1] not in state["people"]:
             raise ValueError(f"Line {number} has an unknown speaker or field {label!r}")
         role = speech[1]
+        if PROP_ID.search(value):
+            raise ValueError(f"Line {number}: put @prop IDs in the action and write the spoken words in dialogue.")
         notes = [part.strip() for part in (speech[2] or "").split(",") if part.strip()]
         flags = {part.casefold() for part in notes}
         if {"slow","quick"}<=flags:
@@ -221,18 +258,18 @@ def finalize(title, state, shots):
     return {"title":title,"state":state,"shots":shots}
 
 
-def held_objects(state, src, recent):
+def held_objects(state, src, recent, marked=False):
     """Follow an unambiguous on-camera handoff without using spoken words as stage directions."""
     words = src.get("stage_direction") or src["opening"]+" "+src["action"]
     props = state["props"]
-    named = names_in(words,props)
+    named = prop_ids(words,props) if marked else names_in(words,props)
     handling = r"\b(?:takes?|holds?|lifts?|grabs?|carries|clutches|offers?|slides?|picks? up|grips?|hands|gives|passes)\b"
     pronoun = re.search(handling+r"\s+(?:(?:up|out) )?it\b",words,re.I)
-    if not named and pronoun and recent:
+    if not marked and not named and pronoun and recent:
         named = [recent]
     for prop in named:
         owner = src.get("props",{}).get(prop)
-        target = r"it\b" if pronoun and prop==recent else re.escape(prop)+r"(?!\w)"
+        target = r"it\b" if pronoun and prop==recent and not marked else r"@?"+re.escape(prop)+r"(?!\w)"
         for actor in src["visible"]:
             if re.search(r"(?<!\w)"+re.escape(actor)+r"\s+"+handling+r"(?:\s+[\w-]+){0,5}?\s+"+target,words,re.I):
                 owner = actor
@@ -256,6 +293,7 @@ def from_draft(plan, prior=None, *, offset=0):
     recent = next(iter(state["props"])) if len(state["props"])==1 else None
     for prop in plan.get("props",[]):
         _declare(state,"props",prop["name"],prop["appearance"])
+    marked = any(PROP_ID.search(s.get("stage_direction","")) for s in plan["shots"])
     shots = []
     for i,src in enumerate(plan["shots"],1):
         key = f"shot{offset+i:03}"
@@ -264,15 +302,25 @@ def from_draft(plan, prior=None, *, offset=0):
             lines.append({"id":key+"-l1","speaker":src["speaker"],"mode":src["mode"],"text":src["line"],
                           "delivery":src["delivery"],"tone":"","voice":state["people"][src["speaker"]]["voice"]})
         state["place"] = src["place"]
-        shot = _beat(state,[src["action"]],lines,None,i,src["seconds"])
+        shot = _beat(state,[without_ids(src["action"])],lines,None,i,src["seconds"])
         shot.update({k:src[k] for k in ("opening","visible","camera","cue")})
+        shot["opening"] = without_ids(shot["opening"])
         if src.get("stage_direction"):
-            shot["stage_direction"] = src["stage_direction"]
+            shot["stage_direction"] = without_ids(src["stage_direction"])
         # A prop can appear in a written action or opening even when the
         # director compresses the action down to "she speaks".
-        shot["props"] = held_objects(state,src,recent)
+        shot["props"] = held_objects(state,src,recent,marked)
         if shot["props"]:
             recent = next(iter(shot["props"])) if len(shot["props"])==1 else None
+            if marked:
+                # Do not let a planner's paraphrase substitute a similar object
+                # in the opening still or the subsequent video prompt.
+                action = shot["stage_direction"]
+                if lines:
+                    speech = r"(?:says|asks|whispers|replies|answers)"
+                    speaker = re.escape(src["speaker"])
+                    action = re.sub(rf"\s+(?:and\s+)?(?:{speaker}\s+)?{speech}\s*[:,.]?$","",action,flags=re.I)
+                shot["opening"] = shot["action"] = action.rstrip(" ,")
         views = state["places"][src["place"]].get("views",{})
         shot["view"] = views.get(src["visible"][0]) if len(src["visible"])==1 else None
         shot.update(id=key,wardrobe={p:state["people"][p]["wardrobe"] for p in src["visible"]})
