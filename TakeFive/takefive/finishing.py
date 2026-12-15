@@ -18,7 +18,8 @@ def checksum(path):
         return hashlib.file_digest(f,"sha256").hexdigest()
 
 
-def normalize(source, out, width, frames, framing=None):
+def normalize(source, out, width, frames, framing=None, *, height=None):
+    height = height if height is not None else width*9//16
     info=probe(source)
     video=next((s for s in info["streams"] if s["codec_type"]=="video"),None)
     if video is None:
@@ -34,8 +35,8 @@ def normalize(source, out, width, frames, framing=None):
         if min(cw,ch)<2:
             raise ValueError(f"Framing is too small in {source.name}.")
         crop=f"crop={cw}:{ch}:{x}:{y},"
-    vf=(f"fps={FPS},{crop}scale={width}:{width*9//16}:force_original_aspect_ratio=increase,"
-        f"crop={width}:{width*9//16},setsar=1")
+    vf=(f"fps={FPS},{crop}scale={width}:{height}:force_original_aspect_ratio=increase,"
+        f"crop={width}:{height},setsar=1")
     encode=["-an","-frames:v",str(frames),"-c:v","libx264","-preset","fast","-crf","17",
             "-pix_fmt","yuv420p","-video_track_timescale","24000",out]
     prefix, picture = "", "0:v"
@@ -101,7 +102,7 @@ def finish(bundle,out,takes,description,framing=None):
     target=out/version
     if target.exists():
         from .production import verify_film
-        verify_film(target/"film.mp4",spec["timing"]["frames"],spec["width"])
+        verify_film(target/"film.mp4",spec["timing"]["frames"],spec["width"],spec.get("height"))
         return target
     with staging(out) as scratch:
         tmp=scratch/"cut"
@@ -117,7 +118,8 @@ def finish(bundle,out,takes,description,framing=None):
         for i,name in enumerate(names):
             dst=tmp/"shots"/(name+".mp4")
             if name in takes:
-                normalize(takes[name],dst,spec["width"],spec["timing"]["lengths"][i],crops.get(name))
+                normalize(takes[name],dst,spec["width"],spec["timing"]["lengths"][i],crops.get(name),
+                          height=spec.get("height"))
                 shot_keys[name]=hashes[name]
             else:
                 shutil.copy2(bundle/"shots"/(name+".mp4"),dst)

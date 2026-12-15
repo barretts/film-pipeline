@@ -43,11 +43,12 @@ def probe(path):
     return json.loads(data)
 
 
-def verify_film(path, frames, width):
+def verify_film(path, frames, width, height=None):
+    height = height if height is not None else width*9//16
     info=probe(path)
     video=next(s for s in info["streams"] if s["codec_type"]=="video")
     audio=next(s for s in info["streams"] if s["codec_type"]=="audio")
-    if int(video["nb_frames"])!=frames or video["width"]!=width or video["height"]!=width*9//16:
+    if int(video["nb_frames"])!=frames or video["width"]!=width or video["height"]!=height:
         raise ValueError("Exported picture does not match the scene timeline.")
     if video["r_frame_rate"]!="24/1" or abs(float(audio["duration"])-frames/FPS)>.04:
         raise ValueError("Exported soundtrack or frame rate does not match the scene timeline.")
@@ -68,7 +69,7 @@ def assemble(bundle, dest):
         ffmpeg("-f","concat","-safe","1","-i",bundle/"edit.ffconcat","-i",bundle/"mix.wav",
                "-map","0:v:0","-map","1:a:0","-c:v","copy","-c:a","aac","-b:a","128k",
                "-movflags","+faststart",tmp)
-        measured=verify_film(tmp,spec["timing"]["frames"],spec["width"])
+        measured=verify_film(tmp,spec["timing"]["frames"],spec["width"],spec.get("height"))
         os.replace(tmp,dest)
     return measured
 
@@ -85,13 +86,16 @@ def extract_board(bundle, timing, names=SHOTS):
         for idx,label in enumerate(("start","middle","end"),1):
             (folder/f"{name}-{idx}.png").rename(folder/f"{name}-{label}.png")
         with Image.open(folder/f"{name}-middle.png") as im:
-            tiles.append(im.convert("RGB").resize((320,180),Image.Resampling.LANCZOS))
-    board=Image.new("RGB",(960,206*((len(names)+2)//3)),(31,46,47))
+            size = (180,320) if im.height > im.width else (320,180)
+            tiles.append(im.convert("RGB").resize(size,Image.Resampling.LANCZOS))
+    width, height = tiles[0].size
+    columns = min(len(tiles), 5 if height > width else 3)
+    board=Image.new("RGB",(columns*width,(height+26)*((len(tiles)+columns-1)//columns)),(31,46,47))
     draw=ImageDraw.Draw(board)
     for i,tile in enumerate(tiles):
-        x,y=(i%3)*320,(i//3)*206
+        x,y=(i%columns)*width,(i//columns)*(height+26)
         board.paste(tile,(x,y))
-        draw.text((x+8,y+184),f"{i+1}  {names[i].upper()}    {timing['lengths'][i]/FPS:g} s",fill=(241,225,192))
+        draw.text((x+8,y+height+4),f"{i+1}  {names[i].upper()}    {timing['lengths'][i]/FPS:g} s",fill=(241,225,192))
     board.save(bundle/"board.jpg",quality=92)
 
 
