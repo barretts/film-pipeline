@@ -17,7 +17,7 @@ End frame: Reposition the entire man to match the smaller figure in image 2. He 
 Cue: footsteps
 Hold: 3.1
 
-June holds his gaze just off camera right, still smiling.
+June holds his gaze just off camera left, still smiling.
 June (tight, warmly): Hey, Eli.
 Hold: 0.95
 
@@ -27,7 +27,7 @@ End frame: free
 June (tight, quietly): Your wife just checked in.
 Hold: 1.85
 
-Eli stops straightening his bow tie. His hand drops from his collar. He searches her face just off camera left.
+Eli stops straightening his bow tie. His hand drops from his collar. He searches her face just off camera right.
 Eli (tight, quietly): I buried Rose two years ago.
 Hold: 2.8
 Eli (bridge): You held my hand.
@@ -45,12 +45,12 @@ End frame: free
 June (tight, off): She even paid in cash.
 Hold: 1.7
 
-Eli looks down, then back up at her, just off camera left.
+Eli looks down, then back up at her, just off camera right.
 Eli (tight, forced calm): Anyone could sign her name, June.
 Hold: 2.0
 
-Camera: close, slow push in
-June leans in over the desk and lowers her voice, eyes fixed just off camera right.
+Camera: close, slow push in, gaze left
+June leans in over the desk and lowers her voice, eyes fixed just off camera left.
 June (tight, coldly): Would anyone know what you put in that empty coffin?
-End frame: A tighter portrait of the woman in image 1. She leans forward slightly and stares just to the right of the lens. Serious expression. She is alone in frame. Same lamps, key rack and emerald blouse. Match image 2 for framing.
+End frame: A tighter portrait of the woman in image 1. She leans forward slightly and stares just to the left of the lens. Serious expression. She is alone in frame. Same lamps, key rack and emerald blouse. Match image 2 for framing.
 Hold: 3.6

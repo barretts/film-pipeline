@@ -195,7 +195,10 @@ def apply_cuts(plan, edited):
     if [s["id"] for s in edited["shots"]] != [s["id"] for s in plan["shots"]]:
         raise ValueError("Blocking must match the script's shot IDs in order")
     for source,shot in zip(plan["shots"],edited["shots"],strict=True):
-        if source["place"]!=shot["set"] or set(source["visible"])!=set(shot["actors"]):
+        expected = set(source["visible"])
+        if source.get("coverage")=="shoulder" and not shot["camera"].get("fallback"):
+            expected.add(source["partner"])
+        if source["place"]!=shot["set"] or expected!=set(shot["actors"]):
             raise ValueError(f"{source['id']}: change cast and location in the script")
         if type(shot["frames"]) is not int or not 18<=shot["frames"]<=360:
             raise ValueError(f"{source['id']}: use 18 to 360 frames for the cut")
@@ -229,6 +232,51 @@ def revise(auto, edited):
     return edited
 
 
+def framing_error(shot, samples):
+    camera = shot["camera"]
+    for sample in samples:
+        for point in sample["objects"].values():
+            if not (.02<point[0]<.98 and .02<point[1]<.98 and point[2]>0):
+                return "prop outside the frame"
+        if not camera.get("coverage"):
+            continue
+        people = sample["people"]
+        for name,body in people.items():
+            if camera["coverage"]=="shoulder" and name==camera["partner"]:
+                continue
+            x,y,z = body["face"]
+            if not (.08<x<.92 and .12<y<.94 and z>0 and body["top"][1]<1):
+                return f"{name} outside portrait safe area"
+            if camera["coverage"]=="shoulder":
+                near = people[camera["partner"]]
+                if (abs(near["face"][0]-x)<.20 or
+                    any(abs(a-x)<.10 and b>y-.09 for a,b,_ in near["shoulders"])):
+                    return "listener obscures speaker"
+    return None
+
+
+def verify_framing(stage, timeline, allow_fallback):
+    changed = []
+    for shot in stage["shots"]:
+        cam = shot["camera"]
+        if not cam.get("coverage") and not shot.get("slide"):
+            continue
+        samples = timeline[shot["id"]].get("projection",[])
+        if len(samples)!=3:
+            raise ValueError(f"{shot['id']} missing projection checks")
+        error = framing_error(shot,samples)
+        if not error:
+            continue
+        if not allow_fallback or cam.get("coverage")!="shoulder":
+            raise ValueError(f"{shot['id']} {error}. Restage this shot before generation.")
+        del shot["actors"][cam["partner"]]
+        cam["coverage"] = "angled"
+        cam["fallback"] = error
+        shot["source_actors"] = digest(shot["actors"])
+        changed.append(shot["id"])
+    return changed
+
+
 def render(project, stage, blend=None):
     from steering.film import build
     cache = WORK/"episode-blocking"
@@ -237,6 +285,14 @@ def render(project, stage, blend=None):
     take = base
     if blend:
         take,report = build(stage,cache,blend,soundtrack=project/"mix.wav")
+    timeline = read_json(take/"timeline.json")
+    changed_angles = verify_framing(stage,timeline,blend is None)
+    if changed_angles:
+        print("Trying angled singles for",", ".join(changed_angles),flush=True)
+        base,report = build(stage,cache,soundtrack=project/"mix.wav")
+        take = base
+        verify_framing(stage,read_json(take/"timeline.json"),False)
+        dump(project/"blocking.json",stage)
     shots = read_json(take/"guides.json")["shots"]
     before = read_json(base/"guides.json")["shots"]
     output = project/"blocking"

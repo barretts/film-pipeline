@@ -311,6 +311,7 @@ def bake(plan, dest):
                     previous[(shot["set"],name)] = {"position":point.copy(),"heading":heading,"seated":a["seated"]}
                     distance[name] = phase
             for name,prop in props.items():
+                prop["story_prop"] = name
                 owner = shot.get("props",{}).get(name)
                 prop.rotation_euler = (0,0,0)
                 if owner is None:
@@ -378,6 +379,28 @@ def bake(plan, dest):
     return scene
 
 
+def measure_composition(scene, camera, shot, first):
+    """Project actual animated rig points, including the listener and moving props."""
+    samples = []
+    for t in (0,shot["frames"]//2,shot["frames"]-1):
+        scene.frame_set(first+t)
+        def project(point):
+            v = world_to_camera_view(scene,camera,point)
+            return [round(float(c),4) for c in v]
+        people = {}
+        for name in shot["actors"]:
+            rig = bpy.data.objects[name]
+            head = rig.pose.bones["head"]
+            people[name] = {"face":project(rig.matrix_world @ ((head.head+head.tail)*.5)),
+                            "top":project(rig.matrix_world @ head.tail),
+                            "shoulders":[project(rig.matrix_world @ rig.pose.bones["upper_arm."+arm].head)
+                                         for arm in ("L","R")]}
+        objects = {o["story_prop"]:project(o.matrix_world.translation) for o in scene.objects
+                   if o.get("story_prop") in shot["props"]}
+        samples.append(dict(frame=t,people=people,objects=objects))
+    return samples
+
+
 def main():
     planfile, destination, mode = sys.argv[sys.argv.index("--")+1:]
     plan,dest = json.loads(Path(planfile).read_text(encoding="utf-8")),Path(destination).resolve()
@@ -393,7 +416,10 @@ def main():
             raise ValueError(f"{s['id']}: the plan places the cut on frame {first}, the scene has it on {cut.frame}")
         timeline[s["id"]] = {"start":first,"end":first+s["frames"]-1,"actors":list(s["actors"]),
                              "camera":cut.camera.name,"set":s["set"],"script":s["script"]}
+        if s["camera"].get("coverage") or s.get("slide"):
+            timeline[s["id"]]["projection"] = measure_composition(scene,cut.camera,s,first)
         first += s["frames"]
+    scene.frame_set(0)
     if scene.frame_end!=first-1:
         raise ValueError("The scene and plan must cover the same number of frames")
     if (scene.render.fps!=plan["fps"] or scene.render.fps_base!=1 or scene.render.resolution_percentage!=100

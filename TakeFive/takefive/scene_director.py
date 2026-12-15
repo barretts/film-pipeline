@@ -31,17 +31,20 @@ def specification(plan):
         coverage = ["written"]
         if solo and not fixed:
             coverage = ["angled","tight"]
-            if pair and not s["props"]:
-                coverage += ["shoulder"] if spoken else ["pair"]
+            if pair and not s["props"] and spoken:
+                coverage += ["shoulder"]
+        if not fixed and len(s["visible"])==2 and pair and not spoken:
+            coverage = ["pair"]
         responses = ["still"]
         if solo and not s["props"] and s["cue"]!="typing":
             responses += ["listen","lean","down"]
             if re.search(r"bow tie|collar",s["action"],re.I):
                 responses.append("release")
         pacing = ["written"]
-        if spoken and lines[-1]["delivery"]=="early" and not any(l["delivery"]=="across_cut" for b in shots for l in b["lines"]):
+        if spoken and lines[-1]["delivery"]=="early":
             pacing = ["natural","brisk","hold"]
-            if i+1<len(shots) and shots[i+1]["place"]==s["place"] and shots[i+1]["visible"] and lines[-1]["speaker"] not in shots[i+1]["visible"]:
+            if (not any(l["delivery"]=="across_cut" for b in shots for l in b["lines"])
+                    and i+1<len(shots) and shots[i+1]["place"]==s["place"] and shots[i+1]["visible"] and lines[-1]["speaker"] not in shots[i+1]["visible"]):
                 pacing.append("bridge")
         endings = ["written"] if s.get("end_frame_note") else ["free","pose"]
         if "release" in responses and not fixed:
@@ -51,6 +54,8 @@ def specification(plan):
                              cue=choice(["before","speech","after"]),pacing=choice(pacing),
                              end=choice(endings),ending=TEXT,reason=TEXT)
         beat = {k:s.get(k) for k in ("id","place","visible","action","props","camera","lens","cue","end_frame_note")}
+        beat["wardrobe"] = s["wardrobe"]
+        beat["duration"] = s.get("seconds")
         beat["lines"] = [{k:l[k] for k in ("id","speaker","text","mode","delivery","tone")} for l in lines]
         beats.append(beat)
         local[key] = dict(coverage=("shoulder" if "shoulder" in coverage and i%2 else coverage[0]),
@@ -121,8 +126,6 @@ def direct(plan,args):
             if len(scene["cast"])==2:
                 s["partner"] = next(n for n in scene["cast"] if n!=focus)
             if view=="pair":
-                s["visible"].append(s["partner"])
-                s["wardrobe"][s["partner"]] = plan["state"]["people"][s["partner"]]["wardrobe"]
                 s["view"] = None
             s["countershot"] = False
         if row["pacing"]!="written":
@@ -132,7 +135,10 @@ def direct(plan,args):
         if view=="shoulder":
             person = plan["state"]["people"][s["partner"]]
             s["foreground"] = person["wardrobe"] or person["appearance"]
-        if row["end"]=="free":
+        # A bridge cuts away while the actor is still speaking. Forcing a
+        # resting pose here can create a second cut or suppress the last word.
+        if (row["end"]=="free" or (row["end"]=="pose" and
+                any(line["delivery"]=="across_cut" for line in s["lines"]))):
             s["end_frame_note"] = "free"
         if focus and len(s["visible"])==1 and row["response"]!="still":
             s["performance"] = dict(response=row["response"],cue=row["cue"])
@@ -146,5 +152,6 @@ def shot_list(plan):
     for s in plan["shots"]:
         r = plan["scene_direction"]["decisions"][s["id"]]
         ids = ", ".join(l["id"] for l in s["lines"]) or "silent"
-        lines.append(f"- {s['id']} ({ids}) / {r['coverage']} / {r['response']} {r['cue']} / {r['pacing']} / {r['end']} — {r['reason']}")
+        end = "free" if s.get("end_frame_note","").lower()=="free" else r["end"]
+        lines.append(f"- {s['id']} ({ids}) / {s.get('coverage',r['coverage'])} / {r['response']} {r['cue']} / {r['pacing']} / {end} — {r['reason']}")
     return "\n".join(lines)+"\n"

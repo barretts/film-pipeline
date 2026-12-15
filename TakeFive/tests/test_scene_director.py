@@ -2,14 +2,14 @@
 from copy import deepcopy
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 import json
 import tempfile
 import unittest
 
 from takefive.scene_director import direct, review, specification
 from takefive.screenplay import screenplay
-from steering.openrouter_client import budgeted_request, CloudPlanner
+from steering.openrouter_client import budgeted_request
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = (ROOT/"examples/spare-key/01-directed.txt").read_text(encoding="utf8")
@@ -80,3 +80,55 @@ class SceneTests(unittest.TestCase):
         self.assertEqual(focus["partner"],"Eli")
         self.assertEqual(focus["visible"],["June"])
         self.assertEqual(plan["shots"][5]["visible"],[])
+
+    def test_bridge_crosses_cut_once_without_listener_speech(self):
+        import numpy as np
+        from takefive.story_audio import write_performances, read_wav
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            with patch("takefive.story_audio.performance",return_value=np.full(48000,.24)):
+                timing,events = write_performances(self.plan["shots"],folder,folder/"cache",17)
+            event = next(e for e in events if e["delivery"]=="across_cut")
+            boundary = timing["starts"][4]*2000
+            self.assertLess(event["at_sample"],boundary)
+            tail = event["at_sample"]+event["samples"]-boundary
+            self.assertGreater(tail,0)
+            mix,_ = read_wav(folder/"mix.wav")
+            listener,_ = read_wav(folder/"shot005-camera.wav")
+            self.assertGreater(float(np.mean(abs(mix[boundary:boundary+tail]))),.15)
+            self.assertFalse(listener[:tail].any())
+            self.assertEqual(len(events),9)
+
+    def test_occluded_shoulder_falls_back_once(self):
+        from steering.episode import verify_framing
+        shot = {"id":"cut","camera":{"coverage":"shoulder","partner":"A","focus":"B"},
+                "actors":{"A":{},"B":{}}}
+        stage = {"shots":[shot]}
+        face = dict(face=[.5,.6,2],top=[.5,.8,2],shoulders=[])
+        sample = dict(objects={},people={"A":face,"B":face})
+        timeline = {"cut":{"projection":[sample]*3}}
+        self.assertEqual(verify_framing(stage,timeline,True),["cut"])
+        self.assertEqual(shot["camera"]["coverage"],"angled")
+        self.assertNotIn("A",shot["actors"])
+        face["top"][1] = 1.1
+        with self.assertRaisesRegex(ValueError,"safe area"):
+            verify_framing(stage,timeline,False)
+
+    def test_checked_in_hotel_plan_is_replayable_offline(self):
+        from takefive.scene_director import shot_list
+        self.args.reuse_direction = ROOT/"examples/spare-key/01-direction.json"
+        direct(self.plan,self.args)
+        eli = self.plan["shots"][3]
+        self.assertEqual(eli["coverage"],"shoulder")
+        self.assertEqual(eli["end_frame_note"],"free")
+        self.assertIn("shot004-l2",shot_list(self.plan))
+
+    def test_fresh_two_shot_and_insert_share_prop(self):
+        script = (ROOT/"examples/01-last-train.txt").read_text(encoding="utf8")
+        plan = screenplay(script)
+        direct(plan,self.args)
+        shared,_,insert = plan["shots"][:3]
+        self.assertEqual(shared["coverage"],"pair")
+        self.assertEqual(shared["props"],{"envelope":"Office"})
+        self.assertEqual(shared["props"],insert["props"])
+        self.assertEqual(insert["camera"],"insert")

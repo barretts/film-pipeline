@@ -216,6 +216,8 @@ class EpisodeBlockingTests(unittest.TestCase):
             index = {"shots":{s["id"]:{"picture":s["id"]+".mp4",
                         "picture_sha256":name if s["id"]=="shot002" else s["id"]} for s in stage["shots"]}}
             dump(folder/"guides.json",index)
+            sample = {"objects":{"key":[.5,.5,1]},"people":{}}
+            dump(folder/"timeline.json",{s["id"]:{"projection":[sample]*3} for s in stage["shots"]})
             return folder,{"settings":{"frames":self.timing["frames"]},"media":{},"warnings":[]}
         with patch("steering.film.build",side_effect=[take("generated"),take("edited")]):
             guides = episode.render(self.folder,stage,self.folder/"changed.blend")

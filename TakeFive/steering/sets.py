@@ -35,7 +35,7 @@ def build_prop(name, spec):
     else:
         stage.box(name,(0,0,-.058),(.159,.009,.097),shade,root)
         if "seal" in text:
-            stage.oval("Seal",(0,-.006,-.055),(.015,.005,.015),"AB2532",root)
+            stage.oval("Seal",(0,-.006,-.055),(.015,.005,.015),"D4A94D" if "gold" in text else "AB2532",root)
     return root
 
 

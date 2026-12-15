@@ -2,6 +2,12 @@
 
 [Start with a text file](../TakeFive/WRITING.md) · [Exact commands](../TakeFive/README.md#produce-a-vertical-series) · [Render costs and checks](production.md) · [Original plan](implementation-plan.md)
 
+## Scene director pilot
+
+The opt-in scene director now compiles text decisions into staged camera angles, gestures and timed reaction cuts. The hotel pilot has a replayable [DeepSeek plan](../TakeFive/examples/spare-key/01-direction.json). [Last Train](../TakeFive/examples/01-last-train.txt) exercises the local path with a different cast, set and prop. Both Blender rehearsals passed the framing checks. Full motion review is pending.
+
+The controlled Eli comparison kept 74 edit frames and identical audio. Adding speech handles reduced the measured range of mouth opening from 0.342 to 0.169, so handles remain optional. The shoulder test showed a collar release and a stronger relationship between voice and mouth movement. This metric alone does not establish phoneme sync.
+
 ## Verified episodes
 
 | Series and film | Source | Duration | Phone export | Shots | Lines |

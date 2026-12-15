@@ -284,6 +284,11 @@ def run(story, args):
         if args.through!="plan":
             print("Building the voiced Blender edit on CPU.",flush=True)
             generated = blocking.render(project,stage,args.blend)
+            for source,staged in zip(plan["shots"],stage["shots"],strict=True):
+                if staged["camera"].get("fallback"):
+                    source["coverage"] = "angled"
+                    source["fallback"] = staged["camera"]["fallback"]
+                    dump(project/"director.json",plan)
             guided.update(generated)
             for name,path in generated.items():
                 if name not in guides:

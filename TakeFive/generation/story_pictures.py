@@ -250,6 +250,8 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
             gaze = "right" if side==0 else "left"
             framing += (f", one person in a vertical composition, looking slightly to camera {gaze}, "
                         "both eyes and lips clear, space above head, natural three-quarter view")
+            if "gaze left" in (shot.get("lens") or "").lower():
+                gaze = "left"
             if shot.get("coverage"):
                 gaze = "left" if side==0 else "right"
                 framing = f"{CAMERAS[shot['camera']]}, candid three-quarter view, looking screen {gaze} at the other actor beyond camera, away from lens"

@@ -11,6 +11,21 @@
 .\Make-Episode.cmd .\examples\spare-key\03.txt .\examples\spare-key\04.txt --score
 ~~~
 
+### Direct a conversation
+
+Use a blank line for each dramatic beat. Declare the cast and location, then describe who is present and what changes. Leave camera choices open wherever the director should decide. An explicit Camera line locks the shot type. Write `End frame: free` to let the action finish naturally. Mark the final line `(bridge)` to finish it over a silent listener. The production mix continues while the listener's lip-sync track stays silent.
+
+Run from TakeFive in PowerShell. The hotel example replays saved DeepSeek choices without an API key. The second example uses local rules. Remove `--through guides` for a finished episode, or use `--through frames` to check the photographic staging first.
+
+~~~powershell
+.\Make-Film.cmd examples/spare-key/01-directed.txt --series spare-key-directed --episode 1 --seed 4101 --lip-sync native --scene-director --reuse-direction examples/spare-key/01-direction.json --through guides
+.\Make-Film.cmd examples/01-last-train.txt --series last-train --episode 1 --seed 1812 --lip-sync native --scene-director --preview
+~~~
+
+For fresh paid direction replace `--reuse-direction` and its filename with `--director-model deepseek/deepseek-v4-flash-0731 --director-key-file "$HOME\Desktop\second\openrouter.txt" --director-budget 1`. This sends scene text, dialogue, wardrobe, set descriptions and allowed choices. Images, recordings and video stay local. The USD limit includes prior directing receipts under work/camera-notes. A request with uncertain billing keeps its reservation. Check provider usage before reconciling it. The planner allows one correction per run. There is no automatic provider switch.
+
+Read `direction.md` in the output folder for the reason behind each cut. To tweak a decision, save a separate copy of director.json, edit scene_direction.decisions and pass that copy to `--reuse-direction`. For example, try angled instead of shoulder on one dialogue shot. A changed screenplay may require fresh direction. Or omit all model and reuse options for local rules. Keep the same command options across preview and production to reuse decisions. Use `--speech-handles shot004` only for timing experiments. It aims for at least 10 frames of lead and 8 frames of release inside H3 and keeps the original cut length.
+
 ### Keep one room across cuts
 
 Write one location and describe two different walls. Give each actor a fixed side of the counter. Put everyone visible in the wide shot in one paragraph. Start a new paragraph for each reverse. See [the front desk script](examples/spare-key/01-front-desk.txt).

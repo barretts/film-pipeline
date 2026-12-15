@@ -1,0 +1,82 @@
+{
+  "scene_direction": {
+    "version": 1,
+    "skill": "8a504572a60fd0ff2b920313d5499d0583569913c0858b205b08358071782184",
+    "input": "98c6e32c9dfb714d4b834215e929572db89109a8d6a91bcf01d85deaac0c743a",
+    "model": "deepseek/deepseek-v4-flash-0731",
+    "decisions": {
+      "shot001": {
+        "coverage": "written",
+        "response": "still",
+        "cue": "before",
+        "pacing": "written",
+        "end": "written",
+        "ending": "",
+        "reason": "The wide establishing shot covers his approach and her recognition from a fixed two-shot."
+      },
+      "shot002": {
+        "coverage": "angled",
+        "response": "still",
+        "cue": "before",
+        "pacing": "written",
+        "end": "free",
+        "ending": "",
+        "reason": "June's warm greeting is a pivotal turn from professional distance to personal recognition, needing a clear angled single."
+      },
+      "shot003": {
+        "coverage": "tight",
+        "response": "still",
+        "cue": "speech",
+        "pacing": "written",
+        "end": "written",
+        "ending": "",
+        "reason": "Revealing the wife's check-in sparks a shift as June drops her gaze to the screen."
+      },
+      "shot004": {
+        "coverage": "shoulder",
+        "response": "release",
+        "cue": "speech",
+        "pacing": "written",
+        "end": "pose",
+        "ending": "Eli stands with his hand lowered from the bow tie, staring directly at June off camera right.",
+        "reason": "Eli's belief crumbles as he searches her face, and his hand releases from the collar exactly as directed."
+      },
+      "shot005": {
+        "coverage": "angled",
+        "response": "listen",
+        "cue": "after",
+        "pacing": "written",
+        "end": "written",
+        "ending": "",
+        "reason": "June's memory of the funeral becomes a silent admission before she names the room."
+      },
+      "shot006": {
+        "coverage": "written",
+        "response": "still",
+        "cue": "speech",
+        "pacing": "written",
+        "end": "written",
+        "ending": "",
+        "reason": "The key insert is a fixed overhead shot that resolves the prop exchange without cutting away."
+      },
+      "shot007": {
+        "coverage": "tight",
+        "response": "lean",
+        "cue": "speech",
+        "pacing": "written",
+        "end": "free",
+        "ending": "",
+        "reason": "Eli's forced calm cracks as he argues, causing him to lean in defensively while looking back up."
+      },
+      "shot008": {
+        "coverage": "written",
+        "response": "down",
+        "cue": "after",
+        "pacing": "written",
+        "end": "written",
+        "ending": "",
+        "reason": "The final accusation is delivered in the established shot, with June leaning down and locking eyes off camera."
+      }
+    }
+  }
+}
