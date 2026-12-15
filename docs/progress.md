@@ -9,4 +9,6 @@ Target four connected vertical episodes from new scripts through Make-Film. The 
 
 - The episode launcher now compiles scripts into individual recordings, timed dialogue, camera guides and portrait H3 jobs. 39 tests passed. The first *Spare Key* pilot has five shots and six recorded lines over 21.04 seconds. Reviewed the dialogue and both new cast portraits.
 
-Next up is checking staged frames and the first pilot footage.
+- `--extend` retains the previous edit, offsets new lines and checks the old shot hashes. The extension tests cover the soundtrack join and damaged source files.
+
+The first pilot's staged frames are complete. H3 barely moved June's lips during her opening line. Testing a separate speech pass on the existing takes.

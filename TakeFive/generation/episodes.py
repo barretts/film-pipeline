@@ -9,6 +9,7 @@ import opening_frames
 from story_pictures import episode_recipes, SERIAL_STYLE, STYLE
 from takefive.casting import cast, freeze, materialize, read_json, save_actor
 from takefive.director import draft
+from takefive.extension import prefix, prepend
 from takefive.finishing import checksum, finish
 from takefive.production import staging, verify_film
 from takefive.screenplay import from_draft, screenplay, tag
@@ -39,6 +40,7 @@ def options(cli):
     group.add_argument("--vertical", action="store_true",help="Direct a paragraph as a portrait episode")
     group.add_argument("--series",help="Series name. Reuse the preceding episode's cast and sets.")
     group.add_argument("--episode",type=int,default=1,help="Episode number, starting at 1")
+    group.add_argument("--extend",type=Path,metavar="REVISION",help="Append this script to a finished revision")
     group.add_argument("--preview",action="store_true",help="Generate at 352x640, master at 360x640")
     group.add_argument("--through",choices=["plan","frames","film"],default="film",
                        help="Stop after audio and planning, stills or final export")
@@ -90,14 +92,14 @@ def library_action(args, project=None):
         print("Saved",save_actor(project or current(episode_root(args)),args.library,role,actor))
 
 
-def compile_script(story, args, previous):
+def compile_script(story, args, previous, offset=0):
     prior = read_json(previous/"continuity.json") if previous else None
     if re.search(r"^(?:Title:|Cast .+?:|(?:INT|EXT)\.\s)",story,re.M|re.I):
-        plan = screenplay(story,prior)
+        plan = screenplay(story,prior,offset=offset)
     else:
         context = None if not prior else {k:prior[k] for k in ("people","places","history","props")}
         planned = draft(story,args.shots,args.seed,WORK/"story-plans",continuity=context or {})
-        plan = from_draft(planned,prior)
+        plan = from_draft(planned,prior,offset=offset)
     sources = cast(plan,args.library,pairs(args.cast),pairs(args.voice),previous)
     return plan,sources
 
@@ -115,19 +117,25 @@ def run(story, args):
     started = time.monotonic()
     runtime = ROOT/"runtime"
     folder = episode_root(args)
-    previous = current(folder.parent/f"e{args.episode-1:02}") if args.episode>1 else None
-    plan, sources = compile_script(story,args,previous)
+    width,height = (360,640) if args.preview else (576,1024)
+    if args.extend:
+        previous = args.extend.resolve()
+        base = prefix(previous,width,height)
+    else:
+        previous = current(folder.parent/f"e{args.episode-1:02}") if args.episode>1 else None
+        base = None
+    plan, sources = compile_script(story,args,previous,len(base[2]["shots"]) if base else 0)
     names = [s["id"] for s in plan["shots"]]
     retakes, restages = seeds(args.retake,names), seeds(args.restage,names)
     recordings = {k:Path(v).resolve() for k,v in pairs(args.recording).items()}
     style = args.style if args.style != STYLE else SERIAL_STYLE
     signature = digest(inputs_signature(runtime),checksum(Path(__file__)),
-                       [checksum(ROOT/"takefive"/file) for file in ("screenplay.py","casting.py")])
+                       [checksum(ROOT/"takefive"/file) for file in ("screenplay.py","casting.py","extension.py")])
     key = digest("episode-v1",story,plan,args.seed,style,args.preview,signature,retakes,restages,
+                 base[0]["sha256"] if base else None,
                  {k:checksum(path) for k,path in recordings.items()})
     project = folder/key[:16]
     project.mkdir(parents=True,exist_ok=True)
-    width,height = (360,640) if args.preview else (576,1024)
     print("Episode",project,flush=True)
     movie,receipt = project/"film.mp4",project/"run.json"
     with exclusive(project):
@@ -178,7 +186,15 @@ def run(story, args):
             end_mj = gpu_energy()
             energy = (round((end_mj-start_mj)/3600000,3)
                       if None not in (start_mj,end_mj) and end_mj>=start_mj else None)
+        if base:
+            timing = prepend(base,project,previous)
         cut = finish(project,project/"edits",takes,"TakeFive portrait episode / local H3")
+        shot_hashes = {p.stem:checksum(p) for p in (cut/"shots").glob("*.mp4")}
+        if base:
+            for old in base[2]["shots"]:
+                name = old["id"]
+                if shot_hashes[name]!=checksum(base[1]/"shots"/(name+".mp4")):
+                    raise ValueError(f"Extension changed previously finished shot {name}")
         with staging(project) as temp:
             ready = temp/"film.mp4"
             shutil.copyfile(cut/"film.mp4",ready)
@@ -188,7 +204,8 @@ def run(story, args):
                 "previous":previous.name if previous else None, "input_sha256":checksum(project/"input.txt"),
                 "implementation":signature,"media":media,"gpu_board_wh":energy,"frames_seconds":round(motion_start-before,2),
                 "motion_seconds":round(motion_end-motion_start,2),"seconds_to_render":round(time.monotonic()-started,2),
-                "shots":len(names),"edit":cut.relative_to(project).as_posix(),"retakes":retakes,"restages":restages})
+                "shots":len(shot_hashes),"edit_sha256":shot_hashes,"edit":cut.relative_to(project).as_posix(),
+                "retakes":retakes,"restages":restages})
             os.replace(ready,movie)
             os.replace(temp/"run.json",receipt)
         publish(project)

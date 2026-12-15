@@ -7,7 +7,9 @@ import numpy as np
 from PIL import Image
 
 from takefive.audio import save_wav
-from takefive.finishing import finish
+from takefive.extension import prefix, prepend
+from takefive.finishing import checksum, finish
+from takefive.casting import read_json
 from takefive.production import ffmpeg, verify_film
 from takefive.script import dump
 
@@ -33,3 +35,37 @@ class VerticalEditTests(unittest.TestCase):
             with Image.open(edit/"board.jpg") as board:
                 self.assertEqual(board.size, (360,346))
             self.assertEqual(finish(root,root/"edits",takes,"portrait test"), edit)
+
+    def test_extend_retains_encoded_shot_and_offsets_words_by_exact_samples(self):
+        with tempfile.TemporaryDirectory() as directory:
+            first,second = (Path(directory)/n for n in ("first","second"))
+            for project,name in ((first,"s1"),(second,"s2")):
+                project.mkdir()
+                (project/"voices").mkdir()
+                (project/"looks").mkdir()
+                Image.new("RGB",(9,16)).save(project/"looks"/(name+".png"))
+                dump(project/"scene.json", {"shots":[{"id":name}]})
+                timing = {"frames":24,"lengths":[24],"starts":[0]}
+                dump(project/"render.json", {"width":90,"height":160,"timing":timing,"shot_keys":{}})
+                dump(project/"dialogue.json",[{"shot":name,"at_sample":123}])
+                save_wav(project/"mix.wav",np.zeros(48000))
+                save_wav(project/(name+"-camera.wav"),np.zeros(48000))
+                (project/"edit.ffconcat").write_text(f"ffconcat version 1.0\nfile shots/{name}.mp4\n")
+            footage = first/"raw.mp4"
+            ffmpeg("-f","lavfi","-i","testsrc2=size=90x160:rate=24","-frames:v","24",
+                   "-c:v","libx264","-threads","1",footage)
+            old = finish(first,first/"edits",{"s1":footage},"first")
+            (first/"film.mp4").write_bytes((old/"film.mp4").read_bytes())
+            old_hash = checksum(old/"shots"/"s1.mp4")
+            dump(first/"run.json",{"edit":str(old.relative_to(first)),"sha256":checksum(first/"film.mp4"),
+                                    "media":{"width":90,"height":160,"frames":24},"edit_sha256":{"s1":old_hash}})
+            with self.assertRaises(ValueError):
+                prefix(first,180,320)
+            prepend(prefix(first,90,160),second,first)
+            extended = finish(second,second/"edits",{"s2":footage},"longer edit")
+            self.assertEqual(checksum(extended/"shots"/"s1.mp4"), old_hash)
+            self.assertEqual(read_json(second/"dialogue.json")[1]["at_sample"],48123)
+            self.assertEqual(verify_film(extended/"film.mp4",48,90,160)["seconds"],2.)
+            (old/"shots"/"s1.mp4").write_bytes(b"damaged")
+            with self.assertRaises(ValueError):
+                prefix(first,90,160)
