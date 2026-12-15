@@ -10,7 +10,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"generation"))
 import h3
-from takefive.director import draft
+from takefive.director import draft, hand_props
 from takefive.review import check_dialogue, costs, prop_cuts, prop_sheet
 from story_pictures import episode_recipes, tripod_direction
 from takefive.audio import save_wav,read_wav
@@ -231,6 +231,51 @@ Iris waits.
         self.assertEqual([a["cue"],b["cue"]],["none","bell"])
         self.assertEqual([s["lines"][0]["text"] for s in (a,b)],["Stay.","No."])
         self.assertNotIn("Stay.",a["action"])
+
+    def test_prose_handoff_keeps_the_original_reference_and_disregards_quoted_objects(self):
+        prior = screenplay("""Cast Iris (Kristin): Copper hair
+Cast Peter (Ryan): Dark hair
+Prop ticket: Blue ticket
+Holder ticket: Iris
+INT. Hall
+Iris waits.
+""")["state"]
+        actions = ["Iris holds the ticket.", "Peter looks up.", "Peter takes the ticket."]
+        shots = [dict(place="Hall",camera="medium",visible=[name],stage_direction=action,action=action,
+                      opening=action,seconds=3,cue="none",line="")
+                 for name,action in zip(["Iris","Peter","Peter"],actions)]
+        answer = {"props":[dict(name=name,appearance="Invented metal finish",
+                  appearances=[dict(shot="shot01",holder="Iris"),dict(shot="shot02",holder="Peter"),
+                               dict(shot="shot03",holder="Peter")]) for name in ("Ticket","coin")]}
+        with patch("takefive.director.ask",return_value=answer) as ask:
+            self.assertFalse(hand_props('Iris says "He holds the coin."',shots,prior,1,ROOT))
+            ask.assert_not_called()
+            props = hand_props(" ".join(actions)+' "I want the coin."',shots,prior,1,ROOT)
+        plan = from_draft(dict(title="Ticket",shots=shots,people=[],places=[],props=props),prior)
+        self.assertEqual([s["props"] for s in plan["shots"]],[{"ticket":"Iris"},{},{"ticket":"Peter"}])
+        self.assertEqual(plan["state"]["props"],{"ticket":{"appearance":"Blue ticket","owner":"Peter"}})
+        self.assertEqual(prior["props"]["ticket"]["owner"],"Iris")
+
+    def test_descriptions_and_pronoun_bind_to_one_object_after_a_reverse(self):
+        actions = ("Iris holds a single ivory envelope.", "Peter looks down.",
+                   "Iris holds out the sealed envelope.", "Peter takes it.")
+        shots = [dict(stage_direction=a,opening=a,action="Looks up.",visible=[a.split()[0]],
+                      camera="medium",seconds=4,place="Lobby",cue="none",line="") for a in actions]
+        answer = {"props":[dict(name="ivory envelope",appearance="with a red seal",
+                                appearances=[dict(shot="shot01",holder="Iris")])]}
+        with patch("takefive.director.ask",return_value=answer):
+            props = hand_props(" ".join(actions),shots,{},1,ROOT)
+        draft = dict(title="The will",shots=shots,props=props,places=[dict(name="Lobby",appearance="Lobby")],
+                     people=[dict(name=name,appearance="Dark hair",voice="Kristin") for name in ("Iris","Peter")])
+        plan = from_draft(draft)
+        self.assertEqual([s["props"] for s in plan["shots"]],
+                         [{"envelope":"Iris"},{},{"envelope":"Iris"},{"envelope":"Peter"}])
+        self.assertEqual(plan["state"]["props"]["envelope"]["owner"],"Peter")
+        self.assertEqual(plan["state"]["props"]["envelope"]["appearance"],"ivory envelope with a red seal")
+        # A second mentioned item makes "it" ambiguous.
+        draft["props"].append(dict(name="key",appearance="Brass key"))
+        shots[2]["stage_direction"] = "Iris holds out the envelope and the key."
+        self.assertEqual(from_draft(draft)["shots"][-1]["props"],{})
 
     def test_edit_decisions_distinguish_visible_speech_from_offscreen_audio(self):
         before = {"a":{"visible speech":"stop","soundtrack":"stop"},

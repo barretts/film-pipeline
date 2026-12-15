@@ -137,6 +137,65 @@ def camera_choices(context):
     return ["close" if name.startswith("close") else name.split()[0]]
 
 
+def hand_props(story, shots, continuity, seed, cache):
+    """Ask about hand props only when the page calls for handling something."""
+    action = re.sub(r'["“][^"“”]+["”]',"",story)
+    if not re.search(r"\b(?:holds?|holding|carries|carrying|grips?|picks? up|hands|gives|passes|"
+                     r"reaches for|lifts|offers|reveals|slides|clutches|takes|shows|drops)\b",action,re.I):
+        return []
+    known = (continuity or {}).get("props",{})
+    beats = {f"shot{i:02}":dict(place=s["place"],visible=s["visible"],
+             action=s.get("stage_direction") or s["opening"]+" "+s["action"]) for i,s in enumerate(shots,1)}
+    owners = sorted({name for s in shots for name in [s["place"],*s["visible"]]})
+    schema = record(props=items(record(name=TEXT,appearance=TEXT,
+                     appearances=items(record(shot=choice(beats),holder=choice(owners)),1,len(beats))),maximum=4))
+    brief = json.dumps(dict(script=action,shots=beats,existing=known),ensure_ascii=False)
+    instruction = ("Track physical hand props across film cuts. List only portable objects visibly handled by a "
+                   "character. Exclude clothing, body parts, gestures, furniture and scenery. If none, return an "
+                   "empty props list. Use the bare noun in name. A red ticket is named ticket. "
+                   "Use only the object's visible details from the script for appearance. "
+                   "Use one entry per object. List every shot where it is named in the action. For holder use the "
+                   "person holding it in that shot, or the location when set down. Return JSON.")
+    def check(answer):
+        for item in answer["props"]:
+            if not clean(item["name"]) or not clean(item["appearance"]):
+                raise ValueError("Give each object a name and a visual description")
+    answer = ask(instruction,brief,schema,seed,cache,1050,check)
+    props = {}
+    proposed = [clean(p["name"]).casefold() for p in answer["props"]]
+    for entry in answer["props"]:
+        noun = clean(entry["name"]).casefold()
+        if not re.fullmatch(r"[a-z][a-z0-9 -]{0,54}",noun):
+            continue
+        pattern = r"(?<!\w)"+re.escape(noun)+r"(?!\w)"
+        if not re.search(pattern,action,re.I) or noun in {v.casefold() for v in owners}:
+            continue
+        # An ivory envelope can become "the sealed envelope" in the next
+        # action. Keep qualifiers when two distinct objects share a noun.
+        head = noun.split()[-1]
+        same_kind = [p for p in known if p.casefold().split()[-1]==head]
+        compatible = not same_kind or (len(same_kind)==1 and (noun==head or same_kind[0].casefold() in (head,noun)))
+        if compatible and sum(n.split()[-1]==head for n in proposed)==1:
+            name = same_kind[0] if same_kind else head
+            pattern = r"(?<!\w)"+re.escape(head)+r"(?!\w)"
+        else:
+            name = next((p for p in known if p.casefold()==noun),noun)
+        appearance = clean(entry["appearance"])
+        if not re.search(pattern,appearance,re.I):
+            # Some small models put the color and noun in the name field
+            # and give only a modifier as the product photograph prompt.
+            appearance = noun+" "+appearance
+        if name in known:
+            appearance = known[name]["appearance"]
+        for item in entry["appearances"]:
+            key = item["shot"]
+            if not re.search(pattern,beats[key]["action"],re.I):
+                continue
+            props[name] = {"name":name,"appearance":appearance}
+            shots[int(key[4:])-1].setdefault("props",{})[name] = item["holder"]
+    return list(props.values())
+
+
 def draft(story, count, seed, cache, *, continuity=None, performers=None):
     if not story.strip():
         raise ValueError("The story is empty.")
@@ -255,4 +314,6 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
                 s["cue"]="none"
         s["visible"]=list(dict.fromkeys(s["visible"]))
         result.append(s)
+    if continuity is not None:
+        cast["props"] = hand_props(story,result,continuity,seed,cache)
     return {**cast,"shots":result}

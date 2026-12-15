@@ -221,6 +221,27 @@ def finalize(title, state, shots):
     return {"title":title,"state":state,"shots":shots}
 
 
+def held_objects(state, src, recent):
+    """Follow an unambiguous on-camera handoff without using spoken words as stage directions."""
+    words = src.get("stage_direction") or src["opening"]+" "+src["action"]
+    props = state["props"]
+    named = names_in(words,props)
+    handling = r"\b(?:takes?|holds?|lifts?|grabs?|carries|clutches|offers?|slides?|picks? up|grips?|hands|gives|passes)\b"
+    pronoun = re.search(handling+r"\s+(?:(?:up|out) )?it\b",words,re.I)
+    if not named and pronoun and recent:
+        named = [recent]
+    for prop in named:
+        owner = src.get("props",{}).get(prop)
+        target = r"it\b" if pronoun and prop==recent else re.escape(prop)+r"(?!\w)"
+        for actor in src["visible"]:
+            if re.search(r"(?<!\w)"+re.escape(actor)+r"\s+"+handling+r"(?:\s+[\w-]+){0,5}?\s+"+target,words,re.I):
+                owner = actor
+                break
+        if owner:
+            props[prop]["owner"] = owner
+    return {p:props[p]["owner"] for p in named}
+
+
 def from_draft(plan, prior=None, *, offset=0):
     """Give ordinary prose from the local director the same production path."""
     state = deepcopy(prior) if prior else initial_state()
@@ -232,6 +253,9 @@ def from_draft(plan, prior=None, *, offset=0):
     for place in plan["places"]:
         if place["name"] not in state["places"]:
             _declare(state,"places",place["name"],place["appearance"])
+    recent = next(iter(state["props"])) if len(state["props"])==1 else None
+    for prop in plan.get("props",[]):
+        _declare(state,"props",prop["name"],prop["appearance"])
     shots = []
     for i,src in enumerate(plan["shots"],1):
         key = f"shot{offset+i:03}"
@@ -246,8 +270,9 @@ def from_draft(plan, prior=None, *, offset=0):
             shot["stage_direction"] = src["stage_direction"]
         # A prop can appear in a written action or opening even when the
         # director compresses the action down to "she speaks".
-        action = " ".join(src.get(k,"") for k in ("stage_direction","opening","action"))
-        shot["props"] = {p:state["props"][p]["owner"] for p in names_in(action,state["props"])}
+        shot["props"] = held_objects(state,src,recent)
+        if shot["props"]:
+            recent = next(iter(shot["props"])) if len(shot["props"])==1 else None
         views = state["places"][src["place"]].get("views",{})
         shot["view"] = views.get(src["visible"][0]) if len(src["visible"])==1 else None
         shot.update(id=key,wardrobe={p:state["people"][p]["wardrobe"] for p in src["visible"]})

@@ -62,12 +62,12 @@ June holds a steady gaze just to the right of the lens, stunned, lips relaxed.
 June: Your wife was my nurse?
 June: She told me my baby died.
 
+Holder key: Corridor
 Camera: insert, extreme detail of the lock and key
 Hold: 2.55
 Cue: click
 The brass key hangs from the brass lock in a dark walnut door. The scarlet diamond fob swings slightly.
 
-Holder key: Corridor
 INT. Suite
 View June: Cream lampshades against teal drapes with a sliver of moonlight at the window.
 View Eli: Reverse angle. A polished walnut headboard against a dark wood wall. A single gold reading lamp casts soft amber light on rumpled white bed linen at midnight.

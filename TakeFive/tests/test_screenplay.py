@@ -52,6 +52,7 @@ class ScreenplayTests(unittest.TestCase):
         self.assertNotEqual(result["shots"][3]["wardrobe"]["Eli"],prior["people"]["Eli"]["wardrobe"])
         self.assertEqual(prior["people"]["June"],state["people"]["June"])
         self.assertEqual(prior["props"]["key"]["owner"],"June")
+        self.assertEqual(result["shots"][9]["props"],{"key":"Corridor"})
         self.assertEqual(state["props"]["key"]["owner"],"Corridor")
         self.assertEqual(state["props"]["envelope"]["owner"],"June")
         self.assertEqual(state["places"]["Landing"],prior["places"]["Landing"])
