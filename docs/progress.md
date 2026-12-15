@@ -11,8 +11,11 @@ Target four connected vertical episodes from new scripts through Make-Film. The 
 
 - `--extend` retains the previous edit, offsets new lines and checks the old shot hashes. The extension tests cover the soundtrack join and damaged source files.
 
-- [The Guest](../TakeFive/output/series/spare-key/e01/20b002589877bc3f/film.mp4) runs 21.04 seconds. Native H3 barely moved June's lips during her opening line. A local MuseTalk pass now follows each visible speaker. Reviewed six lines and all four cuts. The camera tracker found the speaker on 505/505 frames. Changing the fourth shot's blocking removed an unwanted face and reused four H3 takes. 42 tests passed.
+- [The Guest](../TakeFive/output/series/spare-key/e01/f7160d9bc8dd46aa/exports/4f78eddc772fc986/episode.mp4) runs 21.04 seconds. Native H3 barely moved June's lips during her opening line. A local MuseTalk pass now follows each visible speaker. The camera tracker found the speaker on 505/505 frames. Changing the fourth shot's blocking removed an unwanted face and reused four H3 takes.
 
 - Optional `--social` delivery keeps the clean film and creates a scored stereo copy with a phone-safe title, burned-in captions and a separate SRT. The first export measured −16 LUFS integrated and −2 dB true peak.
 
-Pilot two is rendering. Check the silent reaction, the inherited cast and the recurring key. Vary the angles and camera moves for longer scenes.
+- [Something Borrowed](../TakeFive/output/series/spare-key/e02/9464217514f5bc03/exports/c4addb92f670f227/episode.mp4) runs 22.04 seconds. Both pilots passed full decode, dialogue and frame review. Confirmed six identical cast, wardrobe, set and key reference hashes. June stays silent during Eli's offscreen lines. Fixed color metadata at the listener cut and lowered captions clear of the actors' lips.
+- 47 tests passed. New shots can take a timed Blender guide. Each run records expected changes, actual reuse and stage costs.
+
+Next up is the upstairs scene at production resolution, with separate views for each actor and dialogue across cuts.

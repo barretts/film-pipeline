@@ -23,7 +23,7 @@ WrapStyle: 2
 YCbCr Matrix: TV.709
 [V4+ Styles]
 Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding
-Style: Lines,Segoe UI,76,&H00F4F8FF,&H00FFFFFF,&H15120C08,&H70030000,-1,0,0,0,100,100,0,0,1,4,3,2,70,70,459,1
+Style: Lines,Segoe UI,76,&H00F4F8FF,&H00FFFFFF,&H15120C08,&H70030000,-1,0,0,0,100,100,0,0,1,4,3,2,70,70,352,1
 Style: Name,Georgia,46,&H00BEE6FF,&H00FFFFFF,&H66110900,&H70030000,0,0,0,0,100,100,5,0,1,1,2,8,50,50,154,1
 Style: Number,Segoe UI,32,&H00F2F7FF,&H00FFFFFF,&H66110900,&H70030000,-1,0,0,0,100,100,5,0,1,1,2,8,50,50,220,1
 [Events]

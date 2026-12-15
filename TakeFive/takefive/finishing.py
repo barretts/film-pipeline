@@ -35,10 +35,17 @@ def normalize(source, out, width, frames, framing=None, *, height=None):
         if min(cw,ch)<2:
             raise ValueError(f"Framing is too small in {source.name}.")
         crop=f"crop={cw}:{ch}:{x}:{y},"
-    vf=(f"fps={FPS},{crop}scale={width}:{height}:force_original_aspect_ratio=increase,"
+    # H3 and the RGB speech renderer use different color tags. A parameter
+    # change at a stream-copy cut resets downstream filters, including titles.
+    colors = (["-colorspace","bt709","-color_trc","bt709","-color_primaries","bt709",
+               "-color_range","tv"] if height>width else [])
+    matrix = ":out_color_matrix=bt709:out_range=tv" if colors else ""
+    vf=(f"fps={FPS},{crop}scale={width}:{height}:force_original_aspect_ratio=increase{matrix},"
         f"crop={width}:{height},setsar=1")
+    if colors:
+        vf += ",setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709"
     encode=["-an","-frames:v",str(frames),"-c:v","libx264","-preset","fast","-crf","17",
-            "-pix_fmt","yuv420p","-video_track_timescale","24000",out]
+            "-pix_fmt","yuv420p",*colors,"-video_track_timescale","24000",out]
     prefix, picture = "", "0:v"
     lead = settings.get("reaction_lead")
     if lead is not None:
@@ -97,7 +104,8 @@ def finish(bundle,out,takes,description,framing=None):
     for name,settings in (framing or {}).items():
         if name in hashes and (not isinstance(settings,dict) or settings.get("for_take",hashes[name])==hashes[name]):
             crops[name]=settings
-    cut_key=digest("finish-v4",spec,checksum(bundle/"mix.wav"),checksum(bundle/"scene.json"),hashes,description)
+    method = "portrait-709-v1" if spec.get("height",0)>spec["width"] else "finish-v4"
+    cut_key=digest(method,spec,checksum(bundle/"mix.wav"),checksum(bundle/"scene.json"),hashes,description)
     version=(digest("framed-edit-v1",cut_key,crops) if crops else cut_key)[:14]
     target=out/version
     if target.exists():

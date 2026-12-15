@@ -2,6 +2,7 @@
 from pathlib import Path
 import tempfile
 import unittest
+import subprocess
 
 import numpy as np
 from PIL import Image
@@ -11,7 +12,7 @@ from takefive.extension import prefix, prepend
 from takefive.finishing import checksum, finish
 from takefive.casting import read_json
 from takefive.production import ffmpeg, verify_film
-from takefive.script import dump
+from takefive.script import binary, dump
 
 
 class VerticalEditTests(unittest.TestCase):
@@ -27,9 +28,16 @@ class VerticalEditTests(unittest.TestCase):
             footage = root/"raw.mp4"
             ffmpeg("-f", "lavfi", "-i", "testsrc2=size=176x320:rate=24", "-frames:v", "22",
                    "-c:v", "libx264", "-threads", "1", footage)
-            takes = dict.fromkeys(names, footage)
+            tagged = root/"tagged.mp4"
+            ffmpeg("-i",footage,"-c:v","libx264","-colorspace","bt709","-color_trc","iec61966-2-1",
+                   "-color_primaries","bt709",tagged)
+            takes = dict(zip(names,[footage,tagged]))
             edit = finish(root,root/"edits",takes,"portrait test")
             self.assertEqual(verify_film(edit/"film.mp4",24,180,320)["seconds"], 1.0)
+            tags = subprocess.check_output([binary("ffprobe"),"-v","error","-select_streams","v:0",
+                "-show_entries","frame=color_space,color_primaries,color_transfer","-of","csv=p=0",
+                edit/"film.mp4"],text=True).splitlines()
+            self.assertEqual({t.rstrip(",") for t in tags if t},{"bt709,bt709,bt709"})
             with self.assertRaises(ValueError):
                 verify_film(edit/"film.mp4",24,180)
             with Image.open(edit/"board.jpg") as board:
