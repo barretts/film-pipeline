@@ -1,5 +1,6 @@
 """Check the actual episode and its recorded dialogue. Run with python -m takefive.review PATH."""
 import argparse
+from fractions import Fraction
 import json
 from pathlib import Path
 import re
@@ -13,6 +14,26 @@ from .extension import prefix
 from .production import verify_film
 from .script import FPS, ROOT, WORK, binary
 from .story_audio import FRAME, add_audio
+
+
+def check_timestamps(path, frames):
+    """Check the picture against the sound clock even when average fps is correct."""
+    info = json.loads(subprocess.check_output([
+        binary("ffprobe"), "-v", "error", "-select_streams", "v:0",
+        "-show_entries", "stream=time_base,duration_ts:packet=pts", "-of", "json", path
+    ]))
+    stream = info["streams"][0]
+    seconds = Fraction(stream["time_base"])
+    # H.264 B frames can appear out of presentation order in the file.
+    stamps = sorted(int(packet["pts"]) for packet in info["packets"])
+    if len(stamps) != frames:
+        raise ValueError(f"Expected {frames} video timestamps, found {len(stamps)}")
+    for i, pts in enumerate(stamps):
+        delta = pts * seconds - Fraction(i, FPS)
+        if delta:
+            raise ValueError(f"Video frame {i} is off the edit timeline by {float(delta)*1000:+.3f} ms")
+    if int(stream["duration_ts"]) * seconds != Fraction(frames, FPS):
+        raise ValueError("Video track ends off the edit timeline")
 
 
 def decode(path):
@@ -156,6 +177,7 @@ def review(path, include_costs=False):
     if (timing["rate"], timing["fps"]) != (RATE, FPS):
         raise ValueError("Unexpected timeline rate")
     checked = verify_film(path, timing["frames"], media["width"], media["height"])
+    check_timestamps(path, timing["frames"])
     decoded, warnings = decode(path)
     result = check_dialogue(project, scene, timing, decoded)
     if include_costs:

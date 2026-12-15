@@ -12,10 +12,20 @@ from takefive.extension import prefix, prepend
 from takefive.finishing import checksum, finish, sample, write_shot_list
 from takefive.casting import read_json
 from takefive.production import ffmpeg, verify_film
+from takefive.review import check_timestamps
 from takefive.script import binary, dump
 
 
 class VerticalEditTests(unittest.TestCase):
+    def test_review_detects_one_late_frame_even_with_correct_duration_and_rate(self):
+        with tempfile.TemporaryDirectory() as directory:
+            movie = Path(directory)/"late.mp4"
+            ffmpeg("-f", "lavfi", "-i", "testsrc2=size=90x160:rate=24", "-frames:v", "24",
+                   "-vf", r"settb=1/24000,setpts=PTS+16*eq(N\,6)", "-enc_time_base", "filter",
+                   "-fps_mode", "passthrough", "-video_track_timescale", "24000", "-c:v", "libx264", movie)
+            with self.assertRaisesRegex(ValueError, r"frame 6 .*0\.667 ms"):
+                check_timestamps(movie, 24)
+
     def test_three_minute_shot_list_has_no_accumulated_rounding_error(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -47,6 +57,7 @@ class VerticalEditTests(unittest.TestCase):
             self.assertFalse((root/"film.mp4").exists())
             edit = finish(root,root/"edits",takes,"portrait test")
             self.assertEqual(verify_film(edit/"film.mp4",24,180,320)["seconds"], 1.0)
+            check_timestamps(edit/"film.mp4", 24)
             # AAC duration and nominal frame rate can both be correct while a
             # rounded MP4 duration still offsets every frame after the cut.
             stamps = subprocess.check_output([binary("ffprobe"),"-v","error","-select_streams","v:0",

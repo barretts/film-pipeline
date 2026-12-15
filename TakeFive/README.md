@@ -107,7 +107,7 @@ $revision = Join-Path $folder (Get-Content -Raw "$folder\current.json" | Convert
 
 For a new export from a completed edit, run `.\Make-Film.cmd $revision --score` or `.\Make-Film.cmd $revision --social`. This skips generation and keeps the series pointer unchanged.
 
-Pass an exported `episode.mp4` to `takefive.review` to check that file with its receipts. It decodes the picture and compares recorded dialogue at the planned sample positions. Review the mouths, acting, backgrounds and hands visually. The camera estimate can include motion by the actor.
+Pass an exported `episode.mp4` to `takefive.review` to check that file with its receipts. It decodes the picture, checks every presentation timestamp against the 24 fps edit and compares recorded dialogue at the planned sample positions. Review the mouths, acting, backgrounds and hands visually. The camera estimate can include motion by the actor.
 
 For locked shots, `review_camera.py` checks the image scale and both upper corners. It prints `inspect` for a scale change over 10% or sustained corner changes. `peak_frame` is the zero-based frame in that shot with the largest sampled corner change. Check that frame against the opening. A passing hand or a light change can also trigger the check.
 
