@@ -55,6 +55,8 @@ def episode_guides(project, direction, timing, guides, fingerprints):
                     or checksum(source)!=fingerprints[name]):
                 raise ValueError(f"Unexpected length or changed source for {name} steering")
             out.replace(path)
+        # The supplied moving reference controls blocking after the opening frame.
+        shots[name]["photo_frames"] = [0]
         shots[name]["guide"] = {"sha256":checksum(path),"source":fingerprints[name],"frames":length}
         shots[name]["prompt"] += " Follow <Video 1> for blocking and timing. Use the photographed cast and set."
 

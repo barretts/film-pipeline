@@ -50,6 +50,8 @@ Holder ticket: Owen
 
 The measured recordings set the final duration. Split a beat that needs more than 15 seconds. The screenplay can exceed 16 shots. For free-form prose, use `--vertical` or `--series` with the paragraph workflow below.
 
+For a fixed single, write `Camera: close, locked camera` or `Camera: medium, static shot`. H3 gets a tripod direction and the opening composition again two thirds of the way through the cut. This works best for expressions and small gestures. Use a moving direction for a subject crossing the room. A supplied motion guide takes control after the opening frame. For an insert, `locked tripod` adds the camera wording while keeping the prop free to move.
+
 ### Choose what to render
 
 | Add to the same command | Result |

@@ -57,7 +57,9 @@ def stage_report(project):
                 warning = ""
                 if span<max(12,w*.046):
                     warning = "small mouth"
-                elif turn>.70:
+                # The station and hotel tests showed visibly pinched lips once
+                # the nose moved beyond a little over half the cheek span.
+                elif turn>.58:
                     warning = "extreme profile"
                 elif not (0<mid[0]<w and 0<mid[1]<h):
                     warning = "mouth out of frame"

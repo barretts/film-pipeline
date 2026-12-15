@@ -1,4 +1,6 @@
 """Compile cast, locations and story beats into local FLUX and H3 conditioning."""
+import re
+
 from takefive.script import digest
 from takefive.screenplay import tag
 
@@ -12,6 +14,23 @@ SERIAL_STYLE = ("A cinematic live-action drama shot on 35mm film. Warm highlight
 
 def seed_for(seed, stage, name):
     return int(digest(seed,stage,name)[:8],16)
+
+
+def tripod_direction(shot):
+    """Give a locked shot physical constraints like the earlier fixed-camera takes."""
+    lens = shot.get("lens","").casefold()
+    if not re.search(r"\b(locked|static|still camera|camera still|no camera movement|and still|tripod)\b",lens):
+        return ""
+    people = shot["visible"]
+    # The stronger portrait hold targets the recurring zoom into a face.
+    # An insert or wide scene can opt in explicitly with "tripod".
+    if len(people)!=1 and "tripod" not in lens:
+        return ""
+    movement = ("Keep the head and torso at the original distance from the lens. Allow blinking, natural "
+                "lip movement, subtle expressions and the specified gestures." if len(people)==1 else
+                "Only the specified action moves within the frame.")
+    return ("Locked tripod camera. Preserve exactly the original framing, camera position, lens, subject "
+            f"size and background geometry for the entire shot. {movement} Keep the camera and background stationary.")
 
 
 def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=None):
@@ -112,8 +131,15 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
                        if dialogue else "Silent reaction, mouth closed, nobody speaks.")
         prompt = (f"One continuous {framing}. {occupants} {refs} In {shot['place']}, {setting}. "
                   f"{shot['action']} {performance} Natural subtle breathing, blinking, no cuts, no writing. {style}")
+        anchors = [0]
+        if lock := tripod_direction(shot):
+            prompt += "\n"+lock
+            if len(shot["visible"])==1:
+                # Reassert the composition within the cut (not H3's padding).
+                # The dry performance still runs on the original speech clock.
+                anchors.append(round((timing["lengths"][i]-1)*2/3))
         motion["shots"][key] = {"cast":cast,"seed":(retakes or {}).get(key,seed_for(seed,"motion",key)),
-                                "photo_frames":[0],"prompt":prompt}
+                                "photo_frames":anchors,"prompt":prompt}
     return {"width":576,"height":1024,"shots":photos},motion,sorted(assets)
 
 

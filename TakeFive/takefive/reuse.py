@@ -24,7 +24,8 @@ def dependencies(project):
             "framing":[shot["camera"],shot.get("view"),shot.get("lens") or ""],
             "cast and prop references":{k:references[k] for k in direction["cast"]},
             "opening picture":references[name],"motion seed":direction["seed"],
-            "motion guide":direction.get("guide"),"performance direction":direction["prompt"],
+            "motion guide":direction.get("guide"),"photo frames":direction.get("photo_frames",[0]),
+            "performance direction":direction["prompt"],
             "visible speech":checksum(project/(name+"-camera.wav")),"duration":lengths[name],
             "camera settings":settings,
             "soundtrack":[checksum(project/"voices"/(line["id"]+".wav")) for line in shot["lines"]]
@@ -64,6 +65,25 @@ def compare(project, previous, base=None):
             if row["action"]!="reuse":
                 print(name,row["action"],", ".join(row["why"]),flush=True)
     return rows
+
+
+def check_openings(project, previous):
+    """A preflight alternate can change the accepted picture after planning."""
+    if previous is None or not (previous/"opening-takes.json").is_file():
+        return
+    report = read_json(project/"changes.json")
+    if report["compared_to"]!=previous.name:
+        return
+    before = read_json(previous/"opening-takes.json")
+    after = read_json(project/"opening-takes.json")
+    for name,row in report["shots"].items():
+        if name not in before or name not in after or "opening picture" in row["why"]:
+            continue
+        if before[name]["sha256"]!=after[name]["sha256"]:
+            row["action"] = "check render cache"
+            row["why"].append("selected opening")
+            print(name,"selected opening changed in preflight",flush=True)
+    dump(project/"changes.json",report)
 
 
 def selected(project):

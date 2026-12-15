@@ -12,16 +12,40 @@ sys.path.insert(0,str(ROOT/"generation"))
 import h3
 from takefive.director import draft
 from takefive.review import check_dialogue
-from story_pictures import episode_recipes
+from story_pictures import episode_recipes, tripod_direction
 from takefive.audio import save_wav,read_wav
 from takefive.casting import cast, read_json
 from takefive.screenplay import screenplay
 from takefive.script import dump
 from takefive.story_audio import write_performances, RATE, FRAME
-from takefive.reuse import changes, compare
+from takefive.reuse import changes, check_openings, compare
 
 
 class EpisodeTests(unittest.TestCase):
+    def test_preflight_alternate_is_an_edit_even_if_the_shot_recipe_matched(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            old = root/"first"
+            old.mkdir()
+            dump(old/"opening-takes.json",{"same":{"sha256":"x"},"new":{"sha256":"y"}})
+            dump(root/"opening-takes.json",{"same":{"sha256":"x"},"new":{"sha256":"z"}})
+            dump(root/"changes.json",{"compared_to":"first","shots":{
+                 name:{"why":[],"action":"reuse"} for name in ("same","new")}})
+            check_openings(root,old)
+            rows = read_json(root/"changes.json")["shots"]
+            self.assertEqual(rows["same"],{"why":[],"action":"reuse"})
+            self.assertEqual(rows["new"],{"why":["selected opening"],"action":"check render cache"})
+
+    def test_explicit_camera_lock_preserves_scale_without_restricting_a_dolly(self):
+        for lens in ("locked camera, chest up","static shot","still camera","camera still","no camera movement"):
+            words = tripod_direction({"lens":lens,"visible":["June"]})
+            self.assertIn("Locked tripod camera",words)
+            self.assertIn("subject size",words)
+        self.assertEqual(tripod_direction({"lens":"locked insert","visible":[]}),"")
+        self.assertIn("Only the specified action",tripod_direction({"lens":"locked tripod","visible":[]}))
+        for lens in ("slight dolly right","slow push in","rain reflected in her eyes",""):
+            self.assertEqual(tripod_direction({"lens":lens,"visible":["June"]}),"")
+
     def test_extension_reports_retained_shots_and_changes_to_the_same_append(self):
         with tempfile.TemporaryDirectory() as work, patch("takefive.reuse.dependencies") as inputs:
             folder = Path(work)
@@ -112,6 +136,8 @@ Ann: Where was it?
         self.assertEqual(photo["shots"]["shot002"]["references"],["prop_pin"])
         self.assertNotIn("Held by",motion["shots"]["shot002"]["prompt"])
         self.assertIn("static camera",motion["shots"]["shot001"]["prompt"])
+        self.assertEqual(motion["shots"]["shot001"]["photo_frames"],[0,round((timing["lengths"][0]-1)*2/3)])
+        self.assertEqual(motion["shots"]["shot002"]["photo_frames"],[0])
         self.assertNotEqual(photo["shots"]["shot001"]["references"][0],
                             photo["shots"]["shot003"]["references"][0])
         state = plan["state"]

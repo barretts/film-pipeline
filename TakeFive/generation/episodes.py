@@ -200,6 +200,7 @@ def run(story, args):
                 opening_frames.render(project,runtime)
                 review = performance.restage(project,runtime,stills) if sync else []
             freeze(project,plan,assets)
+            reuse.check_openings(project,baseline)
             library_action(args,project)
             if review:
                 print("Check the opening faces for",", ".join(review),flush=True)
