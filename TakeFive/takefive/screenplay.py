@@ -143,6 +143,8 @@ def screenplay(text, prior=None, *, offset=0):
         idx = offset+len(scenes)
         shot = _beat(state, directions, lines, scenes[-1] if scenes else None, idx, seconds,camera,cue)
         shot["id"] = f"shot{idx+1:03}"
+        if camera:
+            shot["camera_lock"] = True
         if ending:
             shot["end_frame_note"] = ending
             ending = ""

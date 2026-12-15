@@ -220,7 +220,7 @@ def main():
         story,label = sys.stdin.read(),"film"
     if not story.strip():
         cli.error("Supply a nonempty film brief")
-    if (args.vertical or args.series or args.extend or args.preview or args.social or args.score or args.sample
+    if (args.scene_director or args.bookends or args.director_model or args.vertical or args.series or args.extend or args.preview or args.social or args.score or args.sample
             or args.through!="film" or args.cast or args.save_actor
             or args.guide or args.blocking or args.blend or args.retake or args.restage or args.voice or args.recording
             or args.episode!=1 or args.lip_sync!="auto"

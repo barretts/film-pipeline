@@ -54,6 +54,12 @@ def dialogue_direction(shot, labels, setting, style, lines, start, end, guided):
     if locked:
         camera += " Static shot, camera locked off, no camera movement."
     action = shot.get("stage_direction",shot["action"]) if guided else shot["action"]
+    if shot.get("performance"):
+        from takefive.scene_director import PERFORM
+        perf = shot["performance"]
+        action += " "+{"after":"After the first phrase","before":"Before speaking","speech":"As speech begins"}[perf["cue"]]+", "+PERFORM[perf["response"]]
+    if shot.get("coverage")=="shoulder":
+        camera += " Over the shoulder. The foreground listener stays turned away, only S1 speaks."
     if guided:
         camera += (" Reproduce the movement, framing, and camera path of <Video 1>. "
                    "Replace the animated stand-in with the live actor from <Picture 1>.")
@@ -244,6 +250,9 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
             gaze = "right" if side==0 else "left"
             framing += (f", one person in a vertical composition, looking slightly to camera {gaze}, "
                         "both eyes and lips clear, space above head, natural three-quarter view")
+            if shot.get("coverage"):
+                gaze = "left" if side==0 else "right"
+                framing = f"{CAMERAS[shot['camera']]}, candid three-quarter view, looking screen {gaze} at the other actor beyond camera, away from lens"
             if shot.get("countershot"):
                 position = "right" if gaze=="left" else "left"
                 framing += (f". Solo portrait. Face slightly {position} of center, eyes in the upper third. "
@@ -253,7 +262,29 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
             framing += ". "+shot["lens"]
         occupants = ("Only "+", ".join(shot["visible"])+" in view." if shot["visible"] else "No people visible.")
         descriptions = " ".join(f"Image {j+2}: {label}." for j,label in enumerate(labels))
-        if len(shot["visible"])==1 and (shot.get("view") or "").lower().startswith("wall only."):
+        if shot.get("coverage")=="shoulder":
+            edge = "left" if gaze=="left" else "right"
+            listener = people[shot["partner"]]
+            shoulder = listener["portrait"]
+            outfit = shot["foreground"]
+            if listener["wardrobe"]:
+                shoulder = still(f"look_{tag(shot['partner'])}_{digest(outfit)[:10]}",
+                    f"Dress the person in image 1 in this exact outfit: {outfit}. Preserve the face, "
+                    f"age and hair of image 1 exactly. {listener['appearance']}. One waist-up photograph, "
+                    "relaxed arms, neutral background. Show the clothing clearly.",[shoulder],[512,736])
+            pose = shot["opening"] if shot.get("performance") else "Lips relaxed, eyes attentive."
+            still(key,f"Close over-the-shoulder portrait. Image 2 is the sharply focused subject. "
+                  f"{descriptions} {pose} Show both eyes, chest up, looking slightly {edge} of camera. "
+                  f"Only the blurred shoulder of image 3, {listener['appearance']} wearing {outfit}, "
+                  f"in the bottom {edge} corner, facing away and mostly cropped out. "
+                  "One visible face. Image 1 fills the background.",[location,*cast,shoulder],persistent=False)
+        elif shot.get("coverage") in ("tight","angled") and not shot["props"]:
+            pose = "Eyes lowered slightly. Frame ends at the shoulders." if shot["cue"]=="typing" else "Eyes attentive, lips relaxed."
+            still(key,f"Single solo photographic portrait. {descriptions} {CAMERAS[shot['camera']]}. "
+                  f"Subject alone, turned twenty degrees toward screen {gaze}, both eyes clearly visible. "
+                  f"{pose} Clear foreground. Image 1 fills the entire background. One person only.",
+                  [location,*cast],persistent=False)
+        elif not shot.get("coverage") and len(shot["visible"])==1 and (shot.get("view") or "").lower().startswith("wall only."):
             # Return to the same portrait and wall when cutting back to this camera.
             still(key,f"Single close-up portrait photograph of one person. {descriptions} "
                   f"Face centered, nearly frontal, looking slightly {gaze} of lens, both eyes visible, lips relaxed. "

@@ -39,6 +39,10 @@ def stage_plan(plan, timing, events):
     staged = set()
     for shot,start,length in zip(plan["shots"],timing["starts"],timing["lengths"],strict=True):
         key,place,visible = shot["id"],shot["place"],shot["visible"]
+        coverage = shot.get("coverage")
+        partner = shot.get("partner")
+        if coverage=="shoulder":
+            visible = [*visible,partner]
         setting = state["places"][place]["appearance"]
         outside = re.search(r"\b(street|outdoors|outside|sidewalk|exterior)\b",place,re.I)
         sets[place] = dict(kind="street" if outside else "interior",description=setting,
@@ -128,6 +132,24 @@ def stage_plan(plan, timing, events):
                 actors[name]["face"] = "carry"
             if re.search(r"\b(?:smiles|smiling)\b",clause,re.I):
                 actors[name]["smile"] = 0 if "still smiling" in clause.lower() else length//2
+            if coverage and partner:
+                other = partner if name!=partner else visible[0]
+                if source!="carry" and not reception:
+                    mark = "staff" if list(state["people"]).index(name)==0 else "work"
+                    actors[name].update({"from":mark,"to":mark})
+                actors[name]["face"] = other
+            if name==visible[0] and shot.get("performance"):
+                perf = shot["performance"]
+                onset = speech[0]["frame"] if speech else length//2
+                after = onset+speech[0]["samples"]//2000 if speech else length-1
+                at = min(length-1,{"before":max(0,onset-5),"speech":onset,"after":after}[perf["cue"]])
+                response = perf["response"]
+                pose = {"release":"collar","down":"nod","listen":"look","lean":"lean"}[response]
+                if pose=="collar":
+                    poses[:] = [p for p in poses if p["pose"] not in ("raise_hand","talk")]
+                    poses.append({"pose":pose,"frame":0,"weight":1.,"hold_frames":at})
+                else:
+                    poses.append({"pose":pose,"frame":at,"weight":.8 if pose=="nod" else .31})
             if name in shot["props"].values():
                 # Hold a prop on the camera side of the body. The opposite
                 # wrist can be completely outside a portrait reverse shot.
@@ -145,12 +167,16 @@ def stage_plan(plan, timing, events):
             camera["side"] = -angle if list(state["people"]).index(focus)%2==0 else angle
             if reception and actors[focus]["face"]=="carry":
                 camera["side"] = -angle
+        if coverage:
+            camera["coverage"] = coverage
+            camera["partner"] = partner
+            camera["axis"] = 1
         shots.append({"id":key,"script":words,"set":place,"frames":length,"camera":camera,
                       "source_frames":length,"source_actors":digest(actors),
                       "actors":actors,"dialogue":lines,"props":shot["props"],"placement":placement,
                       "slide":slide,
                       "hands":names_in(words, state["people"])[:2] if slide else [],
-                      "use_guide":bool(moving or move!="still" or slide or any(a.get("typing") for a in actors.values()))})
+                      "use_guide":bool(shot.get("performance") or moving or move!="still" or slide or any(a.get("typing") for a in actors.values()))})
     result = {"version":1,"title":plan["title"],"fps":24,"width":216,"height":384,
               "cast":cast,"sets":sets,"shots":shots,"props":{
                   n:{**spec,"shade":color(spec["appearance"],"D3AC58")} for n,spec in state["props"].items()}}

@@ -1,0 +1,82 @@
+"""Scene direction must preserve writer choices and bound spending."""
+from copy import deepcopy
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
+import json
+import tempfile
+import unittest
+
+from takefive.scene_director import direct, review, specification
+from takefive.screenplay import screenplay
+from steering.openrouter_client import budgeted_request, CloudPlanner
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = (ROOT/"examples/spare-key/01-directed.txt").read_text(encoding="utf8")
+
+class SceneTests(unittest.TestCase):
+    def setUp(self):
+        self.plan = screenplay(SCRIPT)
+        self.args = SimpleNamespace(reuse_direction=None,director_model=None)
+
+    def test_immutable_script_and_camera_locks(self):
+        before = deepcopy(self.plan["shots"])
+        notes = direct(self.plan,self.args)
+        for original,s in zip(before,self.plan["shots"],strict=True):
+            for field in ("id","place","props","action","lines"):
+                self.assertEqual(s[field],original[field])
+            if original.get("camera_lock"):
+                self.assertNotIn("coverage",s)
+                self.assertEqual(s["camera"],original["camera"])
+            self.assertIn(s["id"],notes)
+        self.assertEqual(self.plan["shots"][3]["performance"]["response"],"release")
+        self.assertEqual(self.plan["shots"][3]["lines"][-1]["delivery"],"across_cut")
+
+    def test_schema_rejects_changed_lock_unknown_gesture_and_missing_beat(self):
+        _,schema,local = specification(self.plan)
+        for field,value in (("coverage","tight"),("response","dance")):
+            wrong = deepcopy(local)
+            wrong["shot001"][field] = value
+            with self.assertRaises(ValueError):
+                review(wrong,schema)
+        local.pop("shot001")
+        with self.assertRaises(ValueError):
+            review(local,schema)
+
+    def test_saved_direction_edit_and_stale_script(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            direct(self.plan,self.args)
+            self.args.reuse_direction = Path(tmp)/"director.json"
+            self.plan["scene_direction"]["decisions"]["shot004"]["cue"] = "before"
+            self.args.reuse_direction.write_text(json.dumps(self.plan),encoding="utf8")
+            fresh = screenplay(SCRIPT)
+            direct(fresh,self.args)
+            self.assertEqual(fresh["shots"][3]["performance"]["cue"],"before")
+            with self.assertRaisesRegex(ValueError,"Scene changed"):
+                direct(screenplay(SCRIPT.replace("Rose","Rosa")),self.args)
+
+    def test_budget_includes_failed_calls_and_deduplicates_cached_receipts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            router = Mock()
+            payload = {"provider":{"max_price":{"prompt":.3,"completion":1}},"max_completion_tokens":4000}
+            router.json.return_value = {"id":"test","usage":{"cost":.60}}
+            receipt = budgeted_request(router,payload,path,1)
+            (path/"copy.json").write_text(json.dumps({"receipt":receipt}))
+            with self.assertRaises(ValueError):
+                budgeted_request(router,payload,path,.601)
+            router.json.side_effect = TimeoutError
+            with self.assertRaises(TimeoutError):
+                budgeted_request(router,payload,path,1)
+            with self.assertRaises(ValueError):
+                budgeted_request(router,payload,path,.61)
+            self.assertEqual(router.json.call_count,2)
+
+    def test_automatic_shoulder_and_offscreen_listener(self):
+        plan = screenplay(SCRIPT)
+        direct(plan,self.args)
+        focus = plan["shots"][1]
+        self.assertEqual(focus["coverage"],"shoulder")
+        self.assertEqual(focus["partner"],"Eli")
+        self.assertEqual(focus["visible"],["June"])
+        self.assertEqual(plan["shots"][5]["visible"],[])

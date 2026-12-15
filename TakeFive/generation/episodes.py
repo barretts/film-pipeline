@@ -28,6 +28,8 @@ def options(cli):
                        help="Use both Blender camera endpoints for each shot, including local-only runs")
     group.add_argument("--director-model",choices=["deepseek/deepseek-v4-flash-0731","qwen/qwen3.8-flash"],
                        help="Send screenplay text only to OpenRouter for camera and end pose direction")
+    group.add_argument("--scene-director",action="store_true",help="Plan acting, coverage and pacing from screenplay beats")
+    group.add_argument("--director-budget",type=float,default=0.,help="Cumulative USD limit for scene direction including prior camera receipts")
     group.add_argument("--speech-handles",action="append",default=[],metavar="SHOT",
                        help="Render extra head and tail around native dialogue and trim to the edit")
     group.add_argument("--reuse-direction",type=Path,help="Keep lenses and pose notes from a previous director.json with matching cuts")
@@ -188,7 +190,12 @@ def run(story, args):
         previous = current(folder.parent/f"e{args.episode-1:02}") if args.episode>1 else None
         base = None
     plan, sources = compile_script(story,args,previous,len(base[2]["shots"]) if base else 0)
-    if getattr(args,"reuse_direction",None):
+    if getattr(args,"scene_director",False):
+        from takefive.scene_director import direct
+        if args.reuse_direction and args.director_model:
+            raise ValueError("Choose saved direction or a model")
+        notes = direct(plan,args)
+    elif getattr(args,"reuse_direction",None):
         if getattr(args,"director_model",None):
             raise ValueError("Choose either --reuse-direction or --director-model")
         notes = saved_direction(plan,args.reuse_direction)
@@ -256,6 +263,9 @@ def run(story, args):
         (project/"input.txt").write_text(story,encoding="utf-8")
         materialize(project,sources)
         dump(project/"director.json",plan)
+        if "scene_direction" in plan:
+            from takefive.scene_director import shot_list
+            (project/"direction.md").write_text(shot_list(plan),encoding="utf8")
         timing,events = write_performances(plan["shots"],project,WORK/"story-voices",args.seed,recordings)
         shots = [{**shot,"dialogue":[{"speaker":line["speaker"],"text":line["text"],
                    "source":"on_screen" if line["mode"]=="onscreen" else line["mode"]} for line in shot["lines"]]}

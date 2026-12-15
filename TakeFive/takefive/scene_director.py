@@ -1,0 +1,150 @@
+"""Compile constrained scene decisions into existing screenplay shots."""
+from pathlib import Path
+import json
+import re
+from .director import record, choice, TEXT
+from .script import digest, WORK
+
+SKILL = Path(__file__).with_name("scene-direction.md")
+PERFORM = {
+    "still":"Hold eye contact and breathe quietly.",
+    "listen":"Listen, tilt the head slightly, then settle.",
+    "lean":"Shift weight toward the other person, shoulders following.",
+    "release":"Lower the hand from the collar and let the shoulders fall.",
+    "down":"Drop the gaze briefly, then meet the other person's eyes.",
+}
+VIEWS = {"angled":"medium","shoulder":"medium","tight":"close","pair":"medium"}
+LENS = {"wide":"35","insert":"41","medium":"42","close":"52"}
+PACING = {"natural":"early","brisk":"tight","bridge":"across_cut","hold":"after_beat"}
+
+def specification(plan):
+    shots = plan["shots"]
+    cast = list(plan["state"]["people"])
+    fields,beats,local = {},[],{}
+    for i,s in enumerate(shots):
+        key = s["id"]
+        lines = s["lines"]
+        solo = len(s["visible"])==1
+        pair = len(cast)==2
+        spoken = any(l["mode"]=="onscreen" for l in lines)
+        fixed = s.get("camera_lock") or s["camera"]=="insert" or s.get("lens")
+        coverage = ["written"]
+        if solo and not fixed:
+            coverage = ["angled","tight"]
+            if pair and not s["props"]:
+                coverage += ["shoulder"] if spoken else ["pair"]
+        responses = ["still"]
+        if solo and not s["props"] and s["cue"]!="typing":
+            responses += ["listen","lean","down"]
+            if re.search(r"bow tie|collar",s["action"],re.I):
+                responses.append("release")
+        pacing = ["written"]
+        if spoken and lines[-1]["delivery"]=="early" and not any(l["delivery"]=="across_cut" for b in shots for l in b["lines"]):
+            pacing = ["natural","brisk","hold"]
+            if i+1<len(shots) and shots[i+1]["place"]==s["place"] and shots[i+1]["visible"] and lines[-1]["speaker"] not in shots[i+1]["visible"]:
+                pacing.append("bridge")
+        endings = ["written"] if s.get("end_frame_note") else ["free","pose"]
+        if "release" in responses and not fixed:
+            coverage = [v for v in coverage if v!="tight"]
+            responses = ["release"]
+        fields[key] = record(coverage=choice(coverage),response=choice(responses),
+                             cue=choice(["before","speech","after"]),pacing=choice(pacing),
+                             end=choice(endings),ending=TEXT,reason=TEXT)
+        beat = {k:s.get(k) for k in ("id","place","visible","action","props","camera","lens","cue","end_frame_note")}
+        beat["lines"] = [{k:l[k] for k in ("id","speaker","text","mode","delivery","tone")} for l in lines]
+        beats.append(beat)
+        local[key] = dict(coverage=("shoulder" if "shoulder" in coverage and i%2 else coverage[0]),
+                          response="release" if "release" in responses else "still",cue="speech",
+                          pacing=pacing[0],end=endings[0],ending=s["action"][:300],
+                          reason="Hold the written action and preserve screen direction.")
+    if not any(r["coverage"]=="shoulder" for r in local.values()):
+        for k,spec in fields.items():
+            if "shoulder" in spec["properties"]["coverage"]["enum"]:
+                local[k]["coverage"] = "shoulder"
+                break
+    scene = dict(cast=cast,places=plan["state"]["places"],beats=beats)
+    return scene,record(**fields),local
+
+def review(answer,schema):
+    from steering.openrouter_client import check_shape
+    check_shape(answer,schema)
+    for name,r in answer.items():
+        if len(r["reason"].split())<3 or (r["end"]=="pose" and len(r["ending"].split())<3) or any(len(r[k])>420 for k in ("reason","ending")):
+            raise ValueError(f"{name} needs concise motivation and end pose")
+    available = sum("shoulder" in spec["properties"]["coverage"]["enum"] for spec in schema["properties"].values())
+    if available>=3 and not any(r["coverage"]=="shoulder" for r in answer.values()):
+        raise ValueError("Include an over-the-shoulder angle for one exchange")
+    if sum(r["pacing"]=="bridge" for r in answer.values())>1:
+        raise ValueError("Use at most one dialogue bridge")
+
+def direct(plan,args):
+    scene,schema,local = specification(plan)
+    skill = SKILL.read_text(encoding="utf8")
+    signature = digest(scene,schema)
+    model,receipt = "local",None
+    if args.reuse_direction:
+        saved = json.loads(args.reuse_direction.read_text(encoding="utf8"))["scene_direction"]
+        if saved["input"]!=signature:
+            raise ValueError("Scene changed. Replan before editing saved decisions.")
+        answer = saved["decisions"]
+        model = "saved"
+    elif args.director_model:
+        from steering.openrouter_client import CloudPlanner,OpenRouter
+        model = args.director_model
+        director = CloudPlanner(OpenRouter(args.director_key_file),model)
+        text = json.dumps(scene,ensure_ascii=False)
+        for attempt in range(2):
+            try:
+                answer = director.ask(skill,text,schema,args.seed,WORK/"camera-notes",max(2048,len(scene["beats"])*240),
+                                      lambda data:review(data,schema),budget=args.director_budget)
+                break
+            except ValueError as exc:
+                if attempt or "incomplete or invalid plan" not in str(exc):
+                    raise
+                text += "\nCorrect this validation failure: "+str(exc)[:250]
+        receipt = director.receipts[-1]
+        print("Direction receipt",receipt["id"],receipt["usage"].get("cost"),flush=True)
+    else:
+        answer = local
+    review(answer,schema)
+    plan["scene_direction"] = dict(version=1,skill=digest(skill),input=signature,model=model,
+                                   decisions=answer,receipt=receipt)
+    notes = {}
+    for s in plan["shots"]:
+        key = s["id"]
+        row = answer[key]
+        view = row["coverage"]
+        focus = next(iter(s["visible"]),None)
+        if view!="written":
+            s["camera"] = VIEWS[view]
+            s["coverage"] = view
+            if len(scene["cast"])==2:
+                s["partner"] = next(n for n in scene["cast"] if n!=focus)
+            if view=="pair":
+                s["visible"].append(s["partner"])
+                s["wardrobe"][s["partner"]] = plan["state"]["people"][s["partner"]]["wardrobe"]
+                s["view"] = None
+            s["countershot"] = False
+        if row["pacing"]!="written":
+            for line in s["lines"]:
+                if line["delivery"]=="early":
+                    line["delivery"] = PACING[row["pacing"]] if line is s["lines"][-1] else "tight"
+        if view=="shoulder":
+            person = plan["state"]["people"][s["partner"]]
+            s["foreground"] = person["wardrobe"] or person["appearance"]
+        if row["end"]=="free":
+            s["end_frame_note"] = "free"
+        if focus and len(s["visible"])==1 and row["response"]!="still":
+            s["performance"] = dict(response=row["response"],cue=row["cue"])
+            if row["response"]=="release":
+                s["opening"] = f"{focus} has one hand at the collar."
+        notes[key] = dict(lens=LENS[s["camera"]],ending=row["ending"])
+    return notes
+
+def shot_list(plan):
+    lines = ["# Scene direction",""]
+    for s in plan["shots"]:
+        r = plan["scene_direction"]["decisions"][s["id"]]
+        ids = ", ".join(l["id"] for l in s["lines"]) or "silent"
+        lines.append(f"- {s['id']} ({ids}) / {r['coverage']} / {r['response']} {r['cue']} / {r['pacing']} / {r['end']} — {r['reason']}")
+    return "\n".join(lines)+"\n"

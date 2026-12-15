@@ -293,7 +293,7 @@ def validate(plan):
             if not (type(b["start_frame"]) is int and type(b["end_frame"]) is int and 0<=b["start_frame"]<b["end_frame"]<n):
                 raise ValueError(f"{ident}: {name}'s action needs increasing frame indices inside the shot")
             for p in b["poses"]:
-                if (type(p["frame"]) is not int or not 0<=p["frame"]<n or p["pose"] not in [*POSES[1:],"look_up"]
+                if (type(p["frame"]) is not int or not 0<=p["frame"]<n or p["pose"] not in [*POSES[1:],"look_up","collar"]
                         or not math.isfinite(p["weight"]) or not 0<=p["weight"]<=1
                         or type(p.get("hold_frames",0)) is not int or not 0<=p.get("hold_frames",0)<n-p["frame"]):
                     raise ValueError(f"{ident}: invalid timed pose for {name}")

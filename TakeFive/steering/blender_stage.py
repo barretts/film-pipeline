@@ -146,7 +146,14 @@ def apply_pose(rig, position, heading, dist, gait, *, seated=False, gesture=None
         for i,side in enumerate(("L","R")):
             angles["upper_arm."+side] = -.29
             angles["forearm."+side] = -1.03+.07*math.sin(g["typing"]*1.25+i*math.pi)
+    collar = g.get("collar",0.)
+    angles["upper_arm."+hand] -= .88*collar
+    angles["forearm."+hand] -= 2.88*collar
     rotations = {n: Quaternion((0, 1, 0), a) for n, a in angles.items()}
+    if collar:
+        # Draw the wrist inward from the shoulder to the collar.
+        limb = "forearm."+hand
+        rotations[limb] = Quaternion((1,0,0),(-.76 if hand=="R" else .76)*collar) @ rotations[limb]
     rotations["head"] = Quaternion((0, 0, 1), .70*g.get("look", 0.)) @ rotations["head"]
     for pb in rig.pose.bones:
         rest = pb.bone.matrix_local.to_quaternion()

@@ -106,6 +106,27 @@ def make_camera(shot, room, actors):
         origin = Vector((room["offset"],0,0))
         pos, target = origin+Vector(cam["position"]), origin+Vector(cam["target"])
         lens = cam.get("lens",37.)
+    elif cam.get("coverage"):
+        actor = actors[cam["focus"]]
+        loc = actor["path"][-1]
+        forward = Vector((math.cos(actor["heading"]),math.sin(actor["heading"]),0))
+        side = Vector((forward.y,-forward.x,0))
+        if side.x<0:
+            side = -side
+        side *= cam["axis"]
+        view = cam["coverage"]
+        target = loc+Vector((0,0,1.48 if view=="tight" else 1.42))
+        if view=="pair":
+            target = (loc+actors[cam["partner"]]["path"][-1])*.5+Vector((0,0,1.21))
+            pos = target+side*4.55+Vector((0,0,.3))
+        elif view=="shoulder":
+            near = actors[cam["partner"]]["path"][-1]
+            pos = near+forward*.40+side*.40+Vector((0,0,1.57))
+            target += side*.08
+        else:
+            pos = target+forward*(1.38 if view=="tight" else 1.65)+side*(.54 if view=="tight" else 1.03)+Vector((0,0,.1))
+        pos.y = min(pos.y,1.40)
+        lens = cam["lens"]
     elif (cam.get("move")=="still" and cam["view"]=="wide" and len(actors)>1
           and cam["focus"] in actors and actors[cam["focus"]]["b"]["from"]=="far"
           and actors[cam["focus"]]["b"]["to"]=="work"):
