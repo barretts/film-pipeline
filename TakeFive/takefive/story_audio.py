@@ -4,7 +4,7 @@ import shutil
 
 import numpy as np
 
-from .audio import RATE, save_wav, speech
+from .audio import RATE, read_wav, save_wav, speech
 from .script import FPS, dump
 
 
@@ -42,6 +42,78 @@ def add_audio(track, source, start, gain=1.0):
     left, right = max(0,start), min(len(track),start+len(source))
     if right > left:
         track[left:right] += source[left-start:right-start]*gain
+
+
+def performance(line, cache, recording):
+    if recording is not None:
+        samples, rate = read_wav(recording)
+        if not len(samples) or np.max(np.abs(samples)) < .001:
+            raise ValueError(f"Empty performance for {line['id']}")
+        if rate != RATE:
+            samples = np.interp(np.arange(round(len(samples)*RATE/rate))*rate/RATE, np.arange(len(samples)), samples)
+    else:
+        _, samples, _ = speech({"voice":VOICES[line["voice"]],"line":line["text"]},cache)
+    # Match the level of the voiced portion without turning pauses into noise.
+    active = samples[abs(samples) > .012]
+    if not len(active):
+        raise ValueError(f"Silent performance for {line['id']}")
+    return samples * min(.86/np.max(abs(samples)), .155/np.sqrt(np.mean(active**2)))
+
+
+def write_performances(shots, output, cache, seed, recordings=None):
+    """Use the same sample positions for dialogue, the editor and H3's dry stems."""
+    recordings = recordings or {}
+    cache.mkdir(parents=True,exist_ok=True)
+    voices = output/"voices"
+    voices.mkdir(exist_ok=True)
+    events, audio, starts, lengths = [], {}, [], []
+    unknown = recordings.keys() - {l["id"] for shot in shots for l in shot["lines"]}
+    if unknown:
+        raise ValueError(f"Unknown recording IDs: {sorted(unknown)}")
+    first = end = 0
+    for i,shot in enumerate(shots):
+        starts.append(first//FRAME)
+        lines = shot["lines"]
+        minimum = round((shot["seconds"] or (4.2 if lines else 2.8))*FPS)
+        length = minimum
+        for j,line in enumerate(lines):
+            key = line["id"]
+            signal = performance(line,cache,recordings.get(key))
+            save_wav(voices/(key+".wav"),signal)
+            audio[key] = signal
+            delay = .78 if line["delivery"]=="after_beat" else .32
+            onset = max(first+round(delay*RATE),end+round((.25 if j==0 else delay)*RATE))
+            across = (line["delivery"]=="across_cut" and j==len(lines)-1 and i+1<len(shots))
+            tail = min(round(.55*RATE),len(signal)//3) if across else 0
+            if across:
+                onset = max(onset,first+minimum*FRAME+tail-len(signal))
+            end = onset+len(signal)
+            length = max(length, math.ceil((end-first-tail+(0 if across else round(.38*RATE)))/FRAME))
+            events.append({**line,"shot":shot["id"],"at_sample":onset,"samples":len(signal),
+                           "source":"recording" if key in recordings else VOICES[line["voice"]]})
+        if length > 15*FPS:
+            raise ValueError(f"{shot['id']} needs {length/FPS:.1f}s. Split the speech at a sentence or add a cut.")
+        lengths.append(length)
+        first += length*FRAME
+
+    rng = np.random.default_rng(seed)
+    mix = np.convolve(rng.normal(0,.009,first),np.ones(24)/24,mode="same")
+    for event in events:
+        signal = audio[event["id"]]
+        if event["mode"]=="radio":
+            low = np.convolve(signal,np.ones(6)/6,mode="same")
+            signal = .5*np.tanh(3*(low-np.convolve(low,np.ones(92)/92,mode="same")))
+        add_audio(mix,signal,event["at_sample"])
+    for shot,start,length in zip(shots,starts,lengths,strict=True):
+        practical(mix,shot,start*FRAME,length*FRAME,rng)
+        guide = np.zeros(length*FRAME)
+        for event in events:
+            if event["mode"]=="onscreen" and shot["visible"]==[event["speaker"]]:
+                add_audio(guide,audio[event["id"]],event["at_sample"]-start*FRAME)
+        save_wav(output/(shot["id"]+"-camera.wav"),guide)
+    save_wav(output/"mix.wav",mix/max(1.,np.max(abs(mix))/.96))
+    dump(output/"dialogue.json",events)
+    return {"fps":FPS,"rate":RATE,"frames":first//FRAME,"lengths":lengths,"starts":starts},events
 
 
 def practical(track, shot, first, length, rng):

@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import shutil
 import sys
+import time
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -56,6 +57,7 @@ def render(project, runtime):
                 cache = jobs/key[:18]
                 photo = looks/(name+".png")
                 take = saved(cache, "look", name)
+                started = None
                 receipt = receipts.get(name,{})
                 if not take and receipt.get("key")==key and photo.is_file() and checksum(photo)==receipt.get("sha256"):
                     take = photo
@@ -63,8 +65,11 @@ def render(project, runtime):
                     if engine is None:
                         engine = session.enter_context(private_engine(machine,runtime/"generation-models",scratch,runs))
                     print("Generating photographic opening",name,flush=True)
+                    started = time.monotonic()
                     result = engine.run(graph, {output:("look",name)})[("look",name)]
                     take = accept(result,cache,"look",name,{})
+                    seconds = round(time.monotonic()-started,2)
+                    dump(cache/"cost.json",{"seconds":seconds})
                 if take != photo:
                     with staging(looks) as temporary:
                         staged = temporary/photo.name
@@ -75,7 +80,8 @@ def render(project, runtime):
                     if engine is not None:
                         shutil.copyfile(take,engine.inputs/(name+".png"))
                 print("Saved",photo,flush=True)
-                receipts[name] = {"key":key,"sha256":checksum(photo),"references":sigs}
+                receipts[name] = {"key":key,"sha256":checksum(photo),"references":sigs,
+                                  "seconds":seconds if started is not None else 0}
                 if cache.is_dir():
                     dump(cache/"graph.json",{"graph":graph,"references":sigs})
             with staging(project) as temporary:

@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 import shutil
 import sys
+import time
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
@@ -133,7 +134,7 @@ def prepare(bundle, looks, direction, jobs, machine):
     return job, plan
 
 
-def render_takes(job, plan, models, nodes, selected):
+def render_takes(job, plan, models, nodes, selected, *, activity=None):
     if read(models/"installed.json") != WEIGHTS:
         raise ValueError("Install the pinned H3 weights using generation/setup_h3.py first.")
     for rel, (_, expected) in NODES.items():
@@ -144,11 +145,15 @@ def render_takes(job, plan, models, nodes, selected):
     cache = job.parent/"shot-cache"
     missing = []
     for name in selected:
+        if activity is not None:
+            activity[name] = {"source":"job","seconds":0}
         if saved(job, "picture", name):
             continue
         previous = saved(cache/plan["shots"][name]["key"], "picture", name)
         if previous:
             accept(previous, job, "picture", name, plan)
+            if activity is not None:
+                activity[name]["source"] = "cache"
         else:
             missing.append(name)
     if missing:
@@ -160,8 +165,13 @@ def render_takes(job, plan, models, nodes, selected):
             for name in missing:
                 shot = plan["shots"][name]
                 print(f"Generating {name} with MiniMax H3, {shot['guide_frames']} frames", flush=True)
+                started = time.monotonic()
                 result = engine.run(shot["graph"], {shot["output"]: ("picture", name)})[("picture", name)]
+                seconds = round(time.monotonic()-started,2)
+                if activity is not None:
+                    activity[name] = {"source":"generated","seconds":seconds}
                 take = accept(result, cache/shot["key"], "picture", name, plan)
+                dump(cache/shot["key"]/"cost.json", {"seconds":seconds, "frames":shot["guide_frames"]})
                 print("Saved", accept(take, job, "picture", name, plan), flush=True)
     takes = {name: saved(job, "picture", name) for name in selected}
     if not all(takes.values()):

@@ -1,0 +1,195 @@
+"""Portrait episodes through Make-Film. One immutable output per set of creative inputs."""
+from pathlib import Path
+import os
+import re
+import shutil
+import time
+
+import opening_frames
+from story_pictures import episode_recipes, SERIAL_STYLE, STYLE
+from takefive.casting import cast, freeze, materialize, read_json, save_actor
+from takefive.director import draft
+from takefive.finishing import checksum, finish
+from takefive.production import staging, verify_film
+from takefive.screenplay import from_draft, screenplay, tag
+from takefive.script import ROOT, WORK, digest, dump
+from takefive.story_audio import write_performances
+
+
+def gpu_energy():
+    """Optional NVIDIA board counter, including other processes on device zero."""
+    import ctypes as c
+    try:
+        lib = c.WinDLL("nvml.dll") if os.name=="nt" else c.CDLL("libnvidia-ml.so.1")
+        device, energy = c.c_void_p(), c.c_ulonglong()
+        if lib.nvmlInit_v2()==0:
+            try:
+                if (lib.nvmlDeviceGetHandleByIndex_v2(0,c.byref(device))==0
+                        and lib.nvmlDeviceGetTotalEnergyConsumption(device,c.byref(energy))==0):
+                    return energy.value
+            finally:
+                lib.nvmlShutdown()
+    except (AttributeError, OSError):
+        pass
+    return None
+
+
+def options(cli):
+    group = cli.add_argument_group("Vertical episodes")
+    group.add_argument("--vertical", action="store_true",help="Direct a paragraph as a portrait episode")
+    group.add_argument("--series",help="Series name. Reuse the preceding episode's cast and sets.")
+    group.add_argument("--episode",type=int,default=1,help="Episode number, starting at 1")
+    group.add_argument("--preview",action="store_true",help="Generate at 352x640, master at 360x640")
+    group.add_argument("--through",choices=["plan","frames","film"],default="film",
+                       help="Stop after audio and planning, stills or final export")
+    group.add_argument("--library",type=Path,default=ROOT/"output"/"actors")
+    group.add_argument("--list-actors",action="store_true")
+    for flag,example in [("cast","Role=performer[@version]"),("save-actor","Role=performer"),
+                         ("voice","Role=voice"),("recording","shot001-l1=audio.wav"),
+                         ("retake","shot001=seed"),("restage","shot001=seed")]:
+        group.add_argument("--"+flag,action="append",default=[],metavar=example)
+
+
+def pairs(values):
+    result = {}
+    for value in values:
+        key,sep,val = value.partition("=")
+        if not sep or not key or not val or key in result:
+            raise ValueError(f"Expected one assignment per key, got {value!r}")
+        result[key]=val
+    return result
+
+
+def episode_root(args):
+    if not 1<=args.episode<=9999:
+        raise ValueError("Episode numbers start at 1 and go up to 9999")
+    return args.out.resolve()/tag(args.series or "standalone")/f"e{args.episode:02}"
+
+
+def current(folder):
+    pointer = folder/"current.json"
+    if not pointer.exists():
+        raise ValueError(f"No completed episode in {folder}")
+    version = read_json(pointer)["version"]
+    if not re.fullmatch(r"[0-9a-f]{16}",version):
+        raise ValueError("Invalid episode revision")
+    return folder/version
+
+
+def publish(project):
+    with staging(project.parent) as temp:
+        dump(temp/"current.json",{"version":project.name})
+        os.replace(temp/"current.json",project.parent/"current.json")
+
+
+def library_action(args, project=None):
+    if args.list_actors:
+        for path in sorted(args.library.glob("*/current.json")):
+            print(f'{path.parent.name}@{read_json(path)["version"]}')
+    for role,actor in pairs(args.save_actor).items():
+        print("Saved",save_actor(project or current(episode_root(args)),args.library,role,actor))
+
+
+def compile_script(story, args, previous):
+    prior = read_json(previous/"continuity.json") if previous else None
+    if re.search(r"^(?:Title:|Cast .+?:|(?:INT|EXT)\.\s)",story,re.M|re.I):
+        plan = screenplay(story,prior)
+    else:
+        context = None if not prior else {k:prior[k] for k in ("people","places","history","props")}
+        planned = draft(story,args.shots,args.seed,WORK/"story-plans",continuity=context or {})
+        plan = from_draft(planned,prior)
+    sources = cast(plan,args.library,pairs(args.cast),pairs(args.voice),previous)
+    return plan,sources
+
+
+def seeds(values, names):
+    result = {key:int(value) for key,value in pairs(values).items()}
+    for key, value in result.items():
+        if key not in names or not 0<=value<2**48:
+            raise ValueError(f"Use a known shot and a nonnegative 48-bit seed. Received {key}={value}")
+    return result
+
+
+def run(story, args):
+    from make_film import choose_takes, exclusive, inputs_signature
+    started = time.monotonic()
+    runtime = ROOT/"runtime"
+    folder = episode_root(args)
+    previous = current(folder.parent/f"e{args.episode-1:02}") if args.episode>1 else None
+    plan, sources = compile_script(story,args,previous)
+    names = [s["id"] for s in plan["shots"]]
+    retakes, restages = seeds(args.retake,names), seeds(args.restage,names)
+    recordings = {k:Path(v).resolve() for k,v in pairs(args.recording).items()}
+    style = args.style if args.style != STYLE else SERIAL_STYLE
+    signature = digest(inputs_signature(runtime),checksum(Path(__file__)),
+                       [checksum(ROOT/"takefive"/file) for file in ("screenplay.py","casting.py")])
+    key = digest("episode-v1",story,plan,args.seed,style,args.preview,signature,retakes,restages,
+                 {k:checksum(path) for k,path in recordings.items()})
+    project = folder/key[:16]
+    project.mkdir(parents=True,exist_ok=True)
+    width,height = (360,640) if args.preview else (576,1024)
+    print("Episode",project,flush=True)
+    movie,receipt = project/"film.mp4",project/"run.json"
+    with exclusive(project):
+        if receipt.exists() and movie.exists():
+            prior = read_json(receipt)
+            if prior["key"]==key and checksum(movie)==prior["sha256"]:
+                verify_film(movie,prior["media"]["frames"],width,height)
+                print("Reused verified film. No generation required.",flush=True)
+                if args.through=="film":
+                    publish(project)
+                library_action(args,project)
+                return movie
+        (project/"input.txt").write_text(story,encoding="utf-8")
+        materialize(project,sources)
+        dump(project/"director.json",plan)
+        timing,events = write_performances(plan["shots"],project,WORK/"story-voices",args.seed,recordings)
+        shots = [{**shot,"dialogue":[{"speaker":line["speaker"],"text":line["text"],
+                   "source":"on_screen" if line["mode"]=="onscreen" else line["mode"]} for line in shot["lines"]]}
+                 for shot in plan["shots"]]
+        dump(project/"scene.json",{"title":plan["title"],"shots":shots,"people":plan["state"]["people"],
+                                   "places":plan["state"]["places"]})
+        dump(project/"render.json",{"format":1,"renderer":"TakeFive portrait","width":width,
+                                    "height":height,"timing":timing,"shot_keys":{}})
+        (project/"edit.ffconcat").write_text("ffconcat version 1.0\n"+"".join(f"file shots/{n}.mp4\n" for n in names),
+                                             encoding="ascii")
+        stills,direction,assets = episode_recipes(plan,timing,events,args.seed,style,args.preview,retakes)
+        for name,value in restages.items():
+            stills["shots"][name]["seed"] = value
+        dump(project/"opening-frames.json",stills)
+        dump(project/"motion.json",direction)
+        print(f'{len(names)} shots, {len(events)} lines, {timing["frames"]/24:.2f} seconds',flush=True)
+        if args.through=="plan":
+            return project/"scene.json"
+
+        queue = WORK/"story-gpu"
+        queue.mkdir(parents=True,exist_ok=True)
+        with exclusive(queue):
+            before = time.monotonic()
+            start_mj = gpu_energy()
+            opening_frames.render(project,runtime)
+            freeze(project,plan,assets)
+            library_action(args,project)
+            if args.through=="frames":
+                return project/"looks"
+            motion_start = time.monotonic()
+            takes = choose_takes(project,runtime,direction,args.seed)
+            motion_end = time.monotonic()
+            end_mj = gpu_energy()
+            energy = (round((end_mj-start_mj)/3600000,3)
+                      if None not in (start_mj,end_mj) and end_mj>=start_mj else None)
+        cut = finish(project,project/"edits",takes,"TakeFive portrait episode / local H3")
+        with staging(project) as temp:
+            ready = temp/"film.mp4"
+            shutil.copyfile(cut/"film.mp4",ready)
+            media = verify_film(ready,timing["frames"],width,height)
+            shutil.copyfile(cut/"board.jpg",project/"board.jpg")
+            dump(temp/"run.json",{"key":key,"sha256":checksum(ready),"seed":args.seed,"style":style,
+                "previous":previous.name if previous else None, "input_sha256":checksum(project/"input.txt"),
+                "implementation":signature,"media":media,"gpu_board_wh":energy,"frames_seconds":round(motion_start-before,2),
+                "motion_seconds":round(motion_end-motion_start,2),"seconds_to_render":round(time.monotonic()-started,2),
+                "shots":len(names),"edit":cut.relative_to(project).as_posix(),"retakes":retakes,"restages":restages})
+            os.replace(ready,movie)
+            os.replace(temp/"run.json",receipt)
+        publish(project)
+    return movie

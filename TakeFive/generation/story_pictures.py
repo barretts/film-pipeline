@@ -1,14 +1,97 @@
 """Compile cast, locations and story beats into local FLUX and H3 conditioning."""
 from takefive.script import digest
+from takefive.screenplay import tag
 
 
 CAMERAS = {"close":"eye-level close-up","medium":"medium shot","wide":"wide establishing shot",
            "insert":"tight detail insert"}
 STYLE = "Naturalistic live-action cinema, plausible materials, practical light, realistic proportions."
+SERIAL_STYLE = ("A cinematic live-action drama shot on 35mm film. Warm highlights and rich teal shadows, "
+                "true skin texture, expressive eyes, shallow focus, soft practical lighting, subtle grain.")
 
 
 def seed_for(seed, stage, name):
     return int(digest(seed,stage,name)[:8],16)
+
+
+def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=None):
+    """Bind names to the actual images used by both FLUX and H3."""
+    state = plan["state"]
+    people = state["people"]
+    photos, assets = {}, set()
+    w,h = (352,640) if preview else (576,1024)
+    motion = {"camera_width":w,"camera_height":h,"steps":4,"sparsity":.75,"bridge_alpha":.15,
+              "shift_video":6.0,"shift_audio":3.0,"cast_crops":{},"shots":{}}
+
+    def still(key, prompt, refs=(), size=None, persistent=True):
+        if persistent:
+            assets.add(key)
+        if key not in state["references"]:
+            photos[key] = {"references":list(refs),"seed":seed_for(seed,"photo",key),
+                           "prompt":f"{prompt} {style} No text, subtitles, graphic borders or watermarks."}
+            if size:
+                photos[key]["size"] = size
+        return key
+
+    for name,p in people.items():
+        still(p["portrait"],f"One head-and-shoulders casting photograph. {p['appearance']}. "
+              "Full hairstyle and face visible. Relaxed closed lips, neutral expression, simple charcoal tee, "
+              "softly lit plain warm gray background, front view.",size=[512,672])
+    for place,p in state["places"].items():
+        still("set_"+tag(place),f"One establishing photograph of an empty {place}. {p['appearance']}. "
+              "Show the layout and practical lighting clearly. Unoccupied, no people.")
+    for prop,p in state["props"].items():
+        still("prop_"+tag(prop),f"A single prop photograph, {p['appearance']}. Plain neutral backdrop.",
+              size=[512,512])
+    for i,shot in enumerate(plan["shots"]):
+        key = shot["id"]
+        location = "set_"+tag(shot["place"])
+        setting = state["places"][shot["place"]]["appearance"]
+        cast, labels = [], []
+        for name in shot["visible"]:
+            person = people[name]
+            outfit = shot["wardrobe"][name]
+            ref = person["portrait"]
+            if outfit:
+                ref = still(f"look_{tag(name)}_{digest(outfit)[:10]}",
+                            f"Dress the person in image 1 in this exact outfit: {outfit}. Preserve the face, "
+                            f"age and hair of image 1 exactly. {person['appearance']}. One waist-up photograph, "
+                            "relaxed arms, neutral background. Show the clothing clearly.",[ref],[512,736])
+            cast.append(ref)
+            labels.append(f"{name}, {person['appearance']}. {outfit}")
+        for prop,owner in shot["props"].items():
+            cast.append("prop_"+tag(prop))
+            holder = f" Held by {owner}." if owner in people else ""
+            labels.append(state["props"][prop]["appearance"]+holder)
+        for ref in cast:
+            motion["cast_crops"][ref] = [0,0,1,1]
+        framing = CAMERAS[shot["camera"]]
+        if len(shot["visible"])==1:
+            side = list(people).index(shot["visible"][0])%2
+            gaze = "right" if side==0 else "left"
+            framing += (f", one person in a vertical composition, looking slightly to camera {gaze}, "
+                        "both eyes and lips clear, space above head, natural three-quarter view")
+        occupants = ("Only "+", ".join(shot["visible"])+" in view." if shot["visible"] else "No people visible.")
+        descriptions = " ".join(f"Image {j+2}: {label}." for j,label in enumerate(labels))
+        still(key,f"Film still. {framing}. {occupants} {shot['opening']} Image 1 supplies only the location "
+              f"and light. {setting} {descriptions} Match each person's exact face, hair and clothing. "
+              "One full-bleed frame, spontaneous dramatic moment, no montage.", [location,*cast],persistent=False)
+        refs = " ".join(f"<Picture {j+1}> shows {label}." for j,label in enumerate(labels))
+        start = timing["starts"][i]*2000
+        end = start+timing["lengths"][i]*2000
+        dialogue = []
+        for e in events:
+            if (e["mode"]=="onscreen" and shot["visible"]==[e["speaker"]]
+                    and start <= e["at_sample"] < end):
+                tone = f" with {e['tone']}" if e["tone"] else ""
+                dialogue.append(f'At {(e["at_sample"]-start)/48000:.2f}s {e["speaker"]} says{tone}, "{e["text"]}".')
+        performance = (" ".join(dialogue)+" Match the supplied recording. Lips at rest in pauses."
+                       if dialogue else "Silent reaction, mouth closed, nobody speaks.")
+        prompt = (f"One continuous {framing}. {occupants} {refs} In {shot['place']}, {setting}. "
+                  f"{shot['action']} {performance} Natural subtle breathing, blinking, no cuts, no writing. {style}")
+        motion["shots"][key] = {"cast":cast,"seed":(retakes or {}).get(key,seed_for(seed,"motion",key)),
+                                "photo_frames":[0],"prompt":prompt}
+    return {"width":576,"height":1024,"shots":photos},motion,sorted(assets)
 
 
 def recipes(plan, names, timing, seed, style):

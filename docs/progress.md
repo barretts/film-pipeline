@@ -7,4 +7,6 @@ Target four connected vertical episodes from new scripts through Make-Film. The 
 
 - Screenplay and cast storage support named speakers, recurring locations, costume changes, prop holders and versioned portraits. Tests cover reusing a performer under a new name and a changed library file.
 
-Next up is the timed dialogue and shot compiler. No production footage verified yet.
+- The episode launcher now compiles scripts into individual recordings, timed dialogue, camera guides and portrait H3 jobs. 39 tests passed. The first *Spare Key* pilot has five shots and six recorded lines over 21.04 seconds. Reviewed the dialogue and both new cast portraits.
+
+Next up is checking staged frames and the first pilot footage.
