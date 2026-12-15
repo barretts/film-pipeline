@@ -181,12 +181,18 @@ def main():
     import episodes
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("story",nargs="?",type=Path,help="UTF-8 story, or a completed revision to export again")
-    cli.add_argument("--seed",type=int,default=41,help="Repeatable starting seed")
+    cli.add_argument("--seed",type=int,help="Repeatable starting seed (default 41)")
+    cli.add_argument("--episode-files",type=Path,nargs="*",help=argparse.SUPPRESS)
     cli.add_argument("--shots",type=int,help="Number of camera shots, 1 to 16")
     cli.add_argument("--style",default=STYLE,help="Visual direction applied consistently across the film")
     cli.add_argument("--out",type=Path)
     episodes.options(cli)
     args = cli.parse_args()
+    if args.episode_files is not None:
+        from episode_start import start
+        return start(args)
+    if args.seed is None:
+        args.seed = 41
     if args.list_actors or (not args.story and args.save_actor and args.series):
         args.out = args.out or ROOT/"output"/"series"
         episodes.library_action(args)
