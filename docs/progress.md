@@ -19,6 +19,8 @@ The plan was committed first in `dd85893`. The project started with 32 tests. Th
 
 ## In production
 
-*Six Minutes* has 21 shots and 29 lines over 81.38 seconds. The final staging keeps nine inherited references and opens Eli's collar after he loosens his tie. Revised the window lighting and the hospital bands before animation.
+*Six Minutes* has 21 shots and 29 lines over 81.38 seconds. The first edit passed dialogue checks. A sliding wall and two distorted mouths needed closer review. Replaced the sliding wall shot and adjusted the other two camera directions.
 
-Next verify the fourth cut, replay the two longer episodes and test the passenger's ticket through selective edits and an extension. All 57 tests pass.
+The ticket test caught a 0.67 ms timing error across two cuts. Explicit frame durations fixed it. All 184 frames now match their timestamps and changing one line only replaced the clerk's shot. Rebuilding episodes 1–3 from the cache matched the three approved phone files byte for byte. All 59 tests pass.
+
+Next check the fourth release, the passenger's coat change and the platform extension.
