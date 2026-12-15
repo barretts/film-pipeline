@@ -1,0 +1,99 @@
+"""Attach a speaking performance to the selected footage without replacing H3 takes."""
+import os
+from pathlib import Path
+import subprocess
+import wave
+
+from takefive.casting import read_json
+from takefive.finishing import checksum
+from takefive.production import probe, staging
+from takefive.script import WORK, binary, digest, dump
+
+WORKER = Path(__file__).with_name("sync_mouth.py")
+
+
+def resolve(runtime, choice):
+    home = runtime/"sync"
+    manifest = home/"installed.json"
+    if choice=="native" or (choice=="auto" and not manifest.is_file()):
+        return None
+    if not manifest.is_file() or not (home/"python.exe").is_file():
+        raise ValueError("Run generation/setup_sync.py before using --lip-sync musetalk")
+    weights = read_json(manifest)
+    for file in weights:
+        if not (home/"models"/file).is_file():
+            raise FileNotFoundError(f"Missing performance model {file}")
+    return digest("musetalk-1.5",weights,checksum(WORKER))
+
+
+def voiced(path):
+    with wave.open(str(path),"rb") as track:
+        if track.getparams()[:3]!=(1,2,48000) or track.getnframes()%2000:
+            raise ValueError(f"Incorrect camera recording format in {path}")
+        return bool(track.readframes(track.getnframes()).strip(b"\0"))
+
+
+def verify_clip(path, count):
+    video = next(s for s in probe(path)["streams"] if s["codec_type"]=="video")
+    if video["avg_frame_rate"]!="24/1" or int(video["nb_frames"])!=count:
+        raise ValueError(f"Speech render changed frame count or speed in {path}")
+
+
+def perform(project, takes, runtime, signature, cache=WORK/"performances"):
+    if not signature:
+        return takes
+    home = runtime/"sync"
+    cache.mkdir(exist_ok=True,parents=True)
+    report,completed = {},dict(takes)
+    with staging(cache) as temp:
+        pending = []
+        for name,path in takes.items():
+            guide = project/(name+"-camera.wav")
+            if not voiced(guide):
+                report[name] = {"action":"original","reason":"no on-camera speech"}
+                continue
+            inputs = {"plate":checksum(path),"guide":checksum(guide),"engine":signature}
+            key = digest(inputs)
+            target = cache/key
+            video,receipt = target/"picture.mp4",target/"receipt.json"
+            completed[name] = video
+            if video.is_file() and receipt.is_file():
+                saved = read_json(receipt)
+                if inputs==saved["inputs"] and saved["sha256"]==checksum(video):
+                    verify_clip(video,saved["frames"])
+                    report[name] = {"action":"reused",**saved}
+                    continue
+            pending.append({"name":name,"video":str(path),"guide":str(guide),"inputs":inputs,
+                            "out":str(temp/(name+".mp4")),"report":str(temp/(name+".json"))})
+        if pending:
+            print(f"Performing {len(pending)} visible speaking shots.",flush=True)
+            for name,expected in read_json(home/"installed.json").items():
+                if checksum(home/"models"/name)!=expected:
+                    raise ValueError(f"Speech model changed on disk. Check {name}")
+            dump(temp/"batch.json",{"models":str(home/"models"),"ffmpeg":binary("ffmpeg"),"shots":pending})
+            try:
+                subprocess.run([home/"python.exe","-I","-B",WORKER,temp/"batch.json"],check=True,
+                               env=dict(os.environ,HF_HOME=str(home/"hf"),HF_HUB_OFFLINE="1",
+                                        TRANSFORMERS_OFFLINE="1",TF_CPP_MIN_LOG_LEVEL="2"))
+            finally:
+                # Keep completed performances even if another shot loses face tracking.
+                for item in pending:
+                    name = item["name"]
+                    if not Path(item["report"]).exists():
+                        continue
+                    data = read_json(Path(item["report"]))
+                    clip = Path(item["out"])
+                    verify_clip(clip,data["frames"])
+                    receipt = {**data,"inputs":item["inputs"],"sha256":checksum(clip)}
+                    video = completed[name]
+                    video.parent.mkdir(exist_ok=True)
+                    clip.replace(video)
+                    dump(temp/"save.json",receipt)
+                    (temp/"save.json").replace(video.parent/"receipt.json")
+                    report[name] = {"action":"rendered",**receipt}
+                dump(project/"performances.json",report)
+        for name,path in completed.items():
+            if not path.exists() or name not in report:
+                raise ValueError(f"No performance for {name}")
+        dump(project/"performances.json",report)
+    return completed

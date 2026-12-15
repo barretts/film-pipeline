@@ -11,4 +11,6 @@ Target four connected vertical episodes from new scripts through Make-Film. The 
 
 - `--extend` retains the previous edit, offsets new lines and checks the old shot hashes. The extension tests cover the soundtrack join and damaged source files.
 
-The first pilot's staged frames are complete. H3 barely moved June's lips during her opening line. Testing a separate speech pass on the existing takes.
+- [The Guest](../TakeFive/output/series/spare-key/e01/20b002589877bc3f/film.mp4) runs 21.04 seconds. Native H3 barely moved June's lips during her opening line. A local MuseTalk pass now follows each visible speaker. Reviewed six lines and all four cuts. The camera tracker found the speaker on 505/505 frames. Changing the fourth shot's blocking removed an unwanted face and reused four H3 takes. 42 tests passed.
+
+Pilot two is rendering. Next check the silent reaction, the inherited cast and the recurring key. For longer dialogue scenes vary the angles and the speed of camera moves.

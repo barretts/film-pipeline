@@ -6,6 +6,7 @@ import shutil
 import time
 
 import opening_frames
+import performance
 from story_pictures import episode_recipes, SERIAL_STYLE, STYLE
 from takefive.casting import cast, freeze, materialize, read_json, save_actor
 from takefive.director import draft
@@ -42,6 +43,8 @@ def options(cli):
     group.add_argument("--episode",type=int,default=1,help="Episode number, starting at 1")
     group.add_argument("--extend",type=Path,metavar="REVISION",help="Append this script to a finished revision")
     group.add_argument("--preview",action="store_true",help="Generate at 352x640, master at 360x640")
+    group.add_argument("--lip-sync",choices=["auto","native","musetalk"],default="auto",
+                       help="Refine visible speakers with local MuseTalk if installed, or use native H3")
     group.add_argument("--through",choices=["plan","frames","film"],default="film",
                        help="Stop after audio and planning, stills or final export")
     group.add_argument("--library",type=Path,default=ROOT/"output"/"actors")
@@ -129,7 +132,8 @@ def run(story, args):
     retakes, restages = seeds(args.retake,names), seeds(args.restage,names)
     recordings = {k:Path(v).resolve() for k,v in pairs(args.recording).items()}
     style = args.style if args.style != STYLE else SERIAL_STYLE
-    signature = digest(inputs_signature(runtime),checksum(Path(__file__)),
+    sync = performance.resolve(runtime,args.lip_sync)
+    signature = digest(inputs_signature(runtime),checksum(Path(__file__)),checksum(Path(performance.__file__)),sync,
                        [checksum(ROOT/"takefive"/file) for file in ("screenplay.py","casting.py","extension.py")])
     key = digest("episode-v1",story,plan,args.seed,style,args.preview,signature,retakes,restages,
                  base[0]["sha256"] if base else None,
@@ -183,6 +187,11 @@ def run(story, args):
             motion_start = time.monotonic()
             takes = choose_takes(project,runtime,direction,args.seed)
             motion_end = time.monotonic()
+            flagged = read_json(project/"take-selection.json")["flagged_after_selection"]
+            if flagged:
+                raise ValueError("Review the two saved takes and change --retake or --restage for "+", ".join(flagged))
+            takes = performance.perform(project,takes,runtime,sync)
+            performance_end = time.monotonic()
             end_mj = gpu_energy()
             energy = (round((end_mj-start_mj)/3600000,3)
                       if None not in (start_mj,end_mj) and end_mj>=start_mj else None)
@@ -204,6 +213,7 @@ def run(story, args):
                 "previous":previous.name if previous else None, "input_sha256":checksum(project/"input.txt"),
                 "implementation":signature,"media":media,"gpu_board_wh":energy,"frames_seconds":round(motion_start-before,2),
                 "motion_seconds":round(motion_end-motion_start,2),"seconds_to_render":round(time.monotonic()-started,2),
+                "performance_seconds":round(performance_end-motion_end,2),"lip_sync":"musetalk" if sync else "native",
                 "shots":len(shot_hashes),"edit_sha256":shot_hashes,"edit":cut.relative_to(project).as_posix(),
                 "retakes":retakes,"restages":restages})
             os.replace(ready,movie)
