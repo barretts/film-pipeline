@@ -112,6 +112,8 @@ def compile_script(story, args, previous, offset=0):
         plan = screenplay(story,prior,offset=offset)
     else:
         context = None if not prior else {k:prior[k] for k in ("people","places","history","props")}
+        if context:
+            context["history"] = context["history"][-2:]
         planned = draft(story,args.shots,args.seed,WORK/"story-plans",continuity=context or {})
         plan = from_draft(planned,prior,offset=offset)
     sources = cast(plan,args.library,pairs(args.cast),pairs(args.voice),previous)

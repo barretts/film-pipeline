@@ -43,7 +43,7 @@ def _declare(state, kind, name, value, voice=None):
             state[kind][name]["owner"] = ""
 
 
-def _beat(state, directions, lines, previous, index, seconds=None):
+def _beat(state, directions, lines, previous, index, seconds=None, camera_note="", cue="none"):
     place = state["place"]
     if place not in state["places"]:
         raise ValueError("Start the scene with INT. or EXT. and a location")
@@ -52,9 +52,17 @@ def _beat(state, directions, lines, previous, index, seconds=None):
     speakers = [l["speaker"] for l in lines if l["mode"]=="onscreen"]
     hidden = {l["speaker"] for l in lines if l["mode"]!="onscreen"}
     visible = [who for who in names_in(action,people) if who not in hidden]
+    requested,_,lens = camera_note.partition(",")
+    requested = requested.strip().lower()
+    if requested and requested not in ("medium","close","wide","insert"):
+        raise ValueError("Camera needs close, medium, wide or insert, followed by optional direction")
+    if speakers and requested=="insert":
+        raise ValueError("Mark dialogue over a detail insert with (off)")
     if speakers:
         visible = [speakers[0]]
-    elif lines and not visible:
+    elif requested=="insert":
+        visible = []
+    elif lines and not visible and not requested:
         candidates = [who for who in people if who not in hidden]
         visible = candidates[:1]
     referenced = names_in(action,state["props"])
@@ -66,11 +74,14 @@ def _beat(state, directions, lines, previous, index, seconds=None):
         camera = "medium" if len(visible)>1 or referenced else "close"
     if previous and previous["visible"] == visible and previous["camera"] == camera and camera=="close":
         camera = "medium"
+    if requested:
+        camera = requested
+    view = state["places"][place].get("views",{}).get(visible[0]) if len(visible)==1 else None
     action = action or ("Listens without speaking." if not speakers else "Maintains eye contact with the person opposite.")
     return {"place":place, "action":action, "opening":action, "visible":visible, "camera":camera,
             "wardrobe":{p:people[p]["wardrobe"] for p in visible},
             "props":{p:state["props"][p]["owner"] for p in referenced},
-            "lines":lines, "seconds":seconds, "cue":"none"}
+            "lines":lines, "seconds":seconds, "cue":cue,"lens":lens.strip(),"view":view}
 
 
 def screenplay(text, prior=None, *, offset=0):
@@ -79,16 +90,18 @@ def screenplay(text, prior=None, *, offset=0):
     title = ""
     directions, lines = [], []
     seconds = None
+    camera, cue = "", "none"
 
     def flush():
-        nonlocal directions, lines, seconds
+        nonlocal directions, lines, seconds, camera, cue
         if not directions and not lines:
             return
         idx = offset+len(scenes)
-        shot = _beat(state, directions, lines, scenes[-1] if scenes else None, idx, seconds)
+        shot = _beat(state, directions, lines, scenes[-1] if scenes else None, idx, seconds,camera,cue)
         shot["id"] = f"shot{idx+1:03}"
         scenes.append(shot)
         directions, lines, seconds = [], [], None
+        camera, cue = "", "none"
 
     for number,raw in enumerate(text.splitlines(),1):
         row = raw.strip()
@@ -120,7 +133,15 @@ def screenplay(text, prior=None, *, offset=0):
             if not .75<=seconds<=12:
                 raise ValueError(f"Line {number} needs a hold between 0.75 and 12 seconds")
             continue
-        declaration = re.fullmatch(r"(Cast|Wardrobe|Location|Prop|Holder|Voice)\s+(.+)", label, re.I)
+        if label.casefold()=="camera":
+            camera = value
+            continue
+        if label.casefold()=="cue":
+            cue = value.casefold()
+            if cue not in ("none","knock","door","footsteps","rain","wind","static","bell","click"):
+                raise ValueError(f"Line {number} has unknown sound cue {value}")
+            continue
+        declaration = re.fullmatch(r"(Cast|Wardrobe|Location|Prop|Holder|Voice|View)\s+(.+)", label, re.I)
         if declaration:
             flush()
             kind, name = declaration[1].lower(), declaration[2].strip()
@@ -129,6 +150,10 @@ def screenplay(text, prior=None, *, offset=0):
                 if not person or person[2] not in VOICES:
                     raise ValueError(f"Line {number} needs Cast Name ({' or '.join(VOICES)})")
                 _declare(state,"people",person[1],value,person[2])
+            elif kind == "view":
+                if not state["place"] or name not in state["people"]:
+                    raise ValueError(f"Line {number} needs a scene and an existing role for this view")
+                state["places"][state["place"]].setdefault("views",{})[name] = value
             elif kind in ("wardrobe","voice"):
                 if name not in state["people"] or (kind=="voice" and value not in VOICES):
                     raise ValueError(f"Unknown actor or voice at line {number}")
@@ -146,6 +171,8 @@ def screenplay(text, prior=None, *, offset=0):
         role = speech[1]
         notes = [part.strip() for part in (speech[2] or "").split(",") if part.strip()]
         flags = {part.casefold() for part in notes}
+        if {"slow","quick"}<=flags:
+            raise ValueError(f"Conflicting delivery directions at line {number}")
         mode = "radio" if "radio" in flags else "offscreen" if flags & {"off","o.s.","offscreen"} else "onscreen"
         if mode=="onscreen" and any(s["mode"]=="onscreen" and s["speaker"]!=role for s in lines):
             flush()
@@ -169,6 +196,7 @@ def finalize(title, state, shots):
             raise ValueError(f"{shot['id']} exceeds the nine image references available to H3")
     # A continuation gets the current facts and a record of the actual ending.
     state["history"].append({"title":title,"end":shots[-1]["action"],"place":shots[-1]["place"],
+                             "dialogue":[[s["speaker"],s["text"]] for shot in shots for s in shot["lines"]],
                              "last_words":next((line["text"] for shot in reversed(shots)
                                                for line in reversed(shot["lines"])), "")})
     return {"title":title,"state":state,"shots":shots}
@@ -195,6 +223,8 @@ def from_draft(plan, prior=None, *, offset=0):
         state["place"] = src["place"]
         shot = _beat(state,[src["action"]],lines,None,i,src["seconds"])
         shot.update({k:src[k] for k in ("opening","visible","camera","cue")})
+        views = state["places"][src["place"]].get("views",{})
+        shot["view"] = views.get(src["visible"][0]) if len(src["visible"])==1 else None
         shot.update(id=key,wardrobe={p:state["people"][p]["wardrobe"] for p in src["visible"]})
         shots.append(shot)
     return finalize(plan["title"],state,shots)

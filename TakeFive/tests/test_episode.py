@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -17,6 +18,47 @@ from takefive.story_audio import write_performances, RATE, FRAME
 
 
 class EpisodeTests(unittest.TestCase):
+    def test_reverse_view_insert_and_performance_notes_are_persistent(self):
+        plan = screenplay("""Cast Jim (Ryan): Bald
+Cast Ann (Kristin): Long dark hair
+Prop pin: A silver pin
+Holder pin: Jim
+INT. Landing
+View Jim: Backlit rain on the window.
+View Ann: Blue elevator doors.
+
+Camera: close, static camera
+Jim (slow, afraid): Is this yours?
+
+Camera: insert, low angle
+Cue: click
+The pin catches the light.
+Ann (off, quick): I lost that.
+
+Ann: Where was it?
+""")
+        cast(plan,ROOT,{}, {})
+        with tempfile.TemporaryDirectory() as work, patch("takefive.story_audio.speech") as voice:
+            voice.return_value = (None,np.sin(.1*np.arange(RATE)),[])
+            timing,events = write_performances(plan["shots"],Path(work),Path(work)/"cache",5)
+            self.assertEqual([c.args[0]["length_scale"] for c in voice.call_args_list],[1.15,.91,1.])
+        photo,motion,_ = episode_recipes(plan,timing,events,3,"film")
+        first,insert,reverse = plan["shots"]
+        self.assertEqual(insert["visible"],[])
+        self.assertEqual(insert["cue"],"click")
+        self.assertEqual(motion["shots"]["shot002"]["cast"],["prop_pin"])
+        self.assertNotIn("Held by",motion["shots"]["shot002"]["prompt"])
+        self.assertIn("static camera",motion["shots"]["shot001"]["prompt"])
+        self.assertNotEqual(photo["shots"]["shot001"]["references"][0],
+                            photo["shots"]["shot003"]["references"][0])
+        state = plan["state"]
+        continuing = screenplay("Jim: Upstairs.",state)
+        self.assertEqual(continuing["shots"][0]["view"],first["view"])
+        self.assertEqual(state["history"][-1]["dialogue"][1],["Ann","I lost that."])
+        for bad in ("Camera: insert","Camera: wavy","Cue: impossible"):
+            with self.assertRaises(ValueError):
+                screenplay(bad+"\nJim: Wait.",state)
+
     def test_multiple_lines_and_offscreen_speech_across_cut(self):
         plan = screenplay("""Cast Mae (Kristin): Black bob
 Cast Roy (Ryan): Silver hair

@@ -47,6 +47,13 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
         key = shot["id"]
         location = "set_"+tag(shot["place"])
         setting = state["places"][shot["place"]]["appearance"]
+        if shot.get("view"):
+            view = shot["view"]
+            location = still(f"{location}_view_{digest(view)[:10]}",
+                             f"Countershot in the same empty space as image 1. Relocate the camera. {view} "
+                             f"Keep the architectural materials, palette and lighting. {setting} No people.",
+                             [location])
+            setting = f"{setting} This angle faces {view}"
         cast, labels = [], []
         for name in shot["visible"]:
             person = people[name]
@@ -61,7 +68,7 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
             labels.append(f"{name}, {person['appearance']}. {outfit}")
         for prop,owner in shot["props"].items():
             cast.append("prop_"+tag(prop))
-            holder = f" Held by {owner}." if owner in people else ""
+            holder = f" Held by {owner}." if owner in shot["visible"] else ""
             labels.append(state["props"][prop]["appearance"]+holder)
         for ref in cast:
             motion["cast_crops"][ref] = [0,0,1,1]
@@ -71,6 +78,8 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
             gaze = "right" if side==0 else "left"
             framing += (f", one person in a vertical composition, looking slightly to camera {gaze}, "
                         "both eyes and lips clear, space above head, natural three-quarter view")
+        if shot.get("lens"):
+            framing += ". "+shot["lens"]
         occupants = ("Only "+", ".join(shot["visible"])+" in view." if shot["visible"] else "No people visible.")
         descriptions = " ".join(f"Image {j+2}: {label}." for j,label in enumerate(labels))
         still(key,f"Film still. {framing}. {occupants} {shot['opening']} Image 1 supplies only the location "
