@@ -8,7 +8,7 @@ Local RTX 4060 Ti with 16 GB of VRAM. No paid inference services were used. Time
 
 | Episode | Stills | H3 | Speech | Total selected | Export | Development stages | GPU energy |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 103.48 | 481.48 | 45.63 | 10m 31s | 5.78 s | ≥13 min | ≥11.67 Wh |
+| 1 | 103.48 | 494.64 | 45.62 | 10m 44s | 6.11 s | ≥16m 11s | ≥14.19 Wh |
 | 2 | 53.57 | 454.66 | 38.84 | 9m 07s | 6.50 s | 10m 22s | 13.01 Wh |
 | 3 | 201.05 | 2537.67 | 142.88 | 48m 02s | 25.37 s | 92m 22s | 149.40 Wh |
 
@@ -31,6 +31,8 @@ I tested that direction on episode three, shot 3, holding the starting picture, 
 The production rule repeats the composition two thirds of the way through an explicitly locked single. The voice runs uninterrupted. In shot 15, the original 3.05× move lost June. The revised shot held her face for all 117 frames. In shot 11 the hotel window appeared to slide up behind her. Changing one camera line kept the other 16 shots and all 25 recordings.
 
 These figures are optical flow estimates on the original takes. A moving face can influence the result. Check background details and performance as well. On a shot with a Blender guide the guide controls movement after the opening frame.
+
+The first pilot also tested “The camera stays still.” in an action line. With the script, still and motion seed held constant, peak apparent scale in shot 4 fell from 1.807× to 1.003× in the edited clips. Both upper lamps stay in place. The four other clips and six voice recordings matched byte for byte.
 
 ## Continuity and selective edits
 

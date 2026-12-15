@@ -8,7 +8,7 @@ The plan was committed first in `dd85893`. The project started with 32 tests. Th
 
 | Clean scored export | Seconds | Shots | Lines |
 | --- | ---: | ---: | ---: |
-| [The Guest](../TakeFive/output/series/spare-key/e01/f7160d9bc8dd46aa/exports/f55e7dccbd655d34/episode.mp4) | 21.04 | 5 | 6 |
+| [The Guest](../TakeFive/films/spare-key/01-the-guest.mp4) | 21.04 | 5 | 6 |
 | [Something Borrowed](../TakeFive/output/series/spare-key/e02/9464217514f5bc03/exports/51357410ef869241/episode.mp4) | 22.04 | 5 | 10 |
 | [The Last Page](../TakeFive/output/series/spare-key/e03/9dd536902e6d38d5/exports/5ede58ed90a0d1ae/episode.mp4) | 67.50 | 17 | 25 |
 
@@ -22,4 +22,4 @@ The plan was committed first in `dd85893`. The project started with 32 tests. Th
 
 *Six Minutes* has 21 shots and 29 lines over 81.38 seconds. The first edit passed dialogue checks. A sliding wall and two distorted mouths needed closer review. Replaced the sliding wall shot and adjusted the other two camera directions.
 
-Rebuilding episodes 1–3 from the cache matched the three approved phone files byte for byte. All 59 tests pass. The necklace insert and June's new reaction are in production for episode four.
+All 60 tests pass. The first pilot now honors “The camera stays still.” in the action. The new necklace insert and June's reaction passed review. Checking tighter control of Eli's framing in episodes two and four before the last replay.
