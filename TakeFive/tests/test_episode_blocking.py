@@ -106,6 +106,23 @@ class EpisodeBlockingTests(unittest.TestCase):
             self.assertIn(f"select=eq(n\\,{last})",extract.call_args_list[2*i+1].args[0])
             self.assertEqual(stills["shots"]["end_"+name]["references"],[name,"blocking_end_"+name])
 
+    def test_free_ending_keeps_opening_without_forcing_final_pose(self):
+        stage = self.direct()
+        notes = {s["id"]:{"ending":"Stay."} for s in stage["shots"]}
+        first,second = list(notes)[:2]
+        notes[first]["override"] = "Free"
+        stills,motion,_ = episode_recipes(self.plan,self.timing,self.events,42,"film")
+        (self.folder/"blocking").mkdir(exist_ok=True)
+        dump(self.folder/"blocking"/"guides.json",
+             {"shots":{k:{"picture":k+".mp4"} for k in notes}})
+        with patch("story_pictures.subprocess.run"):
+            match_blocking(self.folder,stage,stills,notes,motion)
+        self.assertIn(first,stills["shots"])
+        self.assertNotIn("end_"+first,stills["shots"])
+        self.assertNotIn("end_frame",motion["shots"][first])
+        self.assertIn("end_frame",motion["shots"][second])
+        self.assertNotIn("end_"+first,stills["shots"][second]["references"])
+
     def direct(self, edits=None):
         if edits:
             episode.apply_cuts(self.plan,edits)

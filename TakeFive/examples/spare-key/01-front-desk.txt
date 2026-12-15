@@ -25,6 +25,7 @@ Hold: 0.95
 Camera: close, locked from the guest side, tight on her face and shoulders
 June stays behind the counter. She drops her gaze to the recessed screen below the countertop. Her smile fades as she reads. She keeps looking down while speaking. Both hands, keyboard and computer remain out of frame.
 Cue: typing
+End frame: free
 June (tight, quietly): Your wife just checked in.
 Hold: 1.85
 
@@ -35,6 +36,7 @@ Eli (tight): You held my hand.
 
 Camera: close, locked
 June looks up at him. She remembers.
+End frame: free
 June (tight, softly): I know.
 June (tight): Room nine.
 Hold: 1.75
@@ -42,7 +44,7 @@ Hold: 1.75
 Holder key: Lobby
 Camera: insert, locked overhead on the walnut counter, staff side at top of frame
 June slides the brass @key across the walnut counter toward Eli. At the top of frame a fair-skinned woman’s slender right hand with short manicured nails extends from an emerald green satin blouse cuff and pushes the key. At the bottom a dark brown Black man’s hand extends from an ivory tuxedo sleeve, palm down, waiting motionless. The scarlet leather fob trails behind. The key stops at his fingertips.
-End frame: Photorealistic overhead shot with both hands separated. The lower dark brown male hand is now holding the brass key by its red diamond leather tag at the BOTTOM of frame. The pale female hand in the emerald green satin blouse sleeve at the top is empty and withdrawn. Warm amber lighting. Ivory tuxedo sleeve at the bottom. A wide gap of bare walnut separates their hands. The key and the dark hand overlap at the lower edge of the frame.
+End frame: free
 June (tight, off): She even paid in cash.
 Hold: 1.7
 

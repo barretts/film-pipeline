@@ -33,6 +33,8 @@ $film = '.\examples\spare-key\01-front-desk.txt'
 
 For optional paid direction, replace `--bookends` with `--director-model deepseek/deepseek-v4-flash-0731` or `--director-model qwen/qwen3.8-flash`. Set `OPENROUTER_API_KEY` or pass `--director-key-file` with a local key file. Only scene descriptions, names, actions, camera and view notes go to OpenRouter. The model chooses lenses and final poses. Scripted endings take priority. TakeFive caches identical requests in `work/camera-notes`. Reuse the same options when moving from frames to film.
 
+If a shot snaps to a different pose mid-action, try `End frame: free` on that shot. H3 keeps the opening image and any motion guide. The next shot gets its own opening because there is no ending photograph to carry over.
+
 For a revision with the same shot order, framing types, places and visible cast, replace the OpenRouter options with `--reuse-direction path/to/director.json` from the earlier output. This keeps lens choices and pose suggestions offline. Update `End frame:` for any changed action, since the old pose suggestion still applies otherwise.
 
 To adjust one cut, change its action or ending. Use `--restage shot006=1234` for a different opening or `--retake shot006=1234` for different motion. You can still pass a revised scene with `--blend`. Review fine details such as fingers and window reflections in the finished clip.

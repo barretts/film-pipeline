@@ -136,6 +136,11 @@ def match_blocking(project,stage,stills,notes=None,motion=None):
                 recipe["prompt"] = ("Hold image 1 exactly, including the expression and gaze. "
                     "Use image 2 for framing only. Photorealistic continuation of the same shot.")
                 shots[name] = shots.pop(name)
+            # Free motion keeps the opening and Blender steering without a
+            # second photograph that can induce an unintended mid-shot cut.
+            if notes[name].get("override","").strip().lower()=="free":
+                previous = None
+                continue
             previous = shot
             last = shot["frames"]-1
             ref = "blocking_end_"+name
