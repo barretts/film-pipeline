@@ -43,6 +43,8 @@ def insert_mark(shot, room):
     place = shot["placement"]
     if place=="lock":
         return room["marks"]["door"]+Vector((-.45*room["sign"],.49,.88))
+    if shot.get("slide"):
+        return room["marks"]["work"]+Vector((0,.64,1.048))
     return room["marks"]["work"]+Vector((0,.66,{"table":.884,"palm":1.07,"hanging":1.32}[place]))
 
 
@@ -61,6 +63,21 @@ def insert_support(shot, room, cast):
             stage.oval("Finger",((i-1.5)*.034,.032,-.039),(.018,.066,.019),skin,root)
         stage.oval("Thumb",(-.072,-.062,-.028),(.022,.057,.021),skin,root)
         stage.bar("Cuff",(0,-.12,-.065),(0,-.48,-.09),.075,actor.get("coat","445563"),root)
+    elif shot.get("slide"):
+        for i,name in enumerate(shot["hands"]):
+            actor = cast[name]
+            side = 1 if i==0 else -1
+            hand = stage.empty("Slide" if i==0 else "Receive", (0,0,0),root)
+            skin = actor["skin"]
+            stage.oval("Palm",(0,side*.134,.011),(.054,.068,.026),skin,hand)
+            for j in range(4):
+                stage.oval("Finger",((j-1.5)*.023,side*(.067+.009*abs(j-1)),0),(.012,.054,.012),skin,hand)
+            stage.oval("Thumb",(side*.051,side*.099,.003),(.019,.044,.017),skin,hand)
+            stage.bar("Cuff",(0,side*.175,.017),(0,side*.53,.068),.056,actor["coat"],hand)
+            if i:
+                hand.location = (.065,-.221,0)
+            else:
+                hand["slides_prop"] = True
     return root,pos
 
 
@@ -90,6 +107,7 @@ def build(name, spec, offset):
         box("Door glazing",(-sign*.62,y,1.66),(.50,.045,.49),"BDD3D5",pivot)
         box("Door handle",(-sign*1.07,1.5*y,.99),(.19,.08,.04),"D1BD87",pivot)
     box("Beyond the doorway",(door_x,4.70,1.30),(8,.15,3.20),"CEDBDE" if snowy else "A9B9B7")
+    reception = not outdoor and re.search(r"\b(?:front|reception) desk\b",spec.get("description",""),re.I)
     wx = work_x
     box("Window surround",(wx,1.60,1.80),(1.99,.13,1.03),"465961")
     box("Daylight window",(wx,1.49,1.80),(1.84,.055,.88),"C8E0DF")
@@ -117,23 +135,31 @@ def build(name, spec, offset):
         for x in (-.73,.73):
             box("Desk support",(wx+x,.37,.39),(.10,.58,.78),"5B6363")
         box("Desk apron",(wx,.085,.59),(1.59,.075,.35),color)
-        box("Seat",(wx,.94,.43),(.43,.44,.07),"49575C")
-        box("Seat back",(wx,1.13,.76),(.42,.075,.65),"49575C")
-        for x in (-.16,.16):
-            for y in (-.15,.15):
-                box("Chair leg",(wx+x,.94+y,.21),(.044,.044,.42),"4B5456")
+        if reception:
+            box("Reception ledge",(wx,.23,.99),(1.80,.44,.07),"784429")
+            box("Walnut fascia",(wx,.045,.54),(1.78,.08,.9),"693925")
+            box("Brass trim",(wx,.002,.94),(1.78,.016,.032),"DAA651")
+        else:
+            box("Seat",(wx,.94,.43),(.43,.44,.07),"49575C")
+            box("Seat back",(wx,1.13,.76),(.42,.075,.65),"49575C")
+            for x in (-.16,.16):
+                for y in (-.15,.15):
+                    box("Chair leg",(wx+x,.94+y,.21),(.044,.044,.42),"4B5456")
         box("Cabinet",(3.18*-sign,1.25,.81),(.67,.47,1.62),"7E8987")
         if spec["kind"]=="radio_room":
             box("Transceiver",(wx+.24,.37,.98),(.57,.32,.25),"374348")
             box("Radio display",(wx+.24,.197,1.00),(.28,.025,.095),"7DA598")
             stage.bar("Microphone stem",(wx-.37,.33,.85),(wx-.23,.25,1.35),.021,"3F4847",root)
             oval("Microphone",(wx-.22,.24,1.41),(.062,.056,.083),"384546")
-        else:
+        elif not reception:
             box("Desk blotter",(wx-.20,.33,.872),(.58,.39,.012),"3E5359")
             box("Documents",(wx+.34,.39,.887),(.31,.24,.035),"E1D8BB")
     marks = {"door":(door_x,1.04,0),"outside":(door_x,2.27,0),"visitor":(wx*.44,-.38,0),
              "staff":(wx,.93,0),"work":(wx,-.21,0),"center":(0,-.23,0),"left":(-2,-.17,0),
              "right":(2,-.17,0),"far":(-sign*2.12,-.48,0)}
+    marks["staff_back"] = (wx,1.31,0)
+    if reception:
+        marks.update(far=(wx,-3.25,0),work=(wx,-.39,0),staff=(wx,.97,0))
     if outdoor:
         marks.update(door=(door_x,.80,0),outside=(door_x,.69,0))
     for key, xyz in marks.items():

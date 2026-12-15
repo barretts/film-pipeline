@@ -181,7 +181,7 @@ def screenplay(text, prior=None, *, offset=0):
             continue
         if label.casefold()=="cue":
             cue = value.casefold()
-            if cue not in ("none","knock","door","footsteps","rain","wind","static","bell","click"):
+            if cue not in ("none","knock","door","footsteps","rain","wind","static","bell","click","typing"):
                 raise ValueError(f"Line {number} has unknown sound cue {value}")
             continue
         declaration = re.fullmatch(r"(Cast|Wardrobe|Location|Prop|Holder|Voice|View|Pronounce)\s+(.+)", label, re.I)
@@ -220,15 +220,15 @@ def screenplay(text, prior=None, *, offset=0):
             raise ValueError(f"Line {number}: put @prop IDs in the action and write the spoken words in dialogue.")
         notes = [part.strip() for part in (speech[2] or "").split(",") if part.strip()]
         flags = {part.casefold() for part in notes}
-        if {"slow","quick"}<=flags:
+        if {"slow","quick"}<=flags or ("tight" in flags and flags & {"beat","bridge"}):
             raise ValueError(f"Conflicting delivery directions at line {number}")
         mode = "radio" if "radio" in flags else "offscreen" if flags & {"off","o.s.","offscreen"} else "onscreen"
         if mode=="onscreen" and any(s["mode"]=="onscreen" and s["speaker"]!=role for s in lines):
             flush()
         tone = ", ".join(part for part in notes if part.casefold() not in
-                         {"off","offscreen","o.s.","radio","bridge","beat"})
+                         {"off","offscreen","o.s.","radio","bridge","beat","tight"})
         lines.append({"speaker":role,"text":value,"mode":mode,"tone":tone,
-                      "delivery":"across_cut" if "bridge" in flags else "after_beat" if "beat" in flags else "early",
+                      "delivery":"tight" if "tight" in flags else "across_cut" if "bridge" in flags else "after_beat" if "beat" in flags else "early",
                       "voice":state["people"][role]["voice"]})
     flush()
     if not scenes:

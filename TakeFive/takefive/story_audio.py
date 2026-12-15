@@ -88,7 +88,8 @@ def write_performances(shots, output, cache, seed, recordings=None):
     for i,shot in enumerate(shots):
         starts.append(first//FRAME)
         lines = shot["lines"]
-        minimum = round((shot["seconds"] or (4.2 if lines else 2.8))*FPS)
+        tight = bool(lines and lines[0]["delivery"]=="tight")
+        minimum = round((shot["seconds"] or (0.75 if tight else 4.2 if lines else 2.8))*FPS)
         length = minimum
         for j,line in enumerate(lines):
             key = line["id"]
@@ -96,13 +97,17 @@ def write_performances(shots, output, cache, seed, recordings=None):
             save_wav(voices/(key+".wav"),signal)
             audio[key] = signal
             delay = .78 if line["delivery"]=="after_beat" else .32
-            onset = max(first+round(delay*RATE),end+round((.25 if j==0 else delay)*RATE))
+            if line["delivery"]=="tight":
+                onset = max(first+2*FRAME, end+3*FRAME if end else 0)
+            else:
+                onset = max(first+round(delay*RATE),end+round((.25 if j==0 else delay)*RATE))
             across = (line["delivery"]=="across_cut" and j==len(lines)-1 and i+1<len(shots))
             tail = min(round(.55*RATE),len(signal)//3) if across else 0
             if across:
                 onset = max(onset,first+minimum*FRAME+tail-len(signal))
             end = onset+len(signal)
-            length = max(length, math.ceil((end-first-tail+(0 if across else round(.38*RATE)))/FRAME))
+            release = 3*FRAME if tight else round(.38*RATE)
+            length = max(length, math.ceil((end-first-tail+(0 if across else release))/FRAME))
             events.append({**line,"shot":shot["id"],"at_sample":onset,"samples":len(signal),
                            "source":"recording" if key in recordings else VOICES[line["voice"]]})
         if length > 15*FPS:
@@ -133,6 +138,18 @@ def write_performances(shots, output, cache, seed, recordings=None):
 def practical(track, shot, first, length, rng):
     cue = shot["cue"]
     if cue == "none":
+        return
+    if cue=="typing":
+        # Each switch has a short downstroke and a lighter spring return.
+        at = .025
+        while at+.12 < length/RATE-.16:
+            pitch = rng.uniform(540,830)
+            for offset,gain in ((0,.085),(.063,.036)):
+                t = np.arange(round(RATE*.055))/RATE
+                tap = (np.sin(2*np.pi*pitch*t)+.5*np.sin(2*np.pi*3.7*pitch*t)
+                       +rng.normal(0,.64,len(t)))*np.exp(-125*t)
+                add_audio(track,tap,first+round((at+offset)*RATE),gain)
+            at += rng.uniform(.105,.205)
         return
     if cue in ("rain","wind","static"):
         noise = rng.normal(0,.07,length)

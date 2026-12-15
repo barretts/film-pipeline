@@ -10,7 +10,7 @@ PALETTE = {"orange": "B85931", "teal": "318780", "blue": "426582", "navy": "3545
            "gray": "76838A", "brown": "76513C", "black": "303238", "red": "AD4941", "yellow": "C69D42",
            "cream": "DBCCAB", "white": "DEE2DE", "purple": "755E80"}
 ROLES = ["absent","stand","sit","talk","talk_seated","listen","listen_seated","enter","exit","walk","walk_away","open","lean"]
-MARKS = ["carry","door","outside","visitor","staff","work","center","left","right","far"]
+MARKS = ["carry","door","outside","visitor","staff","staff_back","work","center","left","right","far"]
 POSES = ["none","nod","look","lean","point","raise_hand","talk"]
 VIEWS = ["wide","medium","close","insert"]
 

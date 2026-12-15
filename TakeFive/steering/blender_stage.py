@@ -141,6 +141,11 @@ def apply_pose(rig, position, heading, dist, gait, *, seated=False, gesture=None
     talk = 0. if g.get("raise_hand") else g.get("talk", 0.)
     angles["upper_arm."+hand] -= 1.48*g.get("point", 0.) + 1.68*g.get("raise_hand", 0.) + .58*talk
     angles["forearm."+hand] -= 1.30*g.get("point", 0.) + 2.46*g.get("raise_hand", 0.) + 1.02*talk
+    if g.get("typing"):
+        angles["head"] = .44
+        for i,side in enumerate(("L","R")):
+            angles["upper_arm."+side] = -.29
+            angles["forearm."+side] = -1.03+.07*math.sin(g["typing"]*1.25+i*math.pi)
     rotations = {n: Quaternion((0, 1, 0), a) for n, a in angles.items()}
     rotations["head"] = Quaternion((0, 0, 1), .70*g.get("look", 0.)) @ rotations["head"]
     for pb in rig.pose.bones:

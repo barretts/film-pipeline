@@ -28,6 +28,35 @@ Inez (off): I signed it.
 
 
 class ScreenplayTests(unittest.TestCase):
+    def test_front_desk_timing_and_guide(self):
+        from unittest.mock import patch
+        import numpy as np
+        from takefive.story_audio import write_performances, FRAME, RATE
+        from takefive.audio import read_wav
+        from steering.episode import stage_plan
+
+        script = Path(__file__).resolve().parents[1]/"examples/spare-key/01-front-desk.txt"
+        plan = screenplay(script.read_text(encoding="utf8"))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            tone = np.full(RATE//2,.1)
+            with patch("takefive.story_audio.performance",return_value=tone):
+                clock,events = write_performances(plan["shots"],path,path/"cache",41)
+            shots = stage_plan(plan,clock,events)["shots"]
+            self.assertEqual(shots[0]["actors"]["Eli"]["to"],"work")
+            self.assertEqual(shots[1]["actors"]["June"]["to"],"staff")
+            self.assertTrue(shots[2]["actors"]["June"]["typing"])
+            self.assertEqual(shots[5]["hands"],["June","Eli"])
+            self.assertTrue(shots[5]["slide"])
+            self.assertEqual(events[1]["at_sample"],(clock["starts"][2]+2)*FRAME)
+            self.assertEqual(events[3]["at_sample"]-events[2]["at_sample"],len(tone)+3*FRAME)
+            dry,_ = read_wav(path/"shot003-camera.wav")
+            mix,_ = read_wav(path/"mix.wav")
+            a = clock["starts"][2]*FRAME
+            self.assertGreater(np.max(abs(mix[a:a+2*FRAME])),.02)
+            self.assertEqual(np.max(abs(dry[:2*FRAME])),0)
+            self.assertTrue(np.allclose(dry[2*FRAME:2*FRAME+len(tone)],tone,atol=.0001))
+
     def test_serial_keeps_the_two_roles_and_changes_one_look_after_the_cut(self):
         root = Path(__file__).resolve().parents[1]/"examples"/"spare-key"
         state = None

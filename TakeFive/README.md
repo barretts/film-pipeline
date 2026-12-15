@@ -69,9 +69,10 @@ Holder ticket: Owen
 | `Wardrobe Owen: Gray coat` | Change clothing from this point onward. The portrait stays separate. |
 | `Holder ticket: Owen` | Write this before the shot that gives Owen possession. A holder can be a person or location. Include `@ticket` in every action where it must appear. |
 | `Nora (bridge): ...` | Let the end of the final line in a shot play over the cut. Use `(off)` over a listener or insert and `(radio)` for filtered dialogue. Only visible speech drives lips. |
+| `(tight)` | Start dialogue two frames into the shot with a three-frame minimum gap between lines. Use on the first line for a short tail and automatic cuts. A longer `Hold` still applies. |
 | `(beat, slow)` or `(quick)` | Delay a line or adjust Piper's speaking rate. Acting notes guide the picture. Supply a recording for an exact delivery. |
 | `Pronounce Eli: Ee-lie` | Change pronunciation while keeping the written name in captions. |
-| `Hold: 3.2` and `Cue: click` | Set the minimum length in seconds or add a sound. Other cues include `knock`, `door`, `footsteps`, `rain`, `wind`, `static` and `bell`. |
+| `Hold: 3.2` and `Cue: click`, `Cue: typing` | Set the minimum length in seconds or add a sound. Other cues include `knock`, `door`, `footsteps`, `rain`, `wind`, `static` and `bell`. |
 
 The measured recordings set the final duration. Split a beat that needs more than 15 seconds. The screenplay can exceed 16 shots. For free-form prose, use `--vertical` or `--series` with the paragraph workflow below.
 

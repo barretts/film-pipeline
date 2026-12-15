@@ -113,6 +113,9 @@ def make_camera(shot, room, actors):
         wide = cam["view"]=="wide"
         target = loc+Vector((.09*direction,0,1.01 if wide else 1.31))
         pos = target+Vector((.81*direction,-3.18 if wide else -2.18,.14))
+        if wide and subject["b"]["from"]=="far" and subject["b"]["to"]=="work":
+            pos = target+Vector((.82,-3.08,.54))
+            lens = 35.
         lens = 45. if wide else 55.
     elif cam.get("include_prop") in room["props"] and cam["focus"] in actors:
         subject = actors[cam["focus"]]
@@ -128,6 +131,8 @@ def make_camera(shot, room, actors):
         target = insert_mark(shot,room)+Vector((0,-.064,0) if flat else (0,0,-.061))
         pos = target+Vector((.04,-.26,.46) if flat else (-.11,-.51,.02))
         lens = 41.
+        if shot.get("slide"):
+            pos = target+Vector((0,-.018,.67))
     elif cam["focus"] in ("door","work") and cam["view"]=="insert":
         target = room["marks"][cam["focus"]]+Vector((0,.60,1.36 if cam["focus"]=="door" else 1.02))
         pos = target+Vector((-.29*room["sign"],-2.16,.035))
@@ -165,7 +170,7 @@ def bake(plan, dest):
     rigs = {k:build_rig(k,v) for k,v in plan["cast"].items()}
     props = {k:build_prop(k,v) for k,v in plan.get("props",{}).items()}
     supports = {s["id"]:insert_support(s,rooms[s["set"]],plan["cast"]) for s in plan["shots"]
-                if s.get("props") and s["camera"]["view"]=="insert" and s["placement"] in ("lock","palm")}
+                if s.get("props") and s["camera"]["view"]=="insert" and (s["placement"] in ("lock","palm") or s.get("hands"))}
     levels = json.loads((dest/"levels.json").read_text()) if (dest/"levels.json").is_file() else {}
     mouths = {}
     if levels:
@@ -237,6 +242,8 @@ def bake(plan, dest):
                     rate = max(0.,1.-away/min(24.,shot["frames"]*.25))
                     strength = rate*rate*(3.-2.*rate)*key["weight"]
                     gestures[key["pose"]] = max(gestures.get(key["pose"],0.),strength)
+                if a["b"].get("typing"):
+                    gestures["typing"] = t+1
                 apply_pose(rig,point.copy(),heading,phase,gait,seated=a["seated"],gesture=gestures,
                            hand=a["b"].get("prop_hand","R"))
                 for attr in ("location","rotation_euler"):
@@ -275,6 +282,14 @@ def bake(plan, dest):
                     prop.location = insert_mark(shot,room)
                     if shot["placement"] in ("table","palm"):
                         prop.rotation_euler.x = -math.pi/2
+                        if shot.get("slide"):
+                            progress = min(1.,max(0.,(t/(shot["frames"]-1)-.12)/.67))
+                            travel = .18*progress*progress*(3-2*progress)
+                            prop.location.y += .11-travel
+                            if shot.get("hands"):
+                                hand = next(h for h in supports[shot["id"]][0].children if h.get("slides_prop"))
+                                hand.location.y = .11-travel+.30*max(0.,progress-.67)
+                                hand.keyframe_insert(data_path="location",frame=f)
                     else:
                         prop.rotation_euler.y = .12*math.sin(t*.22)*math.exp(-t*.018)
                 for attr in ("location","rotation_euler"):

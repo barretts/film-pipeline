@@ -5,6 +5,7 @@ import shutil
 import time
 
 from steering.blocking import PALETTE, directed_poses, validate
+from takefive.screenplay import names_in
 from takefive.casting import read_json
 from takefive.finishing import checksum
 from takefive.script import ROOT, WORK, digest, dump
@@ -49,6 +50,9 @@ def stage_plan(plan, timing, events):
         placement = ("lock" if re.search(r"\b(?:lock|keyhole)\b",words,re.I) else
                      "palm" if re.search(r"\bpalm\b",words,re.I) else
                      "hanging" if re.search(r"\b(?:hangs?|swings?|sways?)\b",words,re.I) else "table")
+        reception = bool(re.search(r"\b(?:front|reception) desk\b",setting,re.I))
+        slide = bool(reception and shot["props"] and placement=="table" and shot["camera"]=="insert"
+                     and re.search(r"\bslides?\b.*\bacross\b",words,re.I))
         actors = {}
         moving = None
         for i,name in enumerate(visible):
@@ -83,6 +87,15 @@ def stage_plan(plan, timing, events):
                 action,source,dest,moving = "enter","outside","center",name
             elif re.search(r"\b(?:sits|seated|sitting)\b",clause,re.I):
                 action,source,dest = action+"_seated","staff","staff"
+            approaching = reception and action=="walk" and "front desk" in clause.lower()
+            behind = reception and "behind the desk" in clause.lower() and "step" in clause.lower()
+            typing = reception and shot.get("cue")=="typing"
+            if approaching:
+                source,dest = "far","work"
+            elif behind:
+                action,source,dest,moving = "walk","staff_back","staff",name
+            elif typing:
+                source = dest = "staff"
             if action=="exit":
                 staged.discard((place,name))
             else:
@@ -103,6 +116,14 @@ def stage_plan(plan, timing, events):
                             "start_frame":0,"end_frame":max(1,round((length-1)*.78)) if name==moving else length-1,
                             "moving_at_start":False,"moving_at_end":False,"turn_at_end":name==moving,
                             "poses":poses}
+            if approaching:
+                actors[name]["face"] = "work"
+            elif behind:
+                actors[name]["end_frame"] = min(12,length-1)
+            elif typing:
+                actors[name]["typing"] = True
+            elif reception and source=="carry":
+                actors[name]["face"] = "carry"
             if name in shot["props"].values():
                 # Hold a prop on the camera side of the body. The opposite
                 # wrist can be completely outside a portrait reverse shot.
@@ -116,10 +137,14 @@ def stage_plan(plan, timing, events):
         if len(visible)==1:
             angle = .18 if "prop_hand" in actors[focus] else .35
             camera["side"] = -angle if list(state["people"]).index(focus)%2==0 else angle
+            if reception and actors[focus]["face"]=="carry":
+                camera["side"] = -angle
         shots.append({"id":key,"script":words,"set":place,"frames":length,"camera":camera,
                       "source_frames":length,"source_actors":digest(actors),
                       "actors":actors,"dialogue":lines,"props":shot["props"],"placement":placement,
-                      "use_guide":bool(moving or move!="still")})
+                      "slide":slide,
+                      "hands":names_in(words, state["people"])[:2] if slide else [],
+                      "use_guide":bool(moving or move!="still" or slide or any(a.get("typing") for a in actors.values()))})
     result = {"version":1,"title":plan["title"],"fps":24,"width":216,"height":384,
               "cast":cast,"sets":sets,"shots":shots,"props":{
                   n:{**spec,"shade":color(spec["appearance"],"D3AC58")} for n,spec in state["props"].items()}}
