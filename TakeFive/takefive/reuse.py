@@ -47,10 +47,18 @@ def changes(before, after):
     return result
 
 
-def compare(project, previous):
+def compare(project, previous, base=None):
     previous = previous if previous and (previous/"director.json").exists() else None
+    retained = []
+    if base:
+        retained = [shot["id"] for shot in base[2]["shots"]]
+        # Only compare appended shots with a revision extending the same cut.
+        if previous and (not (previous/"extension.json").is_file() or
+                         read_json(previous/"extension.json")["film_sha256"] != base[0]["sha256"]):
+            previous = None
     rows = changes(dependencies(previous) if previous else {},dependencies(project))
-    dump(project/"changes.json",{"compared_to":previous.name if previous else None,"shots":rows})
+    dump(project/"changes.json",{"compared_to":previous.name if previous else None,
+                                 "retained_shots":retained,"shots":rows})
     if previous:
         for name,row in rows.items():
             if row["action"]!="reuse":

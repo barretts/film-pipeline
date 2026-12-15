@@ -24,4 +24,6 @@ Target four connected vertical episodes from new scripts through Make-Film. The 
 
 - `python -m takefive.review` verifies the edit and reference hashes, dry speaker routing and full decoded audio and picture. Both pilot exports passed. All 16 lines matched at their intended sample positions. The two bridges in the long episode's mix continue through the cuts to the listener and the key.
 
-Next inspect the key insert and the finished elevator sequence.
+- 53 tests passed. A returning character can start a new scene with just a line. The extension report now separates retained footage from changes to an appended scene. The new ticket test has a 0.55-second dialogue bridge into the passenger's reaction.
+
+Next inspect the key insert, the finished elevator sequence and the ticket handoff.

@@ -5,7 +5,7 @@ import unittest
 from PIL import Image
 
 from takefive.casting import cast, freeze, load_actor, materialize, read_json, save_actor
-from takefive.screenplay import screenplay
+from takefive.screenplay import is_screenplay, screenplay
 
 STORY = """Title: Platform Six
 Cast Inez (Kristin): Dark curly hair.
@@ -28,6 +28,14 @@ Inez (off): I signed it.
 
 
 class ScreenplayTests(unittest.TestCase):
+    def test_continuation_needs_no_repeat_cast_or_scene_heading(self):
+        prior = screenplay(STORY)["state"]
+        for text in ("Inez: Hello.", " Glen (off): Wait.", "Wardrobe Glen: Suit\nGlen walks in.",
+                     "  Camera: close\nGlen listens."):
+            self.assertTrue(is_screenplay(text, prior))
+        self.assertFalse(is_screenplay('Glen turns to Inez and says, "Wait."', prior))
+        self.assertFalse(is_screenplay("It is 7:15 in the morning."))
+
     def test_pronunciation_travels_with_series_without_changing_printed_words(self):
         plan = screenplay("Cast Kay (Kristin): Dark hair\nPronounce Eli: Ee-lie\nINT. Room\nKay: Eli, is that Elisa?")
         line = plan["shots"][0]["lines"][0]

@@ -15,7 +15,7 @@ from takefive.director import draft
 from takefive.extension import prefix, prepend
 from takefive.finishing import checksum, finish
 from takefive.production import staging, verify_film
-from takefive.screenplay import from_draft, screenplay, tag
+from takefive.screenplay import from_draft, is_screenplay, screenplay, tag
 from takefive.script import ROOT, WORK, digest, dump
 from takefive.story_audio import write_performances
 
@@ -94,7 +94,7 @@ def library_action(args, project=None):
 def compile_script(story, args, previous, offset=0):
     prior = read_json(previous/"continuity.json") if previous else None
     assigned, voices = pairs(args.cast), pairs(args.voice)
-    if re.search(r"^(?:Title:|Cast .+?:|(?:INT|EXT)\.\s)",story,re.M|re.I):
+    if is_screenplay(story, prior):
         plan = screenplay(story,prior,offset=offset)
     else:
         context = None if not prior else {k:prior[k] for k in ("people","places","history","props")}
@@ -180,8 +180,8 @@ def run(story, args):
             stills["shots"][name]["seed"] = value
         dump(project/"opening-frames.json",stills)
         dump(project/"motion.json",direction)
-        baseline = current(folder) if (folder/"current.json").exists() and not base else None
-        reuse.compare(project,baseline if baseline!=project else None)
+        baseline = current(folder) if (folder/"current.json").exists() else None
+        reuse.compare(project,baseline if baseline!=project else None,base)
         print(f'{len(names)} shots, {len(events)} lines, {timing["frames"]/24:.2f} seconds',flush=True)
         if args.through=="plan":
             return project/"scene.json"

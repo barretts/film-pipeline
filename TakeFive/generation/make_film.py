@@ -19,6 +19,7 @@ from story_pictures import STYLE, recipes, seed_for
 from takefive.director import draft
 from takefive.finishing import checksum, finish
 from takefive.production import staging, verify_film
+from takefive.screenplay import is_screenplay
 from takefive.script import WORK, binary, digest, dump, file_stamp
 from takefive.story_audio import write_audio
 
@@ -195,7 +196,7 @@ def main():
         cli.error("Supply a nonempty film brief")
     if (args.vertical or args.series or args.extend or args.preview or args.social or args.through!="film" or args.cast or args.save_actor
             or args.guide or args.retake or args.restage or args.voice or args.recording or args.episode!=1 or args.lip_sync!="auto"
-            or re.search(r"^(?:Title:|Cast .+?:|(?:INT|EXT)\.\s)",story,re.M|re.I)):
+            or is_screenplay(story)):
         args.out = args.out or ROOT/"output"/"series"
         print(episodes.run(story,args),flush=True)
     else:

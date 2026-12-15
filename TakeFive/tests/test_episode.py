@@ -14,13 +14,40 @@ from takefive.director import draft
 from takefive.review import check_dialogue
 from story_pictures import episode_recipes
 from takefive.audio import save_wav,read_wav
-from takefive.casting import cast
+from takefive.casting import cast, read_json
 from takefive.screenplay import screenplay
+from takefive.script import dump
 from takefive.story_audio import write_performances, RATE, FRAME
-from takefive.reuse import changes
+from takefive.reuse import changes, compare
 
 
 class EpisodeTests(unittest.TestCase):
+    def test_extension_reports_retained_shots_and_changes_to_the_same_append(self):
+        with tempfile.TemporaryDirectory() as work, patch("takefive.reuse.dependencies") as inputs:
+            folder = Path(work)
+            prior = folder/"first"
+            prior.mkdir()
+            dump(prior/"director.json",{})
+            base = ({"sha256":"original"},None,{"shots":[{"id":"shot001"}]})
+            inputs.side_effect = lambda p: {"shot002":{"visible speech":p.name,"duration":50}}
+            self.assertEqual(compare(folder,prior,base)["shot002"]["action"],"new shot")
+            self.assertEqual(read_json(folder/"changes.json")["retained_shots"],["shot001"])
+            dump(prior/"extension.json",{"film_sha256":"original"})
+            self.assertEqual(compare(folder,prior,base)["shot002"]["why"],["visible speech"])
+            dump(prior/"extension.json",{"film_sha256":"different"})
+            self.assertEqual(compare(folder,prior,base)["shot002"]["action"],"new shot")
+
+    def test_ticket_passes_to_the_passenger_on_the_platform(self):
+        path = ROOT/"examples"/"continuity"
+        first = screenplay((path/"booking-hall.txt").read_text(encoding="utf-8"))
+        second = screenplay((path/"platform.txt").read_text(encoding="utf-8"),first["state"],offset=3)
+        self.assertEqual(first["shots"][-1]["props"],{"ticket":"Nora"})
+        shot, = second["shots"]
+        self.assertEqual(shot["id"],"shot004")
+        self.assertEqual(shot["place"],"Platform")
+        self.assertEqual(shot["props"],{"ticket":"Owen"})
+        self.assertEqual(shot["wardrobe"], first["shots"][1]["wardrobe"])
+
     def test_prose_director_sees_cast_actor_and_requested_framing(self):
         def ask(system,user,schema,*_):
             if "people" in schema["properties"]:

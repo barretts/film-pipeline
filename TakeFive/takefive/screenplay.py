@@ -9,6 +9,16 @@ import re
 from .story_audio import VOICES
 
 
+def is_screenplay(text, prior=None):
+    """A continuation may begin with just a line from a returning character."""
+    markers = (r"^\s*(?:(?:INT|EXT)\.\s+|(?:Title|Camera|Hold|Cue)\s*:|"
+               r"(?:Cast|Wardrobe|Location|Prop|Holder|Voice|View|Pronounce)\s+[^:\n]+:)")
+    if re.search(markers, text, re.I | re.M):
+        return True
+    return any(re.search(r"^\s*" + re.escape(role) + r"\s*(?:\([^()\n]+\))?\s*:", text, re.M)
+               for role in (prior or {}).get("people", {}))
+
+
 def tag(name):
     key = re.sub("[^a-z0-9]+", "-", name.casefold()).strip("-")
     if not key or len(key) > 55:
