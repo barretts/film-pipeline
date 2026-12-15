@@ -9,7 +9,7 @@ from PIL import Image
 
 from takefive.audio import save_wav
 from takefive.extension import prefix, prepend
-from takefive.finishing import checksum, finish
+from takefive.finishing import checksum, finish, sample
 from takefive.casting import read_json
 from takefive.production import ffmpeg, verify_film
 from takefive.script import binary, dump
@@ -32,6 +32,9 @@ class VerticalEditTests(unittest.TestCase):
             ffmpeg("-i",footage,"-c:v","libx264","-colorspace","bt709","-color_trc","iec61966-2-1",
                    "-color_primaries","bt709",tagged)
             takes = dict(zip(names,[footage,tagged]))
+            clip = sample(root,"listener",tagged)
+            self.assertEqual(verify_film(clip,14,180,320)["frames"],14)
+            self.assertFalse((root/"film.mp4").exists())
             edit = finish(root,root/"edits",takes,"portrait test")
             self.assertEqual(verify_film(edit/"film.mp4",24,180,320)["seconds"], 1.0)
             tags = subprocess.check_output([binary("ffprobe"),"-v","error","-select_streams","v:0",

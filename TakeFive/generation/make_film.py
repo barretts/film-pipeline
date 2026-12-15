@@ -87,9 +87,9 @@ def compile_story(story, count, seed, style, project):
     return direction, timing
 
 
-def choose_takes(project, runtime, direction, seed):
+def choose_takes(project, runtime, direction, seed, only=None):
     looks = project/"looks"
-    keys = list(direction["shots"])
+    keys = [only] if only else list(direction["shots"])
     jobs = WORK/"story-motion"
     models, nodes = runtime/"h3-models", runtime/"h3-nodes"
     machine = h3.read(HERE/"machine.json")
@@ -194,7 +194,7 @@ def main():
         story,label = sys.stdin.read(),"film"
     if not story.strip():
         cli.error("Supply a nonempty film brief")
-    if (args.vertical or args.series or args.extend or args.preview or args.social or args.through!="film" or args.cast or args.save_actor
+    if (args.vertical or args.series or args.extend or args.preview or args.social or args.sample or args.through!="film" or args.cast or args.save_actor
             or args.guide or args.retake or args.restage or args.voice or args.recording or args.episode!=1 or args.lip_sync!="auto"
             or is_screenplay(story)):
         args.out = args.out or ROOT/"output"/"series"

@@ -13,7 +13,7 @@ from story_pictures import episode_recipes, SERIAL_STYLE, STYLE
 from takefive.casting import cast, freeze, load_actor, materialize, read_json, save_actor
 from takefive.director import draft
 from takefive.extension import prefix, prepend
-from takefive.finishing import checksum, finish
+from takefive.finishing import checksum, finish, sample
 from takefive.production import staging, verify_film
 from takefive.screenplay import from_draft, is_screenplay, screenplay, tag
 from takefive.script import ROOT, WORK, digest, dump
@@ -32,6 +32,8 @@ def options(cli):
                        help="Refine visible speakers with local MuseTalk if installed, or use native H3")
     group.add_argument("--through",choices=["plan","frames","film"],default="film",
                        help="Stop after audio and planning, stills or final export")
+    group.add_argument("--sample",metavar="shot001",
+                       help="Render one shot with the production sound. Do not publish a new episode.")
     group.add_argument("--library",type=Path,default=ROOT/"output"/"actors")
     group.add_argument("--list-actors",action="store_true")
     for flag,example in [("cast","Role=performer[@version]"),("save-actor","Role=performer"),
@@ -136,6 +138,8 @@ def run(story, args):
         base = None
     plan, sources = compile_script(story,args,previous,len(base[2]["shots"]) if base else 0)
     names = [s["id"] for s in plan["shots"]]
+    if args.sample and args.sample not in names:
+        raise ValueError(f"Choose a shot from this script to sample. Received {args.sample}")
     retakes, restages = seeds(args.retake,names), seeds(args.restage,names)
     recordings = {k:Path(v).resolve() for k,v in pairs(args.recording).items()}
     guides = {k:Path(v).resolve() for k,v in pairs(args.guide).items()}
@@ -160,6 +164,8 @@ def run(story, args):
                 verify_film(movie,prior["media"]["frames"],width,height)
                 print("Reused verified film. No generation required.",flush=True)
                 library_action(args,project)
+                if args.sample:
+                    return sample(project,args.sample,project/prior["edit"]/"shots"/(args.sample+".mp4"))
                 return deliver(project,args)
         (project/"input.txt").write_text(story,encoding="utf-8")
         materialize(project,sources)
@@ -196,12 +202,12 @@ def run(story, args):
             library_action(args,project)
             if review:
                 print("Check the opening faces for",", ".join(review),flush=True)
-                if args.through=="film":
+                if args.through=="film" and (not args.sample or args.sample in review):
                     raise ValueError("Use a closer single or --restage for "+", ".join(review))
             if args.through=="frames":
                 return project/"looks"
             with measure(project,"motion") as motion:
-                takes = choose_takes(project,runtime,direction,args.seed)
+                takes = choose_takes(project,runtime,direction,args.seed,only=args.sample)
             flagged = read_json(project/"take-selection.json")["flagged_after_selection"]
             if flagged:
                 raise ValueError("Review the two saved takes and change --retake or --restage for "+", ".join(flagged))
@@ -211,6 +217,8 @@ def run(story, args):
             costs = [stage["board_wh"] for stage in (photos,motion,acting)]
             energy = round(sum(costs),3) if None not in costs else None
             peak = max((stage["peak_mib"] or 0 for stage in (photos,motion,acting))) or None
+        if args.sample:
+            return sample(project,args.sample,takes[args.sample])
         if base:
             timing = prepend(base,project,previous)
         cut = finish(project,project/"edits",takes,"TakeFive portrait episode / local H3")

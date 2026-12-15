@@ -26,4 +26,6 @@ Target four connected vertical episodes from new scripts through Make-Film. The 
 
 - 53 tests passed. A returning character can start a new scene with just a line. The extension report now separates retained footage from changes to an appended scene. The new ticket test has a 0.55-second dialogue bridge into the passenger's reaction.
 
-Next inspect the key insert, the finished elevator sequence and the ticket handoff.
+- Added single-shot playback with the real production mix and no episode publication. The camera review measured a 1.73× push in the first version of the elevator reverse. The older locked vertical reference measured 1.00×.
+
+Next compare the tripod direction on matched inputs, then inspect the finished elevator sequence and ticket handoff.

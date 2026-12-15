@@ -87,6 +87,30 @@ def normalize(source, out, width, frames, framing=None, *, height=None):
         raise ValueError(f"{source.name} is too short for its {frames}-frame shot.")
 
 
+def sample(bundle, name, source):
+    """Check a single shot at the actual cut length, including any audio bridge."""
+    from .production import verify_film
+    from .story_audio import FRAME
+    names = shot_ids(json.loads((bundle/"scene.json").read_text(encoding="utf-8")))
+    spec = json.loads((bundle/"render.json").read_text(encoding="utf-8"))
+    index = names.index(name)
+    start = spec["timing"]["starts"][index]
+    frames = spec["timing"]["lengths"][index]
+    width,height = spec["width"],spec["height"]
+    folder = bundle/"samples"
+    folder.mkdir(exist_ok=True)
+    destination = folder/(name+".mp4")
+    with staging(folder) as temp:
+        picture = temp/"picture.mp4"
+        normalize(source,picture,width,frames,height=height)
+        trim = f"atrim=start_sample={start*FRAME}:end_sample={(start+frames)*FRAME},asetpts=PTS-STARTPTS"
+        ffmpeg("-i",picture,"-i",bundle/"mix.wav","-map","0:v:0","-map","1:a:0","-c:v","copy",
+               "-af",trim,"-c:a","aac","-b:a","128k",temp/destination.name)
+        verify_film(temp/destination.name,frames,width,height)
+        os.replace(temp/destination.name,destination)
+    return destination
+
+
 def finish(bundle,out,takes,description,framing=None):
     bundle,out=bundle.resolve(),out.resolve()
     if not takes:
