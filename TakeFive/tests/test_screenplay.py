@@ -40,6 +40,7 @@ class ScreenplayTests(unittest.TestCase):
             if episode==3:
                 prior = state
         self.assertEqual(len(result["shots"]),21)
+        self.assertEqual(sum(len(s["lines"]) for s in result["shots"]),29)
         self.assertEqual(result["shots"][1]["wardrobe"]["Eli"],prior["people"]["Eli"]["wardrobe"])
         self.assertNotEqual(result["shots"][3]["wardrobe"]["Eli"],prior["people"]["Eli"]["wardrobe"])
         self.assertEqual(prior["people"]["June"],state["people"]["June"])

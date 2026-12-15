@@ -15,8 +15,9 @@ June (softly): Our daughter is behind that door.
 June: I don't even know her name.
 
 Camera: medium, chest up, still camera
+Hold: 3.6
 Eli tugs at his bow tie, looking left.
-Eli: Lily. It's written under the date.
+Eli: Her name is Lily. It's right under the date.
 
 Camera: close, still camera
 June freezes, both eyes wide.
@@ -25,6 +26,7 @@ June: I only told one person I was going to call her that.
 
 Wardrobe Eli: Ivory tuxedo jacket with black satin lapels over a white dress shirt. The top two buttons are undone and his throat is bare inside the open collar.
 Camera: close, intimate, slow movement to the left
+Hold: 2.4
 Eli looks toward screen left, worried.
 Eli (quietly): Who did you tell?
 
@@ -33,6 +35,7 @@ June shivers.
 June: The nurse. The one who held me when I woke up.
 
 Camera: close, side light, still camera
+Hold: 3.3
 Eli furrows his brow.
 Eli: Did she wear a gold necklace?
 Eli (bridge): A little bird on a chain?
@@ -43,6 +46,7 @@ June (beat): It caught in my hair when she leaned down.
 June: How did you know?
 
 Camera: close, intimate portrait, warm light
+Hold: 3.6
 Eli looks slightly left, stunned. His hands stay by his sides.
 Eli (slow): I gave Rose that necklace on our honeymoon.
 
@@ -64,7 +68,7 @@ Camera: wide, a slow moving shot of an empty room
 Hold: 3.6
 Cue: door
 An empty unmade bed. Rain behind the thin curtains. No one is here.
-June (off, beat): Lily?
+June (off, beat): Lily, sweetheart?
 
 Camera: medium, chest-up, static camera
 Eli searches the room with his eyes.
@@ -94,7 +98,8 @@ Eli: One what?
 Camera: insert, locked tripod, macro detail on dark oak
 Hold: 3.9
 Two hospital bands side by side on the wooden nightstand under warm lamplight.
-June (off): Two hospital bracelets. Both with my name.
+June (off): Two hospital bands.
+June (off): They both have my name.
 
 Camera: medium, hold steady
 Eli looks down, keeping his face in view.

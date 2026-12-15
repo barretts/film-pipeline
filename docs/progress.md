@@ -13,8 +13,8 @@ Produce four connected vertical episodes from text through [Make-Film](../TakeFi
 
 ## In production
 
-- *The Last Page* has 17 shots, 25 lines and two dialogue bridges over 67.5 seconds. The brass key and scarlet fob remain clear in the insert. Testing the older tripod wording against unwanted camera pushes.
-- *Six Minutes* has 21 shots and 28 lines. The script changes Eli's wardrobe, carries the key into the hallway and moves the action into room nine. The series test checks both voices, the costume change, the earlier set, key ownership and pronunciation.
+- The first edit of *The Last Page* passed full decode with 17 shots, 25 lines and two dialogue bridges over 67.5 seconds. The brass key and scarlet fob remain clear. One reaction lost June from frame. Testing the older tripod wording on the same inputs.
+- *Six Minutes* has 21 shots and 29 lines. Fixing the sound of Lily's name and the pauses kept 25 recordings and all the staging recipes intact. Its 81.38-second mix passed the bridge check and the plan inherits all nine prior references.
 - The railway tests cover a returning actor in a new role with a timed Blender guide, plus a fresh ticket handoff followed by an appended platform scene.
 
 Next check the matched camera test and both longer exports, then verify the ticket extension and selective edits.
