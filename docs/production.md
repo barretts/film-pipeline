@@ -1,8 +1,12 @@
-# The Spare Key production notes
+# TakeFive production notes
 
 Run the [four Make-Film commands](../TakeFive/README.md#produce-a-vertical-series) in order on the installed Windows workstation. Each starts with one UTF-8 screenplay. The production versions use `--score` for a clean vertical picture and a stereo music mix. The browser-free local workflow writes its final MP4 path to the console. The [release table](progress.md#verified-episodes) links directly to each checked export.
 
-## Render costs
+## Earlier MuseTalk editions
+
+The following figures and revision IDs describe the first release. The [current handoff](progress.md) lists the native H3 replacements. The camera experiment below used the earlier reference recipe.
+
+### Earlier render costs
 
 Local RTX 4060 Ti with 16 GB of VRAM. No paid inference services were used. Times in the three job columns are seconds spent on the selected FLUX stills, H3 footage and MuseTalk passes. Reused jobs retain their original generation times. The export column is the separate CPU encoding and audio pass for the clean release.
 
@@ -31,7 +35,7 @@ I tested that direction on episode three, shot 3, holding the starting picture, 
 | Tripod direction alone | 1.599× |
 | Same direction with the opening reference at frames 0 and 51 | 1.001× |
 
-The production rule repeats the composition two thirds of the way through an explicitly locked single. The voice runs uninterrupted. In shot 15, the original 3.05× move lost June. The revised shot held her face for all 117 frames. In shot 11 the hotel window appeared to slide up behind her. Changing one camera line kept the other 16 shots and all 25 recordings.
+The earlier reference recipe repeats the composition two thirds of the way through an explicitly locked single. The voice runs uninterrupted. In shot 15, the original 3.05× move lost June. The revised shot held her face for all 117 frames. In shot 11 the hotel window appeared to slide up behind her. Changing one camera line kept the other 16 shots and all 25 recordings.
 
 These figures are optical flow estimates on the original takes. A moving face can influence the result. Check background details and performance as well. On a shot with a Blender guide the guide controls movement after the opening frame.
 
@@ -51,7 +55,7 @@ Nora's last 0.55 seconds continue over Owen looking down. His entire listening g
 
 The ticket runs including the first render used 15m 13s and 13.34 Wh in measured stages. [Last Train](../TakeFive/output/series/last-train/e01/cdb17f4a0d9459ac/film.mp4) tests recasting June as Iris in a navy uniform with a Blender guide and timed dialogue. Its measured stages took 6m 00s and 6.06 Wh. These are separate from the episode totals.
 
-## Release checks
+## Earlier release checks
 
 The four scripts produced 191.96 seconds across 48 cuts. Each release is a 9:16 H.264 MP4 with 24 fps video and stereo 48 kHz AAC. The two pilots were generated at 352 × 640, mastered at 360 × 640 and upscaled to 720 × 1280. Episodes three and four were generated at 576 × 1024 and upscaled to 1080 × 1920. Each measured −16.0 LUFS integrated. The highest true peak was −1.9 dBTP.
 
@@ -62,7 +66,7 @@ The four scripts produced 191.96 seconds across 48 cuts. Each release is a 9:16 
 | 3 | `c5ba294794016d5d` | `64fe0083b267f59c` | 1,620 | 14 | 0.9872 |
 | 4 | `ab60a3ca175a559c` | `5c58cfbecdda6efd` | 1,953 | 15 | 0.9875 |
 
-Run these checks in PowerShell from `TakeFive` on this workstation. Use the receipt folders for the checks. The files in `films/spare-key` are byte-identical copies for playback.
+Run these checks in PowerShell from `TakeFive` on this workstation. Use the receipt folders for the checks. The archived MuseTalk copies are under `films/spare-key/earlier-musetalk`.
 
 ~~~powershell
 $python = '.\runtime\inference-env\Scripts\python.exe'
@@ -85,9 +89,9 @@ For a separate replay, append `--out .\work\release-replay\series --library .\wo
 
 The review decodes both streams and checks each timestamp, visible speaker guide and recorded line. Dialogue match compares the waveform of the dry recording with the decoded mix at the exact scheduled sample. The score measures audio alignment. It cannot certify pronunciation or phoneme-level lip sync. I listened to the mixes and inspected sampled frames and mouth sequences. All 2,093 voiced frames in the 38 speaking shots had a tracked face. The three dialogue bridges end on the listener or prop without assigning that voice to another actor.
 
-## Production limits
+## Notes on the earlier editions
 
 - The writer supplies the next events. The series preserves the cast, voices, costumes, sets, props and history. It does not decide whether a new plot twist contradicts an older one.
 - Kristin and Ryan are synthetic English voices. Delivery can sound even under pressure. Beards, side angles and close-ups can soften or exaggerate lips. A shot with both actors speaking is split into singles.
-- Camera movement is generative. Locked singles have a second framing reference. Inserts can drift. The camera pushes toward the hospital bands in episode four. Their colors and the dialogue identify them. Small text, precise hand contact and the geometry of props can vary.
+- Camera movement is generative. In the earlier recipe, locked singles had a second framing reference. Inserts can drift. The camera pushes toward the hospital bands in episode four. Their colors and the dialogue identify them. Small text, precise hand contact and the geometry of props can vary.
 - Captions are optional after the edit. Use `--social` on a completed revision. The releases use `--score`. The local models, production receipts and caches stay on the workstation. The release MP4s, scripts and actor library are in Git.

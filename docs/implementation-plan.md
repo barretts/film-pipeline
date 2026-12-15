@@ -1,5 +1,7 @@
 # TakeFive implementation plan
 
+See the [current releases, checks and next steps](progress.md) and [writer’s guide](../TakeFive/WRITING.md) for the implemented workflow.
+
 ## Objective
 
 Turn a text script into a shot-by-shot video script and a finished film through [Make-Film.cmd](../TakeFive/Make-Film.cmd). The filmmaker can start with an empty library, cast a familiar actor in a new role, or continue an existing film. Each path should work without hand-editing JSON, copying files or opening ComfyUI.
