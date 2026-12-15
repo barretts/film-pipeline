@@ -194,7 +194,7 @@ def main():
     if not story.strip():
         cli.error("Supply a nonempty film brief")
     if (args.vertical or args.series or args.extend or args.preview or args.social or args.through!="film" or args.cast or args.save_actor
-            or args.retake or args.restage or args.voice or args.recording or args.episode!=1 or args.lip_sync!="auto"
+            or args.guide or args.retake or args.restage or args.voice or args.recording or args.episode!=1 or args.lip_sync!="auto"
             or re.search(r"^(?:Title:|Cast .+?:|(?:INT|EXT)\.\s)",story,re.M|re.I)):
         args.out = args.out or ROOT/"output"/"series"
         print(episodes.run(story,args),flush=True)

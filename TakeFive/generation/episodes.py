@@ -51,6 +51,7 @@ def options(cli):
     group.add_argument("--library",type=Path,default=ROOT/"output"/"actors")
     group.add_argument("--list-actors",action="store_true")
     for flag,example in [("cast","Role=performer[@version]"),("save-actor","Role=performer"),
+                         ("guide","shot001=steering.mp4"),
                          ("voice","Role=voice"),("recording","shot001-l1=audio.wav"),
                          ("retake","shot001=seed"),("restage","shot001=seed")]:
         group.add_argument("--"+flag,action="append",default=[],metavar=example)
@@ -129,6 +130,7 @@ def seeds(values, names):
 
 
 def run(story, args):
+    from directed_video import episode_guides
     from make_film import choose_takes, exclusive, inputs_signature
     started = time.monotonic()
     runtime = ROOT/"runtime"
@@ -144,11 +146,14 @@ def run(story, args):
     names = [s["id"] for s in plan["shots"]]
     retakes, restages = seeds(args.retake,names), seeds(args.restage,names)
     recordings = {k:Path(v).resolve() for k,v in pairs(args.recording).items()}
+    guides = {k:Path(v).resolve() for k,v in pairs(args.guide).items()}
+    guide_hashes = {k:checksum(path) for k,path in guides.items()}
     style = args.style if args.style != STYLE else SERIAL_STYLE
     sync = performance.resolve(runtime,args.lip_sync)
     signature = digest(inputs_signature(runtime),checksum(Path(__file__)),checksum(Path(performance.__file__)),sync,
+                       checksum(Path(__file__).with_name("directed_video.py")),
                        [checksum(ROOT/"takefive"/file) for file in ("screenplay.py","casting.py","extension.py")])
-    key = digest("episode-v1",story,plan,args.seed,style,args.preview,signature,retakes,restages,
+    key = digest("episode-v1",story,plan,args.seed,style,args.preview,signature,retakes,restages,guide_hashes,
                  base[0]["sha256"] if base else None,
                  {k:checksum(path) for k,path in recordings.items()})
     project = folder/key[:16]
@@ -177,6 +182,7 @@ def run(story, args):
         (project/"edit.ffconcat").write_text("ffconcat version 1.0\n"+"".join(f"file shots/{n}.mp4\n" for n in names),
                                              encoding="ascii")
         stills,direction,assets = episode_recipes(plan,timing,events,args.seed,style,args.preview,retakes)
+        episode_guides(project,direction,timing,guides,guide_hashes)
         for name,value in restages.items():
             stills["shots"][name]["seed"] = value
         dump(project/"opening-frames.json",stills)

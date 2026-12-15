@@ -9,10 +9,54 @@ import shutil
 import subprocess
 import tempfile
 
-from h3 import ROOT, read
+from h3 import ROOT, model_frames, read
 from local_engine import private_engine
 from make_film import exclusive
-from workflows import Graph, slot
+from workflows import Graph, slot, steering_frames
+from takefive.finishing import checksum
+from takefive.production import ffmpeg, probe, staging
+
+
+def episode_guides(project, direction, timing, guides, fingerprints):
+    """Conform Blender steering to the same cut and model grid as the dry performance."""
+    if not guides:
+        return
+    shots = direction["shots"]
+    unknown = guides.keys()-shots.keys()
+    if unknown:
+        raise ValueError("Unknown guide shots: "+", ".join(sorted(unknown)))
+    folder = project/"guides"
+    folder.mkdir(exist_ok=True)
+    for name,frames in zip(shots,timing["lengths"],strict=True):
+        if name not in guides:
+            continue
+        source = guides[name]
+        info = probe(source)
+        stream = next((s for s in info["streams"] if s["codec_type"]=="video"),None)
+        if stream is None:
+            raise ValueError(f"{name} has no steering video")
+        seconds = float(stream.get("duration",info["format"].get("duration","0")))
+        if abs(seconds*24-frames)>.5:
+            raise ValueError(f"{name} needs {frames} frames at 24 fps, steering lasts {seconds:.3f} seconds")
+        length = model_frames(frames)
+        width,height = direction["camera_width"],direction["camera_height"]
+        if abs(stream["width"]*height/(stream["height"]*width)-1)>.05:
+            raise ValueError(f"Use the episode's portrait aspect ratio for {name} steering")
+        # H3 rounds reference lengths down to its 5+17n grid. Pad the tail
+        # explicitly so the last part of a directed action cannot disappear.
+        path = folder/(name+".mp4")
+        with staging(folder) as temp:
+            out = temp/path.name
+            vf = (f"fps=24,scale={width}:{height},setsar=1,trim=end_frame={frames},"
+                  f"tpad=stop_mode=clone:stop={length-frames}")
+            ffmpeg("-xerror","-i",source,"-map","0:v:0","-an","-vf",vf,"-c:v","libx264","-crf","14",
+                   "-pix_fmt","yuv420p","-video_track_timescale","24000",out)
+            if (int(probe(out)["streams"][0].get("nb_frames",0))!=length
+                    or checksum(source)!=fingerprints[name]):
+                raise ValueError(f"Unexpected length or changed source for {name} steering")
+            out.replace(path)
+        shots[name]["guide"] = {"sha256":checksum(path),"source":fingerprints[name],"frames":length}
+        shots[name]["prompt"] += " Follow <Video 1> for blocking and timing. Use the photographed cast and set."
 
 
 def find_take(source, film, name):
@@ -137,7 +181,7 @@ def build_graph(plan, size, frames):
     audio_vae = g.add("VAELoader",vae_name="minimax_h3_audio_vae_fp32.safetensors")
     refs = {f"ref_images.ref_image_{i}":g.add("LoadImage",image=key+".png")
             for i,key in enumerate(plan["references"])}
-    guide = g.add("GetVideoComponents",video=g.add("LoadVideo",file="steering.mp4"))
+    guide = steering_frames(g,"steering.mp4")
     ref = g.add("MiniMaxH3ReferenceToVideo",clip=clip,vae=vae,audio_vae=audio_vae,
                 width=size[0],height=size[1],length=frames,ref_image_size="match",
                 prompt=plan["prompt"],**refs,**{"ref_videos.ref_video_0":guide})

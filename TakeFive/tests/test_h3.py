@@ -13,6 +13,49 @@ import h3
 
 
 class H3Tests(unittest.TestCase):
+    def test_guided_portrait_binds_steering_speaker_and_frame_grid_together(self):
+        from directed_video import episode_guides
+        from takefive.production import ffmpeg, probe
+        from takefive.finishing import checksum
+        from takefive.script import dump
+        from takefive.audio import save_wav
+        import numpy as np
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root/"looks").mkdir()
+            for name in ("manager","portrait"):
+                Image.new("RGB",(90,160),"navy").save(root/"looks"/(name+".png"))
+            src = root/"steering.mp4"
+            ffmpeg("-f","lavfi","-i","color=green:size=90x160:rate=30","-frames:v","60","-c:v","libx264",src)
+            save_wav(root/"portrait-camera.wav",np.sin(np.arange(96000)*.03)*.12)
+            direction = {"camera_width":96,"camera_height":160,"cast_crops":{"manager":[0,0,1,1]},
+                         "bridge_alpha":.15,"steps":4,"sparsity":.75,"shift_video":6.,"shift_audio":3.,
+                         "shots":{"portrait":{"prompt":"<Picture 1> is the speaker.","seed":1,"cast":["manager"]}}}
+            # Source has the normal 9:16 delivery aspect. Allow the padded preview grid.
+            direction.update(camera_width=352,camera_height=640)
+            timing = {"fps":24,"rate":48000,"lengths":[48]}
+            dump(root/"scene.json",{"shots":[{"id":"portrait"}]})
+            dump(root/"render.json",{"timing":timing})
+            with self.assertRaisesRegex(ValueError,"needs 44"):
+                episode_guides(root,direction,{"lengths":[44]},{"portrait":src},{"portrait":checksum(src)})
+            episode_guides(root,direction,timing,{"portrait":src},{"portrait":checksum(src)})
+            job,plan = h3.prepare(root,root/"looks",direction,root/"jobs",h3.read(ROOT/"generation"/"machine.json"))
+            video = job/"input"/"steering-portrait.mp4"
+            self.assertEqual(int(probe(video)["streams"][0]["nb_frames"]),56)
+            shot = plan["shots"]["portrait"]
+            self.assertEqual(shot["media"][video.name],checksum(video))
+            graph = shot["graph"]
+            ref = next(n["inputs"] for n in graph.values() if n["class_type"]=="MiniMaxH3ReferenceToVideo")
+            self.assertEqual(graph[ref["ref_videos.ref_video_0"][0]]["class_type"],"GetVideoComponents")
+            self.assertEqual(graph[ref["ref_images.ref_image_0"][0]]["inputs"]["image"],"cast-manager.png")
+            self.assertIn("LCH3AudioSync",[n["class_type"] for n in graph.values()])
+            with wave.open(str(job/"input"/"voice-portrait.wav"),"rb") as audio:
+                self.assertTrue(any(audio.readframes(2000)))
+            (root/"guides"/"portrait.mp4").write_bytes(b"edited")
+            with self.assertRaisesRegex(ValueError,"changed"):
+                h3.prepare(root,root/"looks",direction,root/"jobs",h3.read(ROOT/"generation"/"machine.json"))
+
     def setUp(self):
         self.direction = h3.read(ROOT/"generation"/"h3-office.json")
         self.cast = {"employee": {"line": "My question."}, "manager": {"line": "My answer."}}

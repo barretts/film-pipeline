@@ -18,7 +18,7 @@ from setup_h3 import EXTENSIONS, NODES, WEIGHTS
 from takefive.finishing import checksum, finish
 from takefive.production import staging
 from takefive.script import SHOTS, digest, dump, shot_ids
-from workflows import Graph, slot
+from workflows import Graph, slot, steering_frames
 
 
 def read(path):
@@ -48,6 +48,8 @@ def graph_for(direction, name, shot, length, cast):
             for i, role in enumerate(shot["cast"])}
     if not refs:
         refs["ref_images.ref_image_0"] = g.add("LoadImage", image=f"layout-{name}.png")
+    if shot.get("guide"):
+        refs["ref_videos.ref_video_0"] = steering_frames(g,f"steering-{name}.mp4")
     text = shot["prompt"].replace("{line}", shot.get("line", cast.get(name, {}).get("line", "")))
     reference = g.add("MiniMaxH3ReferenceToVideo", clip=clip, vae=vae, audio_vae=audio_vae,
                       width=direction["camera_width"], height=direction["camera_height"],
@@ -107,13 +109,19 @@ def prepare(bundle, looks, direction, jobs, machine):
             else:
                 shutil.copyfile(source, target)
             length = model_frames(frames)
+            guide = shot.get("guide")
+            if guide:
+                target = inputs/f"steering-{name}.mp4"
+                shutil.copyfile(bundle/"guides"/(name+".mp4"),target)
+                if guide["frames"]!=length or checksum(target)!=guide["sha256"]:
+                    raise ValueError(f"Steering video or duration changed for {name}")
             voice = bundle/(name+"-camera.wav")
             cast = scene.get("cast", {})
             speaking = name in cast or bool(shot.get("line"))
             voice_stem(voice if speaking or voice.is_file() else None, inputs/f"voice-{name}.wav", length * 2000)
             graph, output = graph_for(direction, name, shot, length, cast)
             assets = {n["inputs"][field] for n in graph.values() for kind,field in
-                      (("LoadAudio","audio"),("LoadImage","image")) if n["class_type"] == kind}
+                      (("LoadAudio","audio"),("LoadImage","image"),("LoadVideo","file")) if n["class_type"] == kind}
             media = {filename: checksum(inputs/filename) for filename in sorted(assets)}
             key = digest("h3-reference-v1", graph, media, WEIGHTS, NODES, machine["tested_comfy_commit"])
             plan["shots"][name] = {"frames": frames, "guide_frames": length, "graph": graph,
