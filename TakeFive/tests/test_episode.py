@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"generation"))
 import h3
 from takefive.director import draft
+from takefive.review import check_dialogue
 from story_pictures import episode_recipes
 from takefive.audio import save_wav,read_wav
 from takefive.casting import cast
@@ -107,7 +108,9 @@ Mae (off): Third.
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work)
             wav = folder/"speech.wav"
-            save_wav(wav,np.sin(np.arange(RATE)*.05)*.25)
+            # A chirp identifies the onset uniquely even with a whole frame of delay.
+            t = np.arange(RATE)/RATE
+            save_wav(wav,.25*np.sin(2*np.pi*(210*t+180*t**2)))
             data = {line["id"]:wav for shot in plan["shots"] for line in shot["lines"]}
             timing,events = write_performances(plan["shots"],folder,folder/"cache",3,data)
             self.assertEqual([e["text"] for e in events],["First.","Second.","Third."])
@@ -124,6 +127,15 @@ Mae (off): Third.
             self.assertGreater(abs(a[-100:]).max(),.05)
             self.assertEqual(len(a)+len(b),len(mix))
             self.assertEqual(len(mix),timing["frames"]*FRAME)
+            checked = check_dialogue(folder,plan,timing,mix)
+            self.assertEqual(checked["bridges"],["shot001-l2"])
+            self.assertEqual(checked["speaking_shots"],1)
+            with self.assertRaisesRegex(ValueError,"mistimed audio at shot001-l1"):
+                check_dialogue(folder,plan,timing,np.roll(mix,FRAME))
+            b[:80] = .4
+            save_wav(folder/"shot002-camera.wav",b)
+            with self.assertRaisesRegex(ValueError,"visible speech on shot002"):
+                check_dialogue(folder,plan,timing,mix)
             cast(plan,folder,{},{})
             _,motion,_ = episode_recipes(plan,timing,events,1,"live action",True)
             prompt = motion["shots"]["shot001"]["prompt"]

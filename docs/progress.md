@@ -22,4 +22,6 @@ Target four connected vertical episodes from new scripts through Make-Film. The 
 
 - The prose director now sees the selected actor before it plans the camera and action. A one-shot test casts June as Iris in a railway uniform and conforms a five-second Blender guide to 124 model frames. 50 tests passed.
 
-Next inspect the key insert, both dialogue bridges and the finished elevator sequence.
+- `python -m takefive.review` verifies the edit and reference hashes, dry speaker routing and full decoded audio and picture. Both pilot exports passed. All 16 lines matched at their intended sample positions. The two bridges in the long episode's mix continue through the cuts to the listener and the key.
+
+Next inspect the key insert and the finished elevator sequence.
