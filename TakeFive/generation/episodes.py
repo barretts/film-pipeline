@@ -7,6 +7,8 @@ import time
 
 import opening_frames
 import performance
+from render_cost import measure
+from takefive import reuse
 from story_pictures import episode_recipes, SERIAL_STYLE, STYLE
 from takefive.casting import cast, freeze, materialize, read_json, save_actor
 from takefive.director import draft
@@ -16,24 +18,6 @@ from takefive.production import staging, verify_film
 from takefive.screenplay import from_draft, screenplay, tag
 from takefive.script import ROOT, WORK, digest, dump
 from takefive.story_audio import write_performances
-
-
-def gpu_energy():
-    """Optional NVIDIA board counter, including other processes on device zero."""
-    import ctypes as c
-    try:
-        lib = c.WinDLL("nvml.dll") if os.name=="nt" else c.CDLL("libnvidia-ml.so.1")
-        device, energy = c.c_void_p(), c.c_ulonglong()
-        if lib.nvmlInit_v2()==0:
-            try:
-                if (lib.nvmlDeviceGetHandleByIndex_v2(0,c.byref(device))==0
-                        and lib.nvmlDeviceGetTotalEnergyConsumption(device,c.byref(energy))==0):
-                    return energy.value
-            finally:
-                lib.nvmlShutdown()
-    except (AttributeError, OSError):
-        pass
-    return None
 
 
 def options(cli):
@@ -187,6 +171,8 @@ def run(story, args):
             stills["shots"][name]["seed"] = value
         dump(project/"opening-frames.json",stills)
         dump(project/"motion.json",direction)
+        baseline = current(folder) if (folder/"current.json").exists() and not base else None
+        reuse.compare(project,baseline if baseline!=project else None)
         print(f'{len(names)} shots, {len(events)} lines, {timing["frames"]/24:.2f} seconds',flush=True)
         if args.through=="plan":
             return project/"scene.json"
@@ -194,24 +180,23 @@ def run(story, args):
         queue = WORK/"story-gpu"
         queue.mkdir(parents=True,exist_ok=True)
         with exclusive(queue):
-            before = time.monotonic()
-            start_mj = gpu_energy()
-            opening_frames.render(project,runtime)
+            with measure(project,"stills") as photos:
+                opening_frames.render(project,runtime)
             freeze(project,plan,assets)
             library_action(args,project)
             if args.through=="frames":
                 return project/"looks"
-            motion_start = time.monotonic()
-            takes = choose_takes(project,runtime,direction,args.seed)
-            motion_end = time.monotonic()
+            with measure(project,"motion") as motion:
+                takes = choose_takes(project,runtime,direction,args.seed)
             flagged = read_json(project/"take-selection.json")["flagged_after_selection"]
             if flagged:
                 raise ValueError("Review the two saved takes and change --retake or --restage for "+", ".join(flagged))
-            takes = performance.perform(project,takes,runtime,sync)
-            performance_end = time.monotonic()
-            end_mj = gpu_energy()
-            energy = (round((end_mj-start_mj)/3600000,3)
-                      if None not in (start_mj,end_mj) and end_mj>=start_mj else None)
+            with measure(project,"speech") as acting:
+                takes = performance.perform(project,takes,runtime,sync)
+            reuse.selected(project)
+            costs = [stage["board_wh"] for stage in (photos,motion,acting)]
+            energy = round(sum(costs),3) if None not in costs else None
+            peak = max((stage["peak_mib"] or 0 for stage in (photos,motion,acting))) or None
         if base:
             timing = prepend(base,project,previous)
         cut = finish(project,project/"edits",takes,"TakeFive portrait episode / local H3")
@@ -228,9 +213,10 @@ def run(story, args):
             shutil.copyfile(cut/"board.jpg",project/"board.jpg")
             dump(temp/"run.json",{"key":key,"sha256":checksum(ready),"seed":args.seed,"style":style,
                 "previous":previous.name if previous else None, "input_sha256":checksum(project/"input.txt"),
-                "implementation":signature,"media":media,"gpu_board_wh":energy,"frames_seconds":round(motion_start-before,2),
-                "motion_seconds":round(motion_end-motion_start,2),"seconds_to_render":round(time.monotonic()-started,2),
-                "performance_seconds":round(performance_end-motion_end,2),"lip_sync":"musetalk" if sync else "native",
+                "implementation":signature,"media":media,"gpu_board_wh":energy,"frames_seconds":photos["seconds"],
+                "motion_seconds":motion["seconds"],"seconds_to_render":round(time.monotonic()-started,2),
+                "performance_seconds":acting["seconds"],"lip_sync":"musetalk" if sync else "native",
+                "peak_board_mib":peak,
                 "shots":len(shot_hashes),"edit_sha256":shot_hashes,"edit":cut.relative_to(project).as_posix(),
                 "retakes":retakes,"restages":restages})
             os.replace(ready,movie)

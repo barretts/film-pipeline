@@ -15,9 +15,26 @@ from takefive.audio import save_wav,read_wav
 from takefive.casting import cast
 from takefive.screenplay import screenplay
 from takefive.story_audio import write_performances, RATE, FRAME
+from takefive.reuse import changes
 
 
 class EpisodeTests(unittest.TestCase):
+    def test_edit_decisions_distinguish_visible_speech_from_offscreen_audio(self):
+        before = {"a":{"visible speech":"stop","soundtrack":"stop"},
+                  "b":{"visible speech":"","soundtrack":"go"},
+                  "c":{"wardrobe":{"Ann":"red"},"opening picture":"hat","duration":56},
+                  "d":{"duration":90},"e":{"duration":100}}
+        after = {"a":{"visible speech":"here","soundtrack":"here"},
+                 "b":{"visible speech":"","soundtrack":"still"},
+                 "c":{"wardrobe":{"Ann":"blue"},"opening picture":"suit","duration":56},
+                 "d":{"duration":90}}
+        decision = changes(before,after)
+        self.assertEqual(decision["a"]["action"],"check render cache")
+        self.assertEqual(decision["b"]["action"],"edit only")
+        self.assertIn("wardrobe",decision["c"]["why"])
+        self.assertEqual(decision["d"]["action"],"reuse")
+        self.assertEqual(decision["e"]["action"],"omit")
+
     def test_reverse_view_insert_and_performance_notes_are_persistent(self):
         plan = screenplay("""Cast Jim (Ryan): Bald
 Cast Ann (Kristin): Long dark hair
