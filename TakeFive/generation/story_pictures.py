@@ -69,7 +69,10 @@ def dialogue_direction(shot, labels, setting, style, lines, start, end, guided):
         onset = (line["at_sample"]-start)/48000
         stop = (min(end,line["at_sample"]+line["samples"])-start)/48000
         tone = f" ({line['tone']})" if line["tone"] else ""
-        performance.append(f'[{onset:.2f}-{stop:.2f}] S1 speaks clearly{tone} <d>[English] {line["text"]} </d>')
+        text = line["text"]
+        if line.get("cut_before"):
+            text = text[:-len(line["cut_before"])].rstrip()
+        performance.append(f'[{onset:.2f}-{stop:.2f}] S1 speaks clearly{tone} <d>[English] {text} </d>')
     prefix = (f"For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced. "
             "The composition retains the character and scene from the opening frame.\n\n"
             f"S1 is the person in <Picture 1>, {subject}. {setting}\n\n{style} {camera}\n\n"

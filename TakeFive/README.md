@@ -13,7 +13,7 @@
 
 ### Direct a conversation
 
-Use a blank line for each dramatic beat. Declare the cast and location, then describe who is present and what changes. Leave camera choices open wherever the director should decide. An explicit Camera line locks the shot type. Write `End frame: free` to let the action finish naturally. Mark the final line `(bridge)` to finish it over a silent listener. The production mix continues while the listener's lip-sync track stays silent.
+Use a blank line for each dramatic beat. Declare the cast and location, then describe who is present and what changes. Leave camera choices open wherever the director should decide. An explicit Camera line locks the shot type. Write `End frame: free` to let the action finish naturally. For a cut at a particular word write `Eli: You held [cut] my hand.` as the last line before a listener or insert. Keep a space on each side of the marker. TakeFive estimates the word boundary by comparing two short local scratch readings with the intact performance. Only the uninterrupted recording goes into the film. Check the rehearsal, especially for replacement voices or unusual pronunciation. A Hold sets a minimum duration and may introduce a pause before the marked line. Mark the final line `(bridge)` to finish it over a silent listener. The production mix continues while the listener's lip-sync track stays silent.
 
 Run from TakeFive in PowerShell. The hotel example replays saved DeepSeek choices without an API key. The second example uses local rules. Remove `--through guides` for a finished episode, or use `--through frames` to check the photographic staging first.
 

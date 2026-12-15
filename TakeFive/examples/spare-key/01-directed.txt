@@ -30,7 +30,7 @@ Hold: 1.85
 Eli stops straightening his bow tie. His hand drops from his collar. He searches her face just off camera right.
 Eli (tight, quietly): I buried Rose two years ago.
 Hold: 2.8
-Eli (bridge): You held my hand.
+Eli: You held [cut] my hand.
 
 June looks up at him. She remembers.
 End frame: free

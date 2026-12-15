@@ -74,6 +74,44 @@ def performance(line, cache, recording):
     return samples * min(.86/np.max(abs(samples)), .155/np.sqrt(np.mean(active**2)))
 
 
+def speech_features(signal):
+    # 25 ms windows at 100 Hz. Compare vocal timbre as well as energy.
+    frames = np.lib.stride_tricks.sliding_window_view(np.pad(signal,(600,600)),1200)[::480]
+    spectrum = abs(np.fft.rfft(frames*np.hanning(1200)))[:,:192]
+    bands = np.log1p(spectrum.reshape(len(frames),32,6).sum(axis=2))
+    return bands/(np.linalg.norm(bands,axis=1,keepdims=True)+1e-6)
+
+
+def word_boundary(line,signal,cache):
+    # Align scratch readings of both phrases against the uninterrupted take.
+    # Only the original full recording is used for performance and the mix.
+    suffix = line["cut_before"]
+    prefix = line["text"][:-len(suffix)].strip()
+    def reference(text):
+        part = dict(line,text=text,spoken_text=text)
+        return speech_features(performance(part,cache,None))
+    a,b = reference(prefix),reference(suffix)
+    target = speech_features(signal)
+    def costs(ref,track):
+        prev = np.full(len(track)+1,np.inf)
+        prev[0] = 0.
+        for frame in ref:
+            # Diagonal steps advance both recordings. A small warp penalty
+            # absorbs pauses and different word lengths near the join.
+            penalty = 1.-track@frame
+            candidate = np.minimum(prev[:-1],prev[1:]+.11)+penalty
+            acc = np.cumsum(penalty+.11)
+            prev[1:] = acc+np.minimum.accumulate(candidate-acc)
+            prev[0] = np.inf
+        return prev
+    split = costs(a,target)+costs(b[::-1],target[::-1])[::-1]
+    index = int(np.argmin(split))
+    boundary = index*480
+    if not FRAME<=boundary<=len(signal)-FRAME:
+        raise ValueError(f"{line['id']} could not align [cut] inside the recording")
+    return boundary
+
+
 def write_performances(shots, output, cache, seed, recordings=None):
     """Use the same sample positions for dialogue, the editor and H3's dry stems."""
     recordings = recordings or {}
@@ -88,7 +126,7 @@ def write_performances(shots, output, cache, seed, recordings=None):
     for i,shot in enumerate(shots):
         starts.append(first//FRAME)
         lines = shot["lines"]
-        tight = bool(lines and lines[0]["delivery"]=="tight")
+        tight = bool(lines and (lines[0]["delivery"]=="tight" or lines[0].get("cut_before")))
         minimum = round((shot["seconds"] or (0.75 if tight else 4.2 if lines else 2.8))*FPS)
         length = minimum
         for j,line in enumerate(lines):
@@ -103,13 +141,24 @@ def write_performances(shots, output, cache, seed, recordings=None):
                 onset = max(first+round(delay*RATE),end+round((.25 if j==0 else delay)*RATE))
             across = (line["delivery"]=="across_cut" and j==len(lines)-1 and i+1<len(shots))
             tail = min(round(.55*RATE),len(signal)//3) if across else 0
-            if across:
+            if line.get("cut_before"):
+                if not across:
+                    raise ValueError("A word cut needs an outgoing line and another shot")
+                boundary = word_boundary(line,signal,cache)
+                tail = len(signal)-boundary
+                # Snap the requested word to a frame, never split the audio.
+                onset = max(onset,first+minimum*FRAME-boundary)
+                onset += (-(onset+boundary))%FRAME
+            elif across:
                 onset = max(onset,first+minimum*FRAME+tail-len(signal))
             end = onset+len(signal)
             release = 3*FRAME if tight else round(.38*RATE)
             length = max(length, math.ceil((end-first-tail+(0 if across else release))/FRAME))
             events.append({**line,"shot":shot["id"],"at_sample":onset,"samples":len(signal),
                            "source":"recording" if key in recordings else VOICES[line["voice"]]})
+        # A silent reaction must still contain the complete incoming line.
+        if not lines and end>first:
+            length = max(length,math.ceil((end-first)/FRAME))
         if length > 15*FPS:
             raise ValueError(f"{shot['id']} needs {length/FPS:.1f}s. Split the speech at a sentence or add a cut.")
         lengths.append(length)

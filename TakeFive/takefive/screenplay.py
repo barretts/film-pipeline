@@ -228,6 +228,15 @@ def screenplay(text, prior=None, *, offset=0):
         if PROP_ID.search(value):
             raise ValueError(f"Line {number}: put @prop IDs in the action and write the spoken words in dialogue.")
         notes = [part.strip() for part in (speech[2] or "").split(",") if part.strip()]
+        cut_before = None
+        if "[cut]" in value:
+            left,_,right = value.partition("[cut]")
+            if ("[cut]" in right or not left.strip() or not right.strip()
+                    or not left[-1].isspace() or not right[0].isspace()):
+                raise ValueError(f"Line {number} needs one [cut] between spoken words")
+            cut_before = right.strip()
+            value = left.strip()+" "+cut_before
+            notes.append("bridge")
         flags = {part.casefold() for part in notes}
         if {"slow","quick"}<=flags or ("tight" in flags and flags & {"beat","bridge"}):
             raise ValueError(f"Conflicting delivery directions at line {number}")
@@ -239,12 +248,19 @@ def screenplay(text, prior=None, *, offset=0):
         lines.append({"speaker":role,"text":value,"mode":mode,"tone":tone,
                       "delivery":"tight" if "tight" in flags else "across_cut" if "bridge" in flags else "after_beat" if "beat" in flags else "early",
                       "voice":state["people"][role]["voice"]})
+        if cut_before:
+            lines[-1]["cut_before"] = cut_before
     flush()
     if not scenes:
         raise ValueError("The screenplay needs dialogue or action")
     for shot in scenes:
         for i,line in enumerate(shot["lines"],1):
             line["id"] = f"{shot['id']}-l{i}"
+    for i,shot in enumerate(scenes):
+        for line in shot["lines"]:
+            if line.get("cut_before") and (line is not shot["lines"][-1] or i+1==len(scenes)
+                    or line["mode"]!="onscreen" or line["speaker"] in scenes[i+1]["visible"]):
+                raise ValueError(f"{line['id']} needs a following listener or insert for [cut]")
     return finalize(title or "Untitled", state, scenes)
 
 

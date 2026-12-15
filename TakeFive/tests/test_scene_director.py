@@ -99,6 +99,25 @@ class SceneTests(unittest.TestCase):
             self.assertFalse(listener[:tail].any())
             self.assertEqual(len(events),9)
 
+    def test_word_cut_is_not_spoken_and_needs_a_listener(self):
+        line = self.plan["shots"][3]["lines"][-1]
+        self.assertEqual((line["text"],line["cut_before"]),("You held my hand.","my hand."))
+        for value in ["[cut] My hand.", "You [cut] held [cut] my hand.", "You he[cut]ld my hand."]:
+            with self.assertRaises(ValueError):
+                screenplay(SCRIPT.replace("You held [cut] my hand.",value))
+        with self.assertRaises(ValueError):
+            screenplay(SCRIPT.split("June looks up")[0])
+
+    def test_word_cut_aligns_against_the_complete_take(self):
+        import numpy as np
+        from takefive.story_audio import word_boundary
+        def tone(n,hz):
+            return .2*np.sin(np.arange(n)*hz*(2*np.pi/48000))
+        line = self.plan["shots"][3]["lines"][-1]
+        signal = np.concatenate([tone(14400,400),tone(33600,2350)])
+        with patch("takefive.story_audio.performance",side_effect=[tone(17000,400),tone(28000,2350)]):
+            self.assertAlmostEqual(word_boundary(line,signal,None),14400,delta=1200)
+
     def test_occluded_shoulder_falls_back_once(self):
         from steering.episode import verify_framing
         shot = {"id":"cut","camera":{"coverage":"shoulder","partner":"A","focus":"B"},
