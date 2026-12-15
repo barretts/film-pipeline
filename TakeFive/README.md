@@ -1,6 +1,105 @@
 # TakeFive
 
-## Make a film from your own text
+## Produce a vertical series
+
+Run from `F:\film-pipeline\TakeFive` in PowerShell. The launcher starts and stops a private ComfyUI process. It uses the installed models. Keep `runtime` and `work` with the project.
+
+~~~powershell
+.\Make-Film.cmd .\examples\spare-key\01.txt --series spare-key --episode 1 --preview --seed 4101 --save-actor June=june --save-actor Eli=eli --lip-sync musetalk --social
+.\Make-Film.cmd .\examples\spare-key\02.txt --series spare-key --episode 2 --preview --seed 4102 --lip-sync musetalk --social
+~~~
+
+**Watch the pilots** · [The Guest](output/series/spare-key/e01/f7160d9bc8dd46aa/exports/4f78eddc772fc986/episode.mp4) · [Something Borrowed](output/series/spare-key/e02/9464217514f5bc03/exports/c4addb92f670f227/episode.mp4)
+
+The first command casts two actors from text. The second reads the previous episode's last completed revision. It inherits portraits, voices, clothes, locations, camera views, props and story history. The writer supplies the next events. Each cut can start from the saved references, so a scene can last several minutes.
+
+### Write the script
+
+Use UTF-8 text. A blank line ends a shot. A different onscreen speaker automatically starts a new single. Use [01.txt](examples/spare-key/01.txt) and [02.txt](examples/spare-key/02.txt) as templates. This format keeps the exact words and needs no language model.
+
+~~~text
+Title: Return Ticket
+Cast Nora (Kristin): Silver curls and high cheekbones.
+Wardrobe Nora: Plum station uniform.
+Cast Owen (Ryan): Black hair and a thin mustache.
+Location Hall: Pine ticket counter, green tiles and a brass clock.
+Prop ticket: Orange train ticket with one black star.
+Holder ticket: Nora
+INT. Hall
+Camera: close, locked camera
+Nora looks at the passenger.
+Nora (bridge): This train will take you back ten years.
+
+Owen listens silently.
+
+Camera: insert
+The ticket slides across the counter.
+Holder ticket: Owen
+~~~
+
+| Script choice | Result |
+| --- | --- |
+| `INT. Hall` or `EXT. Platform` | Start or revisit a set. `View Nora: ...` describes her background there. Begin the description with `Reverse angle` to show another wall. |
+| `Camera: close, slow push in` | Choose `close`, `medium`, `wide` or `insert` and optionally describe the move. Name visible actors and important props in the action. An insert keeps faces out. |
+| `Wardrobe Owen: Gray coat` | Change clothing from this point onward. The portrait stays separate. |
+| `Holder ticket: Owen` | Record an exchange after the handoff. A holder can be a person or location. Mention the prop in each action where it must appear. |
+| `Nora (bridge): ...` | Let the end of the final line in a shot play over the cut. Use `(off)` over a listener or insert and `(radio)` for filtered dialogue. Only visible speech drives lips. |
+| `(beat, slow)` or `(quick)` | Delay a line or adjust Piper's speaking rate. Acting notes guide the picture. Supply a recording for an exact delivery. |
+| `Pronounce Eli: Ee-lie` | Change pronunciation while keeping the written name in captions. |
+| `Hold: 3.2` and `Cue: click` | Set the minimum length in seconds or add a sound. Other cues include `knock`, `door`, `footsteps`, `rain`, `wind`, `static` and `bell`. |
+
+The measured recordings set the final duration. Split a beat that needs more than 15 seconds. The screenplay can exceed 16 shots. For free-form prose, use `--vertical` or `--series` with the paragraph workflow below.
+
+### Choose what to render
+
+| Add to the same command | Result |
+| --- | --- |
+| `--through plan` | Review `scene.json`, `dialogue.json`, `mix.wav`, `motion.json` and `changes.json` before spending GPU time. |
+| `--through frames` | Review the cast, sets and shot openings under `looks`. |
+| `--sample shot003` | After the stills, perform just that shot against the production mix. Find it under `samples`. The series pointer stays unchanged. |
+| `--recording shot003-l1=voice.wav` | Replace one line with a mono 16-bit PCM WAV. The editor adapts to its duration. |
+| `--guide shot003=movement.mp4` | Use a portrait Blender guide alongside the cast, opening and dry speech. Match the duration from `render.json` at 24 fps. |
+| `--restage shot003=57` | Change one opening image seed. |
+| `--retake shot003=57` | Change one motion seed while keeping the opening image. |
+| `--preview` | Generate 352 × 640 footage and master it at 360 × 640. Production uses 576 × 1024. |
+| `--social` | Add an upscaled, scored and captioned phone copy at 720 × 1280 for previews or 1080 × 1920 for production. |
+
+A full run saves `film.mp4` at 24 fps with 48 kHz sound. `--social` prints the path to `exports\<version>\episode.mp4` with a separate `captions.srt` beside it. See the [speech setup and mouth timing guide](generation/SPEECH.md) for `--lip-sync` options.
+
+### Cast a returning actor or extend a cut
+
+~~~powershell
+.\Make-Film.cmd --list-actors
+.\Make-Film.cmd --series spare-key --episode 1 --save-actor June=june
+.\Make-Film.cmd .\examples\continuity\last-train.txt --series last-train --preview --shots 1 --cast Iris=june --seed 6601 --lip-sync musetalk
+~~~
+
+`--cast Iris=june` selects the current actor for a new role. To pin a version, use the exact ID printed by `--list-actors`, such as `--cast Iris=june@33eac10af8297b79`. Only identity and default voice travel to a new film. `--voice Iris=Ryan` overrides the voice independently. The installed English voices are Kristin and Ryan.
+
+Increment `--episode` for the next episode. To **append** a scene to the same edit, point `--extend` at a completed revision and keep the same preview or production size. Save the original path for later edits of the new scene.
+
+~~~powershell
+.\Make-Film.cmd .\examples\continuity\booking-hall.txt --series return-ticket --preview --seed 5301 --lip-sync musetalk
+$folder = '.\output\series\return-ticket\e01'
+$original = Join-Path $folder (Get-Content -Raw "$folder\current.json" | ConvertFrom-Json).version
+.\Make-Film.cmd .\examples\continuity\platform.txt --series return-ticket --preview --extend $original --seed 5302 --lip-sync musetalk
+~~~
+
+### Verify or resume
+
+After an interruption, run the same command with the same seed, input and options. For revisions, edit the source script and run again. `changes.json` predicts affected shots. `reuse.json` records actual selections. `extension.json` lists retained shots. `costs.jsonl` records GPU stage time, board energy and peak memory when available.
+
+~~~powershell
+$folder = '.\output\series\spare-key\e02'
+$revision = Join-Path $folder (Get-Content -Raw "$folder\current.json" | ConvertFrom-Json).version
+.\runtime\inference-env\Scripts\python.exe -B -m takefive.review $revision
+.\runtime\sync\python.exe -I -B .\generation\review_sync.py $revision
+.\runtime\sync\python.exe -I -B .\generation\review_camera.py $revision
+~~~
+
+Pass an exported `episode.mp4` to `takefive.review` to check that file with its receipts. It decodes the picture and compares recorded dialogue at the planned sample positions. Review the mouths, acting, backgrounds and hands visually. The camera estimate can include motion by the actor.
+
+## Make a landscape film from a paragraph
 
 Drag a plain English UTF-8 `.txt` story onto **Make-Film.cmd**, or double-click it and paste a paragraph. Give characters distinct names and put exact spoken lines in double quotation marks. A silent story works too. From PowerShell you can run the snow example like this.
 
@@ -18,7 +117,7 @@ The default is five shots for a short brief. More quoted turns can increase that
 .\Make-Film.cmd "D:\Stories\Last ferry.txt" --seed 17 --shots 6 --style "Grainy 1970s color film under overcast light"
 ```
 
-This version supports 1–16 shots, up to one new speaking turn per shot, and two bundled English voices. Most requested takes last five seconds. A long line can extend its shot. An across-cut delivery can continue into the next picture. A fixed local check can order one extra take for a black picture, a freeze or a possible internal cut. Character identity, the meaning of an action and the accuracy of lip movement still need to be judged by watching the result.
+The paragraph planner supports 1–16 shots, up to one new speaking turn per shot, and two bundled English voices. Most requested takes last five seconds. A long line can extend its shot. An across-cut delivery can continue into the next picture. A fixed local check can order one extra take for a black picture, a freeze or a possible internal cut. Character identity, the meaning of an action and the accuracy of lip movement still need to be judged by watching the result.
 
 ## Generate one steered shot with OpenRouter
 
