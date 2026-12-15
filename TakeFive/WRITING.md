@@ -1,0 +1,57 @@
+# Write an episode
+
+Save a plain UTF-8 text file as `01.txt` in a folder named for your show. Drag the file onto [Make-Episode.cmd](Make-Episode.cmd) or double-click the launcher and choose the file. Use a new folder name for a new story. Keep sequels in the same folder, numbered `02.txt`, `03.txt` and so on.
+
+| Choose | What you get under `TakeFive\Watch\your-show` |
+| --- | --- |
+| **1** or Enter | A quick movie with dialogue and music in `01-preview.mp4` |
+| **2** | A voiced Blender rehearsal in `01-blender.mp4`. Check the cuts, pace and camera moves here before spending GPU time. |
+| **3** | A production movie in `01.mp4`. This renders larger shots and takes longer. |
+
+Press **W** at the end to watch, **E** to open the editable project or Enter to close. Finish a quick or production movie before making its sequel. You can select several numbered scripts together for a movie run. The launcher sorts them. To revise a script, save your changes and run it again. TakeFive reuses matching shots and saves replaced movies under `Earlier`. If a story change affects later episodes, run those scripts again in order.
+
+## A brief for a writer or an LLM
+
+Copy these instructions and add your story idea and the ending of the previous episode. See [Night Desk](examples/night-desk/01.txt) and [the envelope handoff](examples/night-desk/02.txt) for complete examples.
+
+~~~text
+Write an English vertical soap opera episode. Return plain text only.
+Start with a revelation. Finish with a question or a decision that changes
+what the audience thinks happened. Give each speaker a different motive.
+
+Give each important recurring object a short stable ID. Put a line at the
+top for each new object, for example
+Prop room_key: A brass hotel key on a diamond-shaped red leather fob.
+Use @room_key in every action where it must be seen. Never speak the ID.
+Keep existing IDs and character and place names exactly as written.
+
+Write one short opening paragraph naming the setting, cast and clothes.
+Separate the following shots with blank lines. Give each shot one visible
+action and at most one spoken turn in double quotes. Name the speaker.
+For a handoff, show the first character holding the object, cut, then name
+the new holder and the same @ID. Keep speaking faces in view.
+
+Use four or five shots for a short test. Ask for one tracking shot if
+someone walks. Use a locked camera on intimate dialogue. Leave out shot
+numbers, headings, time codes, commentary and Markdown.
+~~~
+
+An example of two cuts in prose
+
+~~~text
+Prop room_key: A brass hotel key on a diamond-shaped red leather fob.
+
+Inside the hotel lobby at dawn, Mara wears a blue suit. Theo wears a gray coat.
+
+In a medium shot Mara holds the @room_key below her chin. Mara says, "She came back for this."
+
+In close-up Theo takes the @room_key. Theo asks, "Then why is her room still locked from the inside?"
+~~~
+
+The local Qwen planner interprets the scene. It can infer ordinary objects. **Tag every appearance of a story-critical object** to control exactly which shots get its reference. Reuse the ID in later episodes. Omit the declaration after the first episode. A misspelled ID stops before image generation. A matching reference helps keep the color and silhouette, but fingers, fine details and exact placement can vary. Check the handoff in the movie.
+
+## Longer scenes and precise directions
+
+Use the [screenplay format](README.md#write-the-script) for multiple lines per shot, precise holds, dialogue over a cut or more than 16 shots. You can give that format and the [minute-long example](examples/spare-key/03.txt) to a writing model. In a screenplay, put `Holder room_key: Theo` on a separate line **before** the first shot where Theo has it. Keep the same ID in the action. The launcher handles both formats.
+
+If a run stops, read the named shot and reason in the window. Fix a typo or simplify that shot in the text, then rerun the same file. The last good movie stays available. [Advanced controls](README.md#choose-what-to-render) let you keep a particular performance, replace one recording or change a single camera.

@@ -1,17 +1,19 @@
 # TakeFive | Start here
 
-**Project goal** — Turn a plain-text script into a shot-by-shot video script and a finished film in one workflow. Start with a fresh cast or reuse actors and voices across films.
+**Make a vertical episode** — Double-click [Make-Episode.cmd](TakeFive/Make-Episode.cmd) and choose a text script, or drop the file onto the launcher. Press Enter for a quick movie, 2 for a voiced Blender preview or 3 for a production movie. Look in `TakeFive\Watch` for the result.
+
+Start with the [writer's guide and copyable prompt](TakeFive/WRITING.md). Save scripts as `01.txt`, `02.txt` and so on in a folder named for your series. The next episode inherits the cast, voices, wardrobe, settings and props. A writer can name a recurring object once and use its ID, such as `@room_key`, in each shot that shows it.
 
 **Watch The Spare Key** · [The Guest](TakeFive/films/spare-key/01-the-guest.mp4) · [Something Borrowed](TakeFive/films/spare-key/02-something-borrowed.mp4) · [The Last Page](TakeFive/films/spare-key/03-the-last-page.mp4) · [Six Minutes](TakeFive/films/spare-key/04-six-minutes.mp4)
 
 On the night before her wedding, a hotel clerk checks in a guest whose funeral she attended. The four vertical episodes follow June and Eli from the lobby to room nine. The [production notes](docs/production.md) cover camera direction, render costs and the final checks.
 
-Start with the [vertical series guide](TakeFive/README.md#produce-a-vertical-series) and the [Spare Key scripts](TakeFive/examples/spare-key/). The [progress log](docs/progress.md) records the tests and cuts. The [implementation plan](docs/implementation-plan.md) and [H3 research](docs/script-to-video.md) explain the design.
+The [vertical series guide](TakeFive/README.md#produce-a-vertical-series) covers the command line and controls for a single shot. Compare [Night Desk in prose](TakeFive/examples/night-desk/) with [The Spare Key in screenplay format](TakeFive/examples/spare-key/). The [progress log](docs/progress.md) records the tests and cuts. The [implementation plan](docs/implementation-plan.md) and [H3 research](docs/script-to-video.md) explain the design.
 
-Run from `TakeFive` in PowerShell. This first step prepares a script, measured performances and a shot list for review. Replace `--through plan` with `--score` for the finished film with music. Add captions later with `--social`.
+From PowerShell in `TakeFive`, rehearse the first episode with Blender. Replace `--through guides` with `--preview` for the quick movie with music.
 
 ~~~powershell
-.\Make-Film.cmd .\examples\spare-key\01.txt --series spare-key --episode 1 --preview --seed 4101 --through plan
+.\Make-Episode.cmd .\examples\spare-key\01.txt --through guides
 ~~~
 
 ## Earlier productions

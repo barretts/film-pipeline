@@ -2,32 +2,45 @@
 
 ## Produce a vertical series
 
+**From Explorer** — Drop numbered text files onto [Make-Episode.cmd](Make-Episode.cmd). Choose **1** for a quick movie, **2** for the voiced Blender cut or **3** for full production. Press **W** to watch the result or **E** to open the project. The [writing guide](WRITING.md) includes a copyable prompt and examples of prop IDs.
+
+**From PowerShell** — The same launcher takes scripts in any order. It uses the folder name as the show name, saves actors under names such as `spare-key-june` and writes phone copies to `Watch\spare-key`.
+
+~~~powershell
+.\Make-Episode.cmd .\examples\spare-key\01.txt .\examples\spare-key\02.txt --preview
+.\Make-Episode.cmd .\examples\spare-key\03.txt .\examples\spare-key\04.txt --score
+~~~
+
+### Controlling individual episodes
+
 Run from `F:\film-pipeline\TakeFive` in PowerShell. The launcher starts and stops a private ComfyUI process. It uses the installed models. Keep `runtime` and `work` with the project.
 
 ~~~powershell
-.\Make-Film.cmd .\examples\spare-key\01.txt --series spare-key --episode 1 --preview --seed 4101 --save-actor June=june --save-actor Eli=eli --lip-sync musetalk --score
-.\Make-Film.cmd .\examples\spare-key\02.txt --series spare-key --episode 2 --preview --seed 4102 --lip-sync musetalk --score
-.\Make-Film.cmd .\examples\spare-key\03.txt --series spare-key --episode 3 --seed 4103 --lip-sync musetalk --score
-.\Make-Film.cmd .\examples\spare-key\04.txt --series spare-key --episode 4 --seed 4104 --lip-sync musetalk --retake shot009=41409 --score
+.\Make-Film.cmd .\examples\spare-key\01.txt --series spare-key --episode 1 --preview --seed 4101 --save-actor June=june --save-actor Eli=eli --lip-sync native --score
+.\Make-Film.cmd .\examples\spare-key\02.txt --series spare-key --episode 2 --preview --seed 4102 --lip-sync native --score
+.\Make-Film.cmd .\examples\spare-key\03.txt --series spare-key --episode 3 --seed 4103 --lip-sync native --score
+.\Make-Film.cmd .\examples\spare-key\04.txt --series spare-key --episode 4 --seed 4104 --lip-sync native --score
 ~~~
 
-**Watch The Spare Key** · [The Guest](films/spare-key/01-the-guest.mp4) · [Something Borrowed](films/spare-key/02-something-borrowed.mp4) · [The Last Page](films/spare-key/03-the-last-page.mp4) · [Six Minutes](films/spare-key/04-six-minutes.mp4)
+**Earlier MuseTalk edition of The Spare Key** · [The Guest](films/spare-key/01-the-guest.mp4) · [Something Borrowed](films/spare-key/02-something-borrowed.mp4) · [The Last Page](films/spare-key/03-the-last-page.mp4) · [Six Minutes](films/spare-key/04-six-minutes.mp4)
 
-The [production notes](../docs/production.md) give the measured render times, release revisions and verification steps. The MP4s in `films/spare-key` are the checked phone exports. Changes to a screenplay create a new revision in `output` and leave these release copies intact.
+Watch the new [native first episode](films/spare-key/h3-dialogue/01-the-guest.mp4) and [second episode](films/spare-key/h3-dialogue/02-something-borrowed.mp4). The [production notes](../docs/production.md) give the measured render times, release revisions and verification steps. The original releases in `films/spare-key` used `--lip-sync musetalk` and a fourth-episode `--retake shot009=41409`. The commands above use native H3 dialogue. Changes to a screenplay create a new revision in `output` and leave these release copies intact.
 
 Run the commands in order. The first casts two actors from text and saves them to the library. Each following episode reads the previous episode's last completed revision. It inherits portraits, voices, clothes, locations, camera views, props and story history. The writer supplies the next events. The two short pilots use preview resolution. The last two scripts use the same production workflow at full size.
 
-Episode four uses a specific take of June's reaction. Leave that `--retake` off a new episode. After writing `05.txt` alongside the other scripts, preview its timing and shots with
+After writing `05.txt` alongside the other scripts, preview its timing and shots with
 
 ~~~powershell
-.\Make-Film.cmd .\examples\spare-key\05.txt --series spare-key --episode 5 --seed 4105 --lip-sync musetalk --through plan
+.\Make-Film.cmd .\examples\spare-key\05.txt --series spare-key --episode 5 --seed 4105 --through plan
 ~~~
 
 Listen to `mix.wav` and check the actor, outfit and props in each shot of `scene.json`. Replace `--through plan` with `--score` for the finished episode.
 
 ### Write the script
 
-Use UTF-8 text. A blank line ends a shot. A different onscreen speaker automatically starts a new single. Use [01.txt](examples/spare-key/01.txt) and [02.txt](examples/spare-key/02.txt) as templates. This format keeps the exact words and needs no language model.
+For prose, start with [Night Desk](examples/night-desk/01.txt). The local Qwen 2.5 3B planner interprets the scene, directs the camera and keeps quoted dialogue. To mark a persistent object, declare it with `Prop ticket: Orange train ticket with one black star.` and write `@ticket` in every action that shows it. In tagged prose, use a blank line between shots and at most one quote per shot. The [second Night Desk script](examples/night-desk/02.txt) shows a transfer.
+
+For a screenplay, use UTF-8 text. A blank line ends a shot. A different onscreen speaker automatically starts a new single. Use [01.txt](examples/spare-key/01.txt) and [02.txt](examples/spare-key/02.txt) as templates. This format keeps the exact words and needs no language model.
 
 ~~~text
 Title: Return Ticket
@@ -45,7 +58,7 @@ Nora (bridge): This train will take you back ten years.
 Owen listens silently.
 
 Camera: insert
-The ticket slides across the counter.
+The @ticket slides across the counter.
 Holder ticket: Owen
 ~~~
 
@@ -54,7 +67,7 @@ Holder ticket: Owen
 | `INT. Hall` or `EXT. Platform` | Start or revisit a set. `View Nora: ...` describes her background there. Begin the description with `Reverse angle` to show another wall. |
 | `Camera: close, slow push in` | Choose `close`, `medium`, `wide` or `insert` and optionally describe the move. Name visible actors and important props in the action. An insert keeps faces out. |
 | `Wardrobe Owen: Gray coat` | Change clothing from this point onward. The portrait stays separate. |
-| `Holder ticket: Owen` | Record an exchange after the handoff. A holder can be a person or location. Mention the prop in each action where it must appear. |
+| `Holder ticket: Owen` | Write this before the shot that gives Owen possession. A holder can be a person or location. Include `@ticket` in every action where it must appear. |
 | `Nora (bridge): ...` | Let the end of the final line in a shot play over the cut. Use `(off)` over a listener or insert and `(radio)` for filtered dialogue. Only visible speech drives lips. |
 | `(beat, slow)` or `(quick)` | Delay a line or adjust Piper's speaking rate. Acting notes guide the picture. Supply a recording for an exact delivery. |
 | `Pronounce Eli: Ee-lie` | Change pronunciation while keeping the written name in captions. |
@@ -69,6 +82,10 @@ Native H3 dialogue defaults to a fixed camera. To request a move, write `Camera:
 | Add to the same command | Result |
 | --- | --- |
 | `--through plan` | Review `scene.json`, `dialogue.json`, `mix.wav`, `motion.json` and `changes.json` before spending GPU time. |
+| `--through guides` | Build the voiced `blocking\preview.mp4`, `blocking\stage.blend` and per-shot guides on CPU. No stills or H3 jobs. |
+| `--blocking my-cuts.json` | Use an edited copy of `blocking.json`. Change `frames`, actor positions or poses. Preserve shot IDs, sets and cast. A cut must fit its dialogue. |
+| `--blend my-stage.blend` | Use a saved copy of the stage with adjusted cameras or actors and the same cuts. Changed shots use the edited motion guide. |
+| `--guide shot003=blender` | Force the generated Blender guide into one shot, including a stationary shot. |
 | `--through frames` | Review the cast, sets and shot openings under `looks`. |
 | `--sample shot003` | After the stills, perform just that shot against the production mix. Find it under `samples`. The series pointer stays unchanged. |
 | `--lip-sync native` | Default for new episodes. H3 follows the timed recording directly. Only `--lip-sync musetalk` runs a second mouth pass. |
@@ -81,6 +98,8 @@ Native H3 dialogue defaults to a fixed camera. To request a move, write `Camera:
 | `--social` | Include titles and burned captions on the scored phone copy. |
 
 A full run saves `film.mp4` at 24 fps with 48 kHz sound. Both phone options print the path to `exports\<version>\episode.mp4`. The captioned version also saves `captions.srt`. See the [speech setup and mouth timing guide](generation/SPEECH.md) for `--lip-sync` options.
+
+The normal run makes the Blender preview automatically. A walk, requested camera move or edited guide uses REF2VA with the guide, reference photos and recorded performance. A stationary speaking shot uses FL2VA with the staged first frame and the same audio path on this installation. Check the final motion and lip timing in the movie. To adjust staging, edit a **copy** of the source file and add the appropriate option above to the same command.
 
 ### Cast a returning actor or extend a cut
 

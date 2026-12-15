@@ -4,7 +4,7 @@
 
 ## Native dialogue follow-up
 
-The original pilot's opening take barely articulated its line. In a controlled 352 × 640 test with the same June portrait and seed, moving the recording 36 frames moved the strongest match in the FL2VA mouth motion by 35 frames. The original REF2VA recipe missed it. A structured shot prompt also restored visible speech on REF2VA.
+The original pilot's opening take barely articulated its line. [Watch the controlled audio test](../TakeFive/films/review/h3-voice-delay.mp4). Moving only the recording by 36 frames shifted the strongest match in June's mouth motion by 35 frames in both FL2VA and structured REF2VA. Nora's motion shifted 37 frames with an unchanged walking guide. [Method and caveats](../TakeFive/generation/SPEECH.md#does-the-recording-control-the-mouth)
 
 New episodes default to [native H3 dialogue](../TakeFive/generation/SPEECH.md). MP3 and mono PCM WAV performances follow the same edit clock. The local face tracker flagged shots 1–3 in the original raw pilot and cleared their replacements. The new [first](../TakeFive/films/spare-key/h3-dialogue/01-the-guest.mp4) and [second](../TakeFive/films/spare-key/h3-dialogue/02-something-borrowed.mp4) episodes passed audio and picture review. The table below preserves the original MuseTalk editions.
 
@@ -16,7 +16,7 @@ New episodes default to [native H3 dialogue](../TakeFive/generation/SPEECH.md). 
 
 ## From a writer's draft
 
-- [Make-Episode.cmd](../TakeFive/Make-Episode.cmd) accepts numbered text files in any order, builds the cast and keeps playable copies under Watch. The first test in an empty project produced a voiced Blender edit.
+- [Make-Episode.cmd](../TakeFive/Make-Episode.cmd) accepts numbered text files in any order, builds the cast and keeps playable copies under Watch. The [writer's example](../TakeFive/WRITING.md) produced a 10-second voiced edit from an empty project. Its first rehearsal exposed a key outside the frame. With `4ef08ce` the key stays visible in both hands across the cut. All 86 tests passed.
 - A writer can declare `Prop envelope: A long ivory envelope with a red wax seal.` once. Use `@envelope` in each action where it should appear. IDs stay out of speech and unknown names stop before rendering. On the [second Night Desk script](../TakeFive/examples/night-desk/02.txt), Qwen 2.5 3B and the script reader tracked Leon, a cutaway, Leon and finally Nora.
 
 ## Verified episodes
