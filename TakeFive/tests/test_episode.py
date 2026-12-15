@@ -230,6 +230,30 @@ Ann: Where was it?
             with self.assertRaises(ValueError):
                 screenplay(bad+"\nJim: Wait.",state)
 
+    def test_mp3_recording_drives_the_visible_guide_and_edit_on_the_same_clock(self):
+        from takefive.production import ffmpeg
+        plan = screenplay("""Title: Last call
+Cast Ann (Kristin): Copper bob
+INT. Theatre
+Ann: It's time.
+""")
+        cast(plan,ROOT,{}, {})
+        with tempfile.TemporaryDirectory() as folder, patch("takefive.story_audio.speech") as speak:
+            root = Path(folder)
+            source = root/"voice take.MP3"
+            ffmpeg("-f","lavfi","-i","sine=frequency=550:sample_rate=32000:duration=1.5",
+                   "-ac","2","-c:a","libmp3lame",source)
+            line = plan["shots"][0]["lines"][0]["id"]
+            timing,events = write_performances(plan["shots"],root,root/"cache",12,{line:source})
+            speak.assert_not_called()
+            self.assertEqual(events[0]["source"],"recording")
+            self.assertEqual(events[0]["samples"],round(RATE*1.5))
+            mix,_ = read_wav(root/"mix.wav")
+            self.assertEqual(check_dialogue(root,plan,timing,mix)["speaking_shots"],1)
+            source.write_bytes(b"invalid")
+            with self.assertRaisesRegex(ValueError,"Cannot decode MP3 for shot001-l1"):
+                write_performances(plan["shots"],root,root/"cache",12,{line:source})
+
     def test_multiple_lines_and_offscreen_speech_across_cut(self):
         plan = screenplay("""Cast Mae (Kristin): Black bob
 Cast Roy (Ryan): Silver hair

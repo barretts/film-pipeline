@@ -16,6 +16,8 @@ To add the first-frame checkpoint to another base installation, point this comma
 
 Inspect `motion.json` for the selected model, prompt and framing of each speaker. Use `--sample shot001` to review a take with its original timed sound before rendering the full script.
 
+For prerecorded speech, add `--recording "shot001-l1=C:\takes\june.mp3"` to the episode command. Use the line ID in `dialogue.json` and the matching words in the script. MP3 or mono 16-bit PCM WAV works. Keep music off the recording. The importer matches the level, preserves pauses and places the same performance on the 48 kHz edit and camera tracks. The scored export adds music afterward.
+
 ## Optional MuseTalk installation
 
 This Windows workstation already has this renderer in `TakeFive/runtime/sync`. No server or download is required. The rendering environment is isolated from the main ComfyUI Python installation. Run the installer **only** to provision an empty installation from trusted local files. Use PowerShell from `TakeFive`.

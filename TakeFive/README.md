@@ -72,7 +72,7 @@ Native H3 dialogue defaults to a fixed camera. To request a move, write `Camera:
 | `--through frames` | Review the cast, sets and shot openings under `looks`. |
 | `--sample shot003` | After the stills, perform just that shot against the production mix. Find it under `samples`. The series pointer stays unchanged. |
 | `--lip-sync native` | Default for new episodes. H3 follows the timed recording directly. Only `--lip-sync musetalk` runs a second mouth pass. |
-| `--recording shot003-l1=voice.wav` | Replace one line with a mono 16-bit PCM WAV. The editor adapts to its duration. |
+| `--recording shot003-l1=voice.mp3` | Use an MP3 or mono 16-bit PCM WAV for one line. Keep the matching transcript in the script. The edit follows the recorded duration. |
 | `--guide shot003=movement.mp4` | Use a portrait Blender guide alongside the cast, opening and dry speech. Match the duration from `render.json` at 24 fps. |
 | `--restage shot003=57` | Change one opening image seed. |
 | `--retake shot003=57` | Change one motion seed while keeping the opening image. |

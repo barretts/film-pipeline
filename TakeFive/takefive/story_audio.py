@@ -1,11 +1,12 @@
 """Schedule dialogue once on the film clock and derive the dry camera guides from it."""
 import math
 import shutil
+import subprocess
 
 import numpy as np
 
 from .audio import RATE, read_wav, save_wav, speech
-from .script import FPS, dump
+from .script import FPS, binary, dump
 
 
 FRAME = RATE // FPS
@@ -46,7 +47,17 @@ def add_audio(track, source, start, gain=1.0):
 
 def performance(line, cache, recording):
     if recording is not None:
-        samples, rate = read_wav(recording)
+        if str(recording).casefold().endswith(".mp3"):
+            # A shot cannot exceed 15 seconds. Decode one extra second so
+            # oversize lines reach the normal duration check without truncating a take.
+            decoded = subprocess.run([binary("ffmpeg"),"-v","error","-xerror","-nostdin",
+                                      "-f","mp3","-i",str(recording),"-map","0:a:0","-t","16",
+                                      "-ac","1","-ar",str(RATE),"-f","s16le","pipe:1"],capture_output=True)
+            if decoded.returncode:
+                raise ValueError(f"Cannot decode MP3 for {line['id']}: {recording}")
+            samples,rate = np.frombuffer(decoded.stdout,dtype="<i2").astype(float)/32768,RATE
+        else:
+            samples, rate = read_wav(recording)
         if not len(samples) or np.max(np.abs(samples)) < .001:
             raise ValueError(f"Empty performance for {line['id']}")
         if rate != RATE:
