@@ -43,6 +43,16 @@ The key swings in the door lock.
 
 
 class EpisodeBlockingTests(unittest.TestCase):
+    def test_saved_direction_leaves_endings_to_current_script(self):
+        import episodes
+        shot = dict(id="shot001",camera="wide",place="Lobby",visible=["Eli"])
+        old = dict(shot,direction=dict(lens="35",ending="Smile",override="Track forward"))
+        with patch.object(episodes,"read_json",return_value={"shots":[old]}):
+            notes = episodes.saved_direction({"shots":[shot]},Path("director.json"))
+            self.assertEqual(notes,{"shot001":{"lens":"35","ending":"Smile"}})
+            with self.assertRaises(ValueError):
+                episodes.saved_direction({"shots":[dict(shot,camera="close")]},Path("director.json"))
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)

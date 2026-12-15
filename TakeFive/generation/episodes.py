@@ -28,6 +28,7 @@ def options(cli):
                        help="Use both Blender camera endpoints for each shot, including local-only runs")
     group.add_argument("--director-model",choices=["deepseek/deepseek-v4-flash-0731","qwen/qwen3.8-flash"],
                        help="Send screenplay text only to OpenRouter for camera and end pose direction")
+    group.add_argument("--reuse-direction",type=Path,help="Keep lenses and pose notes from a previous director.json with matching cuts")
     group.add_argument("--director-key-file",type=Path,help="OpenRouter key or env file")
     group.add_argument("--vertical", action="store_true",help="Direct a paragraph as a portrait episode")
     group.add_argument("--series",help="Series name. Reuse the preceding episode's cast and sets.")
@@ -162,6 +163,15 @@ def camera_notes(plan,args):
     return result
 
 
+def saved_direction(plan, path):
+    previous = read_json(path)["shots"]
+    def layout(shots):
+        return [(s["id"],s["camera"],s["place"],s["visible"]) for s in shots]
+    if layout(previous)!=layout(plan["shots"]) or not all(s.get("direction") for s in previous):
+        raise ValueError("Reuse direction requires a directed episode with matching shots, views, places and cast")
+    return {s["id"]:{k:s["direction"][k] for k in ("ending","lens")} for s in previous}
+
+
 def run(story, args):
     from directed_video import episode_guides
     from make_film import choose_takes, exclusive, inputs_signature
@@ -176,7 +186,12 @@ def run(story, args):
         previous = current(folder.parent/f"e{args.episode-1:02}") if args.episode>1 else None
         base = None
     plan, sources = compile_script(story,args,previous,len(base[2]["shots"]) if base else 0)
-    notes = camera_notes(plan,args) if getattr(args,"director_model",None) else {}
+    if getattr(args,"reuse_direction",None):
+        if getattr(args,"director_model",None):
+            raise ValueError("Choose either --reuse-direction or --director-model")
+        notes = saved_direction(plan,args.reuse_direction)
+    else:
+        notes = camera_notes(plan,args) if getattr(args,"director_model",None) else {}
     if notes:
         for shot in plan["shots"]:
             shot["direction"] = notes[shot["id"]]
