@@ -1,7 +1,9 @@
 Title: The Spare Key - Something Borrowed
 
 INT. Lobby
-Eli glances toward the stairs, eyes wide.
+View Eli: Reverse angle. Dark teal fluted wall and the curved brass banister of the hotel staircase in soft focus. A warm amber globe sconce.
+Camera: close, locked camera, near frontal portrait with soft light on the face
+Eli glances slightly to the left of the lens, eyes wide, his head still.
 Eli (urgent): Keep your voice down.
 Eli: Who else knows she's alive?
 
@@ -9,7 +11,8 @@ June blinks back tears.
 June (hurt): You let me cry at an empty grave.
 June: Every Sunday.
 
-Eli looks down, then meets her eyes.
+Camera: medium, chest up, static shot facing almost straight ahead
+Eli lowers his eyes, then meets her gaze.
 Eli: My father paid her to leave.
 Eli (ashamed): I thought it was the only way we could be together.
 

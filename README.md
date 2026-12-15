@@ -2,6 +2,10 @@
 
 **Project goal** — Turn a plain-text script into a shot-by-shot video script and a finished film in one workflow. Start with a fresh cast or reuse actors and voices across films.
 
+**Watch The Spare Key** · [The Guest](TakeFive/films/spare-key/01-the-guest.mp4) · [Something Borrowed](TakeFive/films/spare-key/02-something-borrowed.mp4) · [The Last Page](TakeFive/films/spare-key/03-the-last-page.mp4) · [Six Minutes](TakeFive/films/spare-key/04-six-minutes.mp4)
+
+On the night before her wedding, a hotel clerk checks in a guest whose funeral she attended. The four vertical episodes follow June and Eli from the lobby to room nine. The [production notes](docs/production.md) cover camera direction, render costs and the final checks.
+
 Start with the [vertical series guide](TakeFive/README.md#produce-a-vertical-series) and the [Spare Key scripts](TakeFive/examples/spare-key/). The [progress log](docs/progress.md) records the tests and cuts. The [implementation plan](docs/implementation-plan.md) and [H3 research](docs/script-to-video.md) explain the design.
 
 Run from `TakeFive` in PowerShell. This first step prepares a script, measured performances and a shot list for review. Replace `--through plan` with `--score` for the finished film with music. Add captions later with `--social`.

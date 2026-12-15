@@ -11,7 +11,9 @@ Run from `F:\film-pipeline\TakeFive` in PowerShell. The launcher starts and stop
 .\Make-Film.cmd .\examples\spare-key\04.txt --series spare-key --episode 4 --seed 4104 --lip-sync musetalk --retake shot009=41409 --score
 ~~~
 
-**Watch the pilots** · [The Guest](films/spare-key/01-the-guest.mp4) · [Something Borrowed](output/series/spare-key/e02/9464217514f5bc03/exports/51357410ef869241/episode.mp4)
+**Watch The Spare Key** · [The Guest](films/spare-key/01-the-guest.mp4) · [Something Borrowed](films/spare-key/02-something-borrowed.mp4) · [The Last Page](films/spare-key/03-the-last-page.mp4) · [Six Minutes](films/spare-key/04-six-minutes.mp4)
+
+The [production notes](../docs/production.md) give the measured render times, release revisions and verification steps. The MP4s in `films/spare-key` are the checked phone exports. Changes to a screenplay create a new revision in `output` and leave these release copies intact.
 
 Run the commands in order. The first casts two actors from text and saves them to the library. Each following episode reads the previous episode's last completed revision. It inherits portraits, voices, clothes, locations, camera views, props and story history. The writer supplies the next events. The two short pilots use preview resolution. The last two scripts use the same production workflow at full size.
 
