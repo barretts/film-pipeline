@@ -62,13 +62,28 @@ def dialogue_direction(shot, labels, setting, style, lines, start, end, guided):
         stop = (min(end,line["at_sample"]+line["samples"])-start)/48000
         tone = f" ({line['tone']})" if line["tone"] else ""
         performance.append(f'[{onset:.2f}-{stop:.2f}] S1 speaks clearly{tone} <d>[English] {line["text"]} </d>')
-    return (f"For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced. "
+    prefix = (f"For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced. "
             "The composition retains the character and scene from the opening frame.\n\n"
             f"S1 is the person in <Picture 1>, {subject}. {setting}\n\n{style} {camera}\n\n"
-            f"integrated_multimodal_description:\n[Shot 1] [0.00-{(end-start)/48000:.2f}] {action} "
-            "S1's lips form each word and relax in the pauses.\n"+"\n".join(performance)+
-            "\n\noverall_soundscape:\nS1's clear voice follows the supplied recording. Faint room tone, no other speech."
-            "\nnon_diegetic_music: None.\n"), locked
+            f"integrated_multimodal_description:\n[Shot 1] [0.00-{(end-start)/48000:.2f}] ")
+    sound = ("\n\noverall_soundscape:\nS1's clear voice follows the supplied recording. Faint room tone, no other speech."
+             "\nnon_diegetic_music: None.\n")
+    spoken = "\n".join(performance)
+    prompt = prefix+action+" S1's lips form each word and relax in the pauses.\n"+spoken+sound
+
+    # A turn or reaction can dominate a short line even across multiple seeds.
+    # The second take prioritizes speech without changing its timing or words.
+    focus = ("S1 is talking. The face is clearly visible in three-quarter view throughout the line. "
+             "The jaw and lips move distinctly in sync with the voice, then the mouth closes.")
+    if guided:
+        focus += " Follow the movement in <Video 1> while speaking."
+    tail = ""
+    if not guided and (end-start)/48000-stop>1.:
+        turn = re.search(r"\bturns? (?:towards?|to|away from) [^.,;]+",action,re.I)
+        if turn:
+            gesture = re.split(r"\s+and\s+|\s+then\s+",turn[0],flags=re.I)[0]
+            tail = f"\n[{stop+.25:.2f}-{(end-start)/48000:.2f}] After speaking, S1 {gesture} in silence."
+    return prompt, locked, prefix+focus+"\n"+spoken+tail+sound
 
 
 def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=None, *,
@@ -164,8 +179,9 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
                  and start <= e["at_sample"] < end]
         take_seed = (retakes or {}).get(key,seed_for(seed,"motion",key))
         if dialogue_model and lines:
-            prompt,locked = dialogue_direction(shot,labels,setting,style,lines,start,end,key in guided)
+            prompt,locked,retry = dialogue_direction(shot,labels,setting,style,lines,start,end,key in guided)
             motion["shots"][key] = {"cast":cast,"seed":take_seed,"photo_frames":[0],"prompt":prompt,
+                                    "speech_retry":retry,
                                     "model":"ref2va" if key in guided else dialogue_model,"locked_camera":locked}
             continue
         dialogue = []

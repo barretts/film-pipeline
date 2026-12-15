@@ -134,6 +134,18 @@ Tom (off): I see him.
         _,motion,_ = episode_recipes(*args,dialogue_model="ref2va")
         self.assertEqual(motion["shots"]["shot001"],dict(first,model="ref2va"))
 
+    def test_dialogue_retry_keeps_turn_and_exact_words_on_the_original_clock(self):
+        from story_pictures import dialogue_direction
+        shot = {"action":"Leon turns toward the lift and whispers", "camera":"close", "visible":["Leon"]}
+        line = {"text":"Your sister.","at_sample":15360,"samples":33398,"tone":""}
+        first,locked,retry = dialogue_direction(shot,["Leon"],"Lobby","cinema",[line],0,5*RATE,False)
+        self.assertTrue(locked)
+        for prompt in (first,retry):
+            self.assertEqual(prompt.count("<d>[English] Your sister. </d>"),1)
+            self.assertIn("[0.32-1.02]",prompt)
+        self.assertIn("[1.27-5.00] After speaking, S1 turns toward the lift in silence.",retry)
+        self.assertNotIn("whispers",retry)
+
     def test_camera_lock_in_action_prose_follows_the_camera_and_respects_lens_notes(self):
         pilot = screenplay((ROOT/"examples/spare-key/01.txt").read_text(encoding="utf-8"))
         shot = pilot["shots"][3]

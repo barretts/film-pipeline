@@ -44,9 +44,11 @@ print(json.dumps([summary(speech,static),summary(speech,moving),summary(speech,s
         import make_film
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            direction = {"shots":{"speaker":{"model":"fl2va","seed":13},"listener":{"seed":44}}}
+            direction = {"shots":{"speaker":{"model":"fl2va","seed":13,"prompt":"Turn","speech_retry":"Speak first"},
+                                  "listener":{"seed":44}}}
             rendered = []
             def prepare(project,looks,recipe,*args):
+                self.assertEqual(recipe["shots"]["speaker"]["prompt"],"Speak first" if rendered else "Turn")
                 return project/str(len(rendered)),{"direction":recipe,
                     "shots":{k:{"key":str(v["seed"]),"frames":48} for k,v in recipe["shots"].items()}}
             def render(job,plan,models,nodes,keys,*,activity):

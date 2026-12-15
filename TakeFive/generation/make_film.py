@@ -118,7 +118,10 @@ def choose_takes(project, runtime, direction, seed, only=None):
         print("Automatic second takes after picture and dialogue checks:",", ".join(flagged),flush=True)
         alternate = deepcopy(direction)
         for name in flagged:
-            alternate["shots"][name]["seed"] = seed_for(seed,"second-take",name)
+            take = alternate["shots"][name]
+            take["seed"] = seed_for(seed,"second-take",name)
+            if attempts[name][0]["inspection"].get("dialogue",{}).get("speech_warning") and take.get("speech_retry"):
+                take["prompt"] = take["speech_retry"]
         altjob, altplan = h3.prepare(project,looks,alternate,jobs,machine)
         plans.append(altjob)
         retries = h3.render_takes(altjob,altplan,models,nodes,flagged,activity=activity)
