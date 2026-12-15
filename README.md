@@ -4,7 +4,7 @@
 
 Start with the [vertical series guide](TakeFive/README.md#produce-a-vertical-series) and the [Spare Key scripts](TakeFive/examples/spare-key/). The [progress log](docs/progress.md) records the tests and cuts. The [implementation plan](docs/implementation-plan.md) and [H3 research](docs/script-to-video.md) explain the design.
 
-Run from `TakeFive` in PowerShell. This first step prepares a script, measured performances and a shot list for review. Omit `--through plan` to render the film. Use `--social` for the captioned and scored copy.
+Run from `TakeFive` in PowerShell. This first step prepares a script, measured performances and a shot list for review. Replace `--through plan` with `--score` for the finished film with music. Add captions later with `--social`.
 
 ~~~powershell
 .\Make-Film.cmd .\examples\spare-key\01.txt --series spare-key --episode 1 --preview --seed 4101 --through plan

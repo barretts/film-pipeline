@@ -104,7 +104,10 @@ def review(path):
         delivery = read_json(path.parent / "delivery.json")
         if delivery["film"] != data["sha256"]:
             raise ValueError("Export belongs to a different master")
-        for name in ("episode.mp4", "captions.ass", "captions.srt"):
+        outputs = ["episode.mp4"]
+        if delivery.get("overlay", True):
+            outputs.extend(["captions.ass", "captions.srt"])
+        for name in outputs:
             verified(path.parent / name, delivery["files"][name])
         media = delivery["media"]
     else:

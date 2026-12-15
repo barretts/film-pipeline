@@ -5,11 +5,11 @@
 Run from `F:\film-pipeline\TakeFive` in PowerShell. The launcher starts and stops a private ComfyUI process. It uses the installed models. Keep `runtime` and `work` with the project.
 
 ~~~powershell
-.\Make-Film.cmd .\examples\spare-key\01.txt --series spare-key --episode 1 --preview --seed 4101 --save-actor June=june --save-actor Eli=eli --lip-sync musetalk --social
-.\Make-Film.cmd .\examples\spare-key\02.txt --series spare-key --episode 2 --preview --seed 4102 --lip-sync musetalk --social
+.\Make-Film.cmd .\examples\spare-key\01.txt --series spare-key --episode 1 --preview --seed 4101 --save-actor June=june --save-actor Eli=eli --lip-sync musetalk --score
+.\Make-Film.cmd .\examples\spare-key\02.txt --series spare-key --episode 2 --preview --seed 4102 --lip-sync musetalk --score
 ~~~
 
-**Watch the pilots** · [The Guest](output/series/spare-key/e01/f7160d9bc8dd46aa/exports/4f78eddc772fc986/episode.mp4) · [Something Borrowed](output/series/spare-key/e02/9464217514f5bc03/exports/c4addb92f670f227/episode.mp4)
+**Watch the pilots** · [The Guest](output/series/spare-key/e01/f7160d9bc8dd46aa/exports/f55e7dccbd655d34/episode.mp4) · [Something Borrowed](output/series/spare-key/e02/9464217514f5bc03/exports/51357410ef869241/episode.mp4)
 
 The first command casts two actors from text. The second reads the previous episode's last completed revision. It inherits portraits, voices, clothes, locations, camera views, props and story history. The writer supplies the next events. Each cut can start from the saved references, so a scene can last several minutes.
 
@@ -62,9 +62,10 @@ The measured recordings set the final duration. Split a beat that needs more tha
 | `--restage shot003=57` | Change one opening image seed. |
 | `--retake shot003=57` | Change one motion seed while keeping the opening image. |
 | `--preview` | Generate 352 × 640 footage and master it at 360 × 640. Production uses 576 × 1024. |
-| `--social` | Add an upscaled, scored and captioned phone copy at 720 × 1280 for previews or 1080 × 1920 for production. |
+| `--score` | Export a stereo phone copy with music and no text. Previews upscale to 720 × 1280 and production upscales to 1080 × 1920. |
+| `--social` | Include titles and burned captions on the scored phone copy. |
 
-A full run saves `film.mp4` at 24 fps with 48 kHz sound. `--social` prints the path to `exports\<version>\episode.mp4` with a separate `captions.srt` beside it. See the [speech setup and mouth timing guide](generation/SPEECH.md) for `--lip-sync` options.
+A full run saves `film.mp4` at 24 fps with 48 kHz sound. Both phone options print the path to `exports\<version>\episode.mp4`. The captioned version also saves `captions.srt`. See the [speech setup and mouth timing guide](generation/SPEECH.md) for `--lip-sync` options.
 
 ### Cast a returning actor or extend a cut
 
@@ -96,6 +97,8 @@ $revision = Join-Path $folder (Get-Content -Raw "$folder\current.json" | Convert
 .\runtime\sync\python.exe -I -B .\generation\review_sync.py $revision
 .\runtime\sync\python.exe -I -B .\generation\review_camera.py $revision
 ~~~
+
+For a new export from a completed edit, run `.\Make-Film.cmd $revision --score` or `.\Make-Film.cmd $revision --social`. This skips generation and keeps the series pointer unchanged.
 
 Pass an exported `episode.mp4` to `takefive.review` to check that file with its receipts. It decodes the picture and compares recorded dialogue at the planned sample positions. Review the mouths, acting, backgrounds and hands visually. The camera estimate can include motion by the actor.
 

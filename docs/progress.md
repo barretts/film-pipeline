@@ -9,6 +9,7 @@ Produce four connected vertical episodes from text through [Make-Film](../TakeFi
 - [Something Borrowed](../TakeFive/output/series/spare-key/e02/9464217514f5bc03/exports/c4addb92f670f227/episode.mp4) runs 22.04 seconds. The two episodes share six portrait, wardrobe, lobby and key hashes. The listener stays silent under Eli's offscreen lines.
 - Both pilots passed full decode, frame and audio review. All 16 lines matched the recorded performances at the expected times. Social copies include captions and an original score at −16 LUFS. Clean edits remain available.
 - Saved the cast in `8b58c52`. Added timed dialogue, portrait staging checks, per-shot samples, extension with shot hash checks, selective reuse and GPU costs.
+- The [guide](../TakeFive/README.md) links the clean phone exports. Both passed full decode with byte-identical stereo audio to the captioned versions. `--score` skips titles and subtitles entirely. Passing an edit directory allows a later export without running inference.
 
 ## In production
 

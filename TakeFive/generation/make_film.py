@@ -168,7 +168,7 @@ def make(story, label, seed, count, style, output):
 def main():
     import episodes
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("story",nargs="?",type=Path,help="Plain UTF-8 text file, optionally with quoted dialogue")
+    cli.add_argument("story",nargs="?",type=Path,help="UTF-8 story, or a completed revision to export again")
     cli.add_argument("--seed",type=int,default=41,help="Repeatable starting seed")
     cli.add_argument("--shots",type=int,help="Number of camera shots, 1 to 16")
     cli.add_argument("--style",default=STYLE,help="Visual direction applied consistently across the film")
@@ -181,6 +181,14 @@ def main():
         return
     if not 0 <= args.seed <= 2147483647:
         cli.error("--seed must be between 0 and 2147483647")
+    if args.story and args.story.is_dir():
+        if not (args.score or args.social) or not (args.story/"run.json").is_file():
+            cli.error("For an export, supply a completed episode revision and --score or --social")
+        from takefive.social import export
+        project = args.story.resolve()
+        number = re.fullmatch(r"e([0-9]{2,4})",project.parent.name)
+        print(export(project,int(number[1]) if number else args.episode,overlay=args.social),flush=True)
+        return
     if args.story:
         story, label = args.story.read_text(encoding="utf-8-sig"), args.story.stem
     elif sys.stdin.isatty():
@@ -194,7 +202,8 @@ def main():
         story,label = sys.stdin.read(),"film"
     if not story.strip():
         cli.error("Supply a nonempty film brief")
-    if (args.vertical or args.series or args.extend or args.preview or args.social or args.sample or args.through!="film" or args.cast or args.save_actor
+    if (args.vertical or args.series or args.extend or args.preview or args.social or args.score or args.sample
+            or args.through!="film" or args.cast or args.save_actor
             or args.guide or args.retake or args.restage or args.voice or args.recording or args.episode!=1 or args.lip_sync!="auto"
             or is_screenplay(story)):
         args.out = args.out or ROOT/"output"/"series"

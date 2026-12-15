@@ -27,6 +27,7 @@ def options(cli):
     group.add_argument("--episode",type=int,default=1,help="Episode number, starting at 1")
     group.add_argument("--extend",type=Path,metavar="REVISION",help="Append this script to a finished revision")
     group.add_argument("--preview",action="store_true",help="Generate at 352x640, master at 360x640")
+    group.add_argument("--score",action="store_true",help="Deliver the stereo phone mix without text on the picture")
     group.add_argument("--social",action="store_true",help="Also deliver phone captions and an original suspense score")
     group.add_argument("--lip-sync",choices=["auto","native","musetalk"],default="auto",
                        help="Refine visible speakers with local MuseTalk if installed, or use native H3")
@@ -78,9 +79,9 @@ def publish(project):
 def deliver(project, args):
     path = project/"film.mp4"
     if args.through=="film":
-        if args.social:
+        if args.social or args.score:
             from takefive.social import export
-            path = export(project,args.episode)
+            path = export(project,args.episode,overlay=args.social)
         publish(project)
     return path
 

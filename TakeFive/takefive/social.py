@@ -133,8 +133,8 @@ def loudness(wav):
             f":offset={levels['target_offset']}:linear=true")
 
 
-def export(project, episode):
-    """Produce an independent share copy with timed captions, and keep the clean master."""
+def export(project, episode, *, overlay=True):
+    """Master stereo audio independently of optional titles and captions."""
     start = time.monotonic()
     receipt = read_json(project/"run.json")
     movie = verified(project/"film.mp4",receipt["sha256"])
@@ -144,7 +144,7 @@ def export(project, episode):
     width,height = (720,1280) if media["width"]<540 else (1080,1920)
     inputs = [receipt["sha256"],checksum(project/"mix.wav"),events,title,episode,
               checksum(Path(__file__)),checksum(Path(score.__file__))]
-    key = digest(*inputs)
+    key = digest(*inputs,overlay)
     folder = project/"exports"/key[:16]
     folder.mkdir(exist_ok=True,parents=True)
     delivery,report = folder/"episode.mp4",folder/"delivery.json"
@@ -159,12 +159,16 @@ def export(project, episode):
         audio,rate = read_wav(project/"mix.wav")
         if rate!=RATE or len(audio)!=media["frames"]*(RATE//24):
             raise ValueError("Production audio has changed length or sample rate")
-        cues = captions(events,audio)
+        cues = captions(events,audio) if overlay else []
         del audio
-        text_artifacts(temp,cues,title,episode,media["seconds"])
         score.mix(project/"mix.wav",temp/"stereo.wav",events,episode)
         vf = (f"scale={width}:{height}:flags=lanczos:out_color_matrix=bt709,setsar=1,"
-              "unsharp=5:5:0.24:3:3:0,ass=captions.ass")
+              "unsharp=5:5:0.24:3:3:0")
+        outputs = ["episode.mp4"]
+        if overlay:
+            text_artifacts(temp,cues,title,episode,media["seconds"])
+            outputs.extend(["captions.ass","captions.srt"])
+            vf += ",ass=captions.ass"
         subprocess.run([binary("ffmpeg"),"-v","error","-xerror","-nostdin","-i",movie.resolve(),
                         "-i","stereo.wav","-map","0:v:0","-map","1:a:0","-vf",vf,
                         "-af",loudness(temp/"stereo.wav"),"-ar","48000","-ac","2","-c:a","aac","-b:a","192k",
@@ -172,9 +176,10 @@ def export(project, episode):
                         "-color_trc","bt709","-color_primaries","bt709","-movflags","+faststart",
                         "-metadata","title="+title,"episode.mp4"],check=True,cwd=temp)
         checked = verify_film(temp/"episode.mp4",media["frames"],width,height)
-        files = {file:checksum(temp/file) for file in ("episode.mp4","captions.ass","captions.srt")}
+        files = {file:checksum(temp/file) for file in outputs}
         dump(temp/"delivery.json",{"key":key,"episode":episode,"film":receipt["sha256"],"media":checked,
-                                  "titles":len(cues),"files":files,"seconds":round(time.monotonic()-start,2)})
+                                  "overlay":overlay,"titles":len(cues),"files":files,
+                                  "seconds":round(time.monotonic()-start,2)})
         for name in [*files,"delivery.json"]:
             os.replace(temp/name,folder/name)
     return delivery

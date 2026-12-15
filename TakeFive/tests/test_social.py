@@ -2,6 +2,7 @@
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -48,4 +49,10 @@ class DeliveryTests(unittest.TestCase):
             modified = delivered.stat().st_mtime_ns
             self.assertEqual(delivered,export(project,2))
             self.assertEqual(modified,delivered.stat().st_mtime_ns)
+            with patch("takefive.social.captions",side_effect=AssertionError("Unexpected subtitle pass")):
+                clean = export(project,2,overlay=False)
+            self.assertNotEqual(clean,delivered)
+            self.assertFalse((clean.parent/"captions.ass").exists())
+            self.assertEqual(verify_film(clean,48,720,1280)["seconds"],2.)
+            self.assertEqual(delivered.stat().st_mtime_ns,modified)
             self.assertEqual(original,checksum(movie))
