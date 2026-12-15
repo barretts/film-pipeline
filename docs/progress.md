@@ -18,4 +18,6 @@ Target four connected vertical episodes from new scripts through Make-Film. The 
 - [Something Borrowed](../TakeFive/output/series/spare-key/e02/9464217514f5bc03/exports/c4addb92f670f227/episode.mp4) runs 22.04 seconds. Both pilots passed full decode, dialogue and frame review. Confirmed six identical cast, wardrobe, set and key reference hashes. June stays silent during Eli's offscreen lines. Fixed color metadata at the listener cut and lowered captions clear of the actors' lips.
 - 47 tests passed. New shots can take a timed Blender guide. Each run records expected changes, actual reuse and stage costs.
 
-Next up is the upstairs scene at production resolution, with separate views for each actor and dialogue across cuts.
+- The first long episode is staged from 17 scripted shots and 25 lines, timed at 67.5 seconds. A pronunciation override fixes Eli's name and preserves the caption spelling. The preflight now screens speaking shots for a usable face and bounds retries to one alternate.
+
+Next check the new elevator reverse, the key insert and both dialogue bridges before accepting the production edit.

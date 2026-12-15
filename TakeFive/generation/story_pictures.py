@@ -49,11 +49,19 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
         setting = state["places"][shot["place"]]["appearance"]
         if shot.get("view"):
             view = shot["view"]
-            location = still(f"{location}_view_{digest(view)[:10]}",
-                             f"Countershot in the same empty space as image 1. Relocate the camera. {view} "
-                             f"Keep the architectural materials, palette and lighting. {setting} No people.",
-                             [location])
-            setting = f"{setting} This angle faces {view}"
+            key_view = f"{location}_view_{digest(view)[:10]}"
+            if view.casefold().startswith("reverse angle"):
+                # Feeding the opposite wall back into FLUX tends to reproduce that
+                # wall behind both actors. Give a reverse its own background plate.
+                location = still(key_view,f"Single empty architectural photograph. {view} "
+                                 f"Set design for {shot['place']}. {setting} The camera sees only {view} No people.")
+                setting = view
+            else:
+                location = still(key_view,
+                                 f"Countershot in the same empty space as image 1. Relocate the camera. {view} "
+                                 f"Keep the architectural materials, palette and lighting. {setting} No people.",
+                                 [location])
+                setting = f"{setting} This angle faces {view}"
         cast, labels = [], []
         for name in shot["visible"]:
             person = people[name]
@@ -82,9 +90,15 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
             framing += ". "+shot["lens"]
         occupants = ("Only "+", ".join(shot["visible"])+" in view." if shot["visible"] else "No people visible.")
         descriptions = " ".join(f"Image {j+2}: {label}." for j,label in enumerate(labels))
-        still(key,f"Film still. {framing}. {occupants} {shot['opening']} Image 1 supplies only the location "
-              f"and light. {setting} {descriptions} Match each person's exact face, hair and clothing. "
-              "One full-bleed frame, spontaneous dramatic moment, no montage.", [location,*cast],persistent=False)
+        if shot["camera"]=="insert" and not shot["visible"] and cast:
+            objects = " ".join(f"Image {j+1}: {label}." for j,label in enumerate(labels))
+            still(key,f"Cinematic macro close-up. {objects} {shot['opening']} {framing}. "
+                  f"Match the entire object in each photograph, in exact detail. No faces. "
+                  f"Defocused background in {shot['place']}. {setting}",cast,persistent=False)
+        else:
+            still(key,f"Film still. {framing}. {occupants} {shot['opening']} Image 1 supplies only the location "
+                  f"and light. {setting} {descriptions} Match each person's exact face, hair and clothing. "
+                  "One full-bleed frame, spontaneous dramatic moment, no montage.", [location,*cast],persistent=False)
         refs = " ".join(f"<Picture {j+1}> shows {label}." for j,label in enumerate(labels))
         start = timing["starts"][i]*2000
         end = start+timing["lengths"][i]*2000

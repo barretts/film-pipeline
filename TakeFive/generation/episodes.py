@@ -135,6 +135,7 @@ def run(story, args):
     style = args.style if args.style != STYLE else SERIAL_STYLE
     sync = performance.resolve(runtime,args.lip_sync)
     signature = digest(inputs_signature(runtime),checksum(Path(__file__)),checksum(Path(performance.__file__)),sync,
+                       checksum(performance.REVIEW) if sync else None,
                        checksum(Path(__file__).with_name("directed_video.py")),
                        [checksum(ROOT/"takefive"/file) for file in ("screenplay.py","casting.py","extension.py")])
     key = digest("episode-v1",story,plan,args.seed,style,args.preview,signature,retakes,restages,guide_hashes,
@@ -182,8 +183,13 @@ def run(story, args):
         with exclusive(queue):
             with measure(project,"stills") as photos:
                 opening_frames.render(project,runtime)
+                review = performance.restage(project,runtime,stills) if sync else []
             freeze(project,plan,assets)
             library_action(args,project)
+            if review:
+                print("Check the opening faces for",", ".join(review),flush=True)
+                if args.through=="film":
+                    raise ValueError("Use a closer single or --restage for "+", ".join(review))
             if args.through=="frames":
                 return project/"looks"
             with measure(project,"motion") as motion:

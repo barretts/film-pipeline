@@ -64,6 +64,7 @@ Ann: Where was it?
         self.assertEqual(insert["visible"],[])
         self.assertEqual(insert["cue"],"click")
         self.assertEqual(motion["shots"]["shot002"]["cast"],["prop_pin"])
+        self.assertEqual(photo["shots"]["shot002"]["references"],["prop_pin"])
         self.assertNotIn("Held by",motion["shots"]["shot002"]["prompt"])
         self.assertIn("static camera",motion["shots"]["shot001"]["prompt"])
         self.assertNotEqual(photo["shots"]["shot001"]["references"][0],

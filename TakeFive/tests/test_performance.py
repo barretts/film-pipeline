@@ -20,6 +20,24 @@ from takefive.script import dump
 
 
 class PerformanceTests(unittest.TestCase):
+    def test_opening_retry_is_bounded_to_the_untrackable_speaker(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            stills = {"shots":{n:{"prompt":"looks up","seed":i,"references":["actor","hotel"]}
+                               for i,n in enumerate(("speaker","listener","distant"))}}
+            review = {"speaker":{"warning":""},"distant":{"warning":"no trackable face"}}
+            dump(root/"opening-takes.json",{"distant":{"key":"first"}})
+            with patch.object(performance,"check_openings",return_value=review) as checks,\
+                    patch("opening_frames.render") as render:
+                self.assertEqual(performance.restage(root,root,stills),["distant"])
+            self.assertEqual(checks.call_count,2)
+            render.assert_called_once()
+            attempts = render.call_args.kwargs["replacements"]
+            self.assertEqual(list(attempts),["distant"])
+            self.assertEqual(attempts["distant"]["references"],["actor","hotel"])
+            self.assertNotEqual(attempts["distant"]["seed"],2)
+            self.assertEqual(read_json(root/"restaging.json")["replaced"]["distant"]["key"],"first")
+
     def test_auto_and_explicit_selection(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

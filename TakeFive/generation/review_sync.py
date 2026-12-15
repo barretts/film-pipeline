@@ -32,6 +32,40 @@ def aperture(frame, mesh):
     return distance(13,14)/max(1,distance(61,291))
 
 
+def stage_report(project):
+    """Screen visible singles at the intended render size before committing to H3."""
+    direction = json.loads((project/"motion.json").read_text(encoding="utf-8"))
+    w,h = direction["camera_width"],direction["camera_height"]
+    report = {}
+    with mp.solutions.face_mesh.FaceMesh(static_image_mode=True,max_num_faces=1,
+                                        min_detection_confidence=.45) as mesh:
+        for name in direction["shots"]:
+            rms = signal(project/(name+"-camera.wav"))
+            if not np.any(rms):
+                continue
+            src = project/"looks"/(name+".png")
+            frame = cv2.imdecode(np.fromfile(str(src),dtype=np.uint8),cv2.IMREAD_COLOR)
+            frame = cv2.resize(frame,(w,h),interpolation=cv2.INTER_AREA)
+            result = mesh.process(cv2.cvtColor(frame,cv2.COLOR_BGR2RGB))
+            row = {"warning":"no trackable face"}
+            if result.multi_face_landmarks:
+                xy = np.array([(p.x*w,p.y*h) for p in result.multi_face_landmarks[0].landmark])
+                span = np.linalg.norm(xy[61]-xy[291])
+                mid = (xy[13]+xy[14])/2
+                cheek = np.linalg.norm(xy[234]-xy[454])
+                turn = abs(xy[1,0]-(xy[234,0]+xy[454,0])/2)/max(1,cheek)
+                warning = ""
+                if span<max(12,w*.046):
+                    warning = "small mouth"
+                elif turn>.70:
+                    warning = "extreme profile"
+                elif not (0<mid[0]<w and 0<mid[1]<h):
+                    warning = "mouth out of frame"
+                row = {"mouth_pixels":round(float(span),1),"turn":round(float(turn),2),"warning":warning}
+            report[name] = row
+    return report
+
+
 def summary(audio,lips):
     valid = np.isfinite(lips)
     active = audio>.018
@@ -87,6 +121,7 @@ if __name__=="__main__":
     cli.add_argument("--shot",help="Inspect just one raw take (requires --video)")
     cli.add_argument("--video",type=Path)
     cli.add_argument("--report",type=Path)
+    cli.add_argument("--openings",action="store_true",help="Check speaker staging before motion generation")
     args = cli.parse_args()
     if args.shot and not args.video:
         cli.error("--shot requires --video")
@@ -94,6 +129,10 @@ if __name__=="__main__":
     names = [s["id"] for s in scene["shots"]]
     if args.shot and args.shot not in names:
         cli.error("Unknown shot")
-    result = review(args.project,args.video or args.project/"film.mp4", [args.shot] if args.shot else names)
+    if args.openings:
+        result = stage_report(args.project)
+        print(json.dumps(result),flush=True)
+    else:
+        result = review(args.project,args.video or args.project/"film.mp4", [args.shot] if args.shot else names)
     if args.report:
         args.report.write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8")

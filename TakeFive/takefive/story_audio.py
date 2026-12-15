@@ -54,7 +54,8 @@ def performance(line, cache, recording):
     else:
         notes = {s.strip().lower() for s in line.get("tone","").split(",")}
         pace = 1.15 if "slow" in notes else .91 if "quick" in notes else 1.
-        _, samples, _ = speech({"voice":VOICES[line["voice"]],"line":line["text"],"length_scale":pace},cache)
+        spoken = line.get("spoken_text",line["text"])
+        _, samples, _ = speech({"voice":VOICES[line["voice"]],"line":spoken,"length_scale":pace},cache)
     # Match the level of the voiced portion without turning pauses into noise.
     active = samples[abs(samples) > .012]
     if not len(active):

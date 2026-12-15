@@ -10,6 +10,38 @@ from takefive.production import probe, staging
 from takefive.script import WORK, binary, digest, dump
 
 WORKER = Path(__file__).with_name("sync_mouth.py")
+REVIEW = Path(__file__).with_name("review_sync.py")
+
+
+def check_openings(project, runtime):
+    path = project/"visible-faces.json"
+    subprocess.run([runtime/"sync"/"python.exe","-I","-B",REVIEW,project,"--openings","--report",path],
+                   check=True,stdout=subprocess.DEVNULL)
+    return read_json(path)
+
+
+def restage(project,runtime,stills):
+    """One closer alternative for an untrackable single. Leave listeners untouched."""
+    from opening_frames import render
+    first = check_openings(project,runtime)
+    alternate = {}
+    for name,info in first.items():
+        if not info["warning"]:
+            continue
+        original = stills["shots"][name]
+        portrait = ("Tight chest-up portrait. One actor fills most of the image. Show the entire face "
+                    "nearly front-on. Both eyes and unobstructed lips in focus. Hands below the chest. ")
+        alternate[name] = {**original,"prompt":portrait+original["prompt"],
+                           "seed":int(digest("portrait",original["seed"],name)[:8],16)}
+        print("Trying a closer opening for",name,info["warning"],flush=True)
+    if not alternate:
+        return []
+    first_receipts = read_json(project/"opening-takes.json")
+    render(project,runtime,replacements=alternate)
+    final = check_openings(project,runtime)
+    dump(project/"restaging.json",{"before":first,"after":final,"recipes":alternate,
+                                "replaced":{n:first_receipts[n] for n in alternate}})
+    return [name for name in alternate if final[name]["warning"]]
 
 
 def resolve(runtime, choice):

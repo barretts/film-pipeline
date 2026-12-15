@@ -30,8 +30,12 @@ def graph_for(name, cfg, width, height):
     return g.nodes, node[0]
 
 
-def render(project, runtime):
+def render(project, runtime, replacements=None):
     recipe = json.loads((project/"opening-frames.json").read_text(encoding="utf-8"))
+    if replacements:
+        if set(replacements)-recipe["shots"].keys():
+            raise ValueError("Unknown opening frame replacement")
+        recipe["shots"] = replacements
     looks = project/"looks"
     looks.mkdir(exist_ok=True)
     manifest = project/"opening-takes.json"

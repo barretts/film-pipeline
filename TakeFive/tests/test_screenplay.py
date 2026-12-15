@@ -28,6 +28,14 @@ Inez (off): I signed it.
 
 
 class ScreenplayTests(unittest.TestCase):
+    def test_pronunciation_travels_with_series_without_changing_printed_words(self):
+        plan = screenplay("Cast Kay (Kristin): Dark hair\nPronounce Eli: Ee-lie\nINT. Room\nKay: Eli, is that Elisa?")
+        line = plan["shots"][0]["lines"][0]
+        self.assertEqual(line["text"],"Eli, is that Elisa?")
+        self.assertEqual(line["spoken_text"],"Ee-lie, is that Elisa?")
+        later = screenplay("Kay: Eli.",plan["state"])
+        self.assertEqual(later["shots"][0]["lines"][0]["spoken_text"],"Ee-lie.")
+
     def test_story_state_and_camera_follow_the_script(self):
         plan = screenplay(STORY)
         first, reverse, transfer, station = plan["shots"]

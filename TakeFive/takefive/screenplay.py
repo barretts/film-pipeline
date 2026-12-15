@@ -141,7 +141,7 @@ def screenplay(text, prior=None, *, offset=0):
             if cue not in ("none","knock","door","footsteps","rain","wind","static","bell","click"):
                 raise ValueError(f"Line {number} has unknown sound cue {value}")
             continue
-        declaration = re.fullmatch(r"(Cast|Wardrobe|Location|Prop|Holder|Voice|View)\s+(.+)", label, re.I)
+        declaration = re.fullmatch(r"(Cast|Wardrobe|Location|Prop|Holder|Voice|View|Pronounce)\s+(.+)", label, re.I)
         if declaration:
             flush()
             kind, name = declaration[1].lower(), declaration[2].strip()
@@ -150,6 +150,8 @@ def screenplay(text, prior=None, *, offset=0):
                 if not person or person[2] not in VOICES:
                     raise ValueError(f"Line {number} needs Cast Name ({' or '.join(VOICES)})")
                 _declare(state,"people",person[1],value,person[2])
+            elif kind == "pronounce":
+                state.setdefault("pronunciations",{})[name] = value
             elif kind == "view":
                 if not state["place"] or name not in state["people"]:
                     raise ValueError(f"Line {number} needs a scene and an existing role for this view")
@@ -191,7 +193,14 @@ def screenplay(text, prior=None, *, offset=0):
 
 
 def finalize(title, state, shots):
+    aliases = state.get("pronunciations",{})
+    words = "|".join(re.escape(w) for w in sorted(aliases,key=len,reverse=True))
     for shot in shots:
+        for line in shot["lines"]:
+            if aliases:
+                spoken = re.sub(r"(?<!\w)(?:"+words+r")(?!\w)",lambda m:aliases[m.group()],line["text"])
+                if spoken!=line["text"]:
+                    line["spoken_text"] = spoken
         if len(shot["visible"])+len(shot["props"]) > 9:
             raise ValueError(f"{shot['id']} exceeds the nine image references available to H3")
     # A continuation gets the current facts and a record of the actual ending.
