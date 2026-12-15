@@ -102,3 +102,47 @@ def selected(project):
     dump(project/"reuse.json",rows)
     print(f"Selected {len(rows)} clips, {sum(r['motion']!='generated' for r in rows.values())} existing.",flush=True)
     return rows
+
+
+def same_guide(first, second, frames):
+    """Ignore subpixel encoding noise after an earlier cut changes duration."""
+    import subprocess
+    import numpy as np
+    from .script import binary
+    def decode(path):
+        data = subprocess.check_output([binary("ffmpeg"),"-v","error","-i",str(path),
+            "-vf","scale=108:192","-pix_fmt","rgb24","-f","rawvideo","-"])
+        return np.frombuffer(data,dtype=np.uint8).reshape(-1,192,108,3)
+    a,b = decode(first),decode(second)
+    if len(a)!=frames or a.shape!=b.shape:
+        return False
+    delta = np.abs(a.astype(np.int16)-b)
+    return delta.mean((1,2,3)).max()<.5 and (delta>15).mean((1,2,3)).max()<.001
+
+
+def stable_guides(previous,stage,generated,project):
+    """Only reuse verified guides on unchanged shots with the same voice, cast and set."""
+    if not previous or previous==project or not (previous/"blocking.json").exists():
+        return {}
+    prior = read_json(previous/"blocking.json")
+    if any(prior.get(k)!=stage.get(k) for k in ("sets","cast","props","width","height","fps")):
+        return {}
+    old = {s["id"]:s for s in prior["shots"]}
+    manifest = read_json(previous/"blocking"/"guides.json")["shots"]
+    chosen = {}
+    for shot in stage["shots"]:
+        name = shot["id"]
+        if name not in generated or shot!=old.get(name) or name not in manifest:
+            continue
+        ref = manifest[name]
+        path = previous/"blocking"/ref["picture"]
+        voice = name+"-camera.wav"
+        if (path.exists() and ref["picture_sha256"]==checksum(path)
+                and checksum(previous/voice)==checksum(project/voice)
+                and ref["picture_sha256"]!=checksum(generated[name])
+                and same_guide(path,generated[name],shot["frames"])):
+            chosen[name] = path
+    if chosen:
+        print("Reusing equivalent guides",", ".join(chosen),flush=True)
+        dump(project/"equivalent-guides.json",{n:{"path":str(v),"sha256":checksum(v)} for n,v in chosen.items()})
+    return chosen

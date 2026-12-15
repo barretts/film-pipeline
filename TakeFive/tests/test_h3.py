@@ -84,6 +84,29 @@ class H3Tests(unittest.TestCase):
     def test_frame_grid_covers_both_edit_lengths(self):
         self.assertEqual([h3.model_frames(n) for n in (5, 120, 192, 240)], [5, 124, 192, 243])
 
+    def test_equivalent_guide_rejects_changed_length_and_one_bad_frame(self):
+        from takefive.reuse import same_guide
+        from unittest.mock import patch
+        still = bytes([120])*(108*192*3)
+        noisy = bytearray(still)
+        noisy[:250] = bytes([121])*250
+        for second,count,expected in [(noisy,2,True),(still,3,False),(bytes(len(still)),2,False)]:
+            with patch("subprocess.check_output",side_effect=[still*2,still+second]):
+                self.assertEqual(same_guide("first","second",count),expected)
+
+    def test_optional_adapter_only_changes_the_model_chain(self):
+        shot = {"model":"ref2va","cast":["manager"],"seed":41,"prompt":"Welcome."}
+        graph,_ = h3.graph_for(self.direction,"manager",shot,107,self.cast)
+        shot["adapter"] = dict(shot="manager",name="example.safetensors",strength=.6)
+        other,_ = h3.graph_for(self.direction,"manager",shot,107,self.cast)
+        def nodes(g,kind):
+            return [x["inputs"] for x in g.values() if x["class_type"]==kind]
+        self.assertEqual(nodes(graph,"RandomNoise"),nodes(other,"RandomNoise"))
+        self.assertEqual(len(nodes(graph,"LoraLoaderModelOnly")),1)
+        self.assertEqual(len(nodes(other,"LoraLoaderModelOnly")),2)
+        with self.assertRaises(ValueError):
+            h3.graph_for(self.direction,"employee",shot,107,self.cast)
+
     def test_bookends_hit_the_edit_before_padding_and_preserve_audio_guidance(self):
         for model,frame in [("fl2va",106),("fl2va",93),("ref2va",93)]:
             shot = {"model":model,"cast":["manager"],"seed":41,"prompt":"Welcome.","end_frame":frame}

@@ -30,6 +30,7 @@ def options(cli):
                        help="Send screenplay text only to OpenRouter for camera and end pose direction")
     group.add_argument("--scene-director",action="store_true",help="Plan acting, coverage and pacing from screenplay beats")
     group.add_argument("--director-budget",type=float,default=0.,help="Cumulative USD limit for scene direction including prior camera receipts")
+    group.add_argument("--sample-lora",type=Path,help="Compare one local H3 .safetensors adapter on --sample only")
     group.add_argument("--speech-handles",action="append",default=[],metavar="SHOT",
                        help="Render extra head and tail around native dialogue and trim to the edit")
     group.add_argument("--reuse-direction",type=Path,help="Keep lenses and pose notes from a previous director.json with matching cuts")
@@ -216,6 +217,10 @@ def run(story, args):
     names = [s["id"] for s in plan["shots"]]
     if args.sample and args.sample not in names:
         raise ValueError(f"Choose a shot from this script to sample. Received {args.sample}")
+    if getattr(args,"sample_lora",None):
+        if not args.sample:
+            raise ValueError("--sample-lora needs a single --sample shot")
+        plan["sample_lora"] = h3.stage_adapter(runtime/"h3-models",args.sample,args.sample_lora)
     for name in getattr(args,"speech_handles",[]):
         if name not in names:
             raise ValueError(f"Unknown speech shot {name}")
@@ -281,9 +286,13 @@ def run(story, args):
                 shot["use_guide"] = shot["id"] in forced
         dump(project/"blocking.json",stage)
         guided = {s["id"] for s in stage["shots"] if s["use_guide"]}
+        equivalents = {}
         if args.through!="plan":
             print("Building the voiced Blender edit on CPU.",flush=True)
             generated = blocking.render(project,stage,args.blend)
+            if not args.blend and not edited and (folder/"current.json").exists():
+                equivalents = reuse.stable_guides(current(folder),stage,generated,project)
+                generated.update(equivalents)
             for source,staged in zip(plan["shots"],stage["shots"],strict=True):
                 if staged["camera"].get("fallback"):
                     source["coverage"] = "angled"
@@ -297,8 +306,10 @@ def run(story, args):
         stills,direction,assets = episode_recipes(plan,timing,events,args.seed,style,args.preview,retakes,
                                                  dialogue_model=dialogue_model,guided=guided|guides.keys())
         if args.through!="plan":
-            match_blocking(project,stage,stills,notes,direction)
+            match_blocking(project,stage,stills,notes,direction,equivalents)
         episode_guides(project,direction,timing,guides,guide_hashes)
+        if "sample_lora" in plan:
+            direction["shots"][args.sample]["adapter"] = plan["sample_lora"]
         for name,value in restages.items():
             stills["shots"][name]["seed"] = value
         dump(project/"opening-frames.json",stills)

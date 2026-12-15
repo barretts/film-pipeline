@@ -97,7 +97,7 @@ def dialogue_direction(shot, labels, setting, style, lines, start, end, guided):
     return prompt, locked, prefix+focus+"\n"+spoken+tail+sound
 
 
-def match_blocking(project,stage,stills,notes=None,motion=None):
+def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None):
     """Use a single staged reference for each returning reception camera."""
     shots = stills["shots"]
     layouts = {}
@@ -113,7 +113,7 @@ def match_blocking(project,stage,stills,notes=None,motion=None):
         key = name if notes else (place,cam["view"],cam["focus"],cam.get("side"),tuple(shot["actors"]))
         if key not in layouts:
             ref = "blocking_"+name
-            source = project/"blocking"/manifest[name]["picture"]
+            source = (equivalents or {}).get(name,project/"blocking"/manifest[name]["picture"])
             subprocess.run([binary("ffmpeg"),"-nostdin","-v","error","-y","-i",str(source),
                             "-frames:v","1",str(project/"looks"/(ref+".png"))],check=True)
             layouts[key] = ref
@@ -153,7 +153,7 @@ def match_blocking(project,stage,stills,notes=None,motion=None):
             previous = shot
             last = shot["frames"]-1
             ref = "blocking_end_"+name
-            source = project/"blocking"/manifest[name]["picture"]
+            source = (equivalents or {}).get(name,project/"blocking"/manifest[name]["picture"])
             subprocess.run([binary("ffmpeg"),"-nostdin","-v","error","-y","-i",str(source),
                             "-vf",f"select=eq(n\\,{last})","-frames:v","1",
                             str(project/"looks"/(ref+".png"))],check=True)

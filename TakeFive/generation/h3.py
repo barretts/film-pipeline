@@ -71,11 +71,35 @@ def reference_inputs(g, direction, name, shot, length, text, clip, vae, audio_va
     return reference, conditioning
 
 
+def stage_adapter(models,name,path):
+    """Use only local tensor data, with the file digest in the graph/cache identity."""
+    from safetensors import safe_open
+    if path.suffix.lower()!=".safetensors":
+        raise ValueError("An H3 sample adapter must be a .safetensors file")
+    with safe_open(str(path),framework="np") as data:
+        if not data.keys() or any("lora_" not in k.lower() for k in data.keys()):
+            raise ValueError("Expected LoRA tensor pairs")
+    sha = checksum(path)
+    filename = "takefive-"+sha+".safetensors"
+    target = models/"loras"/filename
+    if not target.exists():
+        with staging(target.parent) as tmp:
+            shutil.copyfile(path,tmp/filename)
+            (tmp/filename).rename(target)
+    if checksum(target)!=sha:
+        raise ValueError("Unexpected sample adapter digest")
+    return dict(name=filename,sha256=sha,strength=.6,shot=name)
+
+
 def graph_for(direction, name, shot, length, cast):
     g = Graph()
     first_frame = shot.get("model") == "fl2va"
     checkpoint = Path(FL2VA).name if first_frame else "minimax_h3_ref2va_pruned_int8_convrot.safetensors"
     model = g.add("UNETLoader", unet_name=checkpoint, weight_dtype="default")
+    if adapter := shot.get("adapter"):
+        if name!=adapter["shot"]:
+            raise ValueError("The sample adapter is bound to a different shot")
+        model = g.add("LoraLoaderModelOnly",model=model,lora_name=adapter["name"],strength_model=adapter["strength"])
     clip = g.add("CLIPLoader", clip_name="qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors", type="minimax", device="default")
     vae = g.add("VAELoader", vae_name="minimax_h3_video_vae_fp16.safetensors")
     audio_vae = g.add("VAELoader", vae_name="minimax_h3_audio_vae_fp32.safetensors")
@@ -202,6 +226,10 @@ def render_takes(job, plan, models, nodes, selected, *, activity=None):
         raise ValueError(f"Unknown shot. Choose from {', '.join(plan['shots'])}.")
     if any(plan["direction"]["shots"][name].get("model") == "fl2va" for name in selected) and not installed_fl2va(models):
         raise ValueError("Install the dialogue checkpoint with generation/setup_h3.py --fl2va CHECKPOINT")
+    for name in selected:
+        if adapter := plan["direction"]["shots"][name].get("adapter"):
+            if checksum(models/"loras"/adapter["name"])!=adapter["sha256"]:
+                raise ValueError("Changed sample adapter")
     cache = job.parent/"shot-cache"
     missing = []
     for name in selected:

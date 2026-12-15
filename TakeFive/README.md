@@ -26,6 +26,8 @@ For fresh paid direction replace `--reuse-direction` and its filename with `--di
 
 Read `direction.md` in the output folder for the reason behind each cut. To tweak a decision, save a separate copy of director.json, edit scene_direction.decisions and pass that copy to `--reuse-direction`. For example, try angled instead of shoulder on one dialogue shot. A changed screenplay may require fresh direction. Or omit all model and reuse options for local rules. Keep the same command options across preview and production to reuse decisions. Use `--speech-handles shot004` only for timing experiments. It aims for at least 10 frames of lead and 8 frames of release inside H3 and keeps the original cut length.
 
+To try one local H3 LoRA on a sample, append `--sample shot004 --sample-lora "$HOME\Downloads\MMH3-RealismSlider-V1.safetensors"`. TakeFive stages a hash-named copy in the local model library at strength 0.6. This sample cannot publish over your finished episode. Keep the script, adapter file, direction, voices, seed and resolution fixed when repeating the comparison. Remove both flags for the production cut.
+
 ### Keep one room across cuts
 
 Write one location and describe two different walls. Give each actor a fixed side of the counter. Put everyone visible in the wide shot in one paragraph. Start a new paragraph for each reverse. See [the front desk script](examples/spare-key/01-front-desk.txt).
