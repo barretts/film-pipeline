@@ -62,13 +62,14 @@ def source_hash(*names):
 
 def assemble(bundle, dest):
     spec=json.loads((bundle/"render.json").read_text(encoding="utf-8"))
+    clock = ["-movie_timescale","24000"] if spec.get("height",0)>spec["width"] else []
     dest.parent.mkdir(parents=True,exist_ok=True)
     # The list lives beside the shots. Its fixed relative paths are portable, including on Windows.
     with staging(dest.parent) as folder:
         tmp=folder/"film.mp4"
         ffmpeg("-f","concat","-safe","1","-i",bundle/"edit.ffconcat","-i",bundle/"mix.wav",
                "-map","0:v:0","-map","1:a:0","-c:v","copy","-c:a","aac","-b:a","128k",
-               "-movflags","+faststart",tmp)
+               "-movflags","+faststart",*clock,tmp)
         measured=verify_film(tmp,spec["timing"]["frames"],spec["width"],spec.get("height"))
         os.replace(tmp,dest)
     return measured

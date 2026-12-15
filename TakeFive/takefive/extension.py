@@ -3,6 +3,7 @@ import shutil
 import wave
 
 from .casting import read_json, verified
+from .finishing import write_shot_list
 from .script import dump, shot_ids
 from .story_audio import FRAME, RATE
 
@@ -64,6 +65,5 @@ def prepend(base, project, previous):
     dump(project/"dialogue.json",events)
     dump(project/"extension.json",{"version":previous.name,"film_sha256":receipt["sha256"],
                                     "retained_shots":names,"retained_frames":frames})
-    (project/"edit.ffconcat").write_text("ffconcat version 1.0\n"+"".join(f"file shots/{n}.mp4\n" for n in all_names),
-                                         encoding="ascii")
+    write_shot_list(project, all_names, timing["lengths"])
     return timing

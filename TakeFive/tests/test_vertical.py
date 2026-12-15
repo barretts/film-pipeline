@@ -9,19 +9,29 @@ from PIL import Image
 
 from takefive.audio import save_wav
 from takefive.extension import prefix, prepend
-from takefive.finishing import checksum, finish, sample
+from takefive.finishing import checksum, finish, sample, write_shot_list
 from takefive.casting import read_json
 from takefive.production import ffmpeg, verify_film
 from takefive.script import binary, dump
 
 
 class VerticalEditTests(unittest.TestCase):
+    def test_three_minute_shot_list_has_no_accumulated_rounding_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            lengths = [71] * 60 + [60]
+            write_shot_list(root, [f"shot{k:03}" for k in range(len(lengths))], lengths)
+            rows = (root/"edit.ffconcat").read_text().splitlines()
+            durations = [int(row.split()[1][:-2]) for row in rows if row.startswith("duration ")]
+            self.assertEqual(len(durations),len(lengths))
+            self.assertEqual(sum(durations),180_000_000)
+
     def test_portrait_padding_is_trimmed_and_board_preserves_orientation(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             names = ["speaker", "listener"]
             dump(root/"scene.json", {"shots": [{"id": key} for key in names]})
-            timing = {"frames": 24, "lengths": [10,14], "starts": [0,10]}
+            timing = {"frames": 24, "lengths": [14,10], "starts": [0,14]}
             dump(root/"render.json", {"width": 180, "height": 320, "timing": timing, "shot_keys": {}})
             save_wav(root/"mix.wav", np.sin(2*np.pi*330*np.arange(48000)/48000) * .25)
             (root/"edit.ffconcat").write_text("ffconcat version 1.0\nfile shots/speaker.mp4\nfile shots/listener.mp4\n")
@@ -33,10 +43,15 @@ class VerticalEditTests(unittest.TestCase):
                    "-color_primaries","bt709",tagged)
             takes = dict(zip(names,[footage,tagged]))
             clip = sample(root,"listener",tagged)
-            self.assertEqual(verify_film(clip,14,180,320)["frames"],14)
+            self.assertEqual(verify_film(clip,10,180,320)["frames"],10)
             self.assertFalse((root/"film.mp4").exists())
             edit = finish(root,root/"edits",takes,"portrait test")
             self.assertEqual(verify_film(edit/"film.mp4",24,180,320)["seconds"], 1.0)
+            # AAC duration and nominal frame rate can both be correct while a
+            # rounded MP4 duration still offsets every frame after the cut.
+            stamps = subprocess.check_output([binary("ffprobe"),"-v","error","-select_streams","v:0",
+                "-show_entries","packet=pts","-of","csv=p=0",edit/"film.mp4"], text=True)
+            self.assertEqual(sorted(map(int, stamps.splitlines())),list(range(0,24000,1000)))
             tags = subprocess.check_output([binary("ffprobe"),"-v","error","-select_streams","v:0",
                 "-show_entries","frame=color_space,color_primaries,color_transfer","-of","csv=p=0",
                 edit/"film.mp4"],text=True).splitlines()

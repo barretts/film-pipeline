@@ -13,7 +13,7 @@ from story_pictures import episode_recipes, SERIAL_STYLE, STYLE
 from takefive.casting import cast, freeze, load_actor, materialize, read_json, save_actor
 from takefive.director import draft
 from takefive.extension import prefix, prepend
-from takefive.finishing import checksum, finish, sample
+from takefive.finishing import checksum, finish, sample, write_shot_list
 from takefive.production import staging, verify_film
 from takefive.screenplay import from_draft, is_screenplay, screenplay, tag
 from takefive.script import ROOT, WORK, digest, dump
@@ -179,8 +179,7 @@ def run(story, args):
                                    "places":plan["state"]["places"]})
         dump(project/"render.json",{"format":1,"renderer":"TakeFive portrait","width":width,
                                     "height":height,"timing":timing,"shot_keys":{}})
-        (project/"edit.ffconcat").write_text("ffconcat version 1.0\n"+"".join(f"file shots/{n}.mp4\n" for n in names),
-                                             encoding="ascii")
+        write_shot_list(project, names, timing["lengths"])
         stills,direction,assets = episode_recipes(plan,timing,events,args.seed,style,args.preview,retakes)
         episode_guides(project,direction,timing,guides,guide_hashes)
         for name,value in restages.items():

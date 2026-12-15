@@ -87,6 +87,20 @@ def normalize(source, out, width, frames, framing=None, *, height=None):
         raise ValueError(f"{source.name} is too short for its {frames}-frame shot.")
 
 
+def write_shot_list(bundle, names, lengths):
+    """Preserve frame boundaries even when MP4 headers round to milliseconds."""
+    lines = ["ffconcat version 1.0"]
+    frames = previous = 0
+    for name, length in zip(names, lengths, strict=True):
+        # ffconcat reads microseconds. Round cumulative times so fractional
+        # frame durations cannot build up an offset across hundreds of cuts.
+        frames += length
+        end = round(frames * 1_000_000 / FPS)
+        lines.extend([f"file shots/{name}.mp4", f"duration {end-previous}us"])
+        previous = end
+    (bundle/"edit.ffconcat").write_text("\n".join(lines)+"\n", encoding="ascii")
+
+
 def sample(bundle, name, source):
     """Check a single shot at the actual cut length, including any audio bridge."""
     from .production import verify_film
@@ -105,7 +119,7 @@ def sample(bundle, name, source):
         normalize(source,picture,width,frames,height=height)
         trim = f"atrim=start_sample={start*FRAME}:end_sample={(start+frames)*FRAME},asetpts=PTS-STARTPTS"
         ffmpeg("-i",picture,"-i",bundle/"mix.wav","-map","0:v:0","-map","1:a:0","-c:v","copy",
-               "-af",trim,"-c:a","aac","-b:a","128k",temp/destination.name)
+                 "-af",trim,"-c:a","aac","-b:a","128k","-movie_timescale","24000",temp/destination.name)
         verify_film(temp/destination.name,frames,width,height)
         os.replace(temp/destination.name,destination)
     return destination
@@ -128,7 +142,8 @@ def finish(bundle,out,takes,description,framing=None):
     for name,settings in (framing or {}).items():
         if name in hashes and (not isinstance(settings,dict) or settings.get("for_take",hashes[name])==hashes[name]):
             crops[name]=settings
-    method = "portrait-709-v1" if spec.get("height",0)>spec["width"] else "finish-v4"
+    portrait = spec.get("height",0)>spec["width"]
+    method = "portrait-709-v2" if portrait else "finish-v4"
     cut_key=digest(method,spec,checksum(bundle/"mix.wav"),checksum(bundle/"scene.json"),hashes,description)
     version=(digest("framed-edit-v1",cut_key,crops) if crops else cut_key)[:14]
     target=out/version
@@ -139,8 +154,12 @@ def finish(bundle,out,takes,description,framing=None):
     with staging(out) as scratch:
         tmp=scratch/"cut"
         tmp.mkdir()
-        for name in ("scene.json","mix.wav","edit.ffconcat"):
+        for name in ("scene.json","mix.wav"):
             shutil.copy2(bundle/name,tmp/name)
+        if portrait:
+            write_shot_list(tmp, names, spec["timing"]["lengths"])
+        else:
+            shutil.copy2(bundle/"edit.ffconcat",tmp/"edit.ffconcat")
         for path in (*bundle.glob("input.*"),*bundle.glob("*-camera.wav"),*bundle.glob("scene.blend")):
             shutil.copy2(path,tmp/path.name)
         if (bundle/"voices").is_dir():
