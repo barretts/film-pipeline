@@ -55,6 +55,15 @@ class H3Tests(unittest.TestCase):
             (root/"guides"/"portrait.mp4").write_bytes(b"edited")
             with self.assertRaisesRegex(ValueError,"changed"):
                 h3.prepare(root,root/"looks",direction,root/"jobs",h3.read(ROOT/"generation"/"machine.json"))
+            direction.update(camera_width=576,camera_height=1024)
+            episode_guides(root,direction,timing,{"portrait":src},{"portrait":checksum(src)})
+            job,plan = h3.prepare(root,root/"looks",direction,root/"jobs",h3.read(ROOT/"generation"/"machine.json"))
+            guide = probe(job/"input"/"steering-portrait.mp4")["streams"][0]
+            self.assertEqual((guide["width"],guide["height"],int(guide["nb_frames"])),(352,640,56))
+            graph = plan["shots"]["portrait"]["graph"]
+            full = next(n["inputs"] for n in graph.values() if n["class_type"]=="MiniMaxH3ReferenceToVideo")
+            self.assertEqual((full["width"],full["height"],full["length"]),(576,1024,56))
+            self.assertEqual(full["ref_images.ref_image_0"],ref["ref_images.ref_image_0"])
 
     def setUp(self):
         self.direction = h3.read(ROOT/"generation"/"h3-office.json")

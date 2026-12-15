@@ -42,6 +42,11 @@ def episode_guides(project, direction, timing, guides, fingerprints):
         width,height = direction["camera_width"],direction["camera_height"]
         if abs(stream["width"]*height/(stream["height"]*width)-1)>.05:
             raise ValueError(f"Use the episode's portrait aspect ratio for {name} steering")
+        # REF2VA encodes steering at the reference's own size. Feeding it a
+        # second 576x1024 sequence can swamp 16 GB cards. Keep all the motion
+        # frames on the preview grid and leave the camera and photos untouched.
+        if (width,height)==(576,1024):
+            width,height = 352,640
         # H3 rounds reference lengths down to its 5+17n grid. Pad the tail
         # explicitly so the last part of a directed action cannot disappear.
         path = folder/(name+".mp4")
