@@ -22,9 +22,7 @@ Run from `F:\film-pipeline\TakeFive` in PowerShell. The launcher starts and stop
 .\Make-Film.cmd .\examples\spare-key\04.txt --series spare-key --episode 4 --seed 4104 --lip-sync native --score
 ~~~
 
-**Earlier MuseTalk edition of The Spare Key** · [The Guest](films/spare-key/01-the-guest.mp4) · [Something Borrowed](films/spare-key/02-something-borrowed.mp4) · [The Last Page](films/spare-key/03-the-last-page.mp4) · [Six Minutes](films/spare-key/04-six-minutes.mp4)
-
-Watch the new [native first episode](films/spare-key/h3-dialogue/01-the-guest.mp4) and [second episode](films/spare-key/h3-dialogue/02-something-borrowed.mp4). The [production notes](../docs/production.md) give the measured render times, release revisions and verification steps. The original releases in `films/spare-key` used `--lip-sync musetalk` and a fourth-episode `--retake shot009=41409`. The commands above use native H3 dialogue. Changes to a screenplay create a new revision in `output` and leave these release copies intact.
+[The Guest](films/spare-key/01-the-guest.mp4) and [Something Borrowed](films/spare-key/02-something-borrowed.mp4) use different views of the lobby for June and Eli. The [production notes](../docs/production.md) identify the release revisions, render costs and verification steps. Previous editions with a separate mouth pass are in [earlier-musetalk](films/spare-key/earlier-musetalk/). Changing a script creates a new revision under `output`. The release copies under `films` stay intact.
 
 Run the commands in order. The first casts two actors from text and saves them to the library. Each following episode reads the previous episode's last completed revision. It inherits portraits, voices, clothes, locations, camera views, props and story history. The writer supplies the next events. The two short pilots use preview resolution. The last two scripts use the same production workflow at full size.
 
@@ -39,6 +37,8 @@ Listen to `mix.wav` and check the actor, outfit and props in each shot of `scene
 ### Write the script
 
 For prose, start with [Night Desk](examples/night-desk/01.txt). The local Qwen 2.5 3B planner interprets the scene, directs the camera and keeps quoted dialogue. To mark a persistent object, declare it with `Prop ticket: Orange train ticket with one black star.` and write `@ticket` in every action that shows it. In tagged prose, use a blank line between shots and at most one quote per shot. The [second Night Desk script](examples/night-desk/02.txt) shows a transfer.
+
+When two people speak in separate close or medium shots, TakeFive keeps a distinct view of the room for each speaker. For prose, the local director designs a second background and remembers it even if the next episode opens on that speaker. In a screenplay, you can name the background yourself. [The Guest](examples/spare-key/01.txt) uses `View Eli: Reverse angle. Dark teal fluted wall and the curved brass banister of the hotel staircase in soft focus. A warm amber globe sconce.` The next script inherits this direction.
 
 For a screenplay, use UTF-8 text. A blank line ends a shot. A different onscreen speaker automatically starts a new single. Use [01.txt](examples/spare-key/01.txt) and [02.txt](examples/spare-key/02.txt) as templates. This format keeps the exact words and needs no language model.
 
@@ -101,6 +101,17 @@ A full run saves `film.mp4` at 24 fps with 48 kHz sound. Both phone options prin
 
 The normal run makes the Blender preview automatically. A walk, requested camera move or edited guide uses REF2VA with the guide, reference photos and recorded performance. A stationary speaking shot uses FL2VA with the staged first frame and the same audio path on this installation. Check the final motion and lip timing in the movie. To adjust staging, edit a **copy** of the source file and add the appropriate option above to the same command.
 
+### Reproduce Night Desk
+
+The two prose scripts use the June and Eli actors saved by the first Make-Film command above. The first command keeps the original walking performance by selecting a [saved Blender guide](examples/night-desk/nora-walk.mp4). Leave off the final `--guide` option for a fresh walk from the automatic Blender stage. The second script brings the performers back without a casting option. It assigns one recurring envelope to three shots.
+
+~~~powershell
+.\Make-Film.cmd .\examples\night-desk\01.txt --series night-desk --preview --seed 7180 --cast Nora=june --cast Leon=eli --score --guide shot001=.\examples\night-desk\nora-walk.mp4
+.\Make-Film.cmd .\examples\night-desk\02.txt --series night-desk --episode 2 --preview --seed 7181 --score
+~~~
+
+The everyday Make-Episode launcher creates its own library names, such as `spare-key-june` and `spare-key-eli`. A new show can start with plain text and no casting options. To recast someone, use the saved actor ID from `--list-actors`.
+
 ### Cast a returning actor or extend a cut
 
 ~~~powershell
@@ -159,7 +170,7 @@ The default is five shots for a short brief. More quoted turns can increase that
 .\Make-Film.cmd "D:\Stories\Last ferry.txt" --seed 17 --shots 6 --style "Grainy 1970s color film under overcast light"
 ```
 
-The paragraph planner supports 1–16 shots, up to one new speaking turn per shot, and two bundled English voices. Most requested takes last five seconds. A long line can extend its shot. An across-cut delivery can continue into the next picture. A fixed local check can order one extra take for a black picture, a freeze or a possible internal cut. Character identity, the meaning of an action and the accuracy of lip movement still need to be judged by watching the result.
+An unstructured brief supports 1–16 shots and up to one new speaking turn per shot. For a longer vertical story use [one paragraph per shot](WRITING.md#longer-scenes-and-precise-directions) or a screenplay. There are two bundled English voices. Most requested takes last five seconds. A long line can extend its shot. An across-cut delivery can continue into the next picture. A fixed local check can order one extra take for a black picture, a freeze or a possible internal cut. Character identity, the meaning of an action and the accuracy of lip movement still need to be judged by watching the result.
 
 ## Generate one steered shot with OpenRouter
 

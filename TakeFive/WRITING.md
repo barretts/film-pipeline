@@ -52,6 +52,8 @@ The local Qwen planner interprets the scene. It can infer ordinary objects. **Ta
 
 ## Longer scenes and precise directions
 
-Use the [screenplay format](README.md#write-the-script) for multiple lines per shot, precise holds, dialogue over a cut or more than 16 shots. You can give that format and the [minute-long example](examples/spare-key/03.txt) to a writing model. In a screenplay, put `Holder room_key: Theo` on a separate line **before** the first shot where Theo has it. Keep the same ID in the action. The launcher handles both formats.
+For a longer episode, keep the same paragraph format. Give each speaking shot one quoted turn. Tagged prose can also include silent actions in their own paragraphs. Over 16 shots the local planner works in batches of ten, with one cast and one continuous edit. An unstructured paragraph is limited to 16 shots. Check the timing in the Blender rehearsal. The planner often allows five seconds per turn, which can feel slow for a short reply.
+
+Use the [screenplay format](README.md#write-the-script) for multiple lines per shot, precise holds or dialogue over a cut. You can give that format and the [minute-long example](examples/spare-key/03.txt) to a writing model. In a screenplay, put `Holder room_key: Theo` on a separate line **before** the first shot where Theo has it. Keep the same ID in the action. The launcher handles both formats.
 
 If a run stops, read the named shot and reason in the window. Fix a typo or simplify that shot in the text, then rerun the same file. The last good movie stays available. [Advanced controls](README.md#choose-what-to-render) let you keep a particular performance, replace one recording or change a single camera.

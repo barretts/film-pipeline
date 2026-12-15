@@ -274,8 +274,10 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
         beats = [clean(re.sub(r'["“][^"“”]+["”]',"",p)) for p in paragraphs[-len(matches):]]
         count = len(beats)
     count = count if count is not None else min(16,max(5,len(matches)+1))
-    if not 1 <= count <= 16 or len(matches)>count:
-        raise ValueError("Choose 1–16 shots and at least one shot per quoted speaking turn.")
+    if not beats and max(len(matches),count)>16:
+        raise ValueError("For more than 16 shots use a vertical episode with one quoted turn per paragraph or a screenplay.")
+    if count<1 or len(matches)>count:
+        raise ValueError("Choose at least one shot per quoted speaking turn.")
     def check_people(answer):
         check_cast(answer)
         missing = set(performers or {})-{p["name"] for p in answer["people"]}
@@ -334,11 +336,10 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
                              cue=choice(["bell"] if beats and re.search(r"\bbell\b",context,re.I) else
                                         ["none","knock","footsteps","door","wind","rain","bell","click","static"]),
                              seconds={"type":"integer","enum":[5,8,10]})
-    schema = record(**fields)
     instruction = SHOTS_INSTRUCTION + (" timed_lines fixes the dialogue for each shot. Locate each line "
                   "in the story to identify its speaker, action and source. Empty slots show intervening action."
                   if fixed_lines else " Supply a line only if the brief calls for speech. Respect silent action.")
-    request=json.dumps({"story":story,"cast_and_locations":cast,"shot_order":keys,"timed_lines":assigned},ensure_ascii=False)
+    request = {"story":story,"cast_and_locations":cast,"shot_order":keys,"timed_lines":assigned}
     if continuity is not None:
         instruction += (" Use the assigned cast exactly. In opening and action refer to performers by name. "
                         "Describe framing and physical movement only. The cast supplies their features and clothing. "
@@ -346,21 +347,40 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
     if beats:
         instruction += (" Each numbered beat is a single shot. Its action happens during its own dialogue. "
                         "Start on the named speaker in that beat. Keep the speaker visible from the first frame.")
-        request = json.dumps({**json.loads(request),"beats":dict(zip(keys,beats))},ensure_ascii=False)
+        request["beats"] = dict(zip(keys,beats,strict=True))
         if marked:
             instruction += (" Object IDs beginning with @ belong to the named beat. Stage the referenced prop "
                             "as described in props. A beat without words is silent. For an insert keep faces out.")
     if continuity:
-        request=json.dumps({"previous":continuity["history"][-2:], "props":continuity["props"],
-                            **json.loads(request)},ensure_ascii=False)
-    def check(answer):
-        for i,key in enumerate(keys):
+        request = {"previous":continuity["history"][-2:], "props":continuity["props"],**request}
+    def check(answer, batch):
+        for key in batch:
             s = answer[key]
             if not clean(s["opening"]) or not clean(s["action"]):
-                raise ValueError(f"Shot {i+1} needs a visible opening and action")
+                raise ValueError(f"{key} needs a visible opening and action")
             if s.get("line") and (s["speaker"] not in names or s["mode"]=="silent"):
-                raise ValueError(f"Shot {i+1} has a line. Assign its speaker and an audible mode")
-    shots=ask(instruction,request,schema,seed,cache,min(6250,350*count+280),check)
+                raise ValueError(f"{key} has a line. Assign its speaker and an audible mode")
+    # Keep one cast and one edit clock. Only the local model's direction
+    # request is split to fit its context on longer paragraph scripts.
+    shots = {}
+    size = count if count<=16 else 10
+    if size<count:
+        paragraphs = re.split(r"\n[ \t]*\n",story.strip())
+        intro,action = paragraphs[:-count],paragraphs[-count:]
+    for start in range(0,count,size):
+        batch = keys[start:start+size]
+        payload = request
+        if size<count:
+            payload = dict(request,shot_order=batch,
+                           story="\n\n".join(intro+action[start:start+size]),
+                           beats={k:request["beats"][k] for k in batch},
+                           timed_lines={k:assigned[k] for k in batch})
+            if start:
+                payload["preceding_shot"] = {**shots[keys[start-1]],"line":assigned[keys[start-1]]}
+            print(f"Directing shots {start+1} to {start+len(batch)} of {count}.",flush=True)
+        schema = record(**{key:fields[key] for key in batch})
+        shots.update(ask(instruction,json.dumps(payload,ensure_ascii=False),schema,seed,cache,
+                         min(6250,350*len(batch)+280),lambda answer, keys=batch: check(answer,keys)))
     result=[]
     for index,key in enumerate(keys):
         s=dict(shots[key])

@@ -232,6 +232,53 @@ Iris waits.
         self.assertEqual([s["lines"][0]["text"] for s in (a,b)],["Stay.","No."])
         self.assertNotIn("Stay.",a["action"])
 
+    def test_long_prose_keeps_one_cast_and_handoff_across_local_planner_calls(self):
+        import json
+        setup = "A station at midnight."
+        beats = [f'Iris says, “Number {n}.”' for n in range(1,18)]
+        beats[8:11] = ["An insert of the @ticket.",
+                       'Iris holds out the @ticket. Iris says, “Take it.”',
+                       'Peter takes the @ticket. Peter asks, “Why?”']
+        story,prior = prose_input("Prop ticket: Blue ticket\n\n"+"\n\n".join([setup,*beats]),None)
+        requests = []
+        def ask(system,user,schema,seed,cache,tokens,check):
+            if "people" in schema["properties"]:
+                result = dict(title="Train",places=[dict(name="Hall",appearance="Stone walls")],
+                              people=[dict(name=n,appearance="Short hair",voice="Ryan") for n in ("Iris","Peter")])
+            else:
+                batch = json.loads(user)
+                requests.append(batch)
+                self.assertEqual(list(schema["properties"]),batch["shot_order"])
+                self.assertEqual(list(batch["beats"]),batch["shot_order"])
+                self.assertEqual(list(batch["timed_lines"]),batch["shot_order"])
+                self.assertTrue(batch["story"].startswith(setup))
+                result = {}
+                for key,fields in schema["properties"].items():
+                    who = fields["properties"]["speaker"]["enum"][0]
+                    result[key] = dict(place="Hall",visible=[],speaker=who,seconds=5,
+                                      camera="insert" if who=="none" else "medium",cue="none",delivery="early",
+                                      mode="silent" if who=="none" else "onscreen",
+                                      opening=who+" waits.",action="Looks down.")
+            check(result)
+            return result
+        with patch("takefive.director.ask",side_effect=ask) as planner:
+            plan = from_draft(draft(story,None,3,ROOT,continuity=prior),prior)
+        self.assertEqual(planner.call_count,3)
+        self.assertEqual(requests[1]["preceding_shot"]["line"],"Take it.")
+        self.assertNotIn("Number 17.",requests[0]["story"])
+        self.assertNotIn("Number 1.",requests[1]["story"])
+        self.assertEqual([s["id"] for s in plan["shots"]],[f"shot{i:03}" for i in range(1,18)])
+        self.assertEqual(plan["shots"][8]["lines"],[])
+        self.assertEqual([s["props"] for s in plan["shots"][9:11]],[{"ticket":"Iris"},{"ticket":"Peter"}])
+        self.assertEqual(plan["state"]["props"]["ticket"]["owner"],"Peter")
+        history, = plan["state"]["history"]
+        self.assertEqual([line for _,line in history["dialogue"]],[b.split("“")[1][:-1] for b in beats if "“" in b])
+
+    def test_long_unstructured_brief_requests_paragraphs_before_running_the_model(self):
+        with patch("takefive.director.ask") as planner, self.assertRaisesRegex(ValueError,"paragraph"):
+            draft('Iris says, "Wait." '*17,None,3,ROOT,continuity={})
+        planner.assert_not_called()
+
     def test_prose_handoff_keeps_the_original_reference_and_disregards_quoted_objects(self):
         prior = screenplay("""Cast Iris (Kristin): Copper hair
 Cast Peter (Ryan): Dark hair
