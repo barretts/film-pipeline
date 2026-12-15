@@ -18,8 +18,14 @@ def seed_for(seed, stage, name):
 
 def tripod_direction(shot):
     """Give a locked shot physical constraints like the earlier fixed-camera takes."""
-    lens = shot.get("lens","").casefold()
-    if not re.search(r"\b(locked|static|still camera|camera still|no camera movement|and still|tripod)\b",lens):
+    lens = shot.get("lens","").strip().casefold()
+    # A Camera note takes precedence. In action prose require a camera direction,
+    # so "Eli stands still" doesn't freeze an otherwise moving composition.
+    direction = lens or shot.get("action","").casefold()
+    camera_lock = re.search(
+        r"\b(?:no camera movement|camera (?:is|stays|remains) (?:still|fixed|stationary|locked|static))\b",
+        direction)
+    if not camera_lock and not re.search(r"\b(locked|static|still camera|camera still|fixed camera|and still|tripod)\b",lens):
         return ""
     people = shot["visible"]
     # The stronger portrait hold targets the recurring zoom into a face.

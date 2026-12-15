@@ -70,6 +70,17 @@ class EpisodeTests(unittest.TestCase):
         for lens in ("slight dolly right","slow push in","rain reflected in her eyes",""):
             self.assertEqual(tripod_direction({"lens":lens,"visible":["June"]}),"")
 
+    def test_camera_lock_in_action_prose_follows_the_camera_and_respects_lens_notes(self):
+        pilot = screenplay((ROOT/"examples/spare-key/01.txt").read_text(encoding="utf-8"))
+        shot = pilot["shots"][3]
+        self.assertIn("Locked tripod camera", tripod_direction(shot))
+        for action in ("The camera is fixed.", "The camera remains stationary.", "No camera movement."):
+            self.assertIn("Locked tripod camera", tripod_direction(dict(shot, action=action)))
+        for action in ("Eli stays still.", "Eli looks toward the camera and remains still.",
+                       "The camera still follows Eli when he turns."):
+            self.assertEqual(tripod_direction(dict(shot, action=action)), "")
+        self.assertEqual(tripod_direction(dict(shot, lens="slow push in")), "")
+
     def test_extension_reports_retained_shots_and_changes_to_the_same_append(self):
         with tempfile.TemporaryDirectory() as work, patch("takefive.reuse.dependencies") as inputs:
             folder = Path(work)
