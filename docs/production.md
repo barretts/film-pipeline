@@ -31,3 +31,17 @@ I tested that direction on episode three, shot 3, holding the starting picture, 
 The production rule repeats the composition two thirds of the way through an explicitly locked single. The voice runs uninterrupted. In shot 15, the original 3.05× move lost June. The revised shot held her face for all 117 frames. In shot 11 the hotel window appeared to slide up behind her. Changing one camera line kept the other 16 shots and all 25 recordings.
 
 These figures are optical flow estimates on the original takes. A moving face can influence the result. Check background details and performance as well. On a shot with a Blender guide the guide controls movement after the opening frame.
+
+## Continuity and selective edits
+
+[Return Ticket](../TakeFive/output/series/return-ticket/e01/cbda5f7fc02318fc/film.mp4) tests the clerk and passenger story from the [plan](implementation-plan.md). The [booking hall](../TakeFive/examples/continuity/booking-hall.txt) starts with an empty cast. The [platform](../TakeFive/examples/continuity/platform.txt) extends that original cut. [Run both scripts](../TakeFive/README.md#cast-a-returning-actor-or-extend-a-cut) from TakeFive.
+
+Nora's last 0.55 seconds continue over Owen looking down. His entire listening guide is silent. The orange ticket with a black star passes to him and reappears on the platform. The ticket changes proportions slightly. He keeps the same face, mustache and yellow coat. All 266 frames have exact 24 fps timestamps.
+
+| Independent change from the booking hall | Actual effect | Stage time | Board energy |
+| --- | --- | ---: | ---: |
+| Replace “ten years” with “one year” | Only Nora's recording and shot 1 changed | 146 s | 2.14 Wh |
+| Replace “Mustard yellow” with “Cobalt blue” | Only Owen's shot 2 changed. Both other shots and all speech matched | 158 s | 1.90 Wh |
+| Append the platform after restoring the original | Shot 4 added. All three cut hashes and the first 368,000 audio samples matched | 188 s | 2.74 Wh |
+
+The ticket runs including the first render used 15m 13s and 13.34 Wh in measured stages. [Last Train](../TakeFive/output/series/last-train/e01/cdb17f4a0d9459ac/film.mp4) tests recasting June as Iris in a navy uniform with a Blender guide and timed dialogue. Its measured stages took 6m 00s and 6.06 Wh. These are separate from the episode totals.
