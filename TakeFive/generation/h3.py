@@ -114,6 +114,8 @@ def graph_for(direction, name, shot, length, cast):
     samples = g.add("SamplerCustomAdvanced", noise=noise, guider=guider, sampler=sampler,
                     sigmas=schedule, latent_image=conditioned_audio)
     picture = g.add("VAEDecode", samples=slot(samples, 1) if first_frame else samples, vae=vae)
+    if "edit_frames" in shot:
+        picture = g.add("ImageFromBatch",image=picture,batch_index=shot["head"],length=shot["edit_frames"])
     video = g.add("CreateVideo", images=picture, fps=24)
     dest = g.add("SaveVideo", video=video, filename_prefix="h3-"+name, format="mp4", **{"format.codec": "auto"})
     return g.nodes, dest[0]
@@ -148,7 +150,10 @@ def prepare(bundle, looks, direction, jobs, machine):
                 if shot["end_frame"]!=frames-1:
                     raise ValueError(f"End pose must match the last edit frame of {name}")
                 shutil.copyfile(looks/f"end_{name}.png",inputs/f"end-{name}.png")
-            length = model_frames(frames)
+            head = shot.get("head",0)
+            if "end_frame" in shot:
+                shot["end_frame"] += head
+            length = model_frames(frames+head+shot.get("tail",0))
             guide = shot.get("guide")
             if guide:
                 target = inputs/f"steering-{name}.mp4"
@@ -158,7 +163,7 @@ def prepare(bundle, looks, direction, jobs, machine):
             voice = bundle/(name+"-camera.wav")
             cast = scene.get("cast", {})
             speaking = name in cast or bool(shot.get("line"))
-            voice_stem(voice if speaking or voice.is_file() else None, inputs/f"voice-{name}.wav", length * 2000)
+            voice_stem(voice if speaking or voice.is_file() else None, inputs/f"voice-{name}.wav", length * 2000, head * 2000)
             graph, output = graph_for(direction, name, shot, length, cast)
             assets = {n["inputs"][field] for n in graph.values() for kind,field in
                       (("LoadAudio","audio"),("LoadImage","image"),("LoadVideo","file")) if n["class_type"] == kind}

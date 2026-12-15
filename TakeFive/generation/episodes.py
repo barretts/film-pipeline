@@ -28,6 +28,8 @@ def options(cli):
                        help="Use both Blender camera endpoints for each shot, including local-only runs")
     group.add_argument("--director-model",choices=["deepseek/deepseek-v4-flash-0731","qwen/qwen3.8-flash"],
                        help="Send screenplay text only to OpenRouter for camera and end pose direction")
+    group.add_argument("--speech-handles",action="append",default=[],metavar="SHOT",
+                       help="Render extra head and tail around native dialogue and trim to the edit")
     group.add_argument("--reuse-direction",type=Path,help="Keep lenses and pose notes from a previous director.json with matching cuts")
     group.add_argument("--director-key-file",type=Path,help="OpenRouter key or env file")
     group.add_argument("--vertical", action="store_true",help="Direct a paragraph as a portrait episode")
@@ -207,6 +209,10 @@ def run(story, args):
     names = [s["id"] for s in plan["shots"]]
     if args.sample and args.sample not in names:
         raise ValueError(f"Choose a shot from this script to sample. Received {args.sample}")
+    for name in getattr(args,"speech_handles",[]):
+        if name not in names:
+            raise ValueError(f"Unknown speech shot {name}")
+        plan["shots"][names.index(name)]["speech_handles"] = True
     retakes, restages = seeds(args.retake,names), seeds(args.restage,names)
     recordings = {k:Path(v).resolve() for k,v in pairs(args.recording).items()}
     requests = pairs(args.guide)

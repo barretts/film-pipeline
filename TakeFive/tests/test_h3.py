@@ -65,6 +65,18 @@ class H3Tests(unittest.TestCase):
             self.assertEqual((full["width"],full["height"],full["length"]),(576,1024,56))
             self.assertEqual(full["ref_images.ref_image_0"],ref["ref_images.ref_image_0"])
 
+            direction["shots"]["portrait"].update(head=8,tail=5,edit_frames=48)
+            episode_guides(root,direction,timing,{"portrait":src},{"portrait":checksum(src)})
+            job,plan = h3.prepare(root,root/"looks",direction,root/"jobs",h3.read(ROOT/"generation"/"machine.json"))
+            shot = plan["shots"]["portrait"]
+            self.assertEqual(shot["guide_frames"],73)
+            crop = next(n["inputs"] for n in shot["graph"].values() if n["class_type"]=="ImageFromBatch")
+            self.assertEqual((crop["batch_index"],crop["length"]),(8,48))
+            with wave.open(str(job/"input"/"voice-portrait.wav"),"rb") as audio:
+                self.assertFalse(any(audio.readframes(16000)))
+                self.assertTrue(any(audio.readframes(96000)))
+                self.assertFalse(any(audio.readframes(34000)))
+
     def setUp(self):
         self.direction = h3.read(ROOT/"generation"/"h3-office.json")
         self.cast = {"employee": {"line": "My question."}, "manager": {"line": "My answer."}}

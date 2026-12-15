@@ -278,10 +278,19 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
         lines = [e for e in events if e["mode"]=="onscreen" and shot["visible"]==[e["speaker"]]
                  and start <= e["at_sample"] < end]
         take_seed = (retakes or {}).get(key,seed_for(seed,"motion",key))
+        handles = {}
+        if shot.get("speech_handles"):
+            if not dialogue_model or not lines:
+                raise ValueError(f"{key} needs native on-screen speech for handles")
+            head = max(0,10-(lines[0]["at_sample"]-start)//2000)
+            tail = max(0,8-max(0,end-lines[-1]["at_sample"]-lines[-1]["samples"])//2000)
+            handles = {"head":head,"tail":tail,"edit_frames":timing["lengths"][i]}
+            start -= head*2000
+            end += tail*2000
         if dialogue_model and lines:
             prompt,locked,retry = dialogue_direction(shot,labels,setting,style,lines,start,end,key in guided)
             motion["shots"][key] = {"cast":cast,"seed":take_seed,"photo_frames":[0],"prompt":prompt,
-                                    "speech_retry":retry,
+                                    "speech_retry":retry, **handles,
                                     "model":"ref2va" if key in guided else dialogue_model,"locked_camera":locked}
             continue
         dialogue = []
