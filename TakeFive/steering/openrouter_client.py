@@ -136,6 +136,9 @@ class CloudPlanner:
             payload["provider"] = {"max_price":{"prompt":.30,"completion":1.0}}
         directory.mkdir(parents=True, exist_ok=True)
         path = directory / (digest("openrouter-chat-v1", payload) + ".json")
+        rejected = path.with_suffix(".rejected")
+        if budget is not None and rejected.exists():
+            raise ValueError(rejected.read_text(encoding="utf8"))
         if path.exists():
             result = json.loads(path.read_text(encoding="utf-8"))
         else:
@@ -153,7 +156,11 @@ class CloudPlanner:
                 check(answer)
             except (ValueError, TypeError, KeyError) as error:
                 save(directory / (path.stem + "-rejected-" + uuid4().hex[:8] + ".json"), receipt)
-                raise ValueError(f"{self.model} returned an incomplete or invalid plan: {error}") from error
+                message = f"{self.model} returned an incomplete or invalid plan: {error}"
+                if budget is not None:
+                    # Replay the same correction from cache on later render stages.
+                    rejected.write_text(message,encoding="utf8")
+                raise ValueError(message) from error
             result = {"answer": answer, "receipt": receipt}
             save(path, result)
         check_shape(result["answer"], schema)
@@ -186,7 +193,7 @@ def budgeted_request(router,payload,directory,budget):
                     continue
                 seen.add(receipt["id"])
                 cost = receipt.get("usage",{}).get("cost")
-                if cost is None:
+                if cost is None or not math.isfinite(float(cost)) or float(cost)<0:
                     raise ValueError("Missing cost on a previous directing receipt")
                 spent += float(cost)
         if spent+limit>budget:

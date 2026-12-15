@@ -267,7 +267,18 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
             framing += ". "+shot["lens"]
         occupants = ("Only "+", ".join(shot["visible"])+" in view." if shot["visible"] else "No people visible.")
         descriptions = " ".join(f"Image {j+2}: {label}." for j,label in enumerate(labels))
-        if shot.get("coverage")=="shoulder":
+        if shot.get("coverage")=="pair":
+            # The camera stays on the same side of the axis as the singles.
+            order = sorted(range(2),key=lambda j:list(people).index(shot["visible"][j]))
+            right,left = order
+            refs = [location,cast[left],cast[right],*cast[2:]]
+            props = " ".join(f"Image {i+4} supplies {label}." for i,label in enumerate(labels[2:]))
+            still(key,f"Two people in profile facing each other across a table. "
+                  f"On the LEFT facing right is image 2, {labels[left]}. "
+                  f"On the RIGHT facing left is image 3, {labels[right]}. "
+                  f"{props} {shot['opening']} Image 1 gives the room and light. "
+                  "Both faces visible. Only these two people.",refs,persistent=False)
+        elif shot.get("coverage")=="shoulder":
             edge = "left" if gaze=="left" else "right"
             listener = people[shot["partner"]]
             shoulder = listener["portrait"]
@@ -300,6 +311,8 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
         elif shot["camera"]=="insert" and not shot["visible"] and cast:
             if re.search(r"\bslides?\b.*\bacross\b",shot["action"],re.I):
                 setting = "Directly overhead. The countertop fills every edge. One key lies flat on the wood between two hands."
+            elif "overhead" in (shot.get("lens") or "").lower():
+                setting = "Top-down flat lay, only the object and tabletop fill the entire frame. Empty edges."
             objects = " ".join(f"Image {j+1}: {label}." for j,label in enumerate(labels))
             still(key,f"Cinematic macro close-up. {objects} {shot['opening']} {framing}. "
                   f"Match the entire object in each photograph, in exact detail. No faces. "

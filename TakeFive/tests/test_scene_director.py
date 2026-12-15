@@ -17,7 +17,7 @@ SCRIPT = (ROOT/"examples/spare-key/01-directed.txt").read_text(encoding="utf8")
 class SceneTests(unittest.TestCase):
     def setUp(self):
         self.plan = screenplay(SCRIPT)
-        self.args = SimpleNamespace(reuse_direction=None,director_model=None)
+        self.args = SimpleNamespace(reuse_direction=None,director_model=None,seed=4101)
 
     def test_immutable_script_and_camera_locks(self):
         before = deepcopy(self.plan["shots"])
@@ -98,6 +98,20 @@ class SceneTests(unittest.TestCase):
             self.assertGreater(float(np.mean(abs(mix[boundary:boundary+tail]))),.15)
             self.assertFalse(listener[:tail].any())
             self.assertEqual(len(events),9)
+
+    def test_rejected_first_plan_and_correction_do_not_rebill(self):
+        _,_,answer = specification(self.plan)
+        self.args.director_model = "deepseek/deepseek-v4-flash-0731"
+        self.args.director_budget = 1
+        self.args.director_key_file = None
+        def reply(key,data):
+            return dict(id=key,model=self.args.director_model,usage={"cost":.01},
+                        choices=[dict(finish_reason="stop",message={"content":json.dumps(data)})])
+        with tempfile.TemporaryDirectory() as tmp, patch("takefive.scene_director.WORK",Path(tmp)), patch("steering.openrouter_client.OpenRouter") as router:
+            router.return_value.json.side_effect = [reply("bad",{}),reply("fixed",answer)]
+            for _ in range(2):
+                direct(screenplay(SCRIPT),self.args)
+            self.assertEqual(router.return_value.json.call_count,2)
 
     def test_word_cut_is_not_spoken_and_needs_a_listener(self):
         line = self.plan["shots"][3]["lines"][-1]

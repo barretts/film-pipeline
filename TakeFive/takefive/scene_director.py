@@ -58,7 +58,10 @@ def specification(plan):
         beat["duration"] = s.get("seconds")
         beat["lines"] = [{k:l[k] for k in ("id","speaker","text","mode","delivery","tone")} for l in lines]
         beats.append(beat)
-        local[key] = dict(coverage=("shoulder" if "shoulder" in coverage and i%2 else coverage[0]),
+        returning = any(b["visible"]==s["visible"] and b["place"]==s["place"] for b in beats[:-1])
+        automatic = ("tight" if returning and "tight" in coverage else
+                     "shoulder" if "shoulder" in coverage and i%2 else coverage[0])
+        local[key] = dict(coverage=automatic,
                           response="release" if "release" in responses else "still",cue="speech",
                           pacing=pacing[0],end=endings[0],ending=s["action"][:300],
                           reason="Hold the written action and preserve screen direction.")
