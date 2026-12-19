@@ -33,5 +33,15 @@ def export(take, plan, report):
                                 "actors":list(shot["actors"]),"first_edit_frame":checks["start_frame"],
                                 "edit_frames":n,"guide_frames":model_frames,"depth":target.relative_to(take).as_posix(),
                                 "depth_sha256":checksum(target),"keyframes":keys}
+        if "dialogue" in shot:
+            # One unpadded RGB guide per cut. H3 and LTX use different frame grids.
+            clip = clips/(name+".mp4")
+            ffmpeg("-framerate",plan["fps"],"-start_number",checks["start_frame"],
+                   "-i",take/"clay"/"frame-%04d.png","-frames:v",n,"-an","-c:v","libx264",
+                   "-threads",3,"-crf",12,"-pix_fmt","yuv420p","-movflags","+faststart",clip)
+            if int(probe(clip)["streams"][0]["nb_frames"])!=n:
+                raise ValueError(f"{name}: the picture guide crossed an edit")
+            index["shots"][name].update(picture=clip.relative_to(take).as_posix(),
+                                       picture_sha256=checksum(clip), dialogue=shot["dialogue"])
     dump(take/"guides.json",index)
     return index

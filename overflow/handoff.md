@@ -1,5 +1,12 @@
 ﻿# Handoff
 
+## TakeFive crossing ? 2026-11-20
+
+The owner opened the GPU for the next test in [the Sol handoff](docs/handoff/sol.md). FLUX generated `asset-library/looks/james_green.png` using the frozen red sheet. The approved Blender take remains `429f483a7a304ae583c4844bb6a2124e`. Its pinned green-suit H3 retake is `pinned-e0f9b2d7ba481ea2258b3714f641f01e` under the same film's `takes` directory.
+
+H3 prompt `da0db94b-5e92-43c2-8995-3a14c2ab8806` finished with exit code 0. The six-second video at `cross/guided-h3/video.mp4` decodes fully and the adjoining `comparison.jpg` shows five matching moments from the guide and both takes. GPU residency returned to 993 MiB. The next action is owner playback review. [Result and inputs](docs/handoff/sol.md)
+
+
 ## Owner stop - 2026-11-17
 
 The owner requested killing Python processes and explicitly said not to restart. Verified Python process count after shutdown: zero; GPU memory: 832 MiB / 16380 MiB. ComfyUI, the film review backend, Studio, Strata Python processes and the OMP Python runner were stopped. Do not restart services or resume rendering without a new owner instruction. Both initial pilots are saved. The owner approved James and authorized a locked-first-frame radio retry, but that retry was not started and the latest take-review decisions were not yet recorded in the project database. Preserve the existing prompt IDs and outputs if later resumed.

@@ -1,0 +1,22 @@
+Title: Return Ticket
+Cast Nora (Kristin): A woman of fifty with dark brown skin, a short cap of silver curls, brown eyes and high cheekbones.
+Wardrobe Nora: Plum railway uniform jacket with a gold pin, white high collar.
+Cast Owen (Ryan): A lean man of forty with light olive skin, a black mustache, tousled black hair and dark eyes.
+Wardrobe Owen: Mustard yellow raincoat over a gray sweater.
+Prop ticket: An oversized, bright orange paper train ticket with a single bold black star in the center. Rectangular with rounded corners.
+Holder ticket: Nora
+Location Hall: A deserted railway booking hall at sunrise. Pine counter, bottle green subway tiles, brass clock.
+INT. Hall
+Camera: close, still camera
+Hold: 3.1
+Nora meets the gaze of the customer, looking slightly right.
+Nora (bridge): This train will take you back ten years.
+
+Camera: close, focus on the eyes
+Hold: 1.8
+Owen listens in silence, lips pressed together. He looks down at the counter.
+
+Camera: insert, overhead view of two hands at the counter
+Hold: 2.8
+One orange ticket slides across the pine counter from dark brown fingertips on the left into an olive hand reaching from the right.
+Holder ticket: Owen

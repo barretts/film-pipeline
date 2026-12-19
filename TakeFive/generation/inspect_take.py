@@ -10,7 +10,8 @@ def inspect(path, expected):
         for frame in movie.decode(video=0):
             if len(means) >= expected:
                 break
-            thumb = frame.reformat(width=128,height=72,format="gray").to_ndarray().astype(np.float32)
+            width, height = (72,128) if frame.height > frame.width else (128,72)
+            thumb = frame.reformat(width=width,height=height,format="gray").to_ndarray().astype(np.float32)
             if previous is not None:
                 steps.append(float(np.sqrt(np.mean(np.square(thumb-previous)))))
             means.append(float(thumb.mean()))
@@ -27,4 +28,5 @@ def inspect(path, expected):
 
 
 def defects(assessment):
-    return (int(assessment["black"]),int(assessment["frozen"]),len(assessment["possible_cuts"]))
+    return (int(assessment["black"]),int(assessment["frozen"]),len(assessment["possible_cuts"]),
+            int(bool(assessment.get("dialogue",{}).get("speech_warning"))))

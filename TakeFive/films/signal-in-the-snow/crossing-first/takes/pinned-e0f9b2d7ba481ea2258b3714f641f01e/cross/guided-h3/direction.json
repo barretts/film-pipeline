@@ -1,0 +1,10 @@
+{
+  "references": [
+    "james_green",
+    "kate",
+    "cabin_sealed",
+    "charger"
+  ],
+  "prompt": "<Picture 1> is James: use his forest-green survival suit, charcoal earflap hat, gloves and boots. <Picture 2> is Kate: use her short silver-streaked chestnut hair, navy jacket and cream sweater. <Picture 3> is the finished polar station interior, including the fully closed and latched hatch on the left and the radio desk beneath the frosted window on the right. <Picture 4> is the handheld radio seated upright in its charging cradle on the desk; it stays docked throughout.\n\n<Video 1> is the guide for camera movement, framing and blocking. Replace the tall orange marker with James and the smaller cyan marker with seated Kate, preserving their positions and movement. Create one continuous finished photographic shot. Open from inside the room on James full-length at the closed hatch, with Kate and the desk out of frame to the right. Three distinct taps sound from the base receiver. James crosses toward screen right; the camera travels sideways with him, allowing him to move within the frame and leaving space ahead. The closed hatch slips off the left edge as the desk and seated Kate enter from the right. As James arrives beside her, Kate turns toward him. End with both together beside the desk. Keep the interior walls and floor filling the view throughout. Restrained photographic polar drama, warm practical lamp light and cold blue fill. Both people remain silent, with no speech or lip movement. No captions.",
+  "seed": 51773015869447
+}

@@ -20,6 +20,12 @@
       "references": [],
       "description": "Character turnaround on neutral gray: front and profile full body plus a large head study of the SAME man, late twenties, angular face, dark curly hair under charcoal earflap hat, faded vermilion survival suit with graphite knees, short black gloves and insulated boots. Empty hands."
     },
+    "james_green": {
+      "label": "James, forest-green suit",
+      "parent": null,
+      "references": ["james"],
+      "description": "Edit the supplied James character sheet. Recolor the faded vermilion fabric of his survival suit to clearly visible forest green in every view. Keep the same man's face, head study, poses, suit construction, graphite knees, charcoal earflap hat, black gloves, boots and neutral gray backdrop. Preserve every detail outside the red fabric."
+    },
     "kate": {
       "label": "Kate",
       "parent": null,
@@ -132,6 +138,7 @@
     {
       "id": "cross",
       "room_reference": "cabin_sealed",
+      "asset_variants": {"james": "james_green"},
       "set": "interior",
       "action": "Three taps from the receiver. James crosses the room from the shut outer door. Kate turns toward him as he arrives. The handheld remains docked.",
       "sound": [

@@ -10,7 +10,7 @@ PALETTE = {"orange": "B85931", "teal": "318780", "blue": "426582", "navy": "3545
            "gray": "76838A", "brown": "76513C", "black": "303238", "red": "AD4941", "yellow": "C69D42",
            "cream": "DBCCAB", "white": "DEE2DE", "purple": "755E80"}
 ROLES = ["absent","stand","sit","talk","talk_seated","listen","listen_seated","enter","exit","walk","walk_away","open","lean"]
-MARKS = ["carry","door","outside","visitor","staff","work","center","left","right","far"]
+MARKS = ["carry","door","outside","visitor","staff","staff_back","work","center","left","right","far"]
 POSES = ["none","nod","look","lean","point","raise_hand","talk"]
 VIEWS = ["wide","medium","close","insert"]
 
@@ -283,6 +283,9 @@ def validate(plan):
         if (shot["set"] not in plan["sets"] or cam["view"] not in VIEWS
                 or cam["focus"] not in ["room","door","work",*shot["actors"]]):
             raise ValueError(f"{ident}: invalid set, camera or focus")
+        if (cam.get("move","still") not in ("still","track","push","pull","left","right")
+                or (cam.get("move")=="track" and cam["focus"] not in shot["actors"])):
+            raise ValueError(f"{ident}: invalid camera move or missing tracking subject")
         for name,b in shot["actors"].items():
             if (name not in plan["cast"] or b["action"] not in ROLES[1:] or b["from"] not in MARKS
                     or b["to"] not in MARKS or b["face"] not in ["carry","front","door","work","left","right",*plan["cast"]]):
@@ -290,7 +293,7 @@ def validate(plan):
             if not (type(b["start_frame"]) is int and type(b["end_frame"]) is int and 0<=b["start_frame"]<b["end_frame"]<n):
                 raise ValueError(f"{ident}: {name}'s action needs increasing frame indices inside the shot")
             for p in b["poses"]:
-                if (type(p["frame"]) is not int or not 0<=p["frame"]<n or p["pose"] not in [*POSES[1:],"look_up"]
+                if (type(p["frame"]) is not int or not 0<=p["frame"]<n or p["pose"] not in [*POSES[1:],"look_up","collar"]
                         or not math.isfinite(p["weight"]) or not 0<=p["weight"]<=1
                         or type(p.get("hold_frames",0)) is not int or not 0<=p.get("hold_frames",0)<n-p["frame"]):
                     raise ValueError(f"{ident}: invalid timed pose for {name}")

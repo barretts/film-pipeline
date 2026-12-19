@@ -33,13 +33,17 @@ def speech(actor, cache):
         raise ValueError(f"Missing local voice {model.name} in runtime/voices")
     key = digest("voice-v2", actor["line"], file_stamp(model), file_stamp(str(model) + ".json"),
                  file_stamp(piper), file_stamp(rhubarb))
+    pace = actor.get("length_scale",1.)
+    if pace!=1.:
+        key = digest(key,"length_scale",pace)
     folder = cache / key
     if not (folder / "mouth.json").is_file():
         with tempfile.TemporaryDirectory(dir=cache) as temp:
             d = Path(temp)
             text = actor["line"].strip()
             (d / "line.txt").write_text(text, encoding="utf-8")
-            subprocess.run([piper, "--model", str(model), "--output_file", str(d / "raw.wav")],
+            extra = ["--length_scale",str(pace)] if pace!=1. else []
+            subprocess.run([piper, "--model", str(model), "--output_file", str(d / "raw.wav"),*extra],
                            input=(text + "\n").encode(), check=True, stdout=subprocess.DEVNULL)
             arr, sr = read_wav(d / "raw.wav")
             voiced = np.flatnonzero(abs(arr) > .012)

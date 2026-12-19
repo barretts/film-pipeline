@@ -1,5 +1,10 @@
 ﻿# Status
 
+## TakeFive crossing ? 2026-11-20
+
+The owner-authorized green-suit variant rendered in local MiniMax H3 in 54:19. The six-second video and its audio decode fully. The green suit and crossing are visible in the matched frames. Owner review is pending. The approved red take is preserved. The new job uses identical Blender guide bytes and the original H3 seed, with a regenerated direction and a green James sheet. [Sol handoff and prepared inputs](docs/handoff/sol.md)
+
+
 ## Owner stop - 2026-11-17
 
 The owner requested killing Python processes and explicitly said not to restart. Verified Python process count after shutdown: zero; GPU memory: 832 MiB / 16380 MiB. ComfyUI, the film review backend, Studio, Strata Python processes and the OMP Python runner were stopped. Do not restart services or resume rendering without a new owner instruction. Both initial pilots are saved. The owner approved James and authorized a locked-first-frame radio retry, but that retry was not started and the latest take-review decisions were not yet recorded in the project database. Preserve the existing prompt IDs and outputs if later resumed.

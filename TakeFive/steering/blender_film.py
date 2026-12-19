@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE),str(HERE.parent)]
 from takefive import stage
 from blender_stage import apply_pose, build_rig, outputs
-from sets import build as build_set
+from sets import build as build_set, build_prop, insert_mark, insert_support
 
 
 def unit(v):
@@ -90,8 +90,12 @@ def sample(a, frame):
         if n and (dist <= passed+n+1.e-6 or i==len(a["lengths"])-1):
             tangent = path[i+1]-path[i]
             gait = min(1., 1. if b["moving_at_start"] else p/.085, 1. if b["moving_at_end"] else (1.-p)/.085)
+            heading = math.atan2(tangent.y,tangent.x)
+            if b.get("turn_at_end") and frame>b["end_frame"]:
+                delta = a["heading"]-heading
+                heading += math.atan2(math.sin(delta),math.cos(delta))*min(1.,(frame-b["end_frame"])/9.)
             return (path[i].lerp(path[i+1],min(1.,max(0.,(dist-passed)/n))),
-                    math.atan2(tangent.y,tangent.x),a["phase"]+dist,gait,p)
+                    heading,a["phase"]+dist,gait,p)
         passed += n
     return path[-1],a["heading"],a["phase"]+dist,0.,p
 
@@ -102,6 +106,51 @@ def make_camera(shot, room, actors):
         origin = Vector((room["offset"],0,0))
         pos, target = origin+Vector(cam["position"]), origin+Vector(cam["target"])
         lens = cam.get("lens",37.)
+    elif cam.get("coverage"):
+        actor = actors[cam["focus"]]
+        loc = actor["path"][-1]
+        forward = Vector((math.cos(actor["heading"]),math.sin(actor["heading"]),0))
+        side = Vector((forward.y,-forward.x,0))
+        if side.x<0:
+            side = -side
+        side *= cam["axis"]
+        view = cam["coverage"]
+        target = loc+Vector((0,0,1.48 if view=="tight" else 1.42))
+        if view=="pair":
+            target = (loc+actors[cam["partner"]]["path"][-1])*.5+Vector((0,0,1.21))
+            pos = target+side*4.55+Vector((0,0,.3))
+        elif view=="shoulder":
+            near = actors[cam["partner"]]["path"][-1]
+            pos = near+forward*.40+side*.40+Vector((0,0,1.57))
+            target += side*.08
+        else:
+            pos = target+forward*(1.38 if view=="tight" else 1.65)+side*(.54 if view=="tight" else 1.03)+Vector((0,0,.1))
+        pos.y = min(pos.y,1.40)
+        lens = cam["lens"]
+    elif (cam.get("move")=="still" and cam["view"]=="wide" and len(actors)>1
+          and cam["focus"] in actors and actors[cam["focus"]]["b"]["from"]=="far"
+          and actors[cam["focus"]]["b"]["to"]=="work"):
+        # Frame the entire approach from behind the guest at a fixed angle.
+        start = actors[cam["focus"]]["path"][0]
+        pos = start+Vector((1.55,-3.05,1.62))
+        target = start+Vector((0,1.20,1.10))
+        lens = 35.
+    elif cam.get("move")=="track" and cam["focus"] in actors:
+        subject = actors[cam["focus"]]
+        loc = subject["path"][0]
+        direction = 1 if subject["path"][-1].x>=loc.x else -1
+        wide = cam["view"]=="wide"
+        target = loc+Vector((.09*direction,0,1.01 if wide else 1.31))
+        pos = target+Vector((.81*direction,-3.18 if wide else -2.18,.14))
+        if wide and subject["b"]["from"]=="far" and subject["b"]["to"]=="work":
+            pos = target+Vector((.82,-3.08,.54))
+            if len(actors)>1:
+                # Look past the approaching guest to the clerk across the desk.
+                pos = loc+Vector((1.72,-3.05,1.62))
+                target = loc+Vector((0,.72,1.1))
+        lens = 45. if wide else 55.
+        if wide and len(actors)>1 and subject["b"]["from"]=="far":
+            lens = 31.
     elif cam.get("include_prop") in room["props"] and cam["focus"] in actors:
         subject = actors[cam["focus"]]
         loc = subject["path"][-1]
@@ -111,6 +160,13 @@ def make_camera(shot, room, actors):
         sign_x = -1 if prop.x<=loc.x else 1
         pos = target+Vector((1.70*sign_x,.46,.12))
         lens = 42.
+    elif cam["view"]=="insert" and shot.get("props"):
+        flat = shot["placement"] in ("table","palm")
+        target = insert_mark(shot,room)+Vector((0,-.064,0) if flat else (0,0,-.061))
+        pos = target+Vector((.04,-.26,.46) if flat else (-.11,-.51,.02))
+        lens = 41.
+        if shot.get("slide"):
+            pos = target+Vector((0,-.018,.67))
     elif cam["focus"] in ("door","work") and cam["view"]=="insert":
         target = room["marks"][cam["focus"]]+Vector((0,.60,1.36 if cam["focus"]=="door" else 1.02))
         pos = target+Vector((-.29*room["sign"],-2.16,.035))
@@ -128,10 +184,13 @@ def make_camera(shot, room, actors):
         if side.y>.0001 or (abs(side.y)<.0001 and side.x<0):
             side = -side
         dist = 1.60 if close else 2.85
-        pos = target+unit(.55*look+.95*side)*dist+Vector((0,0,.05 if close else .14))
+        angle = cam.get("side")
+        aim = unit(look+angle*side) if angle is not None else unit(.55*look+.95*side)
+        pos = target+aim*dist+Vector((0,0,.05 if close else .14))
         # Keep a reverse camera inside the back wall.
         pos.y = min(pos.y,1.39)
         lens = 56. if close else 44.
+    lens = cam.get("lens",lens)
     camera = stage.camera(shot["id"]+" / "+cam["view"], pos, target, lens)
     d = (target-pos).length
     return camera, (max(.08,d-1.4),d+2.7)
@@ -144,6 +203,28 @@ def bake(plan, dest):
     scene.render.resolution_percentage,scene.render.fps = 100,plan["fps"]
     rooms = {k:build_set(k,v,i*25.) for i,(k,v) in enumerate(plan["sets"].items())}
     rigs = {k:build_rig(k,v) for k,v in plan["cast"].items()}
+    props = {k:build_prop(k,v) for k,v in plan.get("props",{}).items()}
+    supports = {s["id"]:insert_support(s,rooms[s["set"]],plan["cast"]) for s in plan["shots"]
+                if s.get("props") and s["camera"]["view"]=="insert" and (s["placement"] in ("lock","palm") or s.get("hands"))}
+    levels = json.loads((dest/"levels.json").read_text()) if (dest/"levels.json").is_file() else {}
+    mouths, smiles = {}, {}
+    smiling = {name for shot in plan["shots"] for name,b in shot["actors"].items() if "smile" in b}
+    if levels or smiling:
+        for name,rig in rigs.items():
+            mouth = next(o for o in rig.children if o.name.startswith(name+" / Mouth"))
+            mouth.shape_key_add(name="Rest")
+            if name in smiling:
+                smile = mouth.shape_key_add(name="Smile")
+                for point in smile.data:
+                    corner = (point.co.y/.024)**2
+                    point.co.y *= 1.55
+                    point.co.z += .019*corner-.003
+                    point.co.x -= .004*corner
+                smiles[name] = smile
+            opened = mouth.shape_key_add(name="Speech")
+            for point in opened.data:
+                point.co.z = 1.593+(point.co.z-1.601)*3.5
+            mouths[name] = opened
     for index,rig in enumerate(rigs.values(),1):
         for child in rig.children:
             child.pass_index = index
@@ -155,7 +236,26 @@ def bake(plan, dest):
         door_id = plan["sets"][shot["set"]].get("door_id",shot["set"])
         initial_door = door_states.get(door_id,0.)
         actors = setup_actors(shot,room,previous,distance)
+        for name,(support,mark) in supports.items():
+            support.location = mark if name==shot["id"] else (0,0,-8)
+            for frame in (first,first+shot["frames"]-1):
+                support.keyframe_insert(data_path="location",frame=frame)
+        if levels:
+            for name,shape in mouths.items():
+                performs = any(line["mode"]=="onscreen" and line["speaker"]==name for line in shot["dialogue"])
+                for frame,value in enumerate(levels[shot["id"]]):
+                    shape.value = value if performs else 0.
+                    shape.keyframe_insert(data_path="value",frame=first+frame)
+        for name,shape in smiles.items():
+            at = shot["actors"].get(name,{}).get("smile")
+            last = shot["frames"]-1
+            for frame in sorted({0,last,at or 0,min(last,(at or 0)+9)}):
+                shape.value = float(at is not None and (at==0 or frame>at))
+                shape.keyframe_insert(data_path="value",frame=first+frame)
         camera, depths = make_camera(shot,room,actors)
+        origin = camera.location.copy()
+        cam = shot["camera"]
+        move = cam.get("move","still")
         cameras.append(camera)
         marker = scene.timeline_markers.new(shot["id"]+" / "+shot["set"],frame=first)
         marker.camera = camera
@@ -165,6 +265,19 @@ def bake(plan, dest):
             remap.inputs[name].keyframe_insert(data_path="default_value",frame=first+shot["frames"]-1)
         for t in range(shot["frames"]):
             f, door = first+t, initial_door*max(0.,1.-t/(scene.render.fps*.8))
+            if move!="still":
+                p = t/(shot["frames"]-1)
+                if move=="track":
+                    focus = actors[cam["focus"]]
+                    delta = sample(focus,t)[0]-focus["path"][0]
+                    delta.x *= .92
+                else:
+                    # Keep the accumulated walk distances for the next shot.
+                    travel = {"push":.24,"pull":-.24,"left":-.14,"right":.14}[move]
+                    axis = (0,0,-1) if move in ("push","pull") else (1,0,0)
+                    delta = camera.rotation_euler.to_quaternion() @ Vector(axis) * (travel*p*p*(3-2*p))
+                camera.location = origin+delta
+                camera.keyframe_insert(data_path="location",frame=f,group="Camera move")
             for name,rig in rigs.items():
                 if name not in actors:
                     if t in (0,shot["frames"]-1):
@@ -179,7 +292,10 @@ def bake(plan, dest):
                     rate = max(0.,1.-away/min(24.,shot["frames"]*.25))
                     strength = rate*rate*(3.-2.*rate)*key["weight"]
                     gestures[key["pose"]] = max(gestures.get(key["pose"],0.),strength)
-                apply_pose(rig,point.copy(),heading,phase,gait,seated=a["seated"],gesture=gestures)
+                if a["b"].get("typing"):
+                    gestures["typing"] = t+1
+                apply_pose(rig,point.copy(),heading,phase,gait,seated=a["seated"],gesture=gestures,
+                           hand=a["b"].get("prop_hand","R"))
                 for attr in ("location","rotation_euler"):
                     rig.keyframe_insert(data_path=attr,frame=f,group="Blocking")
                 for pb in rig.pose.bones:
@@ -194,6 +310,41 @@ def bake(plan, dest):
                 if t==shot["frames"]-1:
                     previous[(shot["set"],name)] = {"position":point.copy(),"heading":heading,"seated":a["seated"]}
                     distance[name] = phase
+            for name,prop in props.items():
+                prop["story_prop"] = name
+                owner = shot.get("props",{}).get(name)
+                prop.rotation_euler = (0,0,0)
+                if owner is None:
+                    if t not in (0,shot["frames"]-1):
+                        continue
+                    prop.location = (0,0,-8)
+                elif owner in actors:
+                    bpy.context.view_layer.update()
+                    rig = rigs[owner]
+                    hand = actors[owner]["b"].get("prop_hand","R")
+                    side = 1 if hand=="L" else -1
+                    arm = rig.pose.bones["forearm."+hand]
+                    palm = rig.matrix_world @ arm.matrix @ arm.bone.matrix_local.inverted()
+                    # The grip follows the wrist, while gravity keeps the
+                    # object below the fingers as the wrist turns over.
+                    prop.location = (palm @ Vector((.010,side*.235,.843))
+                                     + rig.matrix_world.to_quaternion() @ Vector((.052,-side*.047,-.034)))
+                else:
+                    prop.location = insert_mark(shot,room)
+                    if shot["placement"] in ("table","palm"):
+                        prop.rotation_euler.x = -math.pi/2
+                        if shot.get("slide"):
+                            progress = min(1.,max(0.,(t/(shot["frames"]-1)-.12)/.67))
+                            travel = .18*progress*progress*(3-2*progress)
+                            prop.location.y += .11-travel
+                            if shot.get("hands"):
+                                hand = next(h for h in supports[shot["id"]][0].children if h.get("slides_prop"))
+                                hand.location.y = .11-travel+.30*max(0.,progress-.67)
+                                hand.keyframe_insert(data_path="location",frame=f)
+                    else:
+                        prop.rotation_euler.y = .12*math.sin(t*.22)*math.exp(-t*.018)
+                for attr in ("location","rotation_euler"):
+                    prop.keyframe_insert(data_path=attr,frame=f,group="Prop blocking")
             sign = room["sign"] if room["exterior"] else -room["sign"]
             room["hinge"].rotation_euler.z = sign*math.radians(88)*door
             room["hinge"].keyframe_insert(data_path="rotation_euler",frame=f)
@@ -201,6 +352,8 @@ def bake(plan, dest):
         for name,b in shot["actors"].items():
             for k in b["poses"]:
                 scene.timeline_markers.new(f"{name} / {k['pose']}",frame=first+k["frame"])
+        for line in shot.get("dialogue",[]):
+            scene.timeline_markers.new(f"{line['id']} / {line['speaker']}",frame=first+line["frame"])
         first += shot["frames"]
     scene.frame_start, scene.frame_end = 0,first-1
     scene.camera = cameras[0]
@@ -223,8 +376,29 @@ def bake(plan, dest):
             if area.type=="VIEW_3D":
                 area.spaces.active.region_3d.view_perspective = "CAMERA"
                 area.spaces.active.overlay.show_overlays = False
-    bpy.ops.wm.save_as_mainfile(filepath=str(dest/"stage.blend"),relative_remap=False)
     return scene
+
+
+def measure_composition(scene, camera, shot, first):
+    """Project actual animated rig points, including the listener and moving props."""
+    samples = []
+    for t in (0,shot["frames"]//2,shot["frames"]-1):
+        scene.frame_set(first+t)
+        def project(point):
+            v = world_to_camera_view(scene,camera,point)
+            return [round(float(c),4) for c in v]
+        people = {}
+        for name in shot["actors"]:
+            rig = bpy.data.objects[name]
+            head = rig.pose.bones["head"]
+            people[name] = {"face":project(rig.matrix_world @ ((head.head+head.tail)*.5)),
+                            "top":project(rig.matrix_world @ head.tail),
+                            "shoulders":[project(rig.matrix_world @ rig.pose.bones["upper_arm."+arm].head)
+                                         for arm in ("L","R")]}
+        objects = {o["story_prop"]:project(o.matrix_world.translation) for o in scene.objects
+                   if o.get("story_prop") in shot["props"]}
+        samples.append(dict(frame=t,people=people,objects=objects))
+    return samples
 
 
 def main():
@@ -242,9 +416,27 @@ def main():
             raise ValueError(f"{s['id']}: the plan places the cut on frame {first}, the scene has it on {cut.frame}")
         timeline[s["id"]] = {"start":first,"end":first+s["frames"]-1,"actors":list(s["actors"]),
                              "camera":cut.camera.name,"set":s["set"],"script":s["script"]}
+        if s["camera"].get("coverage") or s.get("slide"):
+            timeline[s["id"]]["projection"] = measure_composition(scene,cut.camera,s,first)
         first += s["frames"]
+    scene.frame_set(0)
     if scene.frame_end!=first-1:
         raise ValueError("The scene and plan must cover the same number of frames")
+    if (scene.render.fps!=plan["fps"] or scene.render.fps_base!=1 or scene.render.resolution_percentage!=100
+            or (scene.render.resolution_x,scene.render.resolution_y)!=(plan["width"],plan["height"])):
+        raise ValueError("Edited stage must keep the planned frame rate and picture size")
+    if (dest/"mix.wav").is_file():
+        editor = scene.sequence_editor or scene.sequence_editor_create()
+        old = editor.strips.get("TakeFive dialogue")
+        if old:
+            editor.strips.remove(old)
+        voice = editor.strips.new_sound("TakeFive dialogue",str(dest/"mix.wav"),1,0)
+        voice.sound.pack()
+        scene.render.use_sequencer = False
+        scene.sync_mode = 'AUDIO_SYNC'
+    bpy.context.preferences.filepaths.save_version = 0
+    if mode=="build" or (dest/"mix.wav").is_file():
+        bpy.ops.wm.save_as_mainfile(filepath=str(dest/"stage.blend"),relative_remap=False)
     (dest/"timeline.json").write_text(json.dumps(timeline,indent=2),encoding="utf-8")
     # Also direct renders from a user-edited .blend into this run's own folder.
     scene.render.filepath = str(dest/"clay"/"frame-")
