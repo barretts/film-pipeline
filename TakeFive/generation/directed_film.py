@@ -61,35 +61,48 @@ def main():
     cli.add_argument("--blender")
     cli.add_argument("--model", default="gpt-6.1-terra")
     cli.add_argument("--prepare-only",action="store_true",help="Prepare the video graph without starting H3")
+    cli.add_argument("--guide-take",help="Reuse the guide from an approved Blender take for one video shot")
+    cli.add_argument("--seed",type=int,help="Optional seed for asset generation or H3 video")
     args = cli.parse_args()
     source = args.script.resolve()
     raw = source.read_bytes()
     film = json.loads(raw.decode("utf-8-sig"))
     if args.prepare_only and args.mode != "video":
         cli.error("--prepare-only applies to video")
+    if args.guide_take and (args.mode != "video" or not args.name):
+        cli.error("--guide-take requires video and a shot ID")
+    if args.seed is not None and (args.mode == "shot" or not 0 <= args.seed < 2**64):
+        cli.error("--seed requires asset or video mode and an unsigned 64-bit integer")
     if args.mode in ("shot","video"):
         size = film.get("size")
         if (not isinstance(size, list) or len(size) != 2 or
                 any(type(n) is not int or n <= 0 or n % 2 for n in size)):
             cli.error('film.json requires "size": [width, height] in positive even pixels')
     if args.mode == "video":
-        from directed_video import find_take, video
+        from directed_video import find_take, pin_take, video
         shots = [s for s in film["shots"] if not args.name or s["id"]==args.name]
         if not shots:
             cli.error("Unknown shot")
-        targets = {s["id"]:find_take(source,film,s["id"]) for s in shots}
+        if args.guide_take:
+            shot = shots[0]
+            targets = {shot["id"]:pin_take(source,film,shot,args.guide_take)}
+            if shot.get("asset_variants"):
+                from film_assets import generate
+                generate(source,None,1)
+        else:
+            targets = {s["id"]:find_take(source,film,s["id"]) for s in shots}
         if any(target is None for target in targets.values()):
             job = generate_scenes(source,film,args.name,args.blender,args.model)
             for key in targets:
                 if targets[key] is None:
                     targets[key] = job/key
         for shot in shots:
-            print(video(source,film,shot,targets[shot["id"]],args.model,args.prepare_only),flush=True)
+            print(video(source,film,shot,targets[shot["id"]],args.model,args.prepare_only,args.seed),flush=True)
         return
     if "geometry" not in film:
         if args.mode == "asset":
             from film_assets import generate
-            generate(source,args.name,1)
+            generate(source,args.name,1,seed=args.seed)
         else:
             generate_scenes(source,film,args.name,args.blender,args.model)
         return
@@ -107,7 +120,8 @@ def main():
         job = dest / "assets" / args.name
         job.mkdir(parents=True, exist_ok=True)
         recipe = {"width":1024,"height":768,"shots":{args.name:{
-            "seed":int(hashlib.sha256((digest+args.name).encode()).hexdigest()[:8],16),
+            "seed":args.seed if args.seed is not None else
+                int(hashlib.sha256((digest+args.name).encode()).hexdigest()[:8],16),
             "references":[],"prompt":film["style"]+" "+prompt}}}
         (job/"opening-frames.json").write_text(json.dumps(recipe))
         render(job,Path(__file__).resolve().parents[1]/"runtime")

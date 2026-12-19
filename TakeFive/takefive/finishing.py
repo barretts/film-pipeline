@@ -18,7 +18,8 @@ def checksum(path):
         return hashlib.file_digest(f,"sha256").hexdigest()
 
 
-def normalize(source, out, width, frames, framing=None):
+def normalize(source, out, width, frames, framing=None, *, height=None):
+    height = height if height is not None else width*9//16
     info=probe(source)
     video=next((s for s in info["streams"] if s["codec_type"]=="video"),None)
     if video is None:
@@ -34,10 +35,17 @@ def normalize(source, out, width, frames, framing=None):
         if min(cw,ch)<2:
             raise ValueError(f"Framing is too small in {source.name}.")
         crop=f"crop={cw}:{ch}:{x}:{y},"
-    vf=(f"fps={FPS},{crop}scale={width}:{width*9//16}:force_original_aspect_ratio=increase,"
-        f"crop={width}:{width*9//16},setsar=1")
+    # H3 and the RGB speech renderer use different color tags. A parameter
+    # change at a stream-copy cut resets downstream filters, including titles.
+    colors = (["-colorspace","bt709","-color_trc","bt709","-color_primaries","bt709",
+               "-color_range","tv"] if height>width else [])
+    matrix = ":out_color_matrix=bt709:out_range=tv" if colors else ""
+    vf=(f"fps={FPS},{crop}scale={width}:{height}:force_original_aspect_ratio=increase{matrix},"
+        f"crop={width}:{height},setsar=1")
+    if colors:
+        vf += ",setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709"
     encode=["-an","-frames:v",str(frames),"-c:v","libx264","-preset","fast","-crf","17",
-            "-pix_fmt","yuv420p","-video_track_timescale","24000",out]
+            "-pix_fmt","yuv420p",*colors,"-video_track_timescale","24000",out]
     prefix, picture = "", "0:v"
     lead = settings.get("reaction_lead")
     if lead is not None:
@@ -79,6 +87,44 @@ def normalize(source, out, width, frames, framing=None):
         raise ValueError(f"{source.name} is too short for its {frames}-frame shot.")
 
 
+def write_shot_list(bundle, names, lengths):
+    """Preserve frame boundaries even when MP4 headers round to milliseconds."""
+    lines = ["ffconcat version 1.0"]
+    frames = previous = 0
+    for name, length in zip(names, lengths, strict=True):
+        # ffconcat reads microseconds. Round cumulative times so fractional
+        # frame durations cannot build up an offset across hundreds of cuts.
+        frames += length
+        end = round(frames * 1_000_000 / FPS)
+        lines.extend([f"file shots/{name}.mp4", f"duration {end-previous}us"])
+        previous = end
+    (bundle/"edit.ffconcat").write_text("\n".join(lines)+"\n", encoding="ascii")
+
+
+def sample(bundle, name, source):
+    """Check a single shot at the actual cut length, including any audio bridge."""
+    from .production import verify_film
+    from .story_audio import FRAME
+    names = shot_ids(json.loads((bundle/"scene.json").read_text(encoding="utf-8")))
+    spec = json.loads((bundle/"render.json").read_text(encoding="utf-8"))
+    index = names.index(name)
+    start = spec["timing"]["starts"][index]
+    frames = spec["timing"]["lengths"][index]
+    width,height = spec["width"],spec["height"]
+    folder = bundle/"samples"
+    folder.mkdir(exist_ok=True)
+    destination = folder/(name+".mp4")
+    with staging(folder) as temp:
+        picture = temp/"picture.mp4"
+        normalize(source,picture,width,frames,height=height)
+        trim = f"atrim=start_sample={start*FRAME}:end_sample={(start+frames)*FRAME},asetpts=PTS-STARTPTS"
+        ffmpeg("-i",picture,"-i",bundle/"mix.wav","-map","0:v:0","-map","1:a:0","-c:v","copy",
+                 "-af",trim,"-c:a","aac","-b:a","128k","-movie_timescale","24000",temp/destination.name)
+        verify_film(temp/destination.name,frames,width,height)
+        os.replace(temp/destination.name,destination)
+    return destination
+
+
 def finish(bundle,out,takes,description,framing=None):
     bundle,out=bundle.resolve(),out.resolve()
     if not takes:
@@ -96,18 +142,24 @@ def finish(bundle,out,takes,description,framing=None):
     for name,settings in (framing or {}).items():
         if name in hashes and (not isinstance(settings,dict) or settings.get("for_take",hashes[name])==hashes[name]):
             crops[name]=settings
-    cut_key=digest("finish-v4",spec,checksum(bundle/"mix.wav"),checksum(bundle/"scene.json"),hashes,description)
+    portrait = spec.get("height",0)>spec["width"]
+    method = "portrait-709-v2" if portrait else "finish-v4"
+    cut_key=digest(method,spec,checksum(bundle/"mix.wav"),checksum(bundle/"scene.json"),hashes,description)
     version=(digest("framed-edit-v1",cut_key,crops) if crops else cut_key)[:14]
     target=out/version
     if target.exists():
         from .production import verify_film
-        verify_film(target/"film.mp4",spec["timing"]["frames"],spec["width"])
+        verify_film(target/"film.mp4",spec["timing"]["frames"],spec["width"],spec.get("height"))
         return target
     with staging(out) as scratch:
         tmp=scratch/"cut"
         tmp.mkdir()
-        for name in ("scene.json","mix.wav","edit.ffconcat"):
+        for name in ("scene.json","mix.wav"):
             shutil.copy2(bundle/name,tmp/name)
+        if portrait:
+            write_shot_list(tmp, names, spec["timing"]["lengths"])
+        else:
+            shutil.copy2(bundle/"edit.ffconcat",tmp/"edit.ffconcat")
         for path in (*bundle.glob("input.*"),*bundle.glob("*-camera.wav"),*bundle.glob("scene.blend")):
             shutil.copy2(path,tmp/path.name)
         if (bundle/"voices").is_dir():
@@ -117,7 +169,8 @@ def finish(bundle,out,takes,description,framing=None):
         for i,name in enumerate(names):
             dst=tmp/"shots"/(name+".mp4")
             if name in takes:
-                normalize(takes[name],dst,spec["width"],spec["timing"]["lengths"][i],crops.get(name))
+                normalize(takes[name],dst,spec["width"],spec["timing"]["lengths"][i],crops.get(name),
+                          height=spec.get("height"))
                 shot_keys[name]=hashes[name]
             else:
                 shutil.copy2(bundle/"shots"/(name+".mp4"),dst)

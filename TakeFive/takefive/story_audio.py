@@ -1,11 +1,12 @@
 """Schedule dialogue once on the film clock and derive the dry camera guides from it."""
 import math
 import shutil
+import subprocess
 
 import numpy as np
 
-from .audio import RATE, save_wav, speech
-from .script import FPS, dump
+from .audio import RATE, read_wav, save_wav, speech
+from .script import FPS, binary, dump
 
 
 FRAME = RATE // FPS
@@ -44,9 +45,160 @@ def add_audio(track, source, start, gain=1.0):
         track[left:right] += source[left-start:right-start]*gain
 
 
+def performance(line, cache, recording):
+    if recording is not None:
+        if str(recording).casefold().endswith(".mp3"):
+            # A shot cannot exceed 15 seconds. Decode one extra second so
+            # oversize lines reach the normal duration check without truncating a take.
+            decoded = subprocess.run([binary("ffmpeg"),"-v","error","-xerror","-nostdin",
+                                      "-f","mp3","-i",str(recording),"-map","0:a:0","-t","16",
+                                      "-ac","1","-ar",str(RATE),"-f","s16le","pipe:1"],capture_output=True)
+            if decoded.returncode:
+                raise ValueError(f"Cannot decode MP3 for {line['id']}: {recording}")
+            samples,rate = np.frombuffer(decoded.stdout,dtype="<i2").astype(float)/32768,RATE
+        else:
+            samples, rate = read_wav(recording)
+        if not len(samples) or np.max(np.abs(samples)) < .001:
+            raise ValueError(f"Empty performance for {line['id']}")
+        if rate != RATE:
+            samples = np.interp(np.arange(round(len(samples)*RATE/rate))*rate/RATE, np.arange(len(samples)), samples)
+    else:
+        notes = {s.strip().lower() for s in line.get("tone","").split(",")}
+        pace = 1.15 if "slow" in notes else .91 if "quick" in notes else 1.
+        spoken = line.get("spoken_text",line["text"])
+        _, samples, _ = speech({"voice":VOICES[line["voice"]],"line":spoken,"length_scale":pace},cache)
+    # Match the level of the voiced portion without turning pauses into noise.
+    active = samples[abs(samples) > .012]
+    if not len(active):
+        raise ValueError(f"Silent performance for {line['id']}")
+    return samples * min(.86/np.max(abs(samples)), .155/np.sqrt(np.mean(active**2)))
+
+
+def speech_features(signal):
+    # 25 ms windows at 100 Hz. Compare vocal timbre as well as energy.
+    frames = np.lib.stride_tricks.sliding_window_view(np.pad(signal,(600,600)),1200)[::480]
+    spectrum = abs(np.fft.rfft(frames*np.hanning(1200)))[:,:192]
+    bands = np.log1p(spectrum.reshape(len(frames),32,6).sum(axis=2))
+    return bands/(np.linalg.norm(bands,axis=1,keepdims=True)+1e-6)
+
+
+def word_boundary(line,signal,cache):
+    # Align scratch readings of both phrases against the uninterrupted take.
+    # Only the original full recording is used for performance and the mix.
+    suffix = line["cut_before"]
+    prefix = line["text"][:-len(suffix)].strip()
+    def reference(text):
+        part = dict(line,text=text,spoken_text=text)
+        return speech_features(performance(part,cache,None))
+    a,b = reference(prefix),reference(suffix)
+    target = speech_features(signal)
+    def costs(ref,track):
+        prev = np.full(len(track)+1,np.inf)
+        prev[0] = 0.
+        for frame in ref:
+            # Diagonal steps advance both recordings. A small warp penalty
+            # absorbs pauses and different word lengths near the join.
+            penalty = 1.-track@frame
+            candidate = np.minimum(prev[:-1],prev[1:]+.11)+penalty
+            acc = np.cumsum(penalty+.11)
+            prev[1:] = acc+np.minimum.accumulate(candidate-acc)
+            prev[0] = np.inf
+        return prev
+    split = costs(a,target)+costs(b[::-1],target[::-1])[::-1]
+    index = int(np.argmin(split))
+    boundary = index*480
+    if not FRAME<=boundary<=len(signal)-FRAME:
+        raise ValueError(f"{line['id']} could not align [cut] inside the recording")
+    return boundary
+
+
+def write_performances(shots, output, cache, seed, recordings=None):
+    """Use the same sample positions for dialogue, the editor and H3's dry stems."""
+    recordings = recordings or {}
+    cache.mkdir(parents=True,exist_ok=True)
+    voices = output/"voices"
+    voices.mkdir(exist_ok=True)
+    events, audio, starts, lengths = [], {}, [], []
+    unknown = recordings.keys() - {l["id"] for shot in shots for l in shot["lines"]}
+    if unknown:
+        raise ValueError(f"Unknown recording IDs: {sorted(unknown)}")
+    first = end = 0
+    for i,shot in enumerate(shots):
+        starts.append(first//FRAME)
+        lines = shot["lines"]
+        tight = bool(lines and (lines[0]["delivery"]=="tight" or lines[0].get("cut_before")))
+        minimum = round((shot["seconds"] or (0.75 if tight else 4.2 if lines else 2.8))*FPS)
+        length = minimum
+        for j,line in enumerate(lines):
+            key = line["id"]
+            signal = performance(line,cache,recordings.get(key))
+            save_wav(voices/(key+".wav"),signal)
+            audio[key] = signal
+            delay = .78 if line["delivery"]=="after_beat" else .32
+            if line["delivery"]=="tight":
+                onset = max(first+2*FRAME, end+3*FRAME if end else 0)
+            else:
+                onset = max(first+round(delay*RATE),end+round((.25 if j==0 else delay)*RATE))
+            across = (line["delivery"]=="across_cut" and j==len(lines)-1 and i+1<len(shots))
+            tail = min(round(.55*RATE),len(signal)//3) if across else 0
+            if line.get("cut_before"):
+                if not across:
+                    raise ValueError("A word cut needs an outgoing line and another shot")
+                boundary = word_boundary(line,signal,cache)
+                tail = len(signal)-boundary
+                # Snap the requested word to a frame, never split the audio.
+                onset = max(onset,first+minimum*FRAME-boundary)
+                onset += (-(onset+boundary))%FRAME
+            elif across:
+                onset = max(onset,first+minimum*FRAME+tail-len(signal))
+            end = onset+len(signal)
+            release = 3*FRAME if tight else round(.38*RATE)
+            length = max(length, math.ceil((end-first-tail+(0 if across else release))/FRAME))
+            events.append({**line,"shot":shot["id"],"at_sample":onset,"samples":len(signal),
+                           "source":"recording" if key in recordings else VOICES[line["voice"]]})
+        # A silent reaction must still contain the complete incoming line.
+        if not lines and end>first:
+            length = max(length,math.ceil((end-first)/FRAME))
+        if length > 15*FPS:
+            raise ValueError(f"{shot['id']} needs {length/FPS:.1f}s. Split the speech at a sentence or add a cut.")
+        lengths.append(length)
+        first += length*FRAME
+
+    rng = np.random.default_rng(seed)
+    mix = np.convolve(rng.normal(0,.009,first),np.ones(24)/24,mode="same")
+    for event in events:
+        signal = audio[event["id"]]
+        if event["mode"]=="radio":
+            low = np.convolve(signal,np.ones(6)/6,mode="same")
+            signal = .5*np.tanh(3*(low-np.convolve(low,np.ones(92)/92,mode="same")))
+        add_audio(mix,signal,event["at_sample"])
+    for shot,start,length in zip(shots,starts,lengths,strict=True):
+        practical(mix,shot,start*FRAME,length*FRAME,rng)
+        guide = np.zeros(length*FRAME)
+        for event in events:
+            if event["mode"]=="onscreen" and shot["visible"]==[event["speaker"]]:
+                add_audio(guide,audio[event["id"]],event["at_sample"]-start*FRAME)
+        save_wav(output/(shot["id"]+"-camera.wav"),guide)
+    save_wav(output/"mix.wav",mix/max(1.,np.max(abs(mix))/.96))
+    dump(output/"dialogue.json",events)
+    return {"fps":FPS,"rate":RATE,"frames":first//FRAME,"lengths":lengths,"starts":starts},events
+
+
 def practical(track, shot, first, length, rng):
     cue = shot["cue"]
     if cue == "none":
+        return
+    if cue=="typing":
+        # Each switch has a short downstroke and a lighter spring return.
+        at = .025
+        while at+.12 < length/RATE-.16:
+            pitch = rng.uniform(540,830)
+            for offset,gain in ((0,.085),(.063,.036)):
+                t = np.arange(round(RATE*.055))/RATE
+                tap = (np.sin(2*np.pi*pitch*t)+.5*np.sin(2*np.pi*3.7*pitch*t)
+                       +rng.normal(0,.64,len(t)))*np.exp(-125*t)
+                add_audio(track,tap,first+round((at+offset)*RATE),gain)
+            at += rng.uniform(.105,.205)
         return
     if cue in ("rain","wind","static"):
         noise = rng.normal(0,.07,length)

@@ -1,0 +1,380 @@
+"""Portrait episodes through Make-Film. One immutable output per set of creative inputs."""
+from pathlib import Path
+import os
+import re
+import shutil
+import time
+
+import opening_frames
+import performance
+import h3
+from steering import episode as blocking
+from render_cost import measure
+from takefive import reuse
+from story_pictures import episode_recipes, match_blocking, SERIAL_STYLE, STYLE
+from takefive.casting import cast, freeze, load_actor, materialize, read_json, save_actor
+from takefive.director import draft, reverse_views
+from takefive.extension import prefix, prepend
+from takefive.finishing import checksum, finish, sample, write_shot_list
+from takefive.production import staging, verify_film
+from takefive.screenplay import from_draft, prose_input, screenplay, tag
+from takefive.script import ROOT, WORK, digest, dump
+from takefive.story_audio import write_performances
+
+
+def options(cli):
+    group = cli.add_argument_group("Vertical episodes")
+    group.add_argument("--bookends",action="store_true",
+                       help="Use both Blender camera endpoints for each shot, including local-only runs")
+    group.add_argument("--director-model",choices=["deepseek/deepseek-v4-flash-0731","qwen/qwen3.8-flash"],
+                       help="Send screenplay text only to OpenRouter for camera and end pose direction")
+    group.add_argument("--scene-director",action="store_true",help="Plan acting, coverage and pacing from screenplay beats")
+    group.add_argument("--director-budget",type=float,default=0.,help="Cumulative USD limit for scene direction including prior camera receipts")
+    group.add_argument("--sample-lora",type=Path,help="Compare one local H3 .safetensors adapter on --sample only")
+    group.add_argument("--speech-handles",action="append",default=[],metavar="SHOT",
+                       help="Render extra head and tail around native dialogue and trim to the edit")
+    group.add_argument("--reuse-unchanged",action="store_true",help="Keep matching saved decisions and replan affected beats locally")
+    group.add_argument("--reuse-direction",type=Path,help="Keep lenses and pose notes from a previous director.json with matching cuts")
+    group.add_argument("--director-key-file",type=Path,help="OpenRouter key or env file")
+    group.add_argument("--vertical", action="store_true",help="Direct a paragraph as a portrait episode")
+    group.add_argument("--series",help="Series name. Reuse the preceding episode's cast and sets.")
+    group.add_argument("--episode",type=int,default=1,help="Episode number, starting at 1")
+    group.add_argument("--extend",type=Path,metavar="REVISION",help="Append this script to a finished revision")
+    group.add_argument("--preview",action="store_true",help="Generate at 352x640, master at 360x640")
+    group.add_argument("--score",action="store_true",help="Deliver the stereo phone mix without text on the picture")
+    group.add_argument("--social",action="store_true",help="Also deliver phone captions and an original suspense score")
+    group.add_argument("--lip-sync",choices=["auto","native","musetalk"],default="auto",
+                       help="Use native H3 dialogue by default. Select musetalk for the legacy mouth pass.")
+    group.add_argument("--through",choices=["plan","guides","frames","film"],default="film",
+                       help="Stop after planning, the voiced Blender cut, stills or final export")
+    group.add_argument("--blocking",type=Path,help="Use an edited blocking.json for shot lengths, actor marks and poses")
+    group.add_argument("--blend",type=Path,help="Use an edited stage.blend with matching camera cuts")
+    group.add_argument("--sample",metavar="shot001",
+                       help="Render one shot with the production sound. Do not publish a new episode.")
+    group.add_argument("--library",type=Path,default=ROOT/"output"/"actors")
+    group.add_argument("--list-actors",action="store_true")
+    for flag,example in [("cast","Role=performer[@version]"),("save-actor","Role=performer"),
+                         ("guide","shot001=steering.mp4"),
+                         ("voice","Role=voice"),("recording","shot001-l1=audio.wav"),
+                         ("retake","shot001=seed"),("restage","shot001=seed")]:
+        group.add_argument("--"+flag,action="append",default=[],metavar=example)
+
+
+def pairs(values):
+    result = {}
+    for value in values:
+        key,sep,val = value.partition("=")
+        if not sep or not key or not val or key in result:
+            raise ValueError(f"Expected one assignment per key, got {value!r}")
+        result[key]=val
+    return result
+
+
+def episode_root(args):
+    if not 1<=args.episode<=9999:
+        raise ValueError("Episode numbers start at 1 and go up to 9999")
+    return args.out.resolve()/tag(args.series or "standalone")/f"e{args.episode:02}"
+
+
+def current(folder):
+    pointer = folder/"current.json"
+    if not pointer.exists():
+        raise ValueError(f"No completed episode in {folder}")
+    version = read_json(pointer)["version"]
+    if not re.fullmatch(r"[0-9a-f]{16}",version):
+        raise ValueError("Invalid episode revision")
+    return folder/version
+
+
+def publish(project):
+    with staging(project.parent) as temp:
+        dump(temp/"current.json",{"version":project.name})
+        os.replace(temp/"current.json",project.parent/"current.json")
+
+
+def deliver(project, args):
+    path = project/"film.mp4"
+    if args.through=="film":
+        if args.social or args.score:
+            from takefive.social import export
+            path = export(project,args.episode,overlay=args.social)
+        publish(project)
+    return path
+
+
+def library_action(args, project=None):
+    if args.list_actors:
+        for path in sorted(args.library.glob("*/current.json")):
+            print(f'{path.parent.name}@{read_json(path)["version"]}')
+    for role,actor in pairs(args.save_actor).items():
+        print("Saved",save_actor(project or current(episode_root(args)),args.library,role,actor))
+
+
+def compile_script(story, args, previous, offset=0):
+    prior = read_json(previous/"continuity.json") if previous else None
+    assigned, voices = pairs(args.cast), pairs(args.voice)
+    prose = prose_input(story,prior)
+    if prose is None:
+        plan = screenplay(story,prior,offset=offset)
+    else:
+        story,prior = prose
+        context = None if not prior else {k:prior[k] for k in ("people","places","history","props")}
+        if context:
+            context["history"] = context["history"][-2:]
+            # A stored camera plate is not an extra location or a script fact.
+            context["places"] = {k:{"appearance":v["appearance"]} for k,v in context["places"].items()}
+        performers = {}
+        for role,selector in assigned.items():
+            version,info,_ = load_actor(args.library,selector)
+            assigned[role] = version
+            performers[role] = {k:info[k] for k in ("appearance","voice")}
+        for role,voice in voices.items():
+            performers.setdefault(role,{})["voice"] = voice
+        planned = draft(story,args.shots,args.seed,WORK/"story-plans",continuity=context or {},performers=performers)
+        plan = from_draft(planned,prior,offset=offset)
+    reverse_views(plan,args.seed,WORK/"story-plans",use_planner=prose is not None)
+    sources = cast(plan,args.library,assigned,voices,previous)
+    return plan,sources
+
+
+def seeds(values, names):
+    result = {key:int(value) for key,value in pairs(values).items()}
+    for key, value in result.items():
+        if key not in names or not 0<=value<2**48:
+            raise ValueError(f"Use a known shot and a nonnegative 48-bit seed. Received {key}={value}")
+    return result
+
+
+def camera_notes(plan,args):
+    from steering.openrouter_client import OpenRouter, CloudPlanner
+    from takefive.director import record,choice,TEXT
+    import json
+    director = CloudPlanner(OpenRouter(args.director_key_file),args.director_model)
+    fields,beats = {},[]
+    for shot in plan["shots"]:
+        lenses = {"wide":["31","32","35"],"medium":["40","44","48"],
+                  "close":["52","56","58"],"insert":["39","41","43"]}
+        fields[shot["id"]] = record(lens=choice(lenses[shot["camera"]]),ending=TEXT)
+        beats.append({k:shot.get(k) for k in ("id","place","visible","camera","view","lens","action")})
+    def check(data):
+        if any(not 3<=len(row["ending"])<=420 for row in data.values()):
+            raise ValueError("Expected a concise physical end pose for each cut")
+    prompt = ("Direct this vertical drama for Blender. Return a focal length in mm and one short visual sentence "
+              "describing the final pose for each cut. Keep lenses constant on returning angles. Preserve positions, "
+              "background landmarks, clothing, skin tones and eyelines, only the camera changes sides. "
+              "Use only visible people. Inserts show hands and object only. No dialogue or camera instructions in ending.")
+    text = json.dumps({"shots":beats,"locations":{k:v["appearance"] for k,v in plan["state"]["places"].items()}})
+    result = director.ask(prompt,text,record(**fields),args.seed,WORK/"camera-notes",2048,check)
+    print("Camera plan usage",director.receipts[-1]["usage"].get("cost"),flush=True)
+    return result
+
+
+def saved_direction(plan, path):
+    previous = read_json(path)["shots"]
+    def layout(shots):
+        return [(s["id"],s["camera"],s["place"],s["visible"]) for s in shots]
+    if layout(previous)!=layout(plan["shots"]) or not all(s.get("direction") for s in previous):
+        raise ValueError("Reuse direction requires a directed episode with matching shots, views, places and cast")
+    return {s["id"]:{k:s["direction"][k] for k in ("ending","lens")} for s in previous}
+
+
+def run(story, args):
+    from directed_video import episode_guides
+    from make_film import choose_takes, exclusive, inputs_signature
+    started = time.monotonic()
+    runtime = ROOT/"runtime"
+    folder = episode_root(args)
+    width,height = (360,640) if args.preview else (576,1024)
+    if args.extend:
+        previous = args.extend.resolve()
+        base = prefix(previous,width,height)
+    else:
+        previous = current(folder.parent/f"e{args.episode-1:02}") if args.episode>1 else None
+        base = None
+    plan, sources = compile_script(story,args,previous,len(base[2]["shots"]) if base else 0)
+    if getattr(args,"reuse_unchanged",False) and not args.scene_director:
+        raise ValueError("--reuse-unchanged requires --scene-director and --reuse-direction")
+    if getattr(args,"scene_director",False):
+        from takefive.scene_director import direct
+        if args.reuse_direction and args.director_model:
+            raise ValueError("Choose saved direction or a model")
+        notes = direct(plan,args)
+    elif getattr(args,"reuse_direction",None):
+        if getattr(args,"director_model",None):
+            raise ValueError("Choose either --reuse-direction or --director-model")
+        notes = saved_direction(plan,args.reuse_direction)
+    else:
+        notes = camera_notes(plan,args) if getattr(args,"director_model",None) else {}
+    if notes:
+        for shot in plan["shots"]:
+            shot["direction"] = notes[shot["id"]]
+    elif getattr(args,"bookends",False) or any(s.get("end_frame_note") for s in plan["shots"]):
+        notes = {s["id"]:{"ending":s["action"]} for s in plan["shots"]}
+        plan["bookends"] = True
+    for shot in plan["shots"]:
+        if shot.get("end_frame_note"):
+            notes[shot["id"]]["override"] = shot["end_frame_note"]
+    edited = read_json(args.blocking) if args.blocking else None
+    if edited is not None:
+        blocking.apply_cuts(plan,edited)
+    names = [s["id"] for s in plan["shots"]]
+    if args.sample and args.sample not in names:
+        raise ValueError(f"Choose a shot from this script to sample. Received {args.sample}")
+    if getattr(args,"sample_lora",None):
+        if not args.sample:
+            raise ValueError("--sample-lora needs a single --sample shot")
+        plan["sample_lora"] = h3.stage_adapter(runtime/"h3-models",args.sample,args.sample_lora)
+    for name in getattr(args,"speech_handles",[]):
+        if name not in names:
+            raise ValueError(f"Unknown speech shot {name}")
+        plan["shots"][names.index(name)]["speech_handles"] = True
+    retakes, restages = seeds(args.retake,names), seeds(args.restage,names)
+    recordings = {k:Path(v).resolve() for k,v in pairs(args.recording).items()}
+    requests = pairs(args.guide)
+    forced = {k for k,v in requests.items() if v=="blender"}
+    if set(requests)-set(names):
+        raise ValueError("Unknown guide shots: "+", ".join(sorted(set(requests)-set(names))))
+    guides = {k:Path(v).resolve() for k,v in requests.items() if k not in forced}
+    guide_hashes = {k:checksum(path) for k,path in guides.items()}
+    style = args.style if args.style != STYLE else SERIAL_STYLE
+    sync = performance.resolve(runtime,args.lip_sync)
+    dialogue_model = None if sync else ("fl2va" if h3.installed_fl2va(runtime/"h3-models") else "ref2va")
+    review_faces = bool(sync) or (runtime/"sync"/"python.exe").is_file()
+    signature = digest(inputs_signature(runtime),checksum(Path(__file__)),checksum(Path(performance.__file__)),sync,
+                       dialogue_model, checksum(performance.REVIEW) if review_faces else None,
+                       checksum(Path(__file__).with_name("directed_video.py")),
+                       [checksum(ROOT/"takefive"/file) for file in ("screenplay.py","casting.py","extension.py")])
+    key = digest("episode-v1",story,plan,args.seed,style,args.preview,signature,retakes,restages,guide_hashes,
+                 blocking.version(),edited,checksum(args.blend) if args.blend else None,sorted(forced),
+                 base[0]["sha256"] if base else None,
+                 {k:checksum(path) for k,path in recordings.items()})
+    project = folder/key[:16]
+    project.mkdir(parents=True,exist_ok=True)
+    print("Episode",project,flush=True)
+    movie,receipt = project/"film.mp4",project/"run.json"
+    with exclusive(project):
+        if receipt.exists() and movie.exists():
+            prior = read_json(receipt)
+            if prior["key"]==key and checksum(movie)==prior["sha256"]:
+                verify_film(movie,prior["media"]["frames"],width,height)
+                print("Reused verified film. No generation required.",flush=True)
+                library_action(args,project)
+                if args.through=="guides":
+                    return project/"blocking"/"preview.mp4"
+                if args.through=="plan":
+                    return project/"scene.json"
+                if args.through=="frames":
+                    return project/"looks"
+                if args.sample:
+                    return sample(project,args.sample,project/prior["edit"]/"shots"/(args.sample+".mp4"))
+                return deliver(project,args)
+        (project/"input.txt").write_text(story,encoding="utf-8")
+        materialize(project,sources)
+        dump(project/"director.json",plan)
+        if "scene_direction" in plan:
+            from takefive.scene_director import shot_list
+            (project/"direction.md").write_text(shot_list(plan),encoding="utf8")
+        timing,events = write_performances(plan["shots"],project,WORK/"story-voices",args.seed,recordings)
+        shots = [{**shot,"dialogue":[{"speaker":line["speaker"],"text":line["text"],
+                   "source":"on_screen" if line["mode"]=="onscreen" else line["mode"]} for line in shot["lines"]]}
+                 for shot in plan["shots"]]
+        dump(project/"scene.json",{"title":plan["title"],"shots":shots,"people":plan["state"]["people"],
+                                   "places":plan["state"]["places"]})
+        dump(project/"render.json",{"format":1,"renderer":"TakeFive portrait","width":width,
+                                    "height":height,"timing":timing,"shot_keys":{}})
+        write_shot_list(project, names, timing["lengths"])
+        stage = blocking.revise(blocking.stage_plan(plan,timing,events),edited)
+        for shot in stage["shots"]:
+            if shot["id"] in requests:
+                shot["use_guide"] = shot["id"] in forced
+        dump(project/"blocking.json",stage)
+        guided = {s["id"] for s in stage["shots"] if s["use_guide"]}
+        equivalents = {}
+        if args.through!="plan":
+            print("Building the voiced Blender edit on CPU.",flush=True)
+            generated = blocking.render(project,stage,args.blend)
+            if not args.blend and not edited and (folder/"current.json").exists():
+                equivalents = reuse.stable_guides(current(folder),stage,generated,project)
+                generated.update(equivalents)
+            for source,staged in zip(plan["shots"],stage["shots"],strict=True):
+                if staged["camera"].get("fallback"):
+                    source["coverage"] = "angled"
+                    source["fallback"] = staged["camera"]["fallback"]
+                    dump(project/"director.json",plan)
+            guided.update(generated)
+            for name,path in generated.items():
+                if name not in guides:
+                    guides[name] = path
+                    guide_hashes[name] = checksum(path)
+        stills,direction,assets = episode_recipes(plan,timing,events,args.seed,style,args.preview,retakes,
+                                                 dialogue_model=dialogue_model,guided=guided|guides.keys())
+        if args.through!="plan":
+            match_blocking(project,stage,stills,notes,direction,equivalents)
+        episode_guides(project,direction,timing,guides,guide_hashes)
+        if "sample_lora" in plan:
+            direction["shots"][args.sample]["adapter"] = plan["sample_lora"]
+        for name,value in restages.items():
+            stills["shots"][name]["seed"] = value
+        dump(project/"opening-frames.json",stills)
+        dump(project/"motion.json",direction)
+        baseline = current(folder) if (folder/"current.json").exists() else None
+        reuse.compare(project,baseline if baseline!=project else None,base)
+        print(f'{len(names)} shots, {len(events)} lines, {timing["frames"]/24:.2f} seconds',flush=True)
+        if args.through=="plan":
+            return project/"scene.json"
+        if args.through=="guides":
+            return project/"blocking"/"preview.mp4"
+
+        queue = WORK/"story-gpu"
+        queue.mkdir(parents=True,exist_ok=True)
+        with exclusive(queue):
+            with measure(project,"stills") as photos:
+                opening_frames.render(project,runtime)
+                review = performance.restage(project,runtime,stills) if review_faces else []
+            freeze(project,plan,assets)
+            reuse.check_openings(project,baseline)
+            library_action(args,project)
+            if review:
+                print("Check the opening faces for",", ".join(review),flush=True)
+                if args.through=="film" and (not args.sample or args.sample in review):
+                    raise ValueError("Use a closer single or --restage for "+", ".join(review))
+            if args.through=="frames":
+                return project/"looks"
+            with measure(project,"motion") as motion:
+                takes = choose_takes(project,runtime,direction,args.seed,only=args.sample)
+            flagged = read_json(project/"take-selection.json")["flagged_after_selection"]
+            if flagged:
+                raise ValueError("Review the two saved takes and change --retake or --restage for "+", ".join(flagged))
+            with measure(project,"speech") as acting:
+                takes = performance.perform(project,takes,runtime,sync)
+            reuse.selected(project)
+            costs = [stage["board_wh"] for stage in (photos,motion,acting)]
+            energy = round(sum(costs),3) if None not in costs else None
+            peak = max((stage["peak_mib"] or 0 for stage in (photos,motion,acting))) or None
+        if args.sample:
+            return sample(project,args.sample,takes[args.sample])
+        if base:
+            timing = prepend(base,project,previous)
+        cut = finish(project,project/"edits",takes,"TakeFive portrait episode / local H3")
+        shot_hashes = {p.stem:checksum(p) for p in (cut/"shots").glob("*.mp4")}
+        if base:
+            for old in base[2]["shots"]:
+                name = old["id"]
+                if shot_hashes[name]!=checksum(base[1]/"shots"/(name+".mp4")):
+                    raise ValueError(f"Extension changed previously finished shot {name}")
+        with staging(project) as temp:
+            ready = temp/"film.mp4"
+            shutil.copyfile(cut/"film.mp4",ready)
+            media = verify_film(ready,timing["frames"],width,height)
+            shutil.copyfile(cut/"board.jpg",project/"board.jpg")
+            dump(temp/"run.json",{"key":key,"sha256":checksum(ready),"seed":args.seed,"style":style,
+                "previous":previous.name if previous else None, "input_sha256":checksum(project/"input.txt"),
+                "implementation":signature,"media":media,"gpu_board_wh":energy,"frames_seconds":photos["seconds"],
+                "motion_seconds":motion["seconds"],"seconds_to_render":round(time.monotonic()-started,2),
+                "performance_seconds":acting["seconds"],"lip_sync":"musetalk" if sync else "native",
+                "peak_board_mib":peak,
+                "shots":len(shot_hashes),"edit_sha256":shot_hashes,"edit":cut.relative_to(project).as_posix(),
+                "retakes":retakes,"restages":restages})
+            os.replace(ready,movie)
+            os.replace(temp/"run.json",receipt)
+        return deliver(project,args)

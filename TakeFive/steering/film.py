@@ -13,8 +13,8 @@ from PIL import Image, ImageDraw
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0,str(ROOT))
-from blocking import direct, validate
-from guide_bundle import export
+from steering.blocking import direct, validate
+from steering.guide_bundle import export
 from takefive.finishing import checksum
 from takefive.production import ffmpeg, probe, staging
 from takefive.script import binary, digest, dump
@@ -93,14 +93,24 @@ def audit(dest, plan):
     return report
 
 
-def build(plan, out, blend=None):
+def build(plan, out, blend=None, *, soundtrack=None):
     validate(plan)
     blender = binary("blender")
     version = subprocess.check_output([blender,"--version"],text=True).splitlines()[0]
     sources = [HERE/n for n in ("film.py","guide_bundle.py","sets.py","blender_film.py","blender_stage.py")] + [ROOT/"takefive"/"stage.py"]
-    key = digest(plan,version,[checksum(f) for f in sources],checksum(blend) if blend else "")[:16]
+    levels = {}
+    if soundtrack:
+        from takefive.audio import read_wav
+        for shot in plan["shots"]:
+            pcm,rate = read_wav(soundtrack.parent/(shot["id"]+"-camera.wav"))
+            if rate!=48000 or len(pcm)!=shot["frames"]*2000:
+                raise ValueError(f"{shot['id']}: dry recording does not match the Blender cut")
+            energy = np.sqrt(np.mean(pcm.reshape(-1,2000)**2,axis=1))
+            levels[shot["id"]] = np.clip((energy-.009)*5,0.,1.).round(3).tolist()
+    key = digest(plan,version,[checksum(f) for f in sources],checksum(blend) if blend else "",
+                 checksum(soundtrack) if soundtrack else "",levels)[:16]
     takes = out/"takes"
-    takes.mkdir(exist_ok=True)
+    takes.mkdir(exist_ok=True,parents=True)
     dest = takes/key
     if dest.exists():
         report = json.loads((dest/"verification.json").read_text())
@@ -110,9 +120,12 @@ def build(plan, out, blend=None):
         tmp = transaction/"take"
         tmp.mkdir()
         dump(tmp/"plan.json",plan)
+        if soundtrack:
+            shutil.copyfile(soundtrack,tmp/"mix.wav")
+            dump(tmp/"levels.json",levels)
         env = dict(os.environ,CUDA_VISIBLE_DEVICES="-1",HIP_VISIBLE_DEVICES="-1",ROCR_VISIBLE_DEVICES="-1",
                    BLENDER_USER_RESOURCES=str(userdir),XDG_CACHE_HOME=str(userdir))
-        cmd = [blender,"-b","-noaudio","--factory-startup"]
+        cmd = [blender,"-b","-noaudio","--factory-startup","--disable-autoexec"]
         if blend:
             shutil.copyfile(blend,tmp/"stage.blend")
             cmd.append(str(tmp/"stage.blend"))
@@ -127,10 +140,19 @@ def build(plan, out, blend=None):
         encode(tmp/"clay",tmp/"draft.mp4",plan)
         encode(tmp/"depth",tmp/"depth.mp4",plan)
         report = audit(tmp,plan)
+        if soundtrack:
+            ffmpeg("-i",tmp/"draft.mp4","-i",tmp/"mix.wav","-map","0:v","-map","1:a","-c:v","copy",
+                   "-c:a","aac","-b:a","160k","-movie_timescale","24000","-movflags","+faststart",tmp/"preview.mp4")
+            from takefive.production import verify_film
+            verify_film(tmp/"preview.mp4",report["settings"]["frames"],plan["width"],plan["height"])
+            report["media"]["preview.mp4"] = checksum(tmp/"preview.mp4")
         guides = export(tmp,plan,report)
+        report["media"]["timeline.json"] = checksum(tmp/"timeline.json")
         report["media"]["guides.json"] = checksum(tmp/"guides.json")
         for guide in guides["shots"].values():
             report["media"][guide["depth"]] = guide["depth_sha256"]
+            if "picture" in guide:
+                report["media"][guide["picture"]] = guide["picture_sha256"]
             report["media"].update({k["image"]:k["sha256"] for k in guide["keyframes"]})
         dump(tmp/"verification.json",report)
         if dest.exists():

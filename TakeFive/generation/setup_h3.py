@@ -8,6 +8,8 @@ import shutil
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
+FL2VA = "diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors"
+FL2VA_SHA256 = "e889202c41dafb67b10d67b97f0d8541508036a6090af23425a5c2615d03c47a"
 WEIGHTS = {
     "diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors": "9255f52b6677845ad238f20dfaafa94727053694127ab7f255c048f0f9365779",
     "text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors": "35a88d51044231fe332301d7a62aa81e3f2cba62febeb446e2c1e3e0ef76f2c6",
@@ -55,6 +57,17 @@ def install_file(source, target, expected, link=False):
     print("Verified", target.name, flush=True)
 
 
+def fl2va_receipt(models):
+    info = (models/FL2VA).stat()
+    return {"file":FL2VA, "sha256":FL2VA_SHA256, "bytes":info.st_size, "mtime_ns":info.st_mtime_ns}
+
+
+def install_fl2va(source):
+    models = ROOT/"runtime"/"h3-models"
+    install_file(source, models/FL2VA, FL2VA_SHA256)
+    (models/"fl2va.json").write_text(json.dumps(fl2va_receipt(models), indent=2)+"\n", encoding="utf-8")
+
+
 def install(library):
     runtime = ROOT/"runtime"
     for name, signature in WEIGHTS.items():
@@ -70,5 +83,12 @@ def install(library):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("library", type=Path, help="Local Comfy library containing models and custom_nodes.")
-    install(parser.parse_args().library.resolve())
+    parser.add_argument("library", type=Path, nargs="?", help="Local Comfy library containing models and custom_nodes.")
+    parser.add_argument("--fl2va", type=Path, metavar="CHECKPOINT", help="Install the first-frame dialogue model.")
+    args = parser.parse_args()
+    if not args.library and not args.fl2va:
+        parser.error("Supply a Comfy library or --fl2va CHECKPOINT")
+    if args.library:
+        install(args.library.resolve())
+    if args.fl2va:
+        install_fl2va(args.fl2va.resolve())

@@ -21,6 +21,10 @@ def slot(node, index):
     return [node[0], index]
 
 
+def steering_frames(graph,filename):
+    return graph.add("GetVideoComponents",video=graph.add("LoadVideo",file=filename))
+
+
 def flux_still(g, model, clip, vae, views, instructions, seed, width, height, *, start_from_layout=False):
     pos = g.add("CLIPTextEncode", text=instructions, clip=clip)
     neg = g.add("ConditioningZeroOut", conditioning=pos)

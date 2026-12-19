@@ -1,0 +1,158 @@
+"""Optional CPU playback aid. Requires OpenCV and MediaPipe with Face Mesh.
+
+Compare a single visible face with the dry guide used by H3. This flags
+moments to watch, it cannot certify a correct phoneme or identify an actor.
+"""
+import argparse
+import json
+from pathlib import Path
+import wave
+
+import cv2
+import mediapipe as mp
+import numpy as np
+
+
+def signal(path):
+    with wave.open(str(path),"rb") as source:
+        if (source.getnchannels(),source.getsampwidth(),source.getframerate()) != (1,2,48000):
+            raise ValueError(f"Expected the dry 48 kHz mono camera track for {path}")
+        samples = np.frombuffer(source.readframes(source.getnframes()),"<i2").astype(float)/32768
+    return np.sqrt(np.mean(samples.reshape(-1,2000)**2,axis=1))
+
+
+def aperture(frame, mesh):
+    found = mesh.process(cv2.cvtColor(frame,cv2.COLOR_BGR2RGB)).multi_face_landmarks
+    if not found or len(found)!=1:
+        return np.nan
+    landmarks = found[0].landmark
+    h,w = frame.shape[:2]
+    def distance(a,b):
+        return np.hypot((landmarks[a].x-landmarks[b].x)*w,(landmarks[a].y-landmarks[b].y)*h)
+    return distance(13,14)/max(1,distance(61,291))
+
+
+def stage_report(project):
+    """Screen visible singles at the intended render size before committing to H3."""
+    direction = json.loads((project/"motion.json").read_text(encoding="utf-8"))
+    w,h = direction["camera_width"],direction["camera_height"]
+    report = {}
+    with mp.solutions.face_mesh.FaceMesh(static_image_mode=True,max_num_faces=1,
+                                        min_detection_confidence=.45) as mesh:
+        for name in direction["shots"]:
+            rms = signal(project/(name+"-camera.wav"))
+            if not np.any(rms):
+                continue
+            src = project/"looks"/(name+".png")
+            frame = cv2.imdecode(np.fromfile(str(src),dtype=np.uint8),cv2.IMREAD_COLOR)
+            frame = cv2.resize(frame,(w,h),interpolation=cv2.INTER_AREA)
+            result = mesh.process(cv2.cvtColor(frame,cv2.COLOR_BGR2RGB))
+            row = {"warning":"no trackable face"}
+            if result.multi_face_landmarks:
+                xy = np.array([(p.x*w,p.y*h) for p in result.multi_face_landmarks[0].landmark])
+                span = np.linalg.norm(xy[61]-xy[291])
+                mid = (xy[13]+xy[14])/2
+                cheek = np.linalg.norm(xy[234]-xy[454])
+                turn = abs(xy[1,0]-(xy[234,0]+xy[454,0])/2)/max(1,cheek)
+                warning = ""
+                if span<max(12,w*.046):
+                    warning = "small mouth"
+                # The station and hotel tests showed visibly pinched lips once
+                # the nose moved beyond a little over half the cheek span.
+                elif turn>.58:
+                    warning = "extreme profile"
+                elif not (0<mid[0]<w and 0<mid[1]<h):
+                    warning = "mouth out of frame"
+                row = {"mouth_pixels":round(float(span),1),"turn":round(float(turn),2),"warning":warning}
+            report[name] = row
+    return report
+
+
+def summary(audio,lips):
+    valid = np.isfinite(lips)
+    active = audio>.018
+    data = {"frames":len(audio),"single_face":int(valid.sum()),"voiced":int(active.sum())}
+    for label,mask in (("speech",active),("quiet",~active)):
+        vals = lips[valid & mask]
+        if len(vals):
+            data[label+"_median"] = round(float(np.median(vals)),3)
+            data[label+"_p90"] = round(float(np.quantile(vals,.9)),3)
+    spoken = lips[valid & active]
+    if active.sum() >= 12:
+        if len(spoken) < .5 * active.sum():
+            data["speech_warning"] = "speaker out of view or untrackable"
+        else:
+            # Compare only voiced frames. A nod, zoom or blink can pass a
+            # whole-frame motion check while the speaker's lips stay fixed.
+            low,high = np.quantile(spoken,[.1,.9])
+            data["speech_span"] = round(float(high-low),3)
+            if high-low < .07:
+                data["speech_warning"] = "little mouth movement during speech"
+    if valid.sum()<24 or active.sum()<8 or np.nanstd(lips)<.005:
+        return data
+
+    # Compare voiced energy against aperture over a small range of delays.
+    def correlation(delay):
+        a,b = (audio,lips) if not delay else ((audio[:-delay],lips[delay:]) if delay>0
+                                               else (audio[-delay:],lips[:delay]))
+        selected = np.isfinite(b)
+        amp = np.sqrt(a[selected])
+        if len(amp)<16 or min(np.std(amp),np.std(b[selected]))<.001:
+            return 0.
+        return round(float(np.corrcoef(amp,b[selected])[0,1]),3)
+    correlations = {delay:correlation(delay) for delay in range(-8,9)}
+    peak = max(correlations,key=correlations.get)
+    data.update(zero_lag=correlations[0],peak=correlations[peak],mouth_lag_frames=peak)
+    return data
+
+
+def review(project, video, names):
+    cap = cv2.VideoCapture(str(video))
+    if not cap.isOpened() or abs(cap.get(cv2.CAP_PROP_FPS)-24)>.001:
+        raise ValueError(f"Expected a playable 24 fps clip at {video}")
+    report = {}
+    try:
+        for name in names:
+            rms = signal(project/(name+"-camera.wav"))
+            with mp.solutions.face_mesh.FaceMesh(max_num_faces=1,min_detection_confidence=.45) as mesh:
+                lips = []
+                for _ in rms:
+                    ok,frame = cap.read()
+                    if not ok:
+                        raise ValueError(f"Missing frames in {name}")
+                    lips.append(aperture(frame,mesh))
+            report[name] = summary(rms,np.array(lips))
+            print(name,json.dumps(report[name]),flush=True)
+    finally:
+        cap.release()
+    return report
+
+
+if __name__=="__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("project",type=Path)
+    cli.add_argument("--shot",help="Inspect just one raw take (requires --video)")
+    cli.add_argument("--video",type=Path)
+    cli.add_argument("--takes",type=Path,nargs="+",help="Check unedited H3 files named after their shots")
+    cli.add_argument("--report",type=Path)
+    cli.add_argument("--openings",action="store_true",help="Check speaker staging before motion generation")
+    args = cli.parse_args()
+    if args.shot and not args.video:
+        cli.error("--shot requires --video")
+    scene = json.loads((args.project/"scene.json").read_text(encoding="utf-8"))
+    names = [s["id"] for s in scene["shots"]]
+    if args.shot and args.shot not in names:
+        cli.error("Unknown shot")
+    if args.takes:
+        result = {}
+        for path in args.takes:
+            if path.stem not in names:
+                cli.error(f"Unknown shot {path.stem}")
+            result.update(review(args.project,path,[path.stem]))
+    elif args.openings:
+        result = stage_report(args.project)
+        print(json.dumps(result),flush=True)
+    else:
+        result = review(args.project,args.video or args.project/"film.mp4", [args.shot] if args.shot else names)
+    if args.report:
+        args.report.write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8")

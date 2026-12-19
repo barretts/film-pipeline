@@ -1,0 +1,73 @@
+"""Everyday drop launcher. The renderer remains the standard episodes.run path."""
+from pathlib import Path
+import sys
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/"generation"))
+import episode_start as start
+from takefive.script import dump
+
+
+class DropTests(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.home = Path(work.name)
+        self.show = self.home/"My Hotel"
+        self.show.mkdir()
+        self.scripts = [self.show/f for f in ("01.txt","Episode 2 - The Lift.txt","Flowers.txt")]
+        for f in self.scripts:
+            f.write_text(f.stem,encoding="utf-8-sig")
+        self.options = SimpleNamespace(out=self.home/"series",library=self.home/"actors",seed=None,
+            through="film",episode_files=self.scripts[:1],story=None,episode=1,series=None,preview=False,
+            score=False,social=False,sample=None,extend=None)
+
+    def test_folder_series_number_and_order(self):
+        jobs = start.scripts(self.scripts[:2][::-1])
+        self.assertEqual(jobs,[("my-hotel",1,self.scripts[0]),("my-hotel",2,self.scripts[1])])
+        self.assertEqual(start.scripts(self.scripts[2:]),[("flowers",1,self.scripts[2])])
+        with self.assertRaisesRegex(ValueError,"Two scripts"):
+            start.scripts([self.scripts[0]]*2)
+
+    def test_production_keeps_a_verified_watch_copy_and_saves_the_cast(self):
+        def render(text,args):
+            self.assertEqual((text,args.series,args.episode,args.seed),("01","my-hotel",1,4101))
+            self.assertTrue(args.score)
+            self.assertFalse(args.preview)
+            p = args.out/args.series/"e01"/("a"*16)
+            out = p/"exports"/"score"/"episode.mp4"
+            out.parent.mkdir(parents=True)
+            out.write_bytes(b"selected")
+            dump(p/"continuity.json",{"people":{"Nora":{}}})
+            return out
+        with patch.object(start.episodes,"run",side_effect=render), \
+                patch.object(start,"review",return_value={"picture_warnings":[]}),patch.object(start,"save_actor") as save:
+            film,project = start.produce(self.options,start.scripts(self.scripts[:1]),"production")
+        self.assertEqual(film.read_bytes(),b"selected")
+        self.assertEqual(film.name,"01.mp4")
+        save.assert_called_once_with(project,self.options.library,"Nora","my-hotel-nora")
+        other = self.home/"new.mp4"
+        other.write_bytes(b"later")
+        start.watch_copy(other,film)
+        start.watch_copy(other,film)
+        self.assertEqual(film.read_bytes(),b"later")
+        self.assertEqual([p.read_bytes() for p in (film.parent/"Earlier").iterdir()],[b"selected"])
+
+    def test_missing_previous_episode_stops_before_spending_gpu_time(self):
+        with patch.object(start.episodes,"run") as render,self.assertRaisesRegex(ValueError,"Make 01.txt"):
+            start.produce(self.options,start.scripts(self.scripts[1:2]),"preview")
+        render.assert_not_called()
+
+    def test_drop_uses_preview_by_default_and_explicit_commands_do_not_prompt(self):
+        for explicit in (False,True):
+            self.options.preview = explicit
+            with patch.object(sys.stdin,"isatty",return_value=True), \
+                    patch("builtins.input",side_effect=["",""]) as ask, \
+                    patch.object(start,"produce",return_value=("movie","revision")) as run:
+                start.start(self.options)
+                self.assertEqual(run.call_args.args[-1],"preview")
+                self.assertEqual(ask.call_count,0 if explicit else 2)

@@ -1,0 +1,35 @@
+Title: Last Train
+Cast Tess (Kristin): A tall Asian woman in her late forties, short salt and pepper pixie hair, narrow cheekbones and pronounced laugh lines.
+Wardrobe Tess: A mustard yellow corduroy jacket over a white blouse.
+Cast Ben (Ryan): A young white man of twenty-five with curly auburn hair, pale skin and freckles, clean shaven.
+Wardrobe Ben: A navy blue denim shirt with rolled sleeves.
+Location Office: A small old railway ticket office at dawn. Warm plaster walls. A single oak table separates the two people. A round station clock on the wall behind the woman. A frosted glass door behind the man. Soft dusty side light.
+Prop envelope: A single sealed cobalt blue paper envelope with a small round gold wax seal. No writing.
+Holder envelope: Office
+
+INT. Office
+View Tess: Wall only. Cream plaster with an old round black station clock on the wall.
+View Ben: Wall only. Frosted glass door with a brass handle and a dark wooden frame.
+Ben stands on the left facing right. Tess stands on the right facing left across the narrow oak table. The blue @envelope with its gold seal lies flat between them.
+Hold: 1.25
+End frame: free
+
+Ben tries to catch her eye.
+Ben (tight, quietly): You bought two tickets?
+End frame: free
+
+Camera: insert, overhead
+The sealed cobalt blue @envelope fills the frame, lying flat on honey oak wood with a round gold wax seal.
+Tess (tight, off): Open it.
+Hold: 1.15
+End frame: free
+
+Ben looks down, then up.
+Ben (bridge): That's my father's seal.
+Hold: 1.45
+End frame: free
+
+Tess meets his gaze.
+Tess (beat): He's on the train.
+Hold: 2.1
+End frame: free

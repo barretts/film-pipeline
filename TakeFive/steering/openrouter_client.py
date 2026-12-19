@@ -29,6 +29,8 @@ def save(path, value):
 def read_key(env_file):
     if env_file:
         for line in Path(env_file).read_text(encoding="utf-8-sig").splitlines():
+            if re.fullmatch(r"sk-or-[\w-]+",line.strip()):
+                return line.strip()
             match = re.fullmatch(r"\s*(?:export\s+)?OPENROUTER_API_KEY\s*=\s*(.*?)\s*", line)
             if match:
                 value = match[1]
@@ -120,7 +122,7 @@ class CloudPlanner:
         self.model = model
         self.receipts = []
 
-    def ask(self, system, user, schema, seed, directory, tokens, check):
+    def ask(self, system, user, schema, seed, directory, tokens, check, *, budget=None):
         payload = {
             "model": self.model, "seed": seed, "max_completion_tokens": max(2048, tokens * 2),
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
@@ -128,13 +130,23 @@ class CloudPlanner:
             "response_format": {"type": "json_schema", "json_schema": {
                 "name": "steering_plan", "strict": True, "schema": schema}},
         }
+        if budget is not None:
+            payload["reasoning"] = {"enabled":False}
+        if self.model in ("deepseek/deepseek-v4-flash-0731","qwen/qwen3.8-flash"):
+            payload["provider"] = {"max_price":{"prompt":.30,"completion":1.0}}
         directory.mkdir(parents=True, exist_ok=True)
         path = directory / (digest("openrouter-chat-v1", payload) + ".json")
+        rejected = path.with_suffix(".rejected")
+        if budget is not None and rejected.exists():
+            raise ValueError(rejected.read_text(encoding="utf8"))
         if path.exists():
             result = json.loads(path.read_text(encoding="utf-8"))
         else:
             print(f"Directing with {self.model} (request {len(self.receipts) + 1}).", flush=True)
-            reply = self.router.json("/chat/completions", payload)
+            if budget is None:
+                reply = self.router.json("/chat/completions",payload)
+            else:
+                reply = budgeted_request(self.router,payload,directory,budget)
             choice = reply["choices"][0]
             receipt = {"id": reply["id"], "model": reply["model"], "provider": reply.get("provider"),
                        "usage": reply.get("usage", {}), "finish_reason": choice["finish_reason"]}
@@ -144,10 +156,54 @@ class CloudPlanner:
                 check(answer)
             except (ValueError, TypeError, KeyError) as error:
                 save(directory / (path.stem + "-rejected-" + uuid4().hex[:8] + ".json"), receipt)
-                raise ValueError(f"{self.model} returned an incomplete or invalid plan: {error}") from error
+                message = f"{self.model} returned an incomplete or invalid plan: {error}"
+                if budget is not None:
+                    # Replay the same correction from cache on later render stages.
+                    rejected.write_text(message,encoding="utf8")
+                raise ValueError(message) from error
             result = {"answer": answer, "receipt": receipt}
             save(path, result)
         check_shape(result["answer"], schema)
         check(result["answer"])
         self.receipts.append(result["receipt"])
         return result["answer"]
+
+
+def budgeted_request(router,payload,directory,budget):
+    """Reserve a conservative upper bound before sending. Keep uncertain spends reserved."""
+    import math
+    if not math.isfinite(budget) or budget<=0:
+        raise ValueError("Supply --director-budget in USD for scene direction")
+    cap = payload["provider"]["max_price"]
+    limit = ((len(json.dumps(payload).encode())+4096)*cap["prompt"]
+             + payload["max_completion_tokens"]*cap["completion"])/1e6
+    lock = directory/".spending"
+    with lock.open("x"):
+        pass
+    try:
+        spent = 0.
+        seen = set()
+        for path in directory.glob("*.json"):
+            saved = json.loads(path.read_text(encoding="utf8"))
+            if "reservation" in saved:
+                spent += saved["reservation"]
+            else:
+                receipt = saved.get("receipt",saved)
+                if receipt["id"] in seen:
+                    continue
+                seen.add(receipt["id"])
+                cost = receipt.get("usage",{}).get("cost")
+                if cost is None or not math.isfinite(float(cost)) or float(cost)<0:
+                    raise ValueError("Missing cost on a previous directing receipt")
+                spent += float(cost)
+        if spent+limit>budget:
+            raise ValueError(f"Director budget exceeded. Already spent or reserved USD {spent:.6f}")
+        reservation = directory/(uuid4().hex+".json")
+        save(reservation,{"reservation":limit})
+        reply = router.json("/chat/completions",payload)
+        # Account immediately, including rejected results. The cached receipt
+        # is identified by the same request ID on the next budget check.
+        save(reservation,{"id":reply["id"],"usage":reply["usage"]})
+        return reply
+    finally:
+        lock.unlink()

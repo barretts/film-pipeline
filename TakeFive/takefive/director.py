@@ -8,6 +8,7 @@ from itertools import combinations
 
 from .script import ROOT, binary, digest, dump, file_stamp
 from .production import staging
+from .screenplay import PROP_ID, prop_ids
 
 
 def record(**fields):
@@ -129,26 +130,191 @@ def delivery_modes(context):
     return ["onscreen"]
 
 
-def draft(story, count, seed, cache):
+def camera_choices(context):
+    cues = re.findall(r"\b(close[- ]?up|medium(?: tracking)? shot|wide(?: tracking)? shot|insert shot)\b",context.lower())
+    if not cues:
+        return ["wide","medium","close","insert"]
+    name = cues[-1]
+    return ["close" if name.startswith("close") else name.split()[0]]
+
+
+def hand_props(story, shots, continuity, seed, cache):
+    """Ask about hand props only when the page calls for handling something."""
+    action = re.sub(r'["“][^"“”]+["”]',"",story)
+    if not re.search(r"\b(?:holds?|holding|carries|carrying|grips?|picks? up|hands|gives|passes|"
+                     r"reaches for|lifts|offers|reveals|slides|clutches|takes|shows|drops)\b",action,re.I):
+        return []
+    known = (continuity or {}).get("props",{})
+    beats = {f"shot{i:02}":dict(place=s["place"],visible=s["visible"],
+             action=s.get("stage_direction") or s["opening"]+" "+s["action"]) for i,s in enumerate(shots,1)}
+    owners = sorted({name for s in shots for name in [s["place"],*s["visible"]]})
+    schema = record(props=items(record(name=TEXT,appearance=TEXT,
+                     appearances=items(record(shot=choice(beats),holder=choice(owners)),1,len(beats))),maximum=4))
+    brief = json.dumps(dict(script=action,shots=beats,existing=known),ensure_ascii=False)
+    instruction = ("Track physical hand props across film cuts. List only portable objects visibly handled by a "
+                   "character. Exclude clothing, body parts, gestures, furniture and scenery. If none, return an "
+                   "empty props list. Use the bare noun in name. A red ticket is named ticket. "
+                   "Use only the object's visible details from the script for appearance. "
+                   "Use one entry per object. List every shot where it is named in the action. For holder use the "
+                   "person holding it in that shot, or the location when set down. Return JSON.")
+    def check(answer):
+        for item in answer["props"]:
+            if not clean(item["name"]) or not clean(item["appearance"]):
+                raise ValueError("Give each object a name and a visual description")
+    answer = ask(instruction,brief,schema,seed,cache,1050,check)
+    props = {}
+    proposed = [clean(p["name"]).casefold() for p in answer["props"]]
+    for entry in answer["props"]:
+        noun = clean(entry["name"]).casefold()
+        if not re.fullmatch(r"[a-z][a-z0-9 -]{0,54}",noun):
+            continue
+        pattern = r"(?<!\w)"+re.escape(noun)+r"(?!\w)"
+        if not re.search(pattern,action,re.I) or noun in {v.casefold() for v in owners}:
+            continue
+        # An ivory envelope can become "the sealed envelope" in the next
+        # action. Keep qualifiers when two distinct objects share a noun.
+        head = noun.split()[-1]
+        same_kind = [p for p in known if p.casefold().split()[-1]==head]
+        compatible = not same_kind or (len(same_kind)==1 and (noun==head or same_kind[0].casefold() in (head,noun)))
+        if compatible and sum(n.split()[-1]==head for n in proposed)==1:
+            name = same_kind[0] if same_kind else head
+            pattern = r"(?<!\w)"+re.escape(head)+r"(?!\w)"
+        else:
+            name = next((p for p in known if p.casefold()==noun),noun)
+        appearance = clean(entry["appearance"])
+        if not re.search(pattern,appearance,re.I):
+            # Some small models put the color and noun in the name field
+            # and give only a modifier as the product photograph prompt.
+            appearance = noun+" "+appearance
+        if name in known:
+            appearance = known[name]["appearance"]
+        for item in entry["appearances"]:
+            key = item["shot"]
+            if not re.search(pattern,beats[key]["action"],re.I):
+                continue
+            props[name] = {"name":name,"appearance":appearance}
+            shots[int(key[4:])-1].setdefault("props",{})[name] = item["holder"]
+    return list(props.values())
+
+
+def reverse_views(plan, seed, cache, *, use_planner):
+    """Give partners in a dialogue distinct, persistent lines of sight."""
+    groups = {}
+    for shot in plan["shots"]:
+        if len(shot["visible"])==1 and shot["camera"] in ("close","medium"):
+            groups.setdefault(shot["place"],{}).setdefault(shot["visible"][0],[]).append(shot)
+    for place,roles in groups.items():
+        room = plan["state"]["places"][place]
+        views = room.get("views",{})
+        saved = room.get("countershots",{})
+        # Reuse the first actor's plate on cuts back to them, even when a
+        # sequel starts on their partner. An authored View takes priority.
+        base = next((role for role in roles if role not in views and role not in saved),None)
+        for role,shots in roles.items():
+            if role==base or role in views or any(shot.get("view") for shot in shots):
+                continue
+            if role in saved:
+                for shot in shots:
+                    shot.update(view=saved[role]["view"],countershot=saved[role]["designed"])
+                continue
+            first = roles[base][0]
+            outside = re.search(r"\b(street|exterior|outdoor|garden|beach|park|forest|field|road)\b",place,re.I)
+            angle = ("From the other side of the path, the near landscape in soft focus." if outside else
+                     "Eye-level close view of the opposite wall, practical lighting and architectural details in soft focus.")
+            if use_planner and not outside:
+                instruction = ("You are a production designer for a TV drama. Design a close, eye-level reverse angle "
+                               "for a conversation in this location. The camera points directly at the wall BEHIND "
+                               "the second actor. For wall give a specific wall material and color. For landmark "
+                               "invent one practical fixture, decoration or piece of furniture on that wall that "
+                               "fits this actor's work or the setting. It must be absent from the first view. "
+                               "For lighting match the light sources in the original scene. Keep each field under "
+                               "twelve words. Do not describe people, windows onto the original view, floors, "
+                               "ceilings or distances.")
+                brief = json.dumps(dict(place=place,establishing=room["appearance"],
+                                   first=first["opening"].split(". ")[0].rstrip(".")+".",
+                                   reverse=shots[0]["opening"]),ensure_ascii=False)
+                def check(answer):
+                    if not all(clean(answer[k]) for k in ("wall","landmark","lighting")):
+                        raise ValueError("Give the reverse angle a wall, landmark and light.")
+                details = ask(instruction,brief,record(wall=TEXT,landmark=TEXT,lighting=TEXT),seed,cache,190,check)
+                angle = (f"Eye-level close view of the opposite wall. {details['wall'].rstrip('.')}. "
+                         f"{details['landmark'].rstrip('.')}. {details['lighting'].rstrip('.')}.")
+            view = "Reverse angle. "+angle
+            designed = use_planner and not outside
+            room.setdefault("countershots",{})[role] = {"view":view,"designed":designed}
+            for shot in shots:
+                shot.update(view=view,countershot=designed)
+
+
+def draft(story, count, seed, cache, *, continuity=None, performers=None):
     if not story.strip():
         raise ValueError("The story is empty.")
     matches = list(re.finditer(r'["“]([^"“”]+)["”]',story))
+    paragraphs = re.split(r"\n[ \t]*\n",story.strip())
+    beats = []
+    marked = continuity is not None and PROP_ID.search(story)
+    if marked:
+        prop_ids(story,continuity.get("props",{}))
+        if any(PROP_ID.search(m[1]) for m in matches):
+            raise ValueError("Put @prop IDs in actions and write spoken words inside the quotes.")
+        if len(paragraphs)>1 and not re.search(r'["“@]',paragraphs[0]):
+            paragraphs = paragraphs[1:]
+        turns = [len(re.findall(r'["“][^"“”]+["”]',p)) for p in paragraphs]
+        if max(turns)>1 or sum(turns)!=len(matches):
+            raise ValueError("With @prop IDs, separate speaking turns with a blank line.")
+        if count not in (None,len(paragraphs)):
+            raise ValueError("With @prop IDs, use one paragraph per shot or omit --shots.")
+        beats = [clean(re.sub(r'["“][^"“”]+["”]',"",p)) for p in paragraphs]
+        count = len(beats)
+    elif (continuity is not None and len(matches)>1 and count in (None,len(matches))
+            and len(paragraphs) in (len(matches),len(matches)+1)
+            and all(len(re.findall(r'["“][^"“”]+["”]',p))==1 for p in paragraphs[-len(matches):])):
+        # An opening description and one spoken beat per paragraph give
+        # stronger cut boundaries than a quotation's position in the whole file.
+        beats = [clean(re.sub(r'["“][^"“”]+["”]',"",p)) for p in paragraphs[-len(matches):]]
+        count = len(beats)
     count = count if count is not None else min(16,max(5,len(matches)+1))
-    if not 1 <= count <= 16 or len(matches)>count:
-        raise ValueError("Choose 1–16 shots and at least one shot per quoted speaking turn.")
+    if not beats and max(len(matches),count)>16:
+        raise ValueError("For more than 16 shots use a vertical episode with one quoted turn per paragraph or a screenplay.")
+    if count<1 or len(matches)>count:
+        raise ValueError("Choose at least one shot per quoted speaking turn.")
     def check_people(answer):
         check_cast(answer)
+        missing = set(performers or {})-{p["name"] for p in answer["people"]}
+        if missing:
+            raise ValueError("Use the requested cast names: "+", ".join(sorted(missing)))
         if matches and not answer["people"]:
             raise ValueError("The quoted dialogue requires at least one speaking character or narrator")
-    cast = ask(CAST_INSTRUCTION,story,CAST_SCHEMA,seed,cache,1400,check_people)
+    instruction, brief, schema = CAST_INSTRUCTION, story, CAST_SCHEMA
+    if continuity is not None:
+        schema = {**CAST_SCHEMA, "properties":{**CAST_SCHEMA["properties"],
+                  "people":items(record(name=TEXT, appearance=TEXT, wardrobe=TEXT, voice=choice(["Kristin","Ryan"])))}}
+        instruction = instruction.replace("hair and a specific outfit.", "and hair. Put clothing only in wardrobe.")
+        instruction += " Use exact existing cast and location names for returning characters and sets."
+        if marked:
+            instruction += " Words beginning with @ identify objects in continuity.props. Never cast them as people."
+        brief = json.dumps({"continuity": continuity, "new_story": story},ensure_ascii=False)
+    cast = ask(instruction,brief,schema,seed,cache,1400,check_people)
+    if continuity:
+        for group in ("people","places"):
+            for item in cast[group]:
+                known = continuity[group].get(item["name"])
+                if known:
+                    item.update({k: known[k] for k in ("appearance","voice","wardrobe") if k in known})
+    # Resolve the performer before asking for blocking. Otherwise a generated
+    # description from casting can contradict the selected portrait in a shot.
+    for person in cast["people"]:
+        person.update((performers or {}).get(person["name"],{}))
     names = [p["name"] for p in cast["people"]]
     places = [p["name"] for p in cast["places"]]
-    slots = dialogue_slots(story,matches,count)
+    slots = (dict(zip([i for i,n in enumerate(turns) if n],matches,strict=True)) if marked
+             else dialogue_slots(story,matches,count))
+    fixed_lines = bool(matches or marked)
     keys = [f"shot{i:02}" for i in range(1,count+1)]
     fields, assigned = {}, {}
     quote_context = {m.start():story[matches[j-1].end() if j else 0:m.start()] for j,m in enumerate(matches)}
     for i,key in enumerate(keys):
-        if matches:
+        if fixed_lines:
             speaking = i in slots
             modes = delivery_modes(quote_context[slots[i].start()]) if speaking else ["silent"]
             speakers = names if speaking else ["none"]
@@ -156,30 +322,69 @@ def draft(story, count, seed, cache):
         else:
             modes = ["silent","onscreen","offscreen","radio"] if names else ["silent"]
             speakers = ["none",*names]
+        context = quote_context[slots[i].start()] if i in slots else story if count==1 else ""
+        if beats:
+            context = beats[i]
+            named = [who for who in names if re.search(r"\b"+re.escape(who)+r"\s+(?:says|asks|whispers|replies|answers)\b",context,re.I)]
+            if len(named)==1 and i in slots:
+                speakers = named
         fields[key] = record(place=choice(places),visible=items(choice(names),maximum=len(names)) if names else
-                             {"type":"array","items":TEXT,"maxItems":0},camera=choice(["wide","medium","close","insert"]),
+                             {"type":"array","items":TEXT,"maxItems":0},camera=choice(camera_choices(context)),
                              opening=TEXT,action=TEXT,speaker=choice(speakers),mode=choice(modes),
-                             **({} if matches else {"line":TEXT}),
+                             **({} if fixed_lines else {"line":TEXT}),
                              delivery=choice(["early","after_beat","across_cut"]),
-                             cue=choice(["none","knock","footsteps","door","wind","rain","bell","click","static"]),
+                             cue=choice(["bell"] if beats and re.search(r"\bbell\b",context,re.I) else
+                                        ["none","knock","footsteps","door","wind","rain","bell","click","static"]),
                              seconds={"type":"integer","enum":[5,8,10]})
-    schema = record(**fields)
     instruction = SHOTS_INSTRUCTION + (" timed_lines fixes the dialogue for each shot. Locate each line "
                   "in the story to identify its speaker, action and source. Empty slots show intervening action."
-                  if matches else " Supply a line only if the brief calls for speech. Respect silent action.")
-    request=json.dumps({"story":story,"cast_and_locations":cast,"shot_order":keys,"timed_lines":assigned},ensure_ascii=False)
-    def check(answer):
-        for i,key in enumerate(keys):
+                  if fixed_lines else " Supply a line only if the brief calls for speech. Respect silent action.")
+    request = {"story":story,"cast_and_locations":cast,"shot_order":keys,"timed_lines":assigned}
+    if continuity is not None:
+        instruction += (" Use the assigned cast exactly. In opening and action refer to performers by name. "
+                        "Describe framing and physical movement only. The cast supplies their features and clothing. "
+                        "Keep the words of dialogue out of action and opening.")
+    if beats:
+        instruction += (" Each numbered beat is a single shot. Its action happens during its own dialogue. "
+                        "Start on the named speaker in that beat. Keep the speaker visible from the first frame.")
+        request["beats"] = dict(zip(keys,beats,strict=True))
+        if marked:
+            instruction += (" Object IDs beginning with @ belong to the named beat. Stage the referenced prop "
+                            "as described in props. A beat without words is silent. For an insert keep faces out.")
+    if continuity:
+        request = {"previous":continuity["history"][-2:], "props":continuity["props"],**request}
+    def check(answer, batch):
+        for key in batch:
             s = answer[key]
             if not clean(s["opening"]) or not clean(s["action"]):
-                raise ValueError(f"Shot {i+1} needs a visible opening and action")
+                raise ValueError(f"{key} needs a visible opening and action")
             if s.get("line") and (s["speaker"] not in names or s["mode"]=="silent"):
-                raise ValueError(f"Shot {i+1} has a line. Assign its speaker and an audible mode")
-    shots=ask(instruction,request,schema,seed,cache,min(6250,350*count+280),check)
+                raise ValueError(f"{key} has a line. Assign its speaker and an audible mode")
+    # Keep one cast and one edit clock. Only the local model's direction
+    # request is split to fit its context on longer paragraph scripts.
+    shots = {}
+    size = count if count<=16 else 10
+    if size<count:
+        paragraphs = re.split(r"\n[ \t]*\n",story.strip())
+        intro,action = paragraphs[:-count],paragraphs[-count:]
+    for start in range(0,count,size):
+        batch = keys[start:start+size]
+        payload = request
+        if size<count:
+            payload = dict(request,shot_order=batch,
+                           story="\n\n".join(intro+action[start:start+size]),
+                           beats={k:request["beats"][k] for k in batch},
+                           timed_lines={k:assigned[k] for k in batch})
+            if start:
+                payload["preceding_shot"] = {**shots[keys[start-1]],"line":assigned[keys[start-1]]}
+            print(f"Directing shots {start+1} to {start+len(batch)} of {count}.",flush=True)
+        schema = record(**{key:fields[key] for key in batch})
+        shots.update(ask(instruction,json.dumps(payload,ensure_ascii=False),schema,seed,cache,
+                         min(6250,350*len(batch)+280),lambda answer, keys=batch: check(answer,keys)))
     result=[]
-    for key in keys:
+    for index,key in enumerate(keys):
         s=dict(shots[key])
-        s["line"]=assigned[key] if matches else clean(s["line"])
+        s["line"]=assigned[key] if fixed_lines else clean(s["line"])
         if not s["line"]:
             s.update(mode="silent",speaker="none")
         else:
@@ -187,6 +392,21 @@ def draft(story, count, seed, cache):
                 s["mode"]="onscreen" if s["speaker"] in s["visible"] else "offscreen"
             if s["mode"]=="onscreen":
                 s["visible"]=[s["speaker"]]
+                if any(name!=s["speaker"] and re.search(r"\b"+re.escape(name)+r"\b",s["opening"],re.I) for name in names):
+                    s["opening"]=f"{s['speaker']} faces the unseen listener in {s['place']}."
+        if beats:
+            s["stage_direction"] = beats[index].rstrip(", ")
+            if marked and s["camera"]=="insert" and not s["line"]:
+                s["visible"] = []
+            # Some local planners echo the dialogue inside the description.
+            # Only the authoritative line belongs in the H3 speech tokens.
+            for field in (("opening","action") if s["line"] else ()):
+                stripped = re.sub(r"""[‘'"“]?\s*"""+re.escape(s["line"])+r"""\s*['’"”]?""","",s[field],flags=re.I)
+                s[field] = stripped.rstrip(" ,:") or f"{s['speaker']} speaks."
+            if s["cue"]=="bell" and not re.search(r"\bbell\b",beats[index],re.I):
+                s["cue"]="none"
         s["visible"]=list(dict.fromkeys(s["visible"]))
         result.append(s)
+    if continuity is not None and not marked:
+        cast["props"] = hand_props(story,result,continuity,seed,cache)
     return {**cast,"shots":result}

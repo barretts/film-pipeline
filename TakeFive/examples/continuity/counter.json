@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "title": "The Last Train",
+  "fps": 24,
+  "width": 216,
+  "height": 384,
+  "cast": {
+    "Iris": {
+      "description": "Station clerk in a navy conductor jacket",
+      "coat": "182945",
+      "hair": "994224",
+      "cap": null,
+      "skin": "DCA589",
+      "pants": "384B65",
+      "boots": "362922",
+      "glasses": false,
+      "bun": false
+    }
+  },
+  "sets": {
+    "Hall": {
+      "kind": "office",
+      "description": "Ticket counter at sunrise.",
+      "door_side": "left",
+      "door_color": "brown",
+      "door_hex": "754635",
+      "door_id": "Hall"
+    }
+  },
+  "shots": [
+    {
+      "id": "shot001",
+      "script": "Iris looks up from the counter and speaks to the visitor.",
+      "set": "Hall",
+      "frames": 120,
+      "camera": {
+        "view": "close",
+        "focus": "Iris"
+      },
+      "actors": {
+        "Iris": {
+          "action": "talk",
+          "from": "center",
+          "to": "center",
+          "face": "front",
+          "start_frame": 7,
+          "end_frame": 67,
+          "moving_at_start": false,
+          "moving_at_end": false,
+          "poses": [
+            {
+              "frame": 14,
+              "pose": "look_up",
+              "weight": 0.65,
+              "hold_frames": 18
+            },
+            {
+              "frame": 61,
+              "pose": "nod",
+              "weight": 0.56,
+              "hold_frames": 3
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

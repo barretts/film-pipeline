@@ -1,14 +1,365 @@
 """Compile cast, locations and story beats into local FLUX and H3 conditioning."""
-from takefive.script import digest
+import re
+import subprocess
+import json
+
+from takefive.script import binary, digest
+from takefive.screenplay import tag
 
 
 CAMERAS = {"close":"eye-level close-up","medium":"medium shot","wide":"wide establishing shot",
            "insert":"tight detail insert"}
 STYLE = "Naturalistic live-action cinema, plausible materials, practical light, realistic proportions."
+SERIAL_STYLE = ("A cinematic live-action drama shot on 35mm film. Warm highlights and rich teal shadows, "
+                "true skin texture, expressive eyes, shallow focus, soft practical lighting, subtle grain.")
 
 
 def seed_for(seed, stage, name):
     return int(digest(seed,stage,name)[:8],16)
+
+
+def tripod_direction(shot):
+    """Give a locked shot physical constraints like the earlier fixed-camera takes."""
+    lens = shot.get("lens","").strip().casefold()
+    # A Camera note takes precedence. In action prose require a camera direction,
+    # so "Eli stands still" doesn't freeze an otherwise moving composition.
+    direction = lens or shot.get("action","").casefold()
+    camera_lock = re.search(
+        r"\b(?:no camera movement|camera (?:is|stays|remains) (?:still|fixed|stationary|locked|static))\b",
+        direction)
+    if not camera_lock and not re.search(r"\b(locked|static|still camera|camera still|fixed camera|and still|tripod)\b",lens):
+        return ""
+    people = shot["visible"]
+    # The stronger portrait hold targets the recurring zoom into a face.
+    # An insert or wide scene can opt in explicitly with "tripod".
+    if len(people)!=1 and "tripod" not in lens:
+        return ""
+    movement = ("Keep the head and torso at the original distance from the lens. Allow blinking, natural "
+                "lip movement, subtle expressions and the specified gestures." if len(people)==1 else
+                "Only the specified action moves within the frame.")
+    return ("Locked tripod camera. Preserve exactly the original framing, camera position, lens, subject "
+            f"size and background geometry for the entire shot. {movement} Keep the camera and background stationary.")
+
+
+def dialogue_direction(shot, labels, setting, style, lines, start, end, guided):
+    lens = shot.get("lens") or ""
+    movement = re.search(
+        r"\b(?:dolly|pan|tilt|zoom|truck|crane|arc|tracking|handheld|push[ -]in|pull[ -]out|"
+        r"moving shot|movement to|camera (?:moves|pans|follows|tracks|pushes|pulls|tilts|zooms))\b",
+        lens or " ".join(re.findall(r"camera\s+\w+",shot["action"],re.I)),re.I)
+    locked = not guided and (bool(tripod_direction(shot)) or not movement)
+    camera = f"One continuous {CAMERAS[shot['camera']]}."
+    if lens:
+        camera += " "+lens.rstrip(".")+"."
+    if locked:
+        camera += " Static shot, camera locked off, no camera movement."
+    action = shot.get("stage_direction",shot["action"]) if guided else shot["action"]
+    if shot.get("performance"):
+        from takefive.scene_director import PERFORM
+        perf = shot["performance"]
+        action += " "+{"after":"After the first phrase","before":"Before speaking","speech":"As speech begins"}[perf["cue"]]+", "+PERFORM[perf["response"]]
+    if shot.get("coverage")=="shoulder":
+        camera += " Over the shoulder. The foreground listener stays turned away, only S1 speaks."
+    if guided:
+        camera += (" Reproduce the movement, framing, and camera path of <Video 1>. "
+                   "Replace the animated stand-in with the live actor from <Picture 1>.")
+    subject = " ".join(labels).replace("..",".").rstrip(".")
+    performance = []
+    for line in lines:
+        onset = (line["at_sample"]-start)/48000
+        stop = (min(end,line["at_sample"]+line["samples"])-start)/48000
+        tone = f" ({line['tone']})" if line["tone"] else ""
+        text = line["text"]
+        if line.get("cut_before"):
+            text = text[:-len(line["cut_before"])].rstrip()
+        performance.append(f'[{onset:.2f}-{stop:.2f}] S1 speaks clearly{tone} <d>[English] {text} </d>')
+    prefix = (f"For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced. "
+            "The composition retains the character and scene from the opening frame.\n\n"
+            f"S1 is the person in <Picture 1>, {subject}. {setting}\n\n{style} {camera}\n\n"
+            f"integrated_multimodal_description:\n[Shot 1] [0.00-{(end-start)/48000:.2f}] ")
+    sound = ("\n\noverall_soundscape:\nS1's clear voice follows the supplied recording. Faint room tone, no other speech."
+             "\nnon_diegetic_music: None.\n")
+    spoken = "\n".join(performance)
+    prompt = prefix+action+" S1's lips form each word and relax in the pauses.\n"+spoken+sound
+
+    # A turn or reaction can dominate a short line even across multiple seeds.
+    # The second take prioritizes speech without changing its timing or words.
+    focus = ("S1 is talking. The face is clearly visible in three-quarter view throughout the line. "
+             "The jaw and lips move distinctly in sync with the voice, then the mouth closes.")
+    if guided:
+        focus += " Follow the movement in <Video 1> while speaking."
+    tail = ""
+    if not guided and (end-start)/48000-stop>1.:
+        turn = re.search(r"\bturns? (?:towards?|to|away from) [^.,;]+",action,re.I)
+        if turn:
+            gesture = re.split(r"\s+and\s+|\s+then\s+",turn[0],flags=re.I)[0]
+            tail = f"\n[{stop+.25:.2f}-{(end-start)/48000:.2f}] After speaking, S1 {gesture} in silence."
+    return prompt, locked, prefix+focus+"\n"+spoken+tail+sound
+
+
+def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None):
+    """Use a single staged reference for each returning reception camera."""
+    shots = stills["shots"]
+    layouts = {}
+    previous = None
+    manifest = json.loads((project/"blocking"/"guides.json").read_text())["shots"]
+    for shot in stage["shots"]:
+        place = shot["set"]
+        if not notes and not re.search(r"\b(?:reception|front) desk\b",stage["sets"][place]["description"],re.I):
+            continue
+        name,cam = shot["id"],shot["camera"]
+        if not notes and cam["view"]=="insert" and not shot.get("slide"):
+            continue
+        key = name if notes else (place,cam["view"],cam["focus"],cam.get("side"),tuple(shot["actors"]))
+        if key not in layouts:
+            ref = "blocking_"+name
+            source = (equivalents or {}).get(name,project/"blocking"/manifest[name]["picture"])
+            subprocess.run([binary("ffmpeg"),"-nostdin","-v","error","-y","-i",str(source),
+                            "-frames:v","1",str(project/"looks"/(ref+".png"))],check=True)
+            layouts[key] = ref
+        recipe = shots[name]
+        recipe["references"].append(layouts[key])
+        index = len(recipe["references"])
+        recipe["prompt"] = (f"Live action photograph. Image {index} is a staging diagram only. "
+            "Use its camera angle, subject positions, scale and background layout. "
+            "Replace every proxy with a real human and realistic materials. "+recipe["prompt"])
+        if cam["view"]=="wide" and len(shot["actors"])>1 and "front desk" in shot["script"].lower():
+            # The establishing plate has its own perspective. Replace it with
+            # the actual shared set layout, keeping the cast image indices.
+            recipe["references"] = [layouts[key],*recipe["references"][1:-1]]
+            recipe["prompt"] = recipe["prompt"].split("Film still. ",1)[-1].replace(
+                "Image 1 supplies only the location and light.",
+                "Transform image 1 into a live action film photograph. Preserve the exact count and positions "
+                "of the people, the empty floor between them and the long horizontal counter across the back wall.")
+        if shot.get("slide"):
+            recipe["prompt"] = (f"Recreate image {index} as a realistic overhead photograph with the exact "
+                "object from image 1. Entire frame is flat walnut wood. "
+                +shot["script"]+" Macro cinematography, soft amber lighting, realistic anatomy.")
+        if notes:
+            if (previous and previous["set"]==place and previous["camera"]==cam and
+                    len(shot["actors"])==1 and shot["actors"].keys()==previous["actors"].keys()
+                    and cam.get("move")=="still" and not shot["props"] and not previous["props"]):
+                # Begin a continuous performance in the same pose as the preceding cut.
+                earlier = "end_"+previous["id"]
+                recipe["references"] = [earlier,layouts[key]]
+                recipe["prompt"] = ("Hold image 1 exactly, including the expression and gaze. "
+                    "Use image 2 for framing only. Photorealistic continuation of the same shot.")
+                shots[name] = shots.pop(name)
+            # Free motion keeps the opening and Blender steering without a
+            # second photograph that can induce an unintended mid-shot cut.
+            if notes[name].get("override","").strip().lower()=="free":
+                previous = None
+                continue
+            previous = shot
+            last = shot["frames"]-1
+            ref = "blocking_end_"+name
+            source = (equivalents or {}).get(name,project/"blocking"/manifest[name]["picture"])
+            subprocess.run([binary("ffmpeg"),"-nostdin","-v","error","-y","-i",str(source),
+                            "-vf",f"select=eq(n\\,{last})","-frames:v","1",
+                            str(project/"looks"/(ref+".png"))],check=True)
+            end = "end_"+name
+            shots[end] = {"references":[name,ref],"seed":seed_for(recipe["seed"],"end",name),
+                          "prompt":("Edit the live action photograph in image 1. Keep its people, faces, skin tones, "
+                            "clothes, furniture, windows, lighting and architecture exactly the same. "
+                            "Image 2 is a diagram of the final framing and pose. Match its positions and scale. "
+                            "Maintain photographic realism. "+notes[name]["ending"])}
+            if notes[name].get("override"):
+                shots[end]["prompt"] = notes[name]["override"]
+            if shot.get("slide"):
+                # The object must leave the first photo's grip. Prioritize the
+                # new spatial layout and keep a clean identity view of the prop.
+                shots[end]["references"] = [ref,*recipe["references"][:-1]]
+                shots[end]["prompt"] = ("Recreate image 1 as a real film still. Match its object and hand "
+                    "positions precisely. Image 2 supplies the object design. "+notes[name].get("override",notes[name]["ending"]))
+            motion["shots"][name]["end_frame"] = last
+
+
+def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=None, *,
+                    dialogue_model=None, guided=()):
+    """Bind names to the actual images used by both FLUX and H3."""
+    state = plan["state"]
+    people = state["people"]
+    photos, assets = {}, set()
+    w,h = (352,640) if preview else (576,1024)
+    motion = {"camera_width":w,"camera_height":h,"steps":4,"sparsity":.75,"bridge_alpha":.15,
+              "shift_video":6.0,"shift_audio":3.0,"cast_crops":{},"shots":{}}
+
+    def still(key, prompt, refs=(), size=None, persistent=True):
+        if persistent:
+            assets.add(key)
+        if key not in state["references"]:
+            photos[key] = {"references":list(refs),"seed":seed_for(seed,"photo",key),
+                           "prompt":f"{prompt} {style} No text, subtitles, graphic borders or watermarks."}
+            if size:
+                photos[key]["size"] = size
+        return key
+
+    for name,p in people.items():
+        still(p["portrait"],f"One head-and-shoulders casting photograph. {p['appearance']}. "
+              "Full hairstyle and face visible. Relaxed closed lips, neutral expression, simple charcoal tee, "
+              "softly lit plain warm gray background, front view.",size=[512,672])
+    for place,p in state["places"].items():
+        still("set_"+tag(place),f"One establishing photograph of an empty {place}. {p['appearance']}. "
+              "Show the layout and practical lighting clearly. Unoccupied, no people.")
+    for prop,p in state["props"].items():
+        still("prop_"+tag(prop),f"A single prop photograph, {p['appearance']}. Plain neutral backdrop.",
+              size=[512,512])
+    for i,shot in enumerate(plan["shots"]):
+        key = shot["id"]
+        location = "set_"+tag(shot["place"])
+        setting = state["places"][shot["place"]]["appearance"]
+        if shot.get("view"):
+            view = shot["view"]
+            key_view = f"{location}_view_{digest(view)[:10]}"
+            if shot.get("countershot") or view.lower().startswith("wall only."):
+                # The establishing prompt may contain a doorway behind the
+                # listener. Feeding it here would put that door on both walls.
+                location = still(key_view,f"One empty architectural film still of the {shot['place']}. "
+                                 f"{view} The wall fills the frame behind the empty foreground. No people.")
+                setting = view
+            elif view.casefold().startswith("reverse angle"):
+                # Feeding the opposite wall back into FLUX tends to reproduce that
+                # wall behind both actors. Give a reverse its own background plate.
+                location = still(key_view,f"Single empty architectural photograph. {view} "
+                                 f"Set design for {shot['place']}. {setting} The camera sees only {view} No people.")
+                setting = view
+            else:
+                location = still(key_view,
+                                 f"Countershot in the same empty space as image 1. Relocate the camera. {view} "
+                                 f"Keep the architectural materials, palette and lighting. {setting} No people.",
+                                 [location])
+                setting = f"{setting} This angle faces {view}"
+        cast, labels = [], []
+        for name in shot["visible"]:
+            person = people[name]
+            outfit = shot["wardrobe"][name]
+            ref = person["portrait"]
+            if outfit:
+                ref = still(f"look_{tag(name)}_{digest(outfit)[:10]}",
+                            f"Dress the person in image 1 in this exact outfit: {outfit}. Preserve the face, "
+                            f"age and hair of image 1 exactly. {person['appearance']}. One waist-up photograph, "
+                            "relaxed arms, neutral background. Show the clothing clearly.",[ref],[512,736])
+            cast.append(ref)
+            labels.append(f"{name}, {person['appearance']}. {outfit}")
+        for prop,owner in shot["props"].items():
+            cast.append("prop_"+tag(prop))
+            holder = f" Held by {owner}." if owner in shot["visible"] else ""
+            labels.append(state["props"][prop]["appearance"]+holder)
+        for ref in cast:
+            motion["cast_crops"][ref] = [0,0,1,1]
+        framing = CAMERAS[shot["camera"]]
+        if len(shot["visible"])==1:
+            side = list(people).index(shot["visible"][0])%2
+            gaze = "right" if side==0 else "left"
+            framing += (f", one person in a vertical composition, looking slightly to camera {gaze}, "
+                        "both eyes and lips clear, space above head, natural three-quarter view")
+            if "gaze left" in (shot.get("lens") or "").lower():
+                gaze = "left"
+            if shot.get("coverage"):
+                gaze = "left" if side==0 else "right"
+                framing = f"{CAMERAS[shot['camera']]}, candid three-quarter view, looking screen {gaze} at the other actor beyond camera, away from lens"
+            if shot.get("countershot"):
+                position = "right" if gaze=="left" else "left"
+                framing += (f". Solo portrait. Face slightly {position} of center, eyes in the upper third. "
+                            f"Nearly frontal, looking a little toward screen {gaze} just beside the lens. "
+                            "Keep the entire head inside the shot and the foreground clear")
+        if shot.get("lens"):
+            framing += ". "+shot["lens"]
+        occupants = ("Only "+", ".join(shot["visible"])+" in view." if shot["visible"] else "No people visible.")
+        descriptions = " ".join(f"Image {j+2}: {label}." for j,label in enumerate(labels))
+        if shot.get("coverage")=="pair":
+            # The camera stays on the same side of the axis as the singles.
+            order = sorted(range(2),key=lambda j:list(people).index(shot["visible"][j]))
+            right,left = order
+            refs = [location,cast[left],cast[right],*cast[2:]]
+            props = " ".join(f"Image {i+4} supplies {label}." for i,label in enumerate(labels[2:]))
+            still(key,f"Two people in profile facing each other across a table. "
+                  f"On the LEFT facing right is image 2, {labels[left]}. "
+                  f"On the RIGHT facing left is image 3, {labels[right]}. "
+                  f"{props} {shot['opening']} Image 1 gives the room and light. "
+                  "Both faces visible. Only these two people.",refs,persistent=False)
+        elif shot.get("coverage")=="shoulder":
+            edge = "left" if gaze=="left" else "right"
+            listener = people[shot["partner"]]
+            shoulder = listener["portrait"]
+            outfit = shot["foreground"]
+            if listener["wardrobe"]:
+                shoulder = still(f"look_{tag(shot['partner'])}_{digest(outfit)[:10]}",
+                    f"Dress the person in image 1 in this exact outfit: {outfit}. Preserve the face, "
+                    f"age and hair of image 1 exactly. {listener['appearance']}. One waist-up photograph, "
+                    "relaxed arms, neutral background. Show the clothing clearly.",[shoulder],[512,736])
+            pose = shot["opening"] if shot.get("performance") else "Lips relaxed, eyes attentive."
+            still(key,f"Close over-the-shoulder portrait. Image 2 is the sharply focused subject. "
+                  f"{descriptions} {pose} Show both eyes, chest up, looking slightly {edge} of camera. "
+                  f"Only the blurred shoulder of image 3, {listener['appearance']} wearing {outfit}, "
+                  f"in the bottom {edge} corner, facing away and mostly cropped out. "
+                  "One visible face. Image 1 fills the background.",[location,*cast,shoulder],persistent=False)
+        elif shot.get("coverage") in ("tight","angled") and not shot["props"]:
+            pose = "Eyes lowered slightly. Frame ends at the shoulders." if shot["cue"]=="typing" else "Eyes attentive, lips relaxed."
+            still(key,f"Single solo photographic portrait. {descriptions} {CAMERAS[shot['camera']]}. "
+                  f"Subject alone, turned twenty degrees toward screen {gaze}, both eyes clearly visible. "
+                  f"{pose} Clear foreground. Image 1 fills the entire background. One person only.",
+                  [location,*cast],persistent=False)
+        elif not shot.get("coverage") and len(shot["visible"])==1 and (shot.get("view") or "").lower().startswith("wall only."):
+            # Return to the same portrait and wall when cutting back to this camera.
+            still(key,f"Single close-up portrait photograph of one person. {descriptions} "
+                  f"Face centered, nearly frontal, looking slightly {gaze} of lens, both eyes visible, lips relaxed. "
+                  f"Frame from shoulders to top of head. Only one face. Clear foreground. "
+                  f"Image 1 is the entire softly defocused background. {setting} "
+                  "Preserve the facial identity and clothing exactly.",[location,*cast],persistent=False)
+            photos[key]["seed"] = seed_for(seed,"coverage",digest(location,cast,shot["camera"]))
+        elif shot["camera"]=="insert" and not shot["visible"] and cast:
+            if re.search(r"\bslides?\b.*\bacross\b",shot["action"],re.I):
+                setting = "Directly overhead. The countertop fills every edge. One key lies flat on the wood between two hands."
+            elif "overhead" in (shot.get("lens") or "").lower():
+                setting = "Top-down flat lay, only the object and tabletop fill the entire frame. Empty edges."
+            objects = " ".join(f"Image {j+1}: {label}." for j,label in enumerate(labels))
+            still(key,f"Cinematic macro close-up. {objects} {shot['opening']} {framing}. "
+                  f"Match the entire object in each photograph, in exact detail. No faces. "
+                  f"Defocused background in {shot['place']}. {setting}",cast,persistent=False)
+        else:
+            still(key,f"Film still. {framing}. {occupants} {shot['opening']} Image 1 supplies only the location "
+                  f"and light. {setting} {descriptions} Match each person's exact face, hair and clothing. "
+                  "One full-bleed frame, spontaneous dramatic moment, no montage.", [location,*cast],persistent=False)
+        refs = " ".join(f"<Picture {j+1}> shows {label}." for j,label in enumerate(labels))
+        start = timing["starts"][i]*2000
+        end = start+timing["lengths"][i]*2000
+        lines = [e for e in events if e["mode"]=="onscreen" and shot["visible"]==[e["speaker"]]
+                 and start <= e["at_sample"] < end]
+        take_seed = (retakes or {}).get(key,seed_for(seed,"motion",key))
+        handles = {}
+        if shot.get("speech_handles"):
+            if not dialogue_model or not lines:
+                raise ValueError(f"{key} needs native on-screen speech for handles")
+            head = max(0,10-(lines[0]["at_sample"]-start)//2000)
+            tail = max(0,8-max(0,end-lines[-1]["at_sample"]-lines[-1]["samples"])//2000)
+            handles = {"head":head,"tail":tail,"edit_frames":timing["lengths"][i]}
+            start -= head*2000
+            end += tail*2000
+        if dialogue_model and lines:
+            prompt,locked,retry = dialogue_direction(shot,labels,setting,style,lines,start,end,key in guided)
+            motion["shots"][key] = {"cast":cast,"seed":take_seed,"photo_frames":[0],"prompt":prompt,
+                                    "speech_retry":retry, **handles,
+                                    "model":"ref2va" if key in guided else dialogue_model,"locked_camera":locked}
+            continue
+        dialogue = []
+        for e in lines:
+            tone = f" with {e['tone']}" if e["tone"] else ""
+            dialogue.append(f'At {(e["at_sample"]-start)/48000:.2f}s {e["speaker"]} says{tone}, "{e["text"]}".')
+        performance = (" ".join(dialogue)+" Match the supplied recording. Lips at rest in pauses."
+                       if dialogue else "Silent reaction, mouth closed, nobody speaks.")
+        prompt = (f"One continuous {framing}. {occupants} {refs} In {shot['place']}, {setting}. "
+                  f"{shot['action']} {performance} Natural subtle breathing, blinking, no cuts, no writing. {style}")
+        anchors = [0]
+        if lock := tripod_direction(shot):
+            prompt += "\n"+lock
+            if len(shot["visible"])==1:
+                # Reassert the composition within the cut (not H3's padding).
+                # The dry performance still runs on the original speech clock.
+                anchors.append(round((timing["lengths"][i]-1)*2/3))
+        motion["shots"][key] = {"cast":cast,"seed":take_seed,
+                                "photo_frames":anchors,"prompt":prompt}
+    return {"width":576,"height":1024,"shots":photos},motion,sorted(assets)
 
 
 def recipes(plan, names, timing, seed, style):

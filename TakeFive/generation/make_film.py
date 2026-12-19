@@ -19,6 +19,7 @@ from story_pictures import STYLE, recipes, seed_for
 from takefive.director import draft
 from takefive.finishing import checksum, finish
 from takefive.production import staging, verify_film
+from takefive.screenplay import is_screenplay
 from takefive.script import WORK, binary, digest, dump, file_stamp
 from takefive.story_audio import write_audio
 
@@ -86,34 +87,47 @@ def compile_story(story, count, seed, style, project):
     return direction, timing
 
 
-def choose_takes(project, runtime, direction, seed):
+def choose_takes(project, runtime, direction, seed, only=None):
+    from performance import check_dialogue_takes
     looks = project/"looks"
-    keys = list(direction["shots"])
+    keys = [only] if only else list(direction["shots"])
     jobs = WORK/"story-motion"
     models, nodes = runtime/"h3-models", runtime/"h3-nodes"
     machine = h3.read(HERE/"machine.json")
     job, plan = h3.prepare(project,looks,direction,jobs,machine)
-    takes = h3.render_takes(job,plan,models,nodes,keys)
+    activity = {}
+    takes = h3.render_takes(job,plan,models,nodes,keys,activity=activity)
     attempts = {}
     selected = {}
-    def assess(name, path, receipt):
+    def assess(name, path, receipt, dialogue):
         shot = receipt["shots"][name]
+        inspection = inspect(path,shot["frames"])
+        if name in dialogue:
+            inspection["dialogue"] = dialogue[name]
+            if reason := dialogue[name].get("speech_warning"):
+                print(name,reason,flush=True)
         return {"seed":receipt["direction"]["shots"][name]["seed"],"graph_key":shot["key"],
-                "sha256":checksum(path),"inspection":inspect(path,shot["frames"])}
+                "sha256":checksum(path),"inspection":inspection,**activity[name]}
+    dialogue = check_dialogue_takes(project,runtime,direction,takes)
     for name,path in takes.items():
-        attempts[name] = [assess(name,path,plan)]
+        attempts[name] = [assess(name,path,plan,dialogue)]
         selected[name] = 0
     flagged = [name for name in keys if any(defects(attempts[name][0]["inspection"]))]
     plans = [job]
     if flagged:
-        print(f"Automatic second takes for {len(flagged)} clips with a freeze, black picture or possible internal cut.",flush=True)
+        print("Automatic second takes after picture and dialogue checks:",", ".join(flagged),flush=True)
         alternate = deepcopy(direction)
         for name in flagged:
-            alternate["shots"][name]["seed"] = seed_for(seed,"second-take",name)
+            take = alternate["shots"][name]
+            take["seed"] = seed_for(seed,"second-take",name)
+            if attempts[name][0]["inspection"].get("dialogue",{}).get("speech_warning") and take.get("speech_retry"):
+                take["prompt"] = take["speech_retry"]
         altjob, altplan = h3.prepare(project,looks,alternate,jobs,machine)
         plans.append(altjob)
-        for name,path in h3.render_takes(altjob,altplan,models,nodes,flagged).items():
-            choice = assess(name,path,altplan)
+        retries = h3.render_takes(altjob,altplan,models,nodes,flagged,activity=activity)
+        dialogue = check_dialogue_takes(project,runtime,alternate,retries)
+        for name,path in retries.items():
+            choice = assess(name,path,altplan,dialogue)
             attempts[name].append(choice)
             if defects(choice["inspection"]) < defects(attempts[name][0]["inspection"]):
                 takes[name], selected[name] = path, 1
@@ -164,15 +178,35 @@ def make(story, label, seed, count, style, output):
 
 
 def main():
+    import episodes
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("story",nargs="?",type=Path,help="Plain UTF-8 text file, optionally with quoted dialogue")
-    cli.add_argument("--seed",type=int,default=41,help="Repeatable starting seed")
+    cli.add_argument("story",nargs="?",type=Path,help="UTF-8 story, or a completed revision to export again")
+    cli.add_argument("--seed",type=int,help="Repeatable starting seed (default 41)")
+    cli.add_argument("--episode-files",type=Path,nargs="*",help=argparse.SUPPRESS)
     cli.add_argument("--shots",type=int,help="Number of camera shots, 1 to 16")
     cli.add_argument("--style",default=STYLE,help="Visual direction applied consistently across the film")
-    cli.add_argument("--out",type=Path,default=ROOT/"output"/"text-films")
+    cli.add_argument("--out",type=Path)
+    episodes.options(cli)
     args = cli.parse_args()
+    if args.episode_files is not None:
+        from episode_start import start
+        return start(args)
+    if args.seed is None:
+        args.seed = 41
+    if args.list_actors or (not args.story and args.save_actor and args.series):
+        args.out = args.out or ROOT/"output"/"series"
+        episodes.library_action(args)
+        return
     if not 0 <= args.seed <= 2147483647:
         cli.error("--seed must be between 0 and 2147483647")
+    if args.story and args.story.is_dir():
+        if not (args.score or args.social) or not (args.story/"run.json").is_file():
+            cli.error("For an export, supply a completed episode revision and --score or --social")
+        from takefive.social import export
+        project = args.story.resolve()
+        number = re.fullmatch(r"e([0-9]{2,4})",project.parent.name)
+        print(export(project,int(number[1]) if number else args.episode,overlay=args.social),flush=True)
+        return
     if args.story:
         story, label = args.story.read_text(encoding="utf-8-sig"), args.story.stem
     elif sys.stdin.isatty():
@@ -186,7 +220,15 @@ def main():
         story,label = sys.stdin.read(),"film"
     if not story.strip():
         cli.error("Supply a nonempty film brief")
-    print(make(story,label,args.seed,args.shots,args.style,args.out.resolve()),flush=True)
+    if (args.scene_director or args.bookends or args.director_model or args.vertical or args.series or args.extend or args.preview or args.social or args.score or args.sample
+            or args.through!="film" or args.cast or args.save_actor
+            or args.guide or args.blocking or args.blend or args.retake or args.restage or args.voice or args.recording
+            or args.episode!=1 or args.lip_sync!="auto"
+            or is_screenplay(story)):
+        args.out = args.out or ROOT/"output"/"series"
+        print(episodes.run(story,args),flush=True)
+    else:
+        print(make(story,label,args.seed,args.shots,args.style,(args.out or ROOT/"output"/"text-films").resolve()),flush=True)
 
 
 if __name__ == "__main__":

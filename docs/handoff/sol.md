@@ -12,6 +12,16 @@ From the repo root, the preparation command is:
 TakeFive/Directed-Film.cmd TakeFive/films/signal-in-the-snow/crossing-first/film.json video cross --prepare-only
 ```
 
-## Proposed next test
+## Green-suit test
 
-When the owner asks to proceed, add support for pinning an approved guide across an appearance edit. Current take lookup compares the whole film specification. Change James's suit to green in a separate asset variant, preserve the existing red take, and prepare the new H3 job. Compare the SHA-256 of its steering input against the approved clip and inspect its actual selected images and prompt. Matching guide bytes establish identical input motion; the resulting footage still needs visual review. This handoff itself does not request a new render.
+The owner authorized the run on November 20. The film now adds a `james_green` catalog asset derived from the original James sheet. The `cross` shot maps James to this version through `asset_variants`. Existing catalog assets and the red-suit take are preserved. `--guide-take` pins the source take for one shot, checks shot direction and output format, and prepares a separate video take. Without the flag, the command still looks up a take matching the current film.
+
+```powershell
+TakeFive/Directed-Film.cmd TakeFive/films/signal-in-the-snow/crossing-first/film.json video cross --guide-take 429f483a7a304ae583c4844bb6a2124e --seed 51773015869447 --prepare-only
+```
+
+To render the prepared take, repeat the command without `--prepare-only`. The H3 seed is optional and was matched to the red take here. The new H3 steering input has SHA-256 `b86b25e74c33cb4760829e11ffe0fd125c14c0fdfaf6c150d3bba48404397dfc`, identical to the red take's input. Kate and the sealed room image also match byte for byte. Terra rewrote the prompt for the green suit and added a charger image, so the output comparison holds steering and seed fixed while the prompt and selected art change. [Green sheet](../../TakeFive/films/signal-in-the-snow/crossing-first/asset-library/looks/james_green.png) · [Prepared inputs](../../TakeFive/films/signal-in-the-snow/crossing-first/takes/pinned-e0f9b2d7ba481ea2258b3714f641f01e/cross/guided-h3/review.html)
+
+The H3 job finished in 54:19. The exported MP4 decodes fully with audio and contains 144 frames at 1024×576 and 24 fps. In the sampled frames, James wears green from the closed hatch to the radio desk, and Kate enters the frame on the right as he approaches. The green take renders the window as an opaque pale rectangle. The original red take retains its original SHA-256. [Green take](../../TakeFive/films/signal-in-the-snow/crossing-first/takes/pinned-e0f9b2d7ba481ea2258b3714f641f01e/cross/guided-h3/video.mp4) · [Matched frames](../../TakeFive/films/signal-in-the-snow/crossing-first/takes/pinned-e0f9b2d7ba481ea2258b3714f641f01e/cross/guided-h3/comparison.jpg)
+
+The owner approved the green crossing on December 14, 2026. Keep the red take as its motion reference.

@@ -1,21 +1,41 @@
-# Local film pipeline
+# TakeFive | Start here
 
-## CPU-only short-film workflow
+**Make a vertical episode** — Double-click [Make-Episode.cmd](TakeFive/Make-Episode.cmd) and choose a text script, or drop the file onto the launcher. Press Enter for a quick movie, 2 for a voiced Blender preview or 3 for a production movie. Look in `TakeFive\Watch` for the result.
 
-The active work track is the local **Signal in the Snow** short. See [CPU_FILM_WORKFLOW.md](CPU_FILM_WORKFLOW.md) for its Toonflow node, local model, timed animatic, reviews, API and CLI. Start with `.\.venv\Scripts\python.exe tools/start_cpu_film.py`. This entry point leaves GPU services alone; real shot generation is deferred.
+Start with the [writer's guide and copyable prompt](TakeFive/WRITING.md). Save scripts as `01.txt`, `02.txt` and so on in a folder named for your series. The next episode inherits the cast, voices, wardrobe, settings and props. A writer can name a recurring object once and use its ID, such as `@room_key`, in each shot that shows it.
 
-The original promo brief and previous series/media remain available below.
+**Watch The Spare Key** · [The Guest](TakeFive/films/spare-key/01-the-guest.mp4) · [Something Borrowed](TakeFive/films/spare-key/02-something-borrowed.mp4) · [The Last Page](TakeFive/films/spare-key/03-the-last-page.mp4) · [Six Minutes](TakeFive/films/spare-key/04-six-minutes.mp4)
 
-Build and run a film on this Windows PC. The current target is the personal Unsloth Studio promo in `brief.md`; the same workflow should also work with a different brief. Coding and media-model inference must run locally. Internet access is allowed for setup, model downloads, and research.
+On the night before her wedding, a hotel clerk checks in a guest whose funeral she attended. The four vertical episodes follow June and Eli from the lobby to room nine. [See how the key carries through the cuts](TakeFive/films/spare-key/key-continuity.jpg). All four links open the native H3 versions. The [earlier MuseTalk cuts](TakeFive/films/spare-key/earlier-musetalk/) remain available.
 
-Start with [START_HERE.md](START_HERE.md), then read [STATUS.md](STATUS.md) and [handoff.md](handoff.md). Those files describe what has actually been done and the exact next action. `CONTEXT.md` holds the constraints, `TOOLS.md` the verified interfaces, and `MODELS.md` the measured model choices.
+**Watch Night Desk** · [Midnight Liar](TakeFive/films/night-desk/01-midnight-liar.mp4) · [The Will](TakeFive/films/night-desk/02-the-will.mp4) · [Sealed envelope handoff](TakeFive/films/night-desk/envelope-continuity.jpg)
 
-The project is not a finished film pipeline yet. The first production target is a short pilot that proves a real image or video, sound, and final playable render before committing to the full film. It is not enough to produce a test pattern and call the pilot complete.
+[Where to resume](docs/progress.md#when-you-return) · [Reproduce all six releases](docs/production.md#launch-and-replay) · [Costs and checks](docs/production.md#render-costs)
 
-A local coding model and media models may take turns on the same GPU. Strata is optional; the owner has authorized stopping it when its resources are needed. Persist work before switching. See `START_HERE.md` for the handoff and recovery procedure.
+The [vertical series guide](TakeFive/README.md#produce-a-vertical-series) covers the command line and controls for a single shot. Compare [Night Desk in prose](TakeFive/examples/night-desk/) with [The Spare Key in screenplay format](TakeFive/examples/spare-key/). The [progress log](docs/progress.md) records the tests and cuts. The [implementation plan](docs/implementation-plan.md) and [H3 research](docs/script-to-video.md) explain the design.
 
-## Unattended local film jobs
+From PowerShell in `TakeFive`, rehearse the first episode with Blender. Replace `--through guides` with `--preview` for the quick movie with music.
 
-For the local prompt form, offline planner and voice, MiniMax H3 speech-driven rendering, continuations, assembly and review reports, see [LOCAL_FILM_INSTALL_GUIDE.md](LOCAL_FILM_INSTALL_GUIDE.md). Start the form with `python -m local_film.server` after setting up the isolated dependencies. The guide distinguishes the tested machine from untested fresh-machine installation steps. Older workflows remain available.
+~~~powershell
+.\Make-Episode.cmd .\examples\spare-key\01.txt --through guides
+~~~
 
-For a short, practical walkthrough, see [HOW_TO_MAKE_A_VIDEO.md](HOW_TO_MAKE_A_VIDEO.md).
+## Earlier productions
+
+**Green take approved on December 14, 2026.** Watch [James in green](TakeFive/films/signal-in-the-snow/crossing-first/takes/pinned-e0f9b2d7ba481ea2258b3714f641f01e/cross/guided-h3/video.mp4) beside the [red original](TakeFive/films/signal-in-the-snow/crossing-first/takes/429f483a7a304ae583c4844bb6a2124e/cross/guided-h3/video.mp4), or open the [matched frames](TakeFive/films/signal-in-the-snow/crossing-first/takes/pinned-e0f9b2d7ba481ea2258b3714f641f01e/cross/guided-h3/comparison.jpg).
+
+### Continue Three Taps
+
+The [active film](TakeFive/films/signal-in-the-snow/crossing-first/film.json) selects `james_green` for the six-second `cross` shot. The retake reuses the approved Blender movement and seed. The prompt and reference images changed. [Run notes and commands](docs/handoff/sol.md#green-suit-test) · [Working preferences](docs/handoff/film-direction-working-notes.md)
+
+### Make a landscape film
+
+The earlier automatic run produced a [25-second film](TakeFive/output/text-films/snow-25deed3219ce/film.mp4) from [this script](TakeFive/output/text-films/snow-25deed3219ce/input.txt). The green retake is separate.
+
+Drag a UTF-8 prose paragraph onto [Make-Film.cmd](TakeFive/Make-Film.cmd) to start a landscape render under `TakeFive/output/text-films/`. Screenplays and vertical projects use `TakeFive/output/series/`.
+
+## Where things live
+
+Keep `TakeFive` together. It contains the launchers, source, models, runtime, takes and working files. The root `tools` and `logs` support the project audit hook.
+
+Older projects, environments, experiments and previous startup instructions are in [overflow](overflow/). Original paths are mirrored there. To restore an old workflow, move its files and dependencies back to their original relative paths, checking for conflicts first. Some launchers and environments depend on those paths. Keep a local backup because Git excludes generated media and models.
