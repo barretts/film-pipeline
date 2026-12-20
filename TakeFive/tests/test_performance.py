@@ -40,6 +40,26 @@ print(json.dumps([summary(speech,static),summary(speech,moving),summary(speech,s
         for report in (active,listener,short):
             self.assertNotIn("speech_warning",report)
 
+    @unittest.skipUnless((ROOT/"runtime/sync/python.exe").exists(), "Requires local OpenCV review runtime")
+    def test_native_review_checks_late_speech_outside_the_line_without_penalizing_a_release(self):
+        code = """
+import json,sys,numpy as np
+sys.path.insert(0,sys.argv[1])
+from review_sync import summary
+speech = np.r_[np.zeros(8),np.tile([.08,.18,.15,.06],14),np.zeros(42)]
+late = np.r_[np.zeros(8),np.linspace(.03,.17,56),np.tile([.21,.33],21)]
+normal = .04 + speech*1.2
+normal[-4:] += .32
+print(json.dumps([summary(speech,late),summary(speech,normal),
+                  summary(speech[:-34],late[:-34]),summary(speech,.1+speech)]))
+"""
+        out = subprocess.check_output([ROOT/"runtime/sync/python.exe","-I","-B","-c",code,ROOT/"generation"])
+        late,active,short,aligned = json.loads(out)
+        self.assertGreater(late["speech_span"],.07)
+        self.assertIn("outside the spoken line",late["speech_warning"])
+        for report in (active,short,aligned):
+            self.assertNotIn("speech_warning",report)
+
     def test_native_retry_replaces_only_the_frozen_mouth_and_preserves_both_receipts(self):
         import make_film
         with tempfile.TemporaryDirectory() as directory:

@@ -471,3 +471,24 @@ the IDs saved by that installation.
 ~~~powershell
 .\Make-Episode.cmd examples/bakery-prose.txt --out work/upgrade-checks/actor-script --studio --through guides
 ~~~
+
+### A speaking mouth during the silent hold
+
+The first full-size take of “She woke up on Monday” stayed almost
+closed through the first half of the recording. Speech began near frame
+10. The first mouth opening over 0.15 of the mouth width was frame 60.
+The jaw kept moving into silence. Its range of 0.113 during speech
+passed the old minimum of 0.07. At zero delay the correlation was
+−0.489 and even the best of 17 nearby offsets was negative.
+
+The CPU speech check now compares mouth opening during the line with
+the silent time outside it, allowing four frames of anticipation and
+release. It can flag the take if both correlation and sustained movement
+outside the line indicate a mismatch. It requires a trackable face and
+enough speech and silence for comparison. This uses the existing single
+retry limit. There is no audio shift or separate facial animation.
+
+The check flagged Cal's actual take. I replayed the encoded Guest pilot,
+Six Minutes, The Night Clerk and So Am I through the same check. It
+flagged none of their 34 visible dialogue shots. That is a regression
+check on this material. Small offsets and bad syllables can still pass.

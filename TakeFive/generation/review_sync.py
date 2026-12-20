@@ -105,6 +105,16 @@ def summary(audio,lips):
     correlations = {delay:correlation(delay) for delay in range(-8,9)}
     peak = max(correlations,key=correlations.get)
     data.update(zero_lag=correlations[0],peak=correlations[peak],mouth_lag_frames=peak)
+    # A delayed performance can move enough during the last few words to
+    # pass the range check. Compare sustained silence outside the whole
+    # line, leaving four frames on each side for anticipation and release.
+    if ("speech_warning" not in data and len(spoken)>=16 and valid.mean()>=.8
+            and correlations[0]<-.2 and correlations[peak]<.1):
+        first,last = np.flatnonzero(active)[[0,-1]]
+        outside = np.r_[lips[:max(0,first-4)],lips[last+5:]]
+        outside = outside[np.isfinite(outside)]
+        if len(outside)>=12 and np.median(outside)>np.median(spoken)+.05:
+            data["speech_warning"] = "mouth opens mainly outside the spoken line"
     return data
 
 
