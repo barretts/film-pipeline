@@ -149,6 +149,34 @@ def tabletop(shot,stage,tracked,phase,diagram,room):
     return dict(references=references,prompt=" ".join(prompt))
 
 
+def tabletop_movement(shot,stage,tracked):
+    """One interaction, with the other objects already present in the opening photo."""
+    moving = [(n,o) for n,o in tracked.items() if o["start"]!=o["end"]]
+    if len(moving)!=1 or any(o["start"]["holder"] for n,o in tracked.items() if n!=moving[0][0]):
+        return None
+    name,obj = moving[0]
+    if obj["interaction"] not in ("place","lift"):
+        return None
+    edge = shot.get("hand_edge","right")
+    view = "overhead" if shot.get("overhead") else "tight"
+    action = prop_photos.description(stage["props"][name],obj["start"])
+    parts = [f"Continuous {view} live action shot, camera fixed. Keep the exact layout of <Picture 1>.",
+             f"Exactly one hand at the {edge} edge. It handles only the {action}"]
+    if obj["interaction"]=="place":
+        parts.append(f"The fingertips gently lower it onto the surface, release it there, "
+                     f"then withdraw completely through the {edge} edge.")
+    else:
+        parts.append(f"The fingers enter from the {edge} edge, pinch it and slowly lift it just above the surface.")
+    for n,other in tracked.items():
+        if n==name:
+            continue
+        pose = other["start"]
+        label = prop_photos.description(stage["props"][n],pose)
+        parts.append(f"Stationary background detail at the {pose['side']}: {label} It stays untouched and still.")
+    parts.append("Only that single hand moves. Keep the rest of the frame empty of people. No cuts or zoom.")
+    return " ".join(parts)
+
+
 def grounded_frames(shot,stage,recipe,diagram,projections):
     """Preserve room orientation without turning tiny set dressing into giant foreground props."""
     room = stage["sets"][shot["set"]]
@@ -283,6 +311,12 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None,
             recipe["prompt"] += " "+" ".join(fingers)+" Show only hands and the object. No faces."
         if multiple:
             recipe.update(tabletop(shot,stage,tracked,"start",layouts[key],room))
+            if (motion and not shot["dialogue"] and cam.get("move")=="still"
+                    and (prompt := tabletop_movement(shot,stage,tracked))):
+                # H3 can stage an extra hand for each isolated product photo.
+                # Keep the product references in FLUX, then condition H3 on
+                # their shared photograph, the guide and the directed ending.
+                motion["shots"][name].update(cast=[],locked_camera=True,prompt=prompt)
         grounded_frames(shot,stage,recipe,layouts[key],projections)
         if motion and not shot["dialogue"] and rear_approach(shot):
             # Asking H3 to show a frontal portrait as well as the back of this
@@ -362,6 +396,18 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None,
                     shots[end]["prompt"] += (f" Image {i} supplies ONLY the setting. Keep its exact camera, "
                         "soft background, colours, lighting and surface texture. The new action in image 1 "
                         f"replaces the pose in image {i}.")
+            else:
+                # A written ending or a wider shot edits the opening in place.
+                # Its opening cannot supply an object state we haven't seen yet.
+                for n,obj in tracked.items():
+                    if obj["start"]["asset"]==obj["end"]["asset"]:
+                        continue
+                    prop = stage["props"][n]
+                    shots[end]["references"].append(prop_photos.photo(n,prop,obj["end"]))
+                    if not (override and re.search(r"\bimage\s+[12]\b",override,re.I)):
+                        i = len(shots[end]["references"])
+                        label = prop_photos.description(prop,obj["end"])
+                        shots[end]["prompt"] += f" Image {i} supplies the final look of the {label}"
             motion["shots"][name]["end_frame"] = last
 
 

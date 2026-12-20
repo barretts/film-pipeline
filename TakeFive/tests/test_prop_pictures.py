@@ -22,7 +22,8 @@ class PropPictures(unittest.TestCase):
         locked = {s["id"] for s in plan["shots"] if s.get("end_frame_note")}
         cast(plan,ROOT,{}, {})
         stage_objects(plan)
-        notes = {}
+        notes = {s["id"]:dict(ending=s["action"],override=s.get("end_frame_note",""))
+                 for s in plan["shots"]} if locked else {}
         endpoints(plan,notes,locked)
         length = len(plan["shots"])
         clock = dict(starts=[i*72 for i in range(length)],lengths=[72]*length,frames=length*72)
@@ -84,7 +85,7 @@ The @a sits near @b.
         self.assertNotEqual(name,photo("a",dict(a,size_cm=[10,10,20]),pose))
 
     def test_two_item_insert_keeps_the_hand_on_the_carried_item(self):
-        _,_,images,_,_ = self.build("""Cast Sam (Ryan): A guest.
+        _,_,images,motion,_ = self.build("""Cast Sam (Ryan): A guest.
 Prop key: A brass hotel key
 Prop box: A green velvet ring case
 Place box: nightstand.top right
@@ -101,6 +102,11 @@ Sam sets @key beside @box.
         self.assertEqual(images["shot001"]["references"][0],"blocking_shot001")
         self.assertEqual(images["shot001"]["references"][1:],images["end_shot001"]["references"][1:3])
         self.assertIn("image 2 is resting on the left",images["end_shot001"]["prompt"])
+        move = motion["shot001"]
+        self.assertEqual(move["cast"],[])
+        self.assertIn("Exactly one hand at the left edge",move["prompt"])
+        self.assertIn("Stationary background detail at the right",move["prompt"])
+        self.assertEqual(move["end_frame"],71)
 
     def test_arrival_does_not_ask_h3_to_reintroduce_a_frontal_guest(self):
         _,stage,images,motion,_ = self.build("""Cast Rae (Kristin): A woman in teal.
@@ -164,6 +170,15 @@ Mina picks up @key.
             first,last = prop_cuts(*args)["cuts"]
             self.assertEqual((first["frame"],first["holder"],first["phase"]),(48,"Lobby","start"))
             self.assertEqual((last["frame"],last["holder"],last["phase"]),(119,"Mina","end"))
+            photos["end_shot001"]["references"] = {"shot001":photos["shot001"]["sha256"]}
+            dump(root/"opening-takes.json",photos)
+            self.assertEqual(prop_cuts(*args)["cuts"],[first,last])
+            photos["end_shot001"]["references"][key] = "wrong"
+            dump(root/"opening-takes.json",photos)
+            with self.assertRaisesRegex(ValueError,"matching ending reference"):
+                prop_cuts(*args)
+            photos["end_shot001"]["references"] = refs
+            dump(root/"opening-takes.json",photos)
             (root/"looks"/"end_shot001.png").write_bytes(b"wrong")
             with self.assertRaisesRegex(ValueError,"changed reference"):
                 prop_cuts(*args)
@@ -171,6 +186,19 @@ Mina picks up @key.
             dump(root/"opening-takes.json",photos)
             with self.assertRaisesRegex(ValueError,"matching ending reference"):
                 prop_cuts(*args)
+
+    def test_written_ending_can_change_state_without_losing_the_final_reference(self):
+        _,_,images,_,_ = self.build("""Cast Dean (Ryan): A man in brown.
+Prop promise: A dark green velvet ring case
+INT. Suite
+Camera: insert
+End frame: The diamond catches the light.
+Dean opens @promise.
+""")
+        end = images["end_shot001"]
+        self.assertIn("The diamond catches the light.",end["prompt"])
+        self.assertEqual(end["references"][:2],["shot001","blocking_end_shot001"])
+        self.assertIn("open_ring_box",end["references"][2])
 
     def test_written_free_ending_wins_over_automatic_contact(self):
         _,_,images,motion,_ = self.build("""Cast Dean (Ryan): A man in brown.

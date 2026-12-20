@@ -199,7 +199,12 @@ def prop_cuts(project, scene, timing, state, prop):
             last = photo(prop,info,obj["end"])
             final = state["references"].get(last)
             record = openings.get(end,{})
-            if not final or record.get("references",{}).get(last)!=final or not record.get("sha256"):
+            refs = record.get("references",{})
+            # An authored pose edit can use the verified opening directly.
+            # That proves the same object only when its state has not changed.
+            via_opening = (last==key and last not in refs and refs.get(name)
+                           and refs[name]==openings[name].get("sha256"))
+            if not final or (refs.get(last)!=final and not via_opening) or not record.get("sha256"):
                 raise ValueError(f"{name} has no matching ending reference for {prop} in {project}")
             verified(project/"looks"/(last+".png"),final)
             verified(project/"looks"/(end+".png"),record["sha256"])
