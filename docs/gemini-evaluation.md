@@ -396,3 +396,28 @@ the two episode folders. The separate stationary-band comparison lives
 under `work/upgrade-checks`. The last run of 05 selected a successful
 sample from cache. The last run of 06 generated one new motion clip.
 The launcher also preserved the earlier cuts in Watch.
+
+### Free prose with two existing actors
+
+The [five-paragraph bakery scene](../TakeFive/examples/bakery-prose.txt)
+is a separate casting and blocking test. Run it after the bakery premiere.
+The commands below use this workstation's saved actors. Omit both
+`@version` suffixes to select the latest saved portraits for those names.
+
+~~~powershell
+.\Make-Episode.cmd examples/bakery-prose.txt --series bakery-prose --out work/upgrade-checks/prose --studio --through guides --cast Mara=second-slice-mara@884abce0ee4e3170 --cast Cal=second-slice-cal@06008d674bcafc5f
+~~~
+
+The first rehearsal replaced the requested insert with a wide view of
+both actors. The prose parser understood “insert shot” and missed “an
+insert shows”. The second directing pass could also widen a requested
+close-up. Written camera sizes now carry through both stages. An isolated
+prop gets no visible actors. If the writer puts a sentence over that
+insert the voice plays offscreen.
+
+I checked the [revised Blender cut](../TakeFive/work/upgrade-checks/prose/Watch/bakery-prose/01-blender.mp4).
+It lasts 332 frames. The blue envelope sits by itself in the third shot,
+between two close-ups. The still plan uses the envelope reference and
+the camera diagram. The motion plan names only the envelope. The six
+actor portraits match the saved actors and all four WAV files match the
+first rehearsal. No new H3 footage was generated for this test.

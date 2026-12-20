@@ -433,6 +433,8 @@ def from_draft(plan, prior=None, *, offset=0):
         shot = _beat(state,[without_ids(src["action"])],lines,None,i,src["seconds"])
         shot["planned_duration"] = True
         shot.update({k:src[k] for k in ("opening","visible","camera","cue")})
+        if src.get("camera_lock"):
+            shot["camera_lock"] = True
         shot["opening"] = without_ids(shot["opening"])
         if src.get("stage_direction"):
             shot["stage_direction"] = without_ids(src["stage_direction"])

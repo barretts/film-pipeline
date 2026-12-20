@@ -123,6 +123,12 @@ In close-up Theo takes the @room_key. Theo asks, "Then why is her room still loc
 
 The local Qwen planner interprets the scene. It can infer ordinary objects. **Tag every appearance of a story-critical object** to control exactly which shots get its reference. Reuse the ID in later episodes. Omit the declaration after the first episode. A misspelled ID stops before image generation. A matching reference helps keep the color and silhouette, but fingers, fine details and exact placement can vary. Check the handoff in the movie.
 
+The [bakery prose example](examples/bakery-prose.txt) includes a silent
+detail. Write “An insert shows only the sealed blue @invitation lying
+flat on the marble” in its own paragraph to keep faces out of the shot.
+A quoted line on an explicit insert plays offscreen. Use “in close-up” to
+keep the local director from widening an important reaction.
+
 ## Longer scenes and precise directions
 
 Short lines now get a natural pause based on the recorded speech. Use

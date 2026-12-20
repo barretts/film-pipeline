@@ -9,7 +9,7 @@ SURFACES = {
 }
 PATTERNS = (
     ("reception",r"reception desk|front desk|hotel lobby"),
-    ("kitchen",r"kitchen|kitchenette|pantry"),
+    ("kitchen",r"kitchen|kitchenette|pantry|bakery"),
     ("corridor",r"corridor|hallway|passageway"),
     ("bedroom",r"bedroom|suite|bedside|nightstand|headboard"),
     ("office",r"office|study|workstation|radio room"),

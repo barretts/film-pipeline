@@ -273,6 +273,45 @@ Iris waits.
         self.assertEqual([s["lines"][0]["text"] for s in (a,b)],["Stay.","No."])
         self.assertNotIn("Stay.",a["action"])
 
+    def test_prose_insert_keeps_the_object_and_written_camera_through_scene_direction(self):
+        from takefive.director import camera_choices
+        from takefive.scene_director import specification
+        from steering.rooms import kit_for
+        self.assertGreater(len(camera_choices("Insert the key into the lock.")),1)
+        self.assertEqual(camera_choices("An insert of the brass key."),["insert"])
+        text = ('Prop invitation: Blue sealed envelope.\n\nA bakery at dawn.\n\n'
+                'In close-up Mara asks, "Did you open it?"\n\n'
+                'An insert shows only the @invitation lying flat on the marble.\n\n'
+                'A tight insert of the @invitation. Cal says, "I never touched it."')
+        story,prior = prose_input(text,None)
+        def ask(system,user,schema,*_):
+            fields = schema["properties"]
+            if "people" in fields:
+                return dict(title="Bakery",places=[dict(name="Bakery",appearance="Marble island")],
+                            people=[dict(name=n,appearance="Short hair",voice="Ryan") for n in ("Mara","Cal")])
+            for key in ["shot02","shot03"]:
+                self.assertEqual(fields[key]["properties"]["camera"]["enum"],["insert"])
+                self.assertEqual(fields[key]["properties"]["visible"]["maxItems"],0)
+            self.assertEqual(fields["shot03"]["properties"]["mode"]["enum"],["offscreen"])
+            return {k:dict(place="Bakery",visible=["Mara","Cal"],speaker=who,camera="medium",
+                           action="Both stand at the counter.",opening="Both look down.",
+                           mode="onscreen",seconds=5,cue="none",delivery="early")
+                    for k,who in zip(fields,("Mara","none","Cal"))}
+        with patch("takefive.director.ask",side_effect=ask):
+            plan = from_draft(draft(story,None,3,ROOT,continuity=prior),prior)
+        self.assertEqual(kit_for("Bakery",plan["state"]["places"]["Bakery"]),"kitchen")
+        a,b,c = plan["shots"]
+        self.assertEqual([a["camera"],b["camera"],c["camera"]],["close","insert","insert"])
+        self.assertEqual(b["visible"],[])
+        self.assertEqual(c["visible"],[])
+        self.assertEqual(c["lines"][0]["mode"],"offscreen")
+        self.assertEqual(b["place"],"Bakery")
+        self.assertEqual(b["props"],{"invitation":""})
+        self.assertNotIn("Both",b["opening"])
+        _,schema,_ = specification(plan)
+        for shot in (a,b,c):
+            self.assertEqual(schema["properties"][shot["id"]]["properties"]["coverage"]["enum"],["written"])
+
     def test_long_prose_keeps_one_cast_and_handoff_across_local_planner_calls(self):
         import json
         setup = "A station at midnight."

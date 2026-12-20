@@ -156,10 +156,15 @@ def delivery_modes(context):
 
 
 def camera_choices(context):
-    cues = re.findall(r"\b(close[- ]?up|medium(?: tracking)? shot|wide(?: tracking)? shot|insert shot)\b",context.lower())
+    # "An insert of the key" specifies a cut. "Insert the key" is an action.
+    cues = re.findall(r"\b(close[- ]?up|medium(?: tracking)? shot|wide(?: tracking)? shot|"
+                      r"insert shot|insert(?=\s+(?:of|shows?|on)\b|[:,])|"
+                      r"(?:an|the|a tight|a detail|an overhead) insert)\b",context.lower())
     if not cues:
         return ["wide","medium","close","insert"]
     name = cues[-1]
+    if "insert" in name:
+        return ["insert"]
     return ["close" if name.startswith("close") else name.split()[0]]
 
 
@@ -336,7 +341,7 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
              else dialogue_slots(story,matches,count))
     fixed_lines = bool(matches or marked)
     keys = [f"shot{i:02}" for i in range(1,count+1)]
-    fields, assigned = {}, {}
+    fields, assigned, written = {}, {}, {}
     quote_context = {m.start():story[matches[j-1].end() if j else 0:m.start()] for j,m in enumerate(matches)}
     for i,key in enumerate(keys):
         if fixed_lines:
@@ -353,8 +358,14 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
             named = [who for who in names if re.search(r"\b"+re.escape(who)+r"\s+(?:says|asks|whispers|replies|answers)\b",context,re.I)]
             if len(named)==1 and i in slots:
                 speakers = named
-        fields[key] = record(place=choice(places),visible=items(choice(names),maximum=len(names)) if names else
-                             {"type":"array","items":TEXT,"maxItems":0},camera=choice(camera_choices(context)),
+        cameras = camera_choices(context)
+        if continuity is not None and len(cameras)==1:
+            written[key] = cameras[0]
+        insert = written.get(key)=="insert"
+        if insert and i in slots:
+            modes = ["radio"] if modes==["radio"] else ["offscreen"]
+        fields[key] = record(place=choice(places),visible=items(choice(names),maximum=len(names)) if names and not insert else
+                             {"type":"array","items":TEXT,"maxItems":0},camera=choice(cameras),
                              opening=TEXT,action=TEXT,speaker=choice(speakers),mode=choice(modes),
                              **({} if fixed_lines else {"line":TEXT}),
                              delivery=choice(["early","after_beat","across_cut"]),
@@ -410,6 +421,12 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
     for index,key in enumerate(keys):
         s=dict(shots[key])
         s["line"]=assigned[key] if fixed_lines else clean(s["line"])
+        if key in written:
+            s.update(camera=written[key],camera_lock=True)
+            if written[key]=="insert":
+                s["visible"]=[]
+                if s["line"] and s["mode"]!="radio":
+                    s["mode"]="offscreen"
         if not s["line"]:
             s.update(mode="silent",speaker="none")
         else:
