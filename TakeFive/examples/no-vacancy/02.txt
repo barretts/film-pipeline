@@ -9,7 +9,8 @@ INT. Suite
 Camera: insert, locked overhead
 Hold: 3.2
 Cue: click
-Dean sets @room_key on the nightstand beside the green velvet box.
+Place room_key: nightstand.top left
+Dean sets @room_key on the nightstand beside @promise.
 
 [beat:empty]
 Camera: medium, locked tripod
@@ -25,6 +26,7 @@ Rae: She left you something. By the bed.
 [beat:case]
 Camera: insert, locked tripod
 Hold: 2.5
+End frame: same
 The dark green @promise rests on the bedside cabinet.
 
 [beat:reveal]

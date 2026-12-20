@@ -39,6 +39,35 @@ def compile_story(story, previous=None, args=None):
 
 
 class TrackTests(unittest.TestCase):
+    def test_handoff_then_explicit_landing(self):
+        s = compile_story("""Cast June (Kristin): Short curly hair
+Cast Eli (Ryan): Long dark hair
+Prop key: A hotel key
+Holder key: June
+INT. Hotel Lobby
+Camera: insert
+June hands Eli the @key.
+
+Place key: reception.ledge right
+Camera: insert
+Eli sets the @key down.
+""")["shots"]
+        a,b = [shot["objects"]["key"] for shot in s]
+        self.assertEqual((a["start"]["holder"],a["end"]["holder"]),("June","Eli"))
+        self.assertEqual(a["end"],b["start"])
+        self.assertEqual(b["end"]["side"],"right")
+        self.assertTrue(b["end"]["pinned"])
+
+    def test_story_state_progression(self):
+        plan = compile_story("""Prop book: A journal
+INT. Study
+The @book opens.
+
+The @book closes.
+""")
+        self.assertEqual([s["objects"]["book"]["end"]["asset"] for s in plan["shots"]],
+                         ["open_journal","journal"])
+
     def test_holder_declarations_can_preassign_another_room(self):
         plan = compile_story("""Location Suite: Bedroom
 Prop note: A sealed envelope

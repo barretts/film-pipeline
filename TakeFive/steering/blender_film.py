@@ -129,7 +129,7 @@ def make_camera(shot, room, actors):
         else:
             pos = target+forward*(1.38 if view=="tight" else 1.65)+side*(.54 if view=="tight" else 1.03)+Vector((0,0,.1))
         pos.y = min(pos.y,1.40)
-        lens = cam["lens"]
+        lens = cam.get("lens",42.)
     elif (cam.get("move")=="still" and cam["view"]=="wide" and len(actors)>1
           and cam["focus"] in actors and actors[cam["focus"]]["b"]["from"]=="far"
           and actors[cam["focus"]]["b"]["to"]=="work"):
@@ -204,6 +204,9 @@ def make_camera(shot, room, actors):
 
 def bake(plan, dest):
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    # The factory reset also removes data blocks from an earlier episode in this process.
+    stage.MESHES.clear()
+    stage.MATERIALS.clear()
     scene = bpy.context.scene
     scene.render.resolution_x,scene.render.resolution_y = plan["width"],plan["height"]
     scene.render.resolution_percentage,scene.render.fps = 100,plan["fps"]

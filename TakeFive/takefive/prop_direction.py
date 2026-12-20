@@ -33,12 +33,15 @@ def intent(shot, name, people):
     noun = re.search(r"(?<!\w)" + re.escape(label) + r"(?!\w)", text, re.I)
     prefix = text[:noun.start()] if noun else text
     clause = re.split(r"[.;!?]", prefix)[-1]
-    actors = names_in(clause, people) or names_in(text, people) or shot["visible"]
-    giver = actors[-1] if actors else ""
     # The closest verb belongs to this object unless it is just a relative landmark.
-    verbs = [(m.end(), action) for action, pattern in ACTIONS.items()
+    verbs = [(m.end(), action, m.start()) for action, pattern in ACTIONS.items()
              for m in re.finditer(r"\b(?:" + pattern + r")\b", clause, re.I)]
     action = max(verbs)[1] if verbs else "keep"
+    # "June hands Eli the key" and "June hands the key to Eli" have the same giver.
+    actors = names_in(clause[:max(verbs)[2]] if verbs else clause,people)
+    giver = actors[-1] if actors else ""
+    if not giver and not re.search(r"\b(?:to|towards?|from)\b",text,re.I):
+        giver = next(iter(shot["visible"]),"")
     if noun and re.search(r"\b(?:beside|near|behind|under|alongside|on|onto|from|next to) (?:the )?$", clause, re.I):
         return "keep", "", ""
     if noun and action == "keep":
@@ -85,13 +88,15 @@ def choices(plan):
                 p = notes["place"]
                 surface = p["support"] + "." + p["surface"]
             surfaces = [surface]
-            if "place" not in notes:
+            named_surface = re.search(r"\b(?:on|onto|at|across|from) (?:the |a )?"+
+                                      re.escape(surface.split(".")[0].replace("_"," "))+r"\b",words,re.I)
+            if "place" not in notes and not named_surface:
                 for host, obj in place["furniture"].items():
                     surfaces += [host+"."+s for s in db.get(obj["asset"])["surfaces_cm"]
                                  if host+"."+s != surface and not s.startswith("seat")]
             # A clear verb, an explicit state or a known model is binding.
             actions = [action]
-            if action == "keep" and name in shot["props"] and actors:
+            if action == "keep" and name in shot["props"] and actors and not notes and name not in known and not fixed:
                 actions += ["rest", "hold", "carry"]
             after = [target or "unchanged"] if len(actions) == 1 else ["unchanged", *actors]
             sides = [notes["place"]["side"]] if "place" in notes else list(SIDES)
@@ -100,8 +105,12 @@ def choices(plan):
                 states = [notes["state"]]
             elif action == "change":
                 states = list(family(hits[0]))
-                if re.search(r"\b(?:opens?|unseals?|flips?|cuts?)\b", words, re.I):
-                    states.reverse()
+                if re.search(r"\b(?:opens?|unseals?|cuts?)\b", words, re.I):
+                    states = states[-1:]
+                elif re.search(r"\b(?:shuts?|closes?)\b",words,re.I):
+                    states = states[:1]
+                elif re.search(r"\b(?:flips?|turns? over)\b",words,re.I):
+                    states = [states[0] if fixed==states[-1] else states[-1]]
             shapes = hits if name not in known or "asset" in notes else ["same"]
             known.add(name)
             schema = record(asset=choice(shapes), surface=choice(surfaces), side=choice(sides),
@@ -109,6 +118,8 @@ def choices(plan):
             defaults = {k: v["enum"][0] for k, v in schema["properties"].items()}
             context = dict(name=name, description=prop["appearance"], location=shot["place"], action=words,
                            acting=giver, toward=receiver, returning=prop.get("physical",{}).get("holder"),
+                           cast=actors, instructions=notes, available_surfaces=surfaces,
+                           interactions=actions, possible_states=states,
                            candidates=[dict(id=k, name=db.get(k)["name"], tags=db.get(k)["tags"],
                                             size_cm=db.get(k)["size_cm"], anchors=list(db.get(k)["anchors_cm"]))
                                        for k in hits] if shapes != ["same"] else [],

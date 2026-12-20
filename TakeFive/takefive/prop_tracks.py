@@ -162,7 +162,7 @@ def stage_objects(plan,args=None):
                 props[name].setdefault("size_asset",key)
             action = result.get("interaction","keep") if name in shot["props"] else "keep"
             _, actor, recipient = intent(shot,name,people)
-            actor = actor or (prev and prev["holder"]) or last_actor or next(iter(group),"")
+            actor = actor or (prev and prev["holder"]) or last_actor or next((n for n in group if n!=recipient),"")
             owner = cue.get("holder")
             if not prev and owner is None and name in shot["props"] and action != "lift":
                 owner = shot["props"][name] or None
@@ -170,6 +170,8 @@ def stage_objects(plan,args=None):
                 raise ValueError(f"Holder {name} belongs in {place} or with a cast member")
             if owner in people:
                 start = held(name,key,source,place,owner,physical,people)
+            elif "place" in cue and action=="place" and actor:
+                start = held(name,key,source,place,actor,physical,people,prev.get("hand") if prev else None)
             elif "place" in cue:
                 start = rest(name,key,source,place,state,physical,cue["place"],exact=True)
             elif prev and not owner and (prev["place"]==place or prev["holder"]):
@@ -190,7 +192,10 @@ def stage_objects(plan,args=None):
                     hand = match[1][0].upper()
                 end = held(name,key,source,place,target,physical,people,hand)
             elif action=="place" and start["holder"]:
-                end = automatic(name,key,source,place,state,physical,location(result,room,key,words),warnings)
+                if "place" in cue:
+                    end = rest(name,key,source,place,state,physical,cue["place"],exact=True)
+                else:
+                    end = automatic(name,key,source,place,state,physical,location(result,room,key,words),warnings)
             elif action=="slide":
                 if start["holder"]:
                     start = automatic(name,key,source,place,state,physical,location(result,room,key,words),warnings)

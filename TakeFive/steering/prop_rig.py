@@ -43,6 +43,78 @@ def instance(template, parent, label, scale=(1,1,1)):
     return ob
 
 
+def hinged_lid(variants):
+    """Register a matched pair in local space, then rotate its rigid lid about the supplied hinge."""
+    import bmesh
+    from takefive.prop_library import PAIRS
+    for shut, opened in PAIRS:
+        if shut not in variants or opened not in variants:
+            continue
+        closed, body = variants[shut][0], variants[opened][0]
+        if "anchor_hinge" not in body or "anchor_hinge" not in closed:
+            continue
+        pivot = Vector(body["anchor_hinge"])
+        origin = Vector(closed["anchor_hinge"])
+        # The library builds the stationary base and rigid cover in the same vertex
+        # order. The open case also has a ring, which remains on the base.
+        moving = set()
+        dot = cross = 0.
+        for a,b in zip(closed.data.vertices,body.data.vertices):
+            x = a.co-origin
+            y = b.co-pivot
+            if (x-y).length < .00002:
+                continue
+            moving.add(b.index)
+            dot += x.y*y.y + x.z*y.z
+            cross += x.y*y.z - x.z*y.y
+        if not moving or math.hypot(dot,cross) < 1e-8:
+            continue
+        if any(len({v in moving for v in face.vertices})>1 for face in body.data.polygons):
+            continue  # A rebuilt pair with a different topology still works as two discrete states.
+        # Modify only this story instance, never the shared prototype.
+        def split(lid):
+            mesh = body.data.copy()
+            bm = bmesh.new()
+            bm.from_mesh(mesh)
+            bm.verts.index_update()
+            remove = [v for v in bm.verts if (v.index in moving)!=lid]
+            bmesh.ops.delete(bm,geom=remove,context="VERTS")
+            if lid:
+                bmesh.ops.translate(bm,verts=list(bm.verts),vec=-pivot)
+            bm.to_mesh(mesh)
+            bm.free()
+            mesh.update()
+            return mesh
+        lid = body.copy()
+        lid.data = split(True)
+        body.data = split(False)
+        lid.name = body.name+" / Lid"
+        lid.parent = body
+        lid.scale = (1,1,1)
+        lid.location = pivot
+        lid["shut_angle"] = -math.atan2(cross,dot)
+        lid["closed_model"] = shut
+        lid["radius"] = .9*variants[shut][1]["size"][1]
+        del lid["tf_id"]
+        bpy.context.collection.objects.link(lid)
+
+
+def hinge_state(variants,start,end,phase,frame):
+    for key,(body,_) in variants.items():
+        for lid in body.children:
+            if "shut_angle" not in lid:
+                continue
+            if {start["asset"],end["asset"]}=={lid["closed_model"],key}:
+                opening = phase if key==end["asset"] else 1-phase
+                lid.rotation_euler.x = lid["shut_angle"]*(1-opening)
+                lid.keyframe_insert(data_path="rotation_euler",frame=frame)
+                return key, lid
+            if key in (start["asset"],end["asset"]):
+                lid.rotation_euler.x = 0.
+                lid.keyframe_insert(data_path="rotation_euler",frame=frame)
+    return None, None
+
+
 def mount(plan, rooms):
     requested = {p["asset"] for r in plan["sets"].values() for p in r.get("furniture",{}).values()}
     tracks = {}
@@ -70,6 +142,8 @@ def mount(plan, rooms):
             child = instance(assets[key],root,name+" / "+key,item["scale"])
             child["revision"] = item["revision"]
             children[key] = (child,item)
+        if len(children)>1:
+            hinged_lid(children)
         result[name] = root,children
     return result
 
@@ -136,9 +210,13 @@ def pickup_hand(parent, person, side, holder):
     return hand
 
 
-def hand_motion(root, pos, rot, item, obj, p, frame):
+def hand_motion(root, pos, rot, item, obj, p, frame, lid=None):
     point = item["anchors"].get("grip",[0,0,item["size"][2]*.7])
-    if obj["interaction"]=="change":
+    if lid is not None:
+        turn = Euler((lid.rotation_euler.x-lid["shut_angle"],0,0))
+        point = (Vector(item["anchors"]["hinge"]) +
+                 turn.to_matrix() @ Vector((0,-lid["radius"],.009)))
+    elif obj["interaction"]=="change":
         point = [0,-item["size"][1]*.36,item["size"][2]]
     for hand in root.children:
         if not hand.get("contact"):
@@ -218,13 +296,14 @@ def animate(tracks, shot, room, rigs, supports, frame, t):
         root,variants = tracks[name]
         start,end = obj["start"],obj["end"]
         changing = start["asset"]!=end["asset"]
-        key = end["asset"] if phase>=.5 else start["asset"]
+        opened,lid = hinge_state(variants,start,end,phase,frame) if len(variants)>1 else (None,None)
+        key = opened or (end["asset"] if phase>=.5 else start["asset"])
         def pose(row):
             return transform(row,variants[row["asset"]][1],obj,shot,room,rigs,resolved)
         a,r1 = pose(start)
         b,r2 = pose(end)
         if changing:
-            pos,rot = (a,r1) if phase<.5 else (b,r2)
+            pos,rot = (a,r1) if key==start["asset"] else (b,r2)
         else:
             pos = a.lerp(b,phase)
             rot = r1.to_quaternion().slerp(r2.to_quaternion(),phase).to_euler()
@@ -232,7 +311,7 @@ def animate(tracks, shot, room, rigs, supports, frame, t):
             pos.z += .036*math.sin(math.pi*phase)
         resolved[name] = pos,rot
         if shot["id"] in supports and name in shot["props"] and obj["interaction"] in ("place","lift","change","handoff"):
-            hand_motion(supports[shot["id"]][0],pos,rot,variants[key][1],obj,p,frame)
+            hand_motion(supports[shot["id"]][0],pos,rot,variants[key][1],obj,p,frame,lid)
         if shot["id"] in supports and name in shot["props"] and obj["interaction"]=="slide":
             support = supports[shot["id"]][0]
             hand = next((h for h in support.children if h.get("slides_prop")),None)
