@@ -220,6 +220,36 @@ The @one sits next to @two.
                 other = compile_story(LOBBY,args=args)
         self.assertTrue(all(r["source"]=="saved" for r in other["prop_direction"]["decisions"].values()))
 
+    def test_remote_prop_pass_shares_the_scene_budget_and_retries_invalid_choices_once(self):
+        model = "deepseek/test"
+        args = SimpleNamespace(scene_director=True,director_model=model,seed=24,
+                               director_key_file=None,director_budget=.35)
+        calls = []
+        def ask(skill,text,schema,seed,cache,tokens,check,*,budget):
+            self.assertEqual(cache.name,"camera-notes")
+            self.assertEqual(budget,args.director_budget)
+            calls.append(text)
+            if len(calls)==1:
+                raise ValueError("Director returned an incomplete or invalid plan: unknown asset")
+            self.assertIn("Correct the previous error",text)
+            data = json.loads(text.splitlines()[0])
+            answer = {k:v["suggested"] for k,v in data.items()}
+            check(answer)
+            return answer
+        with patch("steering.openrouter_client.OpenRouter"), patch("steering.openrouter_client.CloudPlanner") as planner:
+            planner.return_value.ask.side_effect = ask
+            planner.return_value.receipts = [{"id":"test","usage":{"cost":.01}}]
+            report = compile_story(LOBBY,args=args)["prop_direction"]
+            self.assertEqual(len(calls),2)
+            self.assertTrue(all(row["source"]==model for row in report["decisions"].values()))
+            self.assertEqual(report["receipts"][0]["usage"]["cost"],.01)
+            planner.return_value.ask.reset_mock(side_effect=True)
+            planner.return_value.ask.side_effect = ValueError("Director budget exceeded")
+            report = compile_story(LOBBY,args=args)["prop_direction"]
+            self.assertEqual(planner.return_value.ask.call_count,1)
+            self.assertIn("budget exceeded",report["warnings"][0])
+            self.assertTrue(all(row["source"]=="rules" for row in report["decisions"].values()))
+
     def test_invalid_model_selection_does_not_get_to_blender(self):
         args = SimpleNamespace(scene_director=True,director_model="local",seed=9)
         with patch("takefive.director.ask",return_value={"p0":{"asset":"invented"}}):

@@ -35,6 +35,18 @@ def inspect(runtime,deep=False):
         result.append(dict(item=name,status=status,detail=str(note)))
     for name in ("ffmpeg","ffprobe","blender","llama-completion","piper"):
         check(name,lambda:binary(name))
+    def prop_library():
+        from .prop_library import catalog, DOCKS, PAIRS
+        db = catalog()
+        for keys in (*PAIRS,*DOCKS.items()):
+            for key in keys:
+                db.prop(key)
+        from steering.furniture import ROOMS, layout
+        for room in ROOMS:
+            layout(room)
+        surfaces = sum(len(o["surfaces_cm"]) for o in db.assets.values())
+        return f"{len(db.assets)} models, {surfaces} surfaces, library digest matched"
+    check("Blender prop library",prop_library)
     check("local planner",lambda:file(director.local_model()))
     check("Python",lambda:file(runtime/"inference-env/Scripts/python.exe"))
     check("OpenCV and face review",lambda:subprocess.check_output(
