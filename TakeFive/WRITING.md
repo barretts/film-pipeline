@@ -28,8 +28,12 @@ Press **W** at the end to watch, **R** to review individual shots, **E** to open
    **R**. The page shows each shot, its recording and the selected take.
    A timing flag is a reason to play the line. A nod or a face turning
    away can throw off the automatic check.
-4. Change the script and run the same command again. For a local revision,
-   add `--reuse-unchanged` to `--studio` after the first completed movie.
+4. Change the script and run again. Choices **4–6** reuse compatible
+   decisions from the last completed local or saved direction for that
+   episode. They replan changed beats and affected neighbors. Rehearsals
+   alone do not replace the completed movie. In PowerShell add
+   `--reuse-unchanged` to `--studio` for this behavior. Use `--studio`
+   by itself to plan from the script without the previous cut.
    Give important moments stable names such as `[beat:confession]`. Use
    `--keep confession` for the current take or copy the exact revision
    option from the review. A different line, recording, size or duration

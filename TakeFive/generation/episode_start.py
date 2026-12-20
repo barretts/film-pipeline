@@ -72,6 +72,24 @@ def watch_copy(movie, destination):
         os.replace(ready,destination)
 
 
+def continue_direction(options, folder):
+    """Carry an edited show's camera choices forward from the local director menu."""
+    if (not getattr(options,"studio_menu",False) or options.reuse_direction or
+            options.reuse_unchanged or not (folder/"current.json").is_file()):
+        return
+    source = episodes.current(folder)/"director.json"
+    if not source.is_file():
+        return
+    saved = read_json(source).get("scene_direction",{})
+    model = saved.get("model","")
+    if (saved.get("version")!=2 or not saved.get("dependencies") or saved.get("legacy_seeds")
+            or not (model.startswith("local/") or model=="saved")):
+        return
+    options.reuse_direction = source
+    options.reuse_unchanged = True
+    print("Keeping unchanged camera choices from",source.parent.name,flush=True)
+
+
 def produce(args, jobs, mode):
     output = args.out.resolve() if args.out else ROOT/"output"/"series"
     watch = output/"Watch" if args.out else ROOT/"Watch"
@@ -91,6 +109,7 @@ def produce(args, jobs, mode):
         text = source.read_text(encoding="utf-8-sig")
         if not text.strip():
             raise ValueError(f"Write a scene in {source} first.")
+        continue_direction(options,folder)
         movie = episodes.run(text,options)
         if mode=="guides":
             project = movie.parents[1]
@@ -152,6 +171,7 @@ def start(args):
                 raise ValueError("Choose a number from 1 to 6")
             if choice in ("4","5","6"):
                 args.studio = True
+                args.studio_menu = True
             mode = modes[choice]
         else:
             mode = "preview"

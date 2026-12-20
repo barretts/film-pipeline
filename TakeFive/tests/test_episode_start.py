@@ -54,7 +54,36 @@ class DropTests(unittest.TestCase):
                 opts,jobs,actual = run.call_args.args
                 self.assertEqual(actual,mode)
                 self.assertEqual(opts.studio,i>3)
+                self.assertEqual(getattr(opts,"studio_menu",False),i>3)
                 self.assertEqual(jobs,[("my-hotel",1,self.scripts[0])])
+
+    def test_local_menu_reuses_only_compatible_completed_directions_for_that_episode(self):
+        opts = SimpleNamespace(studio_menu=True,reuse_direction=None,reuse_unchanged=False)
+        folder = self.home/"e01"
+        source = folder/("a"*16)/"director.json"
+        source.parent.mkdir(parents=True)
+        saved = dict(version=2,model="local/planner.gguf",dependencies={"shot001":"key"})
+        dump(source,dict(scene_direction=saved))
+        start.continue_direction(opts,folder)
+        self.assertIsNone(opts.reuse_direction)
+        dump(folder/"current.json",dict(version=source.parent.name))
+        for change in [dict(version=1),dict(legacy_seeds=True),dict(model="local"),dict(dependencies={})]:
+            dump(source,dict(scene_direction={**saved,**change}))
+            start.continue_direction(opts,folder)
+            self.assertFalse(opts.reuse_unchanged)
+        dump(source,dict(scene_direction=saved))
+        opts.studio_menu = False
+        start.continue_direction(opts,folder)
+        self.assertFalse(opts.reuse_unchanged)
+        opts.studio_menu = True
+        opts.reuse_direction = self.home/"explicit.json"
+        start.continue_direction(opts,folder)
+        self.assertEqual(opts.reuse_direction,self.home/"explicit.json")
+        self.assertFalse(opts.reuse_unchanged)
+        opts.reuse_direction = None
+        start.continue_direction(opts,folder)
+        self.assertEqual(opts.reuse_direction,source)
+        self.assertTrue(opts.reuse_unchanged)
 
     def setUp(self):
         work = tempfile.TemporaryDirectory()
