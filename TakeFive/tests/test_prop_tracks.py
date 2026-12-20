@@ -217,6 +217,24 @@ Ada stands up.
         self.assertGreater(b["objects"]["bag"]["start"]["xyz"][1],b["objects"]["mug"]["start"]["xyz"][1])
         self.assertEqual(c["objects"],d["objects"])
 
+    def test_do_not_seat_a_performer_on_a_bag_or_teleport_them_after_a_reverse(self):
+        for kit,surface,free,anchor in (("office","chair.seat","chair_2","sit"),
+                                       ("living","sofa.seat_2","armchair","sit"),
+                                       ("street","bench.seat left","bench","right")):
+            plan = compile_story(f"""Cast Ada (Kristin): A dark haired woman
+Location Room: An empty space
+Kit Room: {kit}
+Prop bag: A leather handbag
+Place bag: {surface}
+INT. Room
+Ada sits down. The @bag rests beside her.
+""")
+            spot = dict(support=free,anchor=anchor)
+            self.assertEqual(plan["shots"][0]["seats"]["Ada"],spot)
+            self.assertEqual(plan["state"]["places"]["Room"]["seats"]["Ada"],spot)
+        with self.assertRaisesRegex(ValueError,"Ada is sitting there.*Place bag"):
+            compile_story("INT. Room\nPlace bag: bench.seat right\nThe @bag rests there.",plan["state"])
+
     def test_physical_click_and_a_knock_before_a_reply_follow_the_film_clock(self):
         import numpy as np
         from takefive.story_audio import write_performances, practical, RATE

@@ -2,7 +2,7 @@
 
 import re
 
-from steering.furniture import furnish, preferred_surface
+from steering.furniture import furnish, preferred_surface, seat_cast
 from .placement import held, rest, rotate
 from .prop_direction import direct_props, intent, MOVES
 from .prop_library import catalog, family, placement
@@ -155,6 +155,7 @@ def stage_objects(plan,args=None):
     state = plan["state"]
     props,people = state["props"],state["people"]
     if not props:
+        seat_cast(plan)
         return
     decisions = direct_props(plan,args)
     warnings = plan.setdefault("prop_direction",dict(decisions={},receipts=[],warnings=[]))["warnings"]
@@ -275,5 +276,6 @@ def stage_objects(plan,args=None):
     follow_supports(physical,state["places"])
     for name,pose in physical.items():
         props[name].update(physical=pose,owner=pose["holder"] or pose["place"])
+    seat_cast(plan)
     for message in warnings:
         print("Prop warning:",message,flush=True)
