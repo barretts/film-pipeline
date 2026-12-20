@@ -115,6 +115,12 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None)
         name,cam = shot["id"],shot["camera"]
         if not notes and cam["view"]=="insert" and not shot.get("slide"):
             continue
+        if (cam["view"]=="insert" and not shots[name]["references"] and not shot["actors"] and
+                not shot["props"] and notes[name].get("override","").strip().lower() in ("","free")):
+            # The set has no proxy for an incidental detail like a wall clock.
+            # A view of an empty table would replace the requested subject.
+            previous = None
+            continue
         key = name if notes else (place,cam["view"],cam["focus"],cam.get("side"),tuple(shot["actors"]))
         if key not in layouts:
             ref = "blocking_"+name
@@ -194,12 +200,12 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
     motion = {"camera_width":w,"camera_height":h,"steps":4,"sparsity":.75,"bridge_alpha":.15,
               "shift_video":6.0,"shift_audio":3.0,"cast_crops":{},"shots":{}}
 
-    def still(key, prompt, refs=(), size=None, persistent=True):
+    def still(key, prompt, refs=(), size=None, persistent=True, look=style):
         if persistent:
             assets.add(key)
         if key not in state["references"]:
             photos[key] = {"references":list(refs),"seed":seed_for(seed,"photo",identities.get(key,key)),
-                           "prompt":f"{prompt} {style} No text, subtitles, graphic borders or watermarks."}
+                           "prompt":f"{prompt} {look} No text, subtitles, graphic borders or watermarks."}
             if size:
                 photos[key]["size"] = size
         return key
@@ -297,6 +303,8 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
         if shot.get("lens"):
             framing += ". "+shot["lens"]
         occupants = ("Only "+", ".join(shot["visible"])+" in view." if shot["visible"] else "No people visible.")
+        detail = shot["camera"]=="insert" and not shot["visible"] and not shot.get("classic")
+        materials = style.replace("true skin texture, expressive eyes, ","")
         descriptions = " ".join(f"Image {j+2}: {label}." for j,label in enumerate(labels))
         if shot.get("coverage")=="pair":
             # The camera stays on the same side of the axis as the singles.
@@ -339,6 +347,12 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
                   f"Image 1 is the entire softly defocused background. {setting} "
                   "Preserve the facial identity and clothing exactly.",[location,*cast],persistent=False)
             photos[key]["seed"] = seed_for(seed,"coverage",digest(location,cast,shot["camera"]))
+        elif detail and not cast:
+            # Keep the location's cast and wide layout out of object-only coverage.
+            setting = "Tight detail, the photographed subject fills the frame"
+            still(key,f"Close-up photograph. {shot['opening']} {framing}. {setting}. "
+                  "Only the described detail and its immediate background. No people.",
+                  persistent=False,look=materials)
         elif shot["camera"]=="insert" and not shot["visible"] and cast:
             if re.search(r"\bslides?\b.*\bacross\b",shot["action"],re.I):
                 setting = "Directly overhead. The tabletop fills every edge. The object lies flat between two hands."
@@ -385,14 +399,12 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
         prompt = (f"One continuous {framing}. {occupants} {refs} In {shot['place']}, {setting}. "
                   f"{shot['action']} {performance} Natural subtle breathing, blinking, no cuts, no writing. {style}")
         anchors = [0]
-        if lock := tripod_direction(shot):
-            if shot["camera"]=="insert" and not shot["visible"] and not shot.get("classic"):
-                # A prop close-up needs the written motion, not an actor's breathing and blinking.
-                materials = style.replace("true skin texture, expressive eyes, ","")
-                prompt = (f"One continuous {framing}. {lock} {occupants} {refs} "
-                          f"In {shot['place']}, {setting}. {shot['action']} No cuts, no writing. {materials}")
-            else:
-                prompt += "\n"+lock
+        lock = tripod_direction(shot)
+        if detail and (lock or not cast):
+            prompt = (f"One continuous {framing}. {lock} {occupants} {refs} "
+                      f"In {shot['place']}, {setting}. {shot['action']} No cuts, no writing. {materials}")
+        elif lock:
+            prompt += "\n"+lock
             if len(shot["visible"])==1:
                 # Reassert the composition within the cut (not H3's padding).
                 # The dry performance still runs on the original speech clock.

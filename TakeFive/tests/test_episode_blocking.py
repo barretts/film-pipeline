@@ -115,6 +115,30 @@ class EpisodeBlockingTests(unittest.TestCase):
             self.assertIn(f"select=eq(n\\,{last})",extract.call_args_list[2*i+1].args[0])
             self.assertEqual(stills["shots"]["end_"+name]["references"],[name,"blocking_end_"+name])
 
+    def test_incidental_insert_omits_wide_room_and_unrelated_cast(self):
+        self.plan = screenplay("""Cast John (Ryan): Brown hair
+Location Office: Two passengers at the desk.
+INT. Office
+Camera: insert, close detail on the wall clock
+A round black station clock hangs on the plaster wall.
+Hold: 1.5
+End frame: free
+""")
+        cast(self.plan,ROOT,{}, {})
+        stage = self.direct()
+        notes = {"shot001":{"override":"free"}}
+        stills,motion,_ = episode_recipes(self.plan,self.timing,self.events,42,"film")
+        (self.folder/"blocking").mkdir()
+        dump(self.folder/"blocking"/"guides.json",{"shots":{}})
+        with patch("story_pictures.subprocess.run") as extract:
+            match_blocking(self.folder,stage,stills,notes,motion)
+            extract.assert_not_called()
+        self.assertEqual(stills["shots"]["shot001"]["references"],[])
+        for item in (stills,motion):
+            prompt = item["shots"]["shot001"]["prompt"]
+            self.assertIn("station clock",prompt)
+            self.assertNotRegex(prompt,"passengers|blinking|hair")
+
     def test_free_ending_keeps_opening_without_forcing_final_pose(self):
         stage = self.direct()
         notes = {s["id"]:{"ending":"Stay."} for s in stage["shots"]}
