@@ -335,6 +335,7 @@ if __name__ == "__main__":
     cli.add_argument("path", type=Path, nargs="+", help="Episode revision directory, film.mp4 or its exported episode.mp4")
     cli.add_argument("--costs", action="store_true", help="Show selected job times and last run costs separately")
     cli.add_argument("--html",action="store_true",help="Regenerate each local review.html alongside the master")
+    cli.add_argument("--watch-copy",type=Path,help="Refresh the review link beside an existing, matching Watch MP4")
     cli.add_argument("--compare",action="store_true",help="Check returning cast and sets, or compare retained cuts between revisions")
     cli.add_argument("--prop",help="Verify this prop's opening references and report the relevant cuts")
     cli.add_argument("--sheet",type=Path,help="Compare a prop across the supplied edits in one PNG or JPEG")
@@ -343,16 +344,20 @@ if __name__ == "__main__":
         cli.error("Choose a prop for the sheet with --prop")
     if args.compare and len(args.path)<2:
         cli.error("Give at least two revisions in story or edit order")
+    if args.watch_copy and len(args.path)!=1:
+        cli.error("Give one movie for --watch-copy")
     paths = [p.resolve() for p in args.path]
     results = [review(p,args.costs,args.prop) for p in paths]
     if args.compare:
         for i in range(1,len(paths)):
             results[i]["comparison"] = compare_edits(paths[i-1],paths[i])
-    if args.html:
-        from .dailies import write
+    if args.html or args.watch_copy:
+        from .dailies import write, watch_link
         for p,result in zip(paths,results,strict=True):
             project = episode_folder(p)
             result["review"] = str(write(project,None if p.is_dir() else p))
+            if args.watch_copy:
+                result["watch_review"] = str(watch_link(project,p/"film.mp4" if p.is_dir() else p,args.watch_copy.resolve()))
     if args.sheet:
         prop_sheet(paths,results,args.sheet)
     print(json.dumps(results[0] if len(results)==1 else results, indent=2))

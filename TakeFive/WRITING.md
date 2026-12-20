@@ -173,6 +173,19 @@ the left edge of the picture. The image must be a single PNG. Keep the
 same options on revisions of this episode. The next episode inherits the
 saved images automatically.
 
+## Review an episode
+
+Open the matching HTML file beside a finished MP4 in `Watch`.
+For example, `05-preview.html` links to the review of `05-preview.mp4`.
+Play any shot with its soundtrack. Click the speaker's name for the
+isolated voice. Compare the rehearsal, opening photograph and individual
+takes before choosing which beat to change. An amber mark calls for a
+closer look. Watch the whole cut with sound even if there are no flags.
+Keep the project folder in place for the local links. The MP4 works alone.
+
+If a new render fails verification, the next episode still starts from
+the last successful revision. Rerun the same command to use cached work.
+
 ## Return to the same room
 
 Give each room one name. Reuse it on the scene heading and in sequels.

@@ -11,7 +11,7 @@ import episodes
 from takefive.casting import read_json, save_actor
 from takefive.finishing import checksum
 from takefive.production import staging
-from takefive.review import review
+from takefive.dailies import watch_link
 from takefive.screenplay import tag
 from takefive.script import ROOT, digest
 
@@ -83,6 +83,7 @@ def produce(args, jobs, mode):
         options.through = "guides" if mode=="guides" else "film"
         options.preview = mode!="production"
         options.score = True
+        options.defer_publication = True
         folder = episodes.episode_root(options)
         if number>1 and not (folder.parent/f"e{number-1:02}"/"current.json").is_file():
             raise ValueError(f"Make {number-1:02}.txt for {series} first. A quick movie is enough to continue the story.")
@@ -95,10 +96,6 @@ def produce(args, jobs, mode):
             project = movie.parents[1]
         else:
             project = movie.parents[2]
-            print("Checking picture, voices and timing.",flush=True)
-            report = review(movie)
-            if report["picture_warnings"]:
-                raise ValueError(f"Check these frames before sharing the film: {report['picture_warnings']}")
             for role in read_json(project/"continuity.json")["people"]:
                 actor = series+"-"+tag(role)
                 if len(actor)>48:
@@ -107,6 +104,9 @@ def produce(args, jobs, mode):
         suffix = {"preview":"-preview","guides":"-blender","production":""}[mode]
         video = watch/series/f"{number:02}{suffix}.mp4"
         watch_copy(movie,video)
+        if mode!="guides":
+            print("Review shots",watch_link(project,movie,video),flush=True)
+            episodes.publish(project)
         print(f"\nReady to watch\n{video}\n\nEditable files\n{project}",flush=True)
         last = video,project
     return last

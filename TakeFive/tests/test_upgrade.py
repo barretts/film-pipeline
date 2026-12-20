@@ -293,6 +293,7 @@ class UpgradeTests(unittest.TestCase):
             self.assertNotIn("<script>bad()",page)
             self.assertIn("&lt;mine&gt;",page)
             self.assertIn("--retake truth=",page)
+            self.assertNotIn("--keep truth@",page)
             outside = folder/"accepted/picture/shot001.mp4"
             outside.parent.mkdir(parents=True)
             outside.write_bytes(b"take")

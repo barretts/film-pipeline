@@ -66,6 +66,7 @@ class DropTests(unittest.TestCase):
 
     def test_production_keeps_a_verified_watch_copy_and_saves_the_cast(self):
         def render(text,args):
+            self.assertTrue(args.defer_publication)
             self.assertEqual((text,args.series,args.episode,args.seed),("01","my-hotel",1,4101))
             self.assertTrue(args.score)
             self.assertFalse(args.preview)
@@ -73,20 +74,49 @@ class DropTests(unittest.TestCase):
             out = p/"exports"/"score"/"episode.mp4"
             out.parent.mkdir(parents=True)
             out.write_bytes(b"selected")
+            (p/"review.html").write_text("review")
             dump(p/"continuity.json",{"people":{"Nora":{}}})
             return out
         with patch.object(start.episodes,"run",side_effect=render), \
-                patch.object(start,"review",return_value={"picture_warnings":[]}),patch.object(start,"save_actor") as save:
+                patch.object(start,"save_actor") as save:
             film,project = start.produce(self.options,start.scripts(self.scripts[:1]),"production")
+        self.assertIn(project.name+"/review.html",film.with_suffix(".html").read_text())
+        self.assertEqual(start.episodes.current(project.parent),project)
+        start.watch_link(project,film,film)
+        film.with_suffix(".html").write_text("a separate page")
+        with self.assertRaisesRegex(ValueError,"Another file"):
+            start.watch_link(project,film,film)
         self.assertEqual(film.read_bytes(),b"selected")
         self.assertEqual(film.name,"01.mp4")
         save.assert_called_once_with(project,self.options.library,"Nora","my-hotel-nora")
         other = self.home/"new.mp4"
         other.write_bytes(b"later")
+        with self.assertRaisesRegex(ValueError,"matching Watch"):
+            start.watch_link(project,other,film)
         start.watch_copy(other,film)
         start.watch_copy(other,film)
         self.assertEqual(film.read_bytes(),b"later")
         self.assertEqual([p.read_bytes() for p in (film.parent/"Earlier").iterdir()],[b"selected"])
+
+    def test_failed_delivery_does_not_replace_the_previous_story(self):
+        folder = self.home/"out"/"show"/"e01"
+        before,after = folder/("a"*16),folder/("b"*16)
+        before.mkdir(parents=True)
+        after.mkdir()
+        start.episodes.publish(before)
+        dump(after/"scene.json",{})
+        with patch("takefive.review.review",return_value={"picture_warnings":["black"]}), \
+                self.assertRaisesRegex(ValueError,"before sharing"):
+            start.episodes.deliver(after,self.options)
+        self.assertEqual(start.episodes.current(folder),before)
+        with patch("takefive.review.review",return_value={"picture_warnings":[]}), \
+                patch("takefive.dailies.write",return_value=after/"review.html"):
+            self.options.defer_publication = True
+            start.episodes.deliver(after,self.options)
+            self.assertEqual(start.episodes.current(folder),before)
+            self.options.defer_publication = False
+            start.episodes.deliver(after,self.options)
+            self.assertEqual(start.episodes.current(folder),after)
 
     def test_missing_previous_episode_stops_before_spending_gpu_time(self):
         with patch.object(start.episodes,"run") as render,self.assertRaisesRegex(ValueError,"Make 01.txt"):

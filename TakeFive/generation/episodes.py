@@ -115,9 +115,15 @@ def deliver(project, args):
             from takefive.social import export
             path = export(project,args.episode,overlay=args.social)
         if (project/"scene.json").exists():
+            from takefive.review import review
             from takefive.dailies import write
+            print("Checking picture, voices and timing.",flush=True)
+            report = review(path)
+            if report["picture_warnings"]:
+                raise ValueError(f"Check these frames before sharing the film: {report['picture_warnings']}")
             print("Review",write(project,path),flush=True)
-        publish(project)
+        if not getattr(args,"defer_publication",False):
+            publish(project)
     return path
 
 

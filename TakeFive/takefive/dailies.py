@@ -19,6 +19,26 @@ def url(project, path):
     return quote(Path(os.path.relpath(path,project)).as_posix(),safe="/.-_")
 
 
+def watch_link(project, movie, video):
+    """Keep a relative link to this revision beside the verified viewing copy."""
+    from .finishing import checksum
+    target = project/"review.html"
+    if (video.suffix.lower()!=".mp4" or not target.is_file() or
+            not video.is_file() or checksum(video)!=checksum(movie)):
+        raise ValueError("Choose the matching Watch movie for this review")
+    link = video.with_suffix(".html")
+    stamp = '<!doctype html><html lang="en"><meta charset="utf-8"><title>TakeFive review</title>'
+    if link.exists() and not link.read_bytes().startswith(stamp.encode("utf8")):
+        raise ValueError(f"Another file already uses the review link path {link}")
+    href = h(url(video.parent,target))
+    page = (f'{stamp}<meta http-equiv="refresh" content="0;url={href}">'
+            f'<a href="{href}">Review {h(video.stem)} in TakeFive</a></html>')
+    with staging(link.parent) as temp:
+        (temp/link.name).write_text(page,encoding="utf8")
+        os.replace(temp/link.name,link)
+    return link
+
+
 def raw_take(selection, index, name, expected, project=None):
     """Do not link a stale or unrelated clip from an old receipt."""
     from .reuse import checked_take
@@ -75,6 +95,7 @@ def write(project, movie=None):
     decisions = plan.get("scene_direction",{}).get("decisions",{})
     motion = optional("motion.json").get("shots",{})
     openings = optional("visible-faces.json")
+    retained = set(optional("extension.json").get("retained_shots",[]))
     state = optional("continuity.json") or plan["state"]
     events = {r["id"]:r for r in optional("dialogue.json")}
     draft = project/"blocking/preview.mp4"
@@ -142,6 +163,14 @@ def write(project, movie=None):
         seed = int(digest("review",name,take.get("seed"))[:8],16)
         notes = decisions.get(name,{})
         why = ", ".join(changes.get(name,{}).get("why",[]))
+        controls = (f'<p>Append one option to the same episode command. A restage changes the opening. A retake keeps it.</p>'
+                    f'<code>--retake {h(label)}={seed}</code><code>--restage {h(label)}={seed}</code>')
+        if name in retained:
+            controls = '<p>This shot comes from the preceding edit. Revise it in the original scene.</p>'
+        elif run and take.get("sha256"):
+            controls += (f'<p>Keep this performance from this revision when changing other beats.</p>'
+                         f'<code>--keep {h(label)}@{h(project.name)}</code>'
+                         f'<p>Selected take SHA-256 for framing</p><code>{h(take["sha256"])}</code>')
         sections.append(f'''<article id="{name}"{cls}>
 <div class="head"><h2>{name[4:]} &nbsp; {h(label if label!=name else shot["place"])}</h2>
 <button data-start="{start/24:.6f}" data-end="{(start+length)/24:.6f}">Play {start/24:.2f}–{(start+length)/24:.2f}s</button></div>
@@ -152,11 +181,7 @@ def write(project, movie=None):
 <details><summary>Direction and revision controls</summary>
 <p>{h(notes.get("reason","Written blocking"))} {h(shot.get("fallback",""))}</p>
 <p>{h(why or "No recorded change")}</p>
-<p>Append one option to the same episode command. A restage changes the opening. A retake keeps it.</p>
-<code>--retake {h(label)}={seed}</code><code>--restage {h(label)}={seed}</code>
-<p>Keep this performance from this revision when changing other beats.</p>
-<code>--keep {h(label)}@{h(project.name)}</code>
-<p>Selected take SHA-256 for framing</p><code>{h(take.get("sha256","Pending"))}</code></details></article>''')
+{controls}</details></article>''')
     cast = []
     for role,person in state["people"].items():
         tag = person.get("portrait","")
@@ -173,7 +198,7 @@ def write(project, movie=None):
     cost = " · ".join(f"{run[k]} {label}" for k,label in (("seconds_to_render","s render"),("gpu_board_wh","Wh GPU"),
                      ("peak_board_mib","MiB peak")) if run.get(k) is not None)
     html = Template(Path(__file__).with_name("dailies.html").read_text(encoding="utf8")).substitute(
-        title=h(plan["title"]),version=h(project.name),summary=h(f'{len(shots)} shots · {clock["frames"]/24:.2f}s · {attention} to inspect'),
+        title=h(plan["title"]),version=h(project.name),summary=h(f'{len(shots)} shots · {clock["frames"]/24:.2f}s · {attention} automatic flag{"s" if attention!=1 else ""}'),
         movie=url(project,movie),draft=url(project,draft),nav="".join(nav),shots="".join(sections),
         actors="".join(cast),cost=h(cost),header=header)
     target = project/"review.html"
