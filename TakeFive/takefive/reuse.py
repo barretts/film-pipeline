@@ -55,18 +55,20 @@ def keep_from(previous, plan, names):
         clip = checked_take(choices,index,source,row.get("sha256"),previous)
         if not clip:
             raise ValueError(f"Cannot verify the selected take for {name}")
-        pins[name] = dict(clip=clip,old=source,row=row)
+        pins[name] = dict(clip=clip,old=source,row=row,previous=previous)
     return pins
 
 
-def stage_kept(project, previous, pins, timing, plan):
+def stage_kept(project, pins, timing, plan):
     import shutil
     from .casting import verified
-    meta = read_json(previous/"opening-takes.json")
-    spec = read_json(previous/"render.json")
     current = read_json(project/"render.json")
-    prior = read_json(previous/"scene.json")["shots"]
-    old_frames = {s["id"]:f for s,f in zip(prior,spec["timing"]["lengths"],strict=True)}
+    sources = {}
+    for source in {p["previous"] for p in pins.values()}:
+        spec = read_json(source/"render.json")
+        prior = read_json(source/"scene.json")["shots"]
+        lengths = {s["id"]:f for s,f in zip(prior,spec["timing"]["lengths"],strict=True)}
+        sources[source] = spec,lengths,read_json(source/"opening-takes.json")
     folder = project/"kept"
     folder.mkdir(exist_ok=True)
     copies,rows = {},{}
@@ -76,22 +78,24 @@ def stage_kept(project, previous, pins, timing, plan):
             continue
         pin = pins[name]
         old = pin["old"]
+        source = pin["previous"]
+        spec,old_frames,meta = sources[source]
         if (any(spec[k]!=current[k] for k in ("width","height")) or old_frames[old]!=frames or
-                checksum(previous/(old+"-camera.wav"))!=checksum(project/(name+"-camera.wav"))):
+                checksum(source/(old+"-camera.wav"))!=checksum(project/(name+"-camera.wav"))):
             raise ValueError(f"{name} changed duration, recording or resolution. Remove --keep.")
         clip = folder/(name+".mp4")
         shutil.copyfile(pin["clip"],clip)
         verified(clip,pin["row"]["sha256"])
-        rows[name] = dict(pin["row"],source="kept",seconds=0)
+        rows[name] = dict(pin["row"],source="kept",seconds=0,revision=source.name,shot=old)
         for prefix in ("","end_"):
             key = prefix+old
             if key not in meta:
                 continue
             record = dict(meta[key],seconds=0)
-            source = verified(previous/"looks"/(key+".png"),record["sha256"])
-            shutil.copyfile(source,project/"looks"/(prefix+name+".png"))
+            photo = verified(source/"looks"/(key+".png"),record["sha256"])
+            shutil.copyfile(photo,project/"looks"/(prefix+name+".png"))
             copies[prefix+name] = record
-    dump(project/"kept.json",dict(previous=previous.name,images=copies,takes=rows))
+    dump(project/"kept.json",dict(images=copies,takes=rows))
 
 
 def dependencies(project):

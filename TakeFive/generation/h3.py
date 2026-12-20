@@ -16,6 +16,7 @@ from local_engine import private_engine
 from voice_stem import voice_stem
 from media_cache import accept, saved, content_graph, cached_asset
 from setup_h3 import EXTENSIONS, FL2VA, FL2VA_SHA256, NODES, WEIGHTS, fl2va_receipt
+from setup_h3 import REFMOD, REFMOD_FILES
 from takefive.finishing import checksum, finish
 from takefive.production import staging
 from takefive.script import SHOTS, digest, dump, shot_ids
@@ -72,6 +73,25 @@ def reference_inputs(g, direction, name, shot, length, text, clip, vae, audio_va
     return reference, conditioning
 
 
+def check_refmod(nodes):
+    for file,expected in REFMOD_FILES.items():
+        path = nodes/REFMOD/file
+        if not path.is_file() or checksum(path)!=expected:
+            raise ValueError(f"Missing or changed {file} in {REFMOD}. Check generation/setup_h3.py --refmod.")
+
+
+def identity_reference(g,conditioning,vae,portrait):
+    image = g.add("LoadImage",image=f"cast-{portrait}.png")
+    # Extract in memory from this episode's own actor. No training or silent file writes.
+    identity = g.add("MiniMaxH3RefModExtract",name="takefive",mode="Compressed Reference",
+                     concept_type="identity",vae=vae,ref_resolution=320,pool_h=16,pool_w=16,latent_frames=1,
+                     identity=0,merge=False,motion_only=False,multiplier=1,max_tokens=512,
+                     background_retention=0.0,description="",save=False,**{"refs_image.ref_image_0":image})
+    return g.add("MiniMaxH3RefModApply",conditioning=conditioning,mods=identity,override=False,
+                 retention=1.0,curve_direction="constant",scramble_seed=-1,curve_shape="linear",
+                 curve_value=1.0,graph_preset="(none)")
+
+
 def stage_adapter(models,name,path):
     """Use only local tensor data, with the file digest in the graph/cache identity."""
     from safetensors import safe_open
@@ -122,6 +142,10 @@ def graph_for(direction, name, shot, length, cast):
         end = g.add("LoadImage",image=f"end-{name}.png")
         conditioning = g.add("MiniMaxH3AddGuide",positive=conditioning,latent=slot(reference,1),
                              vae=vae,image=end,frame_idx=shot["end_frame"])
+    if portrait := shot.get("refmod"):
+        if first_frame or portrait not in direction["cast_crops"] or not portrait.startswith("face_"):
+            raise ValueError("RefMod needs an actor portrait and REF2VA. Use --guide BEAT=blender.")
+        conditioning = identity_reference(g,conditioning,vae,portrait)
     voice = g.add("LoadAudio", audio=f"voice-{name}.wav")
     conditioned_audio = g.add("LCH3AudioSync", latent=slot(reference, 1), positive=conditioning,
                               audio_vae=audio_vae, audio=voice, start_seconds=0.0, when_short="silence")
@@ -199,8 +223,9 @@ def prepare(bundle, looks, direction, jobs, machine):
                 plan["weights"][FL2VA] = FL2VA_SHA256
                 weights = {key:value for key,value in plan["weights"].items()
                            if key == FL2VA or key.startswith(("text_encoders/", "vae/"))}
-            legacy = digest("h3-reference-v1", graph, media, weights, NODES, machine["tested_comfy_commit"])
-            key = digest("h3-content-v2",content_graph(graph,media),weights,NODES,machine["tested_comfy_commit"])
+            providers = [NODES,REFMOD_FILES] if shot.get("refmod") else NODES
+            legacy = digest("h3-reference-v1", graph, media, weights, providers, machine["tested_comfy_commit"])
+            key = digest("h3-content-v2",content_graph(graph,media),weights,providers,machine["tested_comfy_commit"])
             plan["shots"][name] = {"frames": frames, "guide_frames": length, "graph": graph,
                                    "output": output, "media": media, "key": key, "legacy_key":legacy}
         job = jobs/digest(plan)[:16]
@@ -223,15 +248,18 @@ class RenderSession(ExitStack):
     """Reuse only this episode's engine with byte-identical inputs for prompt/seed retries."""
     engine = None
 
-    def acquire(self,machine,models,nodes,job,plan):
-        identity = (machine,models,nodes,{name:shot["media"] for name,shot in plan["shots"].items()})
+    def acquire(self,machine,models,nodes,job,plan,*,refmod=False):
+        extensions = (*EXTENSIONS,REFMOD) if refmod else EXTENSIONS
+        if refmod:
+            check_refmod(nodes)
+        identity = (machine,models,nodes,extensions,{name:shot["media"] for name,shot in plan["shots"].items()})
         if self.engine is not None and identity!=self.identity:
             self.close()
             self.engine = None
         if self.engine is None:
             self.identity = identity
             self.engine = self.enter_context(private_engine(machine,models,job,job/"runs",
-                                                           node_directory=nodes,extensions=EXTENSIONS))
+                                                           node_directory=nodes,extensions=extensions))
         return self.engine
 
 
@@ -287,7 +315,8 @@ def render_takes(job, plan, models, nodes, selected, *, activity=None,session=No
             machine["retain_models"] = True
         with ExitStack() as stack:
             pool = session if session is not None else stack.enter_context(RenderSession())
-            engine = pool.acquire(machine,models,nodes,job,plan)
+            enable = any(plan["direction"]["shots"][n].get("refmod") for n in missing)
+            engine = pool.acquire(machine,models,nodes,job,plan,refmod=enable)
             print("Inference log", engine.log, flush=True)
             for name in missing:
                 shot = plan["shots"][name]

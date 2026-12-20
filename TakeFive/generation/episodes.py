@@ -37,7 +37,10 @@ def options(cli):
     group.add_argument("--scene-director",action="store_true",help="Plan acting, coverage and pacing from screenplay beats")
     group.add_argument("--director-budget",type=float,default=0.,help="Cumulative USD limit for scene direction including prior camera receipts")
     group.add_argument("--sample-lora",type=Path,help="Compare one local H3 .safetensors adapter on --sample only")
-    group.add_argument("--keep",action="append",default=[],metavar="BEAT",help="Keep a verified take from the current episode")
+    group.add_argument("--keep",action="append",default=[],metavar="BEAT[@REVISION]",
+                       help="Keep a verified performance from this episode, defaulting to its current revision")
+    group.add_argument("--refmod",action="append",default=[],metavar="BEAT",
+                       help="Experiment with a compressed portrait on a single-actor REF2VA shot")
     group.add_argument("--speech-handles",action="append",default=[],metavar="SHOT",
                        help="Render extra animation around native dialogue and trim to the edit. Use a shot, beat or all.")
     group.add_argument("--reuse-unchanged",action="store_true",help="Keep matching saved decisions and replan affected beats locally")
@@ -175,7 +178,15 @@ def bind_shots(plan,args):
     if args.sample:
         args.sample = resolve(args.sample)
     args.speech_handles = [resolve(k) for k in getattr(args,"speech_handles",[])]
-    args.keep = [resolve(k) for k in getattr(args,"keep",[])]
+    args.keep_sources = {}
+    for item in getattr(args,"keep",[]):
+        token,sep,version = item.partition("@")
+        name = resolve(token)
+        if name in args.keep_sources or sep and not re.fullmatch("[0-9a-f]{16}",version):
+            raise ValueError("Use one --keep BEAT or --keep BEAT@REVISION per shot")
+        args.keep_sources[name] = version
+    args.keep = list(args.keep_sources)
+    args.refmod = [resolve(k) for k in getattr(args,"refmod",[])]
     framing = {}
     if getattr(args,"framing",None):
         import json
@@ -327,12 +338,26 @@ def produce(story, args):
     retakes, restages = seeds(args.retake,names), seeds(args.restage,names)
     recordings = {k:Path(v).resolve() for k,v in pairs(args.recording).items()}
     requests = pairs(args.guide)
+    if args.refmod:
+        for name in args.refmod:
+            if name not in names or len(plan["shots"][names.index(name)]["visible"])!=1:
+                raise ValueError(f"RefMod needs exactly one visible actor in {name}")
+            if name in args.keep:
+                raise ValueError("Remove --keep when changing RefMod conditioning")
+        h3.check_refmod(runtime/"h3-nodes")
+        plan["refmod"] = dict(shots=sorted(set(args.refmod)),files=h3.REFMOD_FILES)
     pins = {}
     if args.keep:
         if set(args.keep) & (set(retakes)|set(restages)|set(requests)) or args.sample in args.keep:
             raise ValueError("A kept shot cannot also be a retake, restage, guide change or sample")
-        pin_source = current(folder)
-        pins = reuse.keep_from(pin_source,plan,args.keep)
+        pin_groups = {}
+        for name,version in args.keep_sources.items():
+            source = folder/version if version else current(folder)
+            if source.resolve().parent!=folder.resolve() or not (source/"run.json").is_file():
+                raise ValueError(f"No finished {source.name} revision for {name} in this episode")
+            pin_groups.setdefault(source,[]).append(name)
+        for source,names_to_keep in pin_groups.items():
+            pins.update(reuse.keep_from(source,plan,names_to_keep))
         plan["kept"] = {name:pin["row"]["sha256"] for name,pin in pins.items()}
     forced = {k for k,v in requests.items() if v=="blender"}
     if set(requests)-set(names):
@@ -388,7 +413,7 @@ def produce(story, args):
                                     "height":height,"timing":timing,"shot_keys":{}})
         write_shot_list(project, names, timing["lengths"])
         if pins:
-            reuse.stage_kept(project,pin_source,pins,timing,plan)
+            reuse.stage_kept(project,pins,timing,plan)
         stage = blocking.revise(blocking.stage_plan(plan,timing,events),edited)
         if plan.get("quiet_guide"):
             stage["clay_mouth_flap"] = False
@@ -424,6 +449,14 @@ def produce(story, args):
         if args.through!="plan":
             match_blocking(project,stage,stills,notes,direction,equivalents)
         episode_guides(project,direction,timing,guides,guide_hashes)
+        for name in args.refmod:
+            role = plan["shots"][names.index(name)]["visible"][0]
+            portrait = plan["state"]["people"][role]["portrait"]
+            camera = direction["shots"][name]
+            if camera.get("model")=="fl2va":
+                raise ValueError(f"RefMod needs REF2VA. Use --guide {name}=blender.")
+            direction["cast_crops"][portrait] = [0,0,1,1]
+            camera["refmod"] = portrait
         if "sample_lora" in plan:
             direction["shots"][args.sample]["adapter"] = plan["sample_lora"]
         for name,value in restages.items():

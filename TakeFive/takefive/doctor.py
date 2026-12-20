@@ -23,7 +23,7 @@ def file(path, expected=None):
 
 
 def inspect(runtime,deep=False):
-    from generation.setup_h3 import WEIGHTS, NODES, FL2VA, FL2VA_SHA256, fl2va_receipt
+    from generation.setup_h3 import WEIGHTS, NODES, FL2VA, FL2VA_SHA256, fl2va_receipt, REFMOD, REFMOD_FILES
     result = []
     def check(name,fn,optional=False):
         try:
@@ -73,6 +73,11 @@ def inspect(runtime,deep=False):
     check("FL2VA",first_frame,True)
     for rel,(_,sha) in NODES.items():
         check("H3 "+rel,lambda:file(runtime/"h3-nodes"/rel,sha))
+    def verified_refmod():
+        for name,sha in REFMOD_FILES.items():
+            file(runtime/"h3-nodes"/REFMOD/name,sha)
+        return f"{len(REFMOD_FILES)} files verified, loaded only on request"
+    check("RefMod",verified_refmod,True)
     for name in ("diffusion_models/flux-2-klein-4b-fp8.safetensors","text_encoders/qwen_3_4b.safetensors","vae/flux2-vae.safetensors"):
         check("FLUX",lambda:file(runtime/"generation-models"/name))
     check("Disk",lambda:f"{shutil.disk_usage(WORK if WORK.exists() else ROOT).free/2**30:.1f} GiB free")

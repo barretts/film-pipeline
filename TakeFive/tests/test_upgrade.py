@@ -125,7 +125,19 @@ class UpgradeTests(unittest.TestCase):
             for width,frames in ((576,24),(360,14),(360,24)):
                 dump(new/"render.json",dict(width=width,height=640))
                 with self.assertRaisesRegex(ValueError,"recording"):
-                    stage_kept(new,old,{"shot001":dict(old="shot001")},{"lengths":[frames]},plan)
+                    stage_kept(new,{"shot001":dict(old="shot001",previous=old)},{"lengths":[frames]},plan)
+
+    def test_editor_can_choose_specific_older_revisions_by_beat(self):
+        plan = screenplay(SCENE)
+        def bound(keep):
+            args = SimpleNamespace(keep=keep,sample=None)
+            episodes.bind_shots(plan,args)
+            return args.keep_sources
+        self.assertEqual(bound(["reply@abcdef1234567890","shot001"]),
+                         {"shot003":"abcdef1234567890","shot001":""})
+        for bad in [["reply@../other"],["reply","shot003@abcdef1234567890"],["reply@"]]:
+            with self.assertRaisesRegex(ValueError,"--keep"):
+                bound(bad)
 
     def test_local_model_can_only_write_changed_beats(self):
         from takefive.scene_director import specification
@@ -151,6 +163,23 @@ class UpgradeTests(unittest.TestCase):
             direct(changed,args)
             self.assertEqual(visited[-1],["shot001"])
             self.assertEqual(changed["scene_direction"]["decisions"]["shot003"],first["scene_direction"]["decisions"]["shot003"])
+
+    def test_local_pose_cannot_contradict_speaking_singles_or_written_end(self):
+        from takefive.scene_director import specification
+        scene = screenplay(SCENE.replace("Bo: Ask his wife.","Bo: Ask his wife.\nEnd frame: Bo looks up."))
+        rows = specification(scene)[2]
+        def model(skill,user,schema,seed,cache,tokens,validate):
+            for k in ("shot001","shot002"):
+                rows[k].update(end="pose",ending="Al grabs her shoulder.")
+            validate(rows)
+            return rows
+        with patch("takefive.director.ask",side_effect=model):
+            notes = direct(scene,SimpleNamespace(reuse_direction=None,director_model="local",seed=2))
+        self.assertEqual(scene["shots"][1]["end_frame_note"],"free")
+        self.assertNotIn("grabs",notes["shot002"]["ending"])
+        self.assertEqual(scene["shots"][2]["end_frame_note"],"Bo looks up.")
+        self.assertIn("Cy walks inside",notes["shot001"]["ending"])
+        self.assertNotIn("grabs",notes["shot001"]["ending"])
 
     def test_gpu_planner_setting_is_scoped(self):
         from takefive.director import LAYERS,acceleration

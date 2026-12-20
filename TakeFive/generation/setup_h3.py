@@ -23,6 +23,21 @@ VSA = "ComfyUI-Ref2VA-VSA"
 BRIDGE = "MiniMax_H3_Semantic_Bridge"
 AUDIO = "takefive_h3_audio"
 EXTENSIONS = (VSA, BRIDGE, AUDIO)
+REFMOD = "ComfyUI-MiniMaxH3Mod"
+# Local, headless 0.2.6 build. Exclude web scripts, tests and example assets.
+REFMOD_FILES = {
+    "__init__.py": "3d5bb07b8d473e3301920563e0fe6eebe3e665f6dcc400a46d51d3093453d473",
+    "nodes.py": "a128ae6dd2204018f09f3ada0a847b350c92b7129471a4cd50ad3e1531f1bd09",
+    "library.py": "944b2b7c4ce5425d6fa4716d8b7017661c674047717c1bd40710c415a6756a3d",
+    "prompt.py": "52e5b11d23a37ad71c33a98027e8666c0a6ca07180096a9d13c008fdbcd1a149",
+    "bundle.py": "6ad5cfaf3adafc1ba591635d9ede5dbd2c69bb16b0b022b6634ac7640604d834",
+    "common.py": "5c41e7d23b047404ffe34db222e34f76645452e2b93c0ae19cfff8277390bd8e",
+    "audio.py": "ae2cb6b71102bd0be789579cf3c79574a2adb6ef8dfb84a6e725ab4f1d1aeb44",
+    "core.py": "7d29e01e759cc48a40d553361cc64fde9764942cc510f2beab1131103b04afe0",
+    "debug_grid.py": "c02530587e7b89b5df9a7b165ed5e6d105f49585fa36458bcbc276625ff3a396",
+    "continuum_bridge.py": "2d2c8a96fbf712621721451e1e46af930b7d0266eb3c2a2e93091b940729b159",
+    "LICENSE": "ebcb7e4282e799ab880126d4d7523dfe7b3fa1ec6f457156a2e8ad6fbeea7113"
+}
 INIT_HASH = "4c0f96b0f0006df5a559d09d44b8d521a32d7992383223310b5ba2a3f88e3e42"
 NODES = {
     VSA+"/nodes.py": (VSA+"/nodes.py", "3df014ae5b6c8d23af84d2c49e57eaa663649bc9931d204b6c17e7955ebfe358"),
@@ -57,6 +72,12 @@ def install_file(source, target, expected, link=False):
     print("Verified", target.name, flush=True)
 
 
+def install_refmod(source):
+    dest = ROOT/"runtime"/"h3-nodes"/REFMOD
+    for filename,sha in REFMOD_FILES.items():
+        install_file(source/filename,dest/filename,sha)
+
+
 def fl2va_receipt(models):
     info = (models/FL2VA).stat()
     return {"file":FL2VA, "sha256":FL2VA_SHA256, "bytes":info.st_size, "mtime_ns":info.st_mtime_ns}
@@ -85,10 +106,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("library", type=Path, nargs="?", help="Local Comfy library containing models and custom_nodes.")
     parser.add_argument("--fl2va", type=Path, metavar="CHECKPOINT", help="Install the first-frame dialogue model.")
+    parser.add_argument("--refmod", type=Path, metavar="NODE_DIR", help="Copy the pinned optional RefMod extension.")
     args = parser.parse_args()
-    if not args.library and not args.fl2va:
-        parser.error("Supply a Comfy library or --fl2va CHECKPOINT")
+    if not args.library and not args.fl2va and not args.refmod:
+        parser.error("Supply a Comfy library, --fl2va CHECKPOINT or --refmod NODE_DIR")
     if args.library:
         install(args.library.resolve())
     if args.fl2va:
         install_fl2va(args.fl2va.resolve())
+    if args.refmod:
+        install_refmod(args.refmod.resolve())

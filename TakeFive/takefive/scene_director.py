@@ -183,9 +183,16 @@ def local_direction(scene,schema,answer,targets,skill,seed):
             from steering.openrouter_client import check_shape
             check_shape(fragment,request)
             for name,row in fragment.items():
-                if row["end"]=="pose" and len(row["ending"].split())<3:
-                    # Use the documented physical response if the model neglected the last pose.
+                beat = scene["beats"][index[name]]
+                if row["end"]=="pose" and any(line["mode"]=="onscreen" for line in beat["lines"]):
+                    # Small models can invent a reach across the set in a tight speaking single.
+                    # Keep the scripted gesture and native audio. Written endpoints still win.
+                    row["end"] = "free"
                     row["ending"] = PERFORM[row["response"]]
+                if row["end"]=="pose":
+                    # The last Blender frame is authoritative for a silent gesture. Ground its
+                    # description in this beat, without introducing another character or prop.
+                    row["ending"] = (beat["action"][:270]+" "+PERFORM[row["response"]]).strip()
                 if len(row["reason"].split())<3:
                     row["reason"] = "Local coverage choice. "+PERFORM[row["response"]]
             review({**result,**fragment},schema)

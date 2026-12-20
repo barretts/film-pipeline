@@ -7,9 +7,8 @@ from string import Template
 from urllib.parse import quote
 
 from .casting import read_json
-from .finishing import checksum
 from .production import staging
-from .script import WORK, digest
+from .script import digest
 
 
 def h(value):
@@ -94,9 +93,15 @@ def write(project, movie=None):
         label = name if not beat or beat.startswith("auto.") else beat
         details = [shot["place"],rooms.get(shot["place"],{}).get("kit",""),
                    shot.get("coverage") or shot["camera"],motion.get(name,{}).get("model","ref2va")]
+        links = []
         covers = timeline.get(name,{}).get("projection")
         people = covers[1]["people"] if covers else {}
         details += [f'{n} {b["yaw_deg"]:+.0f}°' for n,b in people.items() if "yaw_deg" in b and n in shot["visible"]]
+        if motion.get(name,{}).get("refmod"):
+            details.append("RefMod")
+        for ref in motion.get(name,{}).get("cast",[]):
+            if re.fullmatch(r"(?:angle|look)_[a-z0-9_-]+",ref) and (project/"looks"/(ref+".png")).is_file():
+                links.append(f'<a href="looks/{ref}.png" target="_blank">Wardrobe</a>')
         details += [f'@{key} → {holder or "unassigned"}' for key,holder in shot.get("props",{}).items()]
         lines = []
         for line in shot["lines"]:
@@ -108,7 +113,7 @@ def write(project, movie=None):
             voice = "voices/"+line["id"]+".wav"
             lines.append(f'<p><a href="{quote(voice)}" target="_blank">{h(line["speaker"])}</a> '
                          f'<small>{h(line["voice"])} · {h(line["mode"]+suffix)}</small><br>{h(line["text"])}</p>')
-        warnings,links,figures = [],[],[]
+        warnings,figures = [],[]
         for tag,caption in ((name,"Opening"),("end_"+name,"End")):
             if (project/"looks"/(tag+".png")).is_file():
                 figures.append(f'<a href="looks/{tag}.png" target="_blank"><img loading="lazy" src="looks/{tag}.png" alt="{caption} frame">{caption}</a>')
@@ -149,13 +154,21 @@ def write(project, movie=None):
 <p>{h(why or "No recorded change")}</p>
 <p>Append one option to the same episode command. A restage changes the opening. A retake keeps it.</p>
 <code>--retake {h(label)}={seed}</code><code>--restage {h(label)}={seed}</code>
+<p>Keep this performance from this revision when changing other beats.</p>
+<code>--keep {h(label)}@{h(project.name)}</code>
 <p>Selected take SHA-256 for framing</p><code>{h(take.get("sha256","Pending"))}</code></details></article>''')
     cast = []
     for role,person in state["people"].items():
         tag = person.get("portrait","")
         if re.fullmatch(r"[a-z0-9_-]+",tag) and (project/"looks"/(tag+".png")).is_file():
-            cast.append(f'<a target="_blank" href="looks/{tag}.png"><img src="looks/{tag}.png" alt="">'
-                        f'{h(role)}<br><small>{h(person["voice"])}</small></a>')
+            group = []
+            for side,key in [("left",person.get("views",{}).get("left")),("front",tag),
+                             ("right",person.get("views",{}).get("right"))]:
+                if key and re.fullmatch(r"[a-z0-9_-]+",key) and (project/"looks"/(key+".png")).is_file():
+                    group.append(f'<a target="_blank" href="looks/{key}.png" title="{h(role)} {side}">'
+                                 f'<img src="looks/{key}.png" alt="{h(role)} {side}"></a>')
+            cast.append(f'<div><div class="portraits">{"".join(group)}</div>'
+                        f'{h(role)}<br><small>{h(person["voice"])}</small></div>')
     header = "Rehearsal" if movie==draft else "Episode"
     cost = " · ".join(f"{run[k]} {label}" for k,label in (("seconds_to_render","s render"),("gpu_board_wh","Wh GPU"),
                      ("peak_board_mib","MiB peak")) if run.get(k) is not None)
