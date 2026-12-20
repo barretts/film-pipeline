@@ -1,0 +1,213 @@
+{
+  "scene_direction": {
+    "version": 2,
+    "beats": {
+      "shot001": "opening",
+      "shot002": "cakes",
+      "shot003": "early",
+      "shot004": "order",
+      "shot005": "saturday",
+      "shot006": "planner",
+      "shot007": "bride",
+      "shot008": "seal",
+      "shot009": "confession",
+      "shot010": "waited",
+      "shot011": "divorce",
+      "shot012": "same",
+      "shot013": "reaction",
+      "shot014": "memory",
+      "shot015": "lisbon",
+      "shot016": "monday",
+      "shot017": "phone",
+      "shot018": "sting"
+    },
+    "legacy_seeds": false,
+    "skill": "8a504572a60fd0ff2b920313d5499d0583569913c0858b205b08358071782184",
+    "input": "cb6ffde7efd6502427fb5f4466aba33e925f16e7080c38190c57e62f0dabd7b8",
+    "model": "saved",
+    "decisions": {
+      "shot001": {
+        "coverage": "pair",
+        "response": "still",
+        "cue": "before",
+        "pacing": "written",
+        "end": "written",
+        "ending": "Mara stands rigidly still, facing Cal across the marble island.",
+        "reason": "The pair coverage establishes the spatial tension between the baker and her visitor before any dialogue begins."
+      },
+      "shot002": {
+        "coverage": "shoulder",
+        "response": "still",
+        "cue": "before",
+        "pacing": "written",
+        "end": "free",
+        "ending": "Mara stands with her hands clasped tightly in front of her chest.",
+        "reason": "The shoulder reverse reveals Mara's internal belief that the wedding invitation is a mistake she must address immediately."
+      },
+      "shot003": {
+        "coverage": "angled",
+        "response": "listen",
+        "cue": "after",
+        "pacing": "natural",
+        "end": "free",
+        "ending": "Cal stands with his hands deep in his pockets, looking down at the counter.",
+        "reason": "The angled single allows Cal to absorb Mara's words while maintaining his defensive posture against the early morning."
+      },
+      "shot004": {
+        "coverage": "written",
+        "response": "still",
+        "cue": "before",
+        "pacing": "written",
+        "end": "written",
+        "ending": "The cobalt blue invitation lies flat on the marble, the gold seal catching the morning light.",
+        "reason": "The written action preserves the visual focus on the invitation as the central object of the conflict."
+      },
+      "shot005": {
+        "coverage": "tight",
+        "response": "lean",
+        "cue": "before",
+        "pacing": "natural",
+        "end": "free",
+        "ending": "Mara leans forward slightly, her eyes narrowing as she watches Cal's reaction.",
+        "reason": "The tight shot captures Mara's shift in belief as she realizes Cal is not interested in the wedding."
+      },
+      "shot006": {
+        "coverage": "shoulder",
+        "response": "still",
+        "cue": "after",
+        "pacing": "brisk",
+        "end": "free",
+        "ending": "Cal stands with his shoulders squared, refusing to make eye contact with Mara.",
+        "reason": "The shoulder reverse shows Cal's refusal to engage with the invitation, reinforcing his desire to avoid the wedding."
+      },
+      "shot007": {
+        "coverage": "angled",
+        "response": "lean",
+        "cue": "before",
+        "pacing": "natural",
+        "end": "free",
+        "ending": "Mara leans across the island, her expression hardening as she delivers the final piece of information.",
+        "reason": "The angled view emphasizes Mara's determination to reveal the truth about the bride's involvement."
+      },
+      "shot008": {
+        "coverage": "tight",
+        "response": "listen",
+        "cue": "after",
+        "pacing": "brisk",
+        "end": "free",
+        "ending": "Cal stands frozen, his hands trembling slightly as he processes the revelation.",
+        "reason": "The tight shot isolates Cal's alarm as he realizes the invitation has been opened and the truth is out."
+      },
+      "shot009": {
+        "coverage": "shoulder",
+        "response": "lean",
+        "cue": "before",
+        "pacing": "natural",
+        "end": "free",
+        "ending": "Shift weight toward the other person, shoulders following.",
+        "reason": "The shoulder reverse emphasizes Mara's dominance while Cal remains unseen, forcing the audience to focus on her certainty."
+      },
+      "shot010": {
+        "coverage": "angled",
+        "response": "still",
+        "cue": "after",
+        "pacing": "written",
+        "end": "pose",
+        "ending": "Cal's eyes drop in shame. His lips stay closed. Hold eye contact and breathe quietly.",
+        "reason": "The angled shot isolates Cal's shame, allowing Mara's offscreen line to land with full emotional impact."
+      },
+      "shot011": {
+        "coverage": "tight",
+        "response": "lean",
+        "cue": "before",
+        "pacing": "brisk",
+        "end": "free",
+        "ending": "Shift weight toward the other person, shoulders following.",
+        "reason": "The tight frame captures Mara's rising tension, and her physical movement bridges the gap between them."
+      },
+      "shot012": {
+        "coverage": "written",
+        "response": "still",
+        "cue": "speech",
+        "pacing": "written",
+        "end": "free",
+        "ending": "Cal meets her gaze. His jaw tightens.",
+        "reason": "Hold the written action and preserve screen direction."
+      },
+      "shot013": {
+        "coverage": "angled",
+        "response": "still",
+        "cue": "before",
+        "pacing": "written",
+        "end": "written",
+        "ending": "",
+        "reason": "The angled view allows Mara to process the impossible reality of Cal's words in stunned silence."
+      },
+      "shot014": {
+        "coverage": "written",
+        "response": "still",
+        "cue": "speech",
+        "pacing": "natural",
+        "end": "free",
+        "ending": "Cal looks straight at her. His voice softens. He is alone in frame.",
+        "reason": "Hold the written action and preserve screen direction."
+      },
+      "shot015": {
+        "coverage": "shoulder",
+        "response": "listen",
+        "cue": "after",
+        "pacing": "brisk",
+        "end": "free",
+        "ending": "Listen, tilt the head slightly, then settle.",
+        "reason": "The shoulder reverse captures Mara's physical shock, contrasting her previous certainty with the new revelation."
+      },
+      "shot016": {
+        "coverage": "angled",
+        "response": "still",
+        "cue": "before",
+        "pacing": "natural",
+        "end": "free",
+        "ending": "Hold eye contact and breathe quietly.",
+        "reason": "The angled shot frames Cal's vulnerability, letting the audience feel the gravity of his wife's sudden return."
+      },
+      "shot017": {
+        "coverage": "shoulder",
+        "response": "listen",
+        "cue": "before",
+        "pacing": "written",
+        "end": "free",
+        "ending": "Listen, tilt the head slightly, then settle.",
+        "reason": "The shoulder reverse places Mara in the foreground, forcing Cal to listen while she holds his gaze without moving her hands."
+      },
+      "shot018": {
+        "coverage": "angled",
+        "response": "still",
+        "cue": "before",
+        "pacing": "written",
+        "end": "written",
+        "ending": "",
+        "reason": "The angled shot isolates Cal's stillness as he watches the exit, emphasizing his silence and lack of reaction."
+      }
+    },
+    "dependencies": {
+      "shot001": "6694ae769b06916420d9b9d120f89b1d6d9485fcd398857c39d29e17569fd006",
+      "shot002": "c1233391edf7241a98106b7da069902351c9b9303f3c89bdb2faa968bbb98491",
+      "shot003": "b8de03cb88cf77d59063b81a0b4afaefa251a5031f53dd84aaccade9910d59c1",
+      "shot004": "d10c4acd30e514901fa79b7c38265433ac41bb2f0d22085a7390e50b5d268140",
+      "shot005": "e32e0b4d32205c0a9f49967e639d764befc889b0f38f48829868bbabe501da38",
+      "shot006": "cc1eff1950d28d30550c08729ee7e95873c7bf2fd47fcbd99709fbd7c05c6698",
+      "shot007": "74c7f69fa432963719431cf39ad4f9cd542e22e234f449a69a7309fd96e2a063",
+      "shot008": "13a38acd77e1738fb57b2308285c1f533061e7b9731b251cec75639673966a03",
+      "shot009": "0ffeedf651dfb6e9e94a620b3a018e48e153eb28cbe6b27149c6e651967f4327",
+      "shot010": "78abad29822c9772b1bc97258af4083be6e599dcc08670f6ffacb9b2531269ec",
+      "shot011": "1250eaafc30b8e1ad7b6bf875e637b4965d63dec06508616d33de9212ebacab0",
+      "shot012": "3bef75818c70c8889acd79b4fee69a11512d879d2ca0bdb1145e9d4bdc273318",
+      "shot013": "f440d280cb73aa7f85c4cf701e3c47a6304e29e27735bfba2291fea8885e255a",
+      "shot014": "2029bddf6cd92c3e85cfeb697102ccc94072cc97ae0219a1fbfcf4f44ecd1663",
+      "shot015": "83fb6f27824a8a2f3f86038e0b54b1b1320576ddd657974f26f7d23e57ff4c74",
+      "shot016": "83cf01257eecfd19e32208d918993bdebdc91d391f1d6ad8084793431eceb22a",
+      "shot017": "3eb8b9502d1cb9d5044f6b2fa7b586eb67ebd7fe0eedcc5c0d3a5eb12ddeb625",
+      "shot018": "38251101d957733b033320aaed88fa170cb0a2b89919e60c4baae3d3f04f6fa6"
+    }
+  }
+}

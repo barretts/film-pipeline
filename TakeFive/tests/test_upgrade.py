@@ -40,6 +40,21 @@ Bo: Are you sure?
 
 
 class UpgradeTests(unittest.TestCase):
+    def test_checked_in_bakery_direction_is_replayable_with_no_model_or_cache(self):
+        folder = ROOT/"examples"/"second-slice"
+        args = SimpleNamespace(reuse_direction=folder/"01-direction.json",director_model=None,seed=4101,
+                               cast=[],voice=[],library=ROOT,turnaround=["all"])
+        with patch("takefive.director.ask",side_effect=AssertionError("Offline replay requested")):
+            first,_ = episodes.compile_script((folder/"01.txt").read_text(encoding="utf8"),args,None)
+            direct(first,args)
+        self.assertEqual(first["scene_direction"]["revised"],[])
+        by_beat = {s["beat_id"]:s for s in first["shots"]}
+        self.assertEqual(len(by_beat),18)
+        self.assertEqual(by_beat["same"]["partner"],"Mara")
+        self.assertEqual(by_beat["same"]["lines"][0]["cut_before"],"my wife again.")
+        self.assertEqual(by_beat["order"]["props"],{"invitation":"Bakery"})
+        self.assertEqual(by_beat["memory"]["lens"],"locked tripod, gaze right")
+
     def test_extension_smooths_only_quiet_unvoiced_edges_and_keeps_exact_clock(self):
         from takefive.extension import blend_room_tone
         left,right = (np.full(2000,x,dtype="<i2").tobytes() for x in (1200,-1200))
