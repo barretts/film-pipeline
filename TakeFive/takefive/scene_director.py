@@ -323,21 +323,22 @@ def direct(plan,args):
         if view=="shoulder":
             person = plan["state"]["people"][s["partner"]]
             s["foreground"] = s.get("costumes",{}).get(s["partner"],person["wardrobe"]) or person["appearance"]
-        # A bridge cuts away while the actor is still speaking. Forcing a
-        # resting pose here can create a second cut or suppress the last word.
+        ending = row["ending"]
         if not getattr(args,"classic_timing",False) and short_insert(s):
             # Keep the object in the shot. Use the same physical endpoint
             # as a writer's locked insert, with a top view for a flat lay.
             flat = re.search(r"\b(?:lying|lies?|rests?) flat\b",s.get("stage_direction") or s["action"],re.I)
             s.update(seconds=2,lens="locked overhead" if flat else "locked tripod",end_frame_note="same")
+            ending = "Keep the object and camera fixed on the opening photograph."
         elif (row["end"]=="free" or (row["end"]=="pose" and
                 any(line["delivery"]=="across_cut" for line in s["lines"]))):
+            # Forcing a resting pose on a mid-line cut can suppress the last word.
             s["end_frame_note"] = "free"
         if focus and len(s["visible"])==1 and row["response"]!="still":
             s["performance"] = dict(response=row["response"],cue=row["cue"])
             if row["response"]=="release":
                 s["opening"] = f"{focus} has one hand at the collar."
-        notes[key] = dict(lens=LENS[s["camera"]],ending=row["ending"])
+        notes[key] = dict(lens=LENS[s["camera"]],ending=ending)
     return notes
 
 def shot_list(plan):
@@ -347,6 +348,7 @@ def shot_list(plan):
     for s in plan["shots"]:
         r = plan["scene_direction"]["decisions"][s["id"]]
         ids = ", ".join(l["id"] for l in s["lines"]) or "silent"
-        end = "free" if s.get("end_frame_note","").lower()=="free" else r["end"]
+        override = s.get("end_frame_note","").lower()
+        end = override if override in ("free","same") else r["end"]
         lines.append(f"- {s['id']} ({ids}) / {s.get('coverage',r['coverage'])} / {r['response']} {r['cue']} / {r['pacing']} / {end} — {r['reason']}")
     return "\n".join(lines)+"\n"

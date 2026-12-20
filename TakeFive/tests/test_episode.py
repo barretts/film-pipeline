@@ -172,6 +172,15 @@ Tom (off): I see him.
         self.assertEqual(guide["model"],"ref2va")
         self.assertFalse(guide["locked_camera"])
         self.assertEqual(motion["shots"]["shot002"],push)
+        self.assertNotIn("photo_retry",guide)
+        _,automatic,_ = episode_recipes(*args,dialogue_model="fl2va",guided={"shot001"},
+                                       photo_retries={"shot001"})
+        retry = automatic["shots"]["shot001"]["photo_retry"]
+        self.assertEqual(retry,{k:first[k] for k in ("prompt","model","locked_camera")})
+        self.assertNotIn("<Video 1>",retry["prompt"])
+        _,refs,_ = episode_recipes(*args,dialogue_model="ref2va",guided={"shot001"},
+                                   photo_retries={"shot001"})
+        self.assertNotIn("photo_retry",refs["shots"]["shot001"])
         _,motion,_ = episode_recipes(*args,dialogue_model="ref2va")
         self.assertEqual(motion["shots"]["shot001"],dict(first,model="ref2va"))
 

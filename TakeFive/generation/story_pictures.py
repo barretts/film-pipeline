@@ -190,7 +190,7 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None)
 
 
 def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=None, *,
-                    dialogue_model=None, guided=(), projections=None):
+                    dialogue_model=None, guided=(), projections=None, photo_retries=()):
     """Bind names to the actual images used by both FLUX and H3."""
     state = plan["state"]
     people = state["people"]
@@ -389,6 +389,12 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
             motion["shots"][key] = {"cast":cast,"seed":take_seed,"photo_frames":[0],"prompt":prompt,
                                     "speech_retry":retry, **handles,
                                     "model":"ref2va" if key in guided else dialogue_model,"locked_camera":locked}
+            if key in guided and key in photo_retries and dialogue_model=="fl2va":
+                # Build the same native prompt as --guide BEAT=off while
+                # the original cut times, labels and camera are available.
+                photo,static,_ = dialogue_direction(shot,labels,setting,style,lines,start,end,False)
+                if static:
+                    motion["shots"][key]["photo_retry"] = dict(model="fl2va",prompt=photo,locked_camera=True)
             continue
         dialogue = []
         for e in lines:

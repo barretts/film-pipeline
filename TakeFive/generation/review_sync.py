@@ -180,6 +180,7 @@ if __name__=="__main__":
     cli.add_argument("--shot",help="Inspect just one raw take (requires --video)")
     cli.add_argument("--video",type=Path)
     cli.add_argument("--takes",type=Path,nargs="+",help="Check unedited H3 files named after their shots")
+    cli.add_argument("--motion",type=Path,help="Use this attempt's camera settings with --takes")
     cli.add_argument("--report",type=Path)
     cli.add_argument("--openings",action="store_true",help="Check speaker staging before motion generation")
     args = cli.parse_args()
@@ -194,7 +195,7 @@ if __name__=="__main__":
         sys.path.insert(0,str(Path(__file__).resolve().parent))
         from review_camera import measure
         cv2.setNumThreads(2)
-        motion = json.loads((args.project/"motion.json").read_text(encoding="utf8"))["shots"]
+        motion = json.loads((args.motion or args.project/"motion.json").read_text(encoding="utf8"))["shots"]
         result = {}
         for path in args.takes:
             if path.stem not in names:

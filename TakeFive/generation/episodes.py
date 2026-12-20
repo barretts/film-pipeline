@@ -302,6 +302,21 @@ def run(story,args):
         return produce(story,args)
 
 
+def photo_candidates(stage, explicit):
+    """Only automatically guided, stationary singles may drop the guide on retry."""
+    result = set()
+    for shot in stage["shots"]:
+        camera = shot["camera"]
+        if (shot["id"] in explicit or not shot["use_guide"] or shot["props"]
+                or camera["view"] not in ("medium","close") or camera["move"]!="still"
+                or len(shot["actors"])!=1):
+            continue
+        actor = next(iter(shot["actors"].values()))
+        if actor["action"]=="talk" and actor["from"]==actor["to"] and not actor.get("typing"):
+            result.add(shot["id"])
+    return result
+
+
 def produce(story, args):
     from contextlib import nullcontext
     from takefive.director import LAYERS
@@ -499,8 +514,14 @@ def produce(story, args):
                     guide_hashes[name] = checksum(path)
         timeline = project/"blocking"/"timeline.json"
         projections = read_json(timeline) if args.through!="plan" and timeline.is_file() else {}
+        photo_retries = set()
+        if ("scene_direction" in plan and not args.blend and edited is None
+                and not plan.get("quiet_guide") and plan["guided_quality"]=="standard"
+                and not plan.get("sample_lora") and not plan.get("legacy_seeds")):
+            photo_retries = photo_candidates(stage,set(requests)|set(args.refmod))
         stills,direction,assets = episode_recipes(plan,timing,events,args.seed,style,args.preview,retakes,
-                              dialogue_model=dialogue_model,guided=guided|guides.keys(),projections=projections)
+                              dialogue_model=dialogue_model,guided=guided|guides.keys(),projections=projections,
+                              photo_retries=photo_retries)
         direction.update(engine=plan["engine"],guided_quality=plan["guided_quality"])
         if args.through!="plan":
             match_blocking(project,stage,stills,notes,direction,equivalents)

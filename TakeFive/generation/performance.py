@@ -27,7 +27,11 @@ def check_dialogue_takes(project, runtime, direction, takes):
         return {}
     with staging(project) as folder:
         path = folder/"mouths.json"
-        subprocess.run([python,"-I","-B",REVIEW,project,"--takes",*files,"--report",path],
+        # A photo-driven retry has its own camera lock. Review the actual
+        # attempt while keeping the initial motion plan intact.
+        motion = folder/"motion.json"
+        dump(motion,direction)
+        subprocess.run([python,"-I","-B",REVIEW,project,"--takes",*files,"--motion",motion,"--report",path],
                        check=True,stdout=subprocess.DEVNULL)
         return read_json(path)
 

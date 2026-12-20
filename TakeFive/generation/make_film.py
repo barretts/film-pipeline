@@ -87,6 +87,23 @@ def compile_story(story, count, seed, style, project):
     return direction, timing
 
 
+def retry_shot(take,check,seed,name):
+    speech = check.get("dialogue",{})
+    if ("mouth_flash_frame" in speech and take.get("photo_retry") and take.get("guide")
+            and not any(k in take for k in ("adapter","refmod","end_frame"))):
+        # Changing seeds can reproduce a defect on exactly the same guided
+        # syllable. Keep the seed, photo and dry voice and change only the
+        # motion source. This still consumes just the one native retry.
+        print(name,"retrying from the opening photo and voice",flush=True)
+        take.pop("guide")
+        take.pop("speech_retry",None)
+        take.update(take.pop("photo_retry"))
+        return
+    take["seed"] = seed_for(seed,"second-take",take.get("seed_id",name))
+    if (speech.get("speech_warning") or "speech timing" in concerns(check)) and take.get("speech_retry"):
+        take["prompt"] = take["speech_retry"]
+
+
 def choose_takes(project, runtime, direction, seed, only=None):
     with h3.RenderSession() as session:
         sharing = {"session":session} if direction.get("engine")=="batch" else {}
@@ -126,25 +143,24 @@ def _choose_takes(project,runtime,direction,seed,only,sharing):
             if reason := dialogue[name].get("speech_warning"):
                 print(name,reason,flush=True)
         inspection["review"] = concerns(inspection)
-        return {"seed":receipt["direction"]["shots"][name]["seed"],"graph_key":shot["key"],
+        recipe = receipt["direction"]["shots"][name]
+        return {"seed":recipe["seed"],"graph_key":shot["key"],"model":recipe.get("model","ref2va"),
+                "locked_camera":bool(recipe.get("locked_camera")),
                 "sha256":checksum(path),"inspection":inspection,**activity[name]}
     dialogue = check_dialogue_takes(project,runtime,direction,takes)
     for name,path in takes.items():
         attempts[name] = [assess(name,path,plan,dialogue)]
         selected[name] = 0
         if name in kept:
-            attempts[name][0].update({k:kept[name][k] for k in ("seed","graph_key")})
+            attempts[name][0].update({k:kept[name][k] for k in ("seed","graph_key","model","locked_camera")
+                                      if k in kept[name]})
     flagged = [name for name in pending if any(rank(attempts[name][0]["inspection"]))]
     plans = [job]
     if flagged:
         print("Automatic second takes after picture and dialogue checks:",", ".join(flagged),flush=True)
         alternate = deepcopy(direction)
         for name in flagged:
-            take = alternate["shots"][name]
-            take["seed"] = seed_for(seed,"second-take",take.get("seed_id",name))
-            check = attempts[name][0]["inspection"]
-            if (check.get("dialogue",{}).get("speech_warning") or "speech timing" in concerns(check)) and take.get("speech_retry"):
-                take["prompt"] = take["speech_retry"]
+            retry_shot(alternate["shots"][name],attempts[name][0]["inspection"],seed,name)
         altjob, altplan = h3.prepare(project,looks,alternate,jobs,machine)
         plans.append(altjob)
         retries = h3.render_takes(altjob,altplan,models,nodes,flagged,activity=activity,**sharing)

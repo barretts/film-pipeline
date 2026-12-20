@@ -120,9 +120,14 @@ def write(project, movie=None, *, selectors=None):
             raise ValueError("Invalid shot in the episode review")
         beat = shot.get("beat_id","")
         label = name if not beat or beat.startswith("auto.") else beat
+        chosen = selection.get("selected",{}).get(name)
+        rows = selection.get("attempts",{}).get(name,[])
+        take = rows[chosen] if chosen is not None else {}
+        planned_model = motion.get(name,{}).get("model","ref2va")
+        model = take.get("model",planned_model)
         details = [shot["place"],rooms.get(shot["place"],{}).get("kit",""),
                    shot.get("coverage") or shot["camera"],
-                   "previous edit" if name in retained else motion.get(name,{}).get("model","ref2va")]
+                   "previous edit" if name in retained else model]
         links = []
         covers = timeline.get(name,{}).get("projection")
         people = covers[1]["people"] if covers else {}
@@ -152,10 +157,9 @@ def write(project, movie=None, *, selectors=None):
             path = (project/"blocking"/guide).resolve()
             if path.is_relative_to(project) and path.is_file():
                 links.append(f'<a target="_blank" href="{url(project,path)}">Blender</a>')
-        chosen = selection.get("selected",{}).get(name)
-        rows = selection.get("attempts",{}).get(name,[])
-        take = rows[chosen] if chosen is not None else {}
         facts,flags = evidence(take.get("inspection",{}),shot)
+        if chosen==1 and model=="fl2va" and planned_model=="ref2va":
+            facts.append("H3 retried from the photo and voice after a bright patch in the mouth")
         warnings.extend(flags)
         if warning := openings.get(name,{}).get("warning"):
             warnings.append(warning)
@@ -172,11 +176,16 @@ def write(project, movie=None, *, selectors=None):
         seed = int(digest("review",name,take.get("seed"))[:8],16)
         notes = decisions.get(name,{})
         why = ", ".join(changes.get(name,{}).get("why",[]))
-        controls = (f'<p>In your original script, add or replace one line in this shot. '
-                    f'Change the motion to keep the photo, or change the opening to restage.</p>'
-                    f'<code>Motion seed: {seed}</code><code>Opening seed: {seed}</code>'
-                    f'<p>Or append one option to the episode command.</p>'
-                    f'<code>--retake {h(label)}={seed}</code><code>--restage {h(label)}={seed}</code>')
+        controls = ""
+        if not shot.get("planned_duration"):
+            controls = (f'<p>In your original script, add or replace one line in this shot. '
+                        f'Change the motion to keep the photo, or change the opening to restage.</p>'
+                        f'<code>Motion seed: {seed}</code><code>Opening seed: {seed}</code>')
+        controls += (f'<p>Append one option to the episode command to try new movement or a new opening.</p>'
+                     f'<code>--retake {h(label)}={seed}</code><code>--restage {h(label)}={seed}</code>')
+        if model=="fl2va" and planned_model=="ref2va":
+            controls += (f'<p>This option starts the shot with the photo and voice.</p>'
+                         f'<code>--guide {h(label)}=off</code>')
         if name in retained:
             controls = '<p>This shot comes from the preceding edit. Revise it in the original scene.</p>'
         elif run and take.get("sha256"):

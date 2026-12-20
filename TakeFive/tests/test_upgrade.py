@@ -345,6 +345,7 @@ class UpgradeTests(unittest.TestCase):
                 bound(bad)
 
     def test_director_trims_only_the_default_silent_prose_insert(self):
+        from takefive.scene_director import shot_list
         plan = screenplay("""Cast Lea (Kristin): Short curls
 Prop note: A sealed blue envelope
 INT. Kitchen
@@ -358,8 +359,10 @@ Hold: 5
             cut = deepcopy(plan)
             insert = cut["shots"][1]
             insert.update(settings)
-            direct(cut,SimpleNamespace(reuse_direction=None,director_model=None,classic_timing=classic))
+            notes = direct(cut,SimpleNamespace(reuse_direction=None,director_model=None,classic_timing=classic))
             if insert["seconds"]==2:
+                self.assertIn(" / same ",shot_list(cut))
+                self.assertIn("opening photograph",notes[insert["id"]]["ending"])
                 self.assertEqual(insert["end_frame_note"],"same")
                 self.assertEqual(insert["lens"],"locked overhead")
                 episodes.cast(cut,ROOT,{}, {})
@@ -478,6 +481,15 @@ Hold: 5
             self.assertNotIn("Cast someone in a new show",page)
             page = write(folder,selectors={"May":"the-baker@abcd1234abcd1234"}).read_text(encoding="utf8")
             self.assertIn("<code>Actor May: the-baker@abcd1234abcd1234</code>",page)
+            plan["shots"][0]["planned_duration"] = True
+            dump(folder/"scene.json",plan)
+            dump(folder/"motion.json",{"shots":{"shot001":{"model":"ref2va"}}})
+            take = dict(model="fl2va",seed=66,source="cache",seconds=0,sha256="stub")
+            dump(folder/"take-selection.json",dict(selected={"shot001":0},attempts={"shot001":[take]}))
+            prose = write(folder).read_text(encoding="utf8")
+            self.assertIn("fl2va",prose)
+            self.assertNotIn("Motion seed:",prose)
+            self.assertIn("--guide truth=off",prose)
             outside = folder/"accepted/picture/shot001.mp4"
             outside.parent.mkdir(parents=True)
             outside.write_bytes(b"take")

@@ -142,10 +142,12 @@ flat on the marble” in its own paragraph to keep faces out of the shot.
 A quoted line on an explicit insert plays offscreen. Use “in close-up” to
 keep the local director from widening an important reaction.
 
-The scene director gives a silent shot of one object at rest two seconds
-when the prose planner picks its shortest slot. With a screenplay,
-use `Hold: 5` to keep the picture up for at least five seconds. Dialogue
-that runs across a cut always gets enough time to finish.
+For a silent insert of one object at rest, the scene director can turn
+the prose planner's shortest slot into a two-second close-up. It keeps
+the camera still and uses the opening picture again at the end. Write
+“lying flat” for an overhead view. A written camera move takes priority.
+In a screenplay, use `Hold: 5` to keep the picture up for at least five
+seconds. A line that runs across a cut gets enough time to finish.
 
 ## Longer scenes and precise directions
 
@@ -286,6 +288,12 @@ isolated voice. Compare the rehearsal, opening photograph and individual
 takes before choosing which beat to change. An amber mark calls for a
 closer look. Watch the whole cut with sound even if there are no flags.
 Keep the project folder in place for the local links. The MP4 works alone.
+
+If a bright patch flashes inside a speaker's mouth, the studio can try
+the opening photo and voice alone on its second take. This applies to
+a stationary solo speaker with an automatic Blender guide. Your own
+guide, blocking edits, prop work and camera moves take priority. The
+shot review identifies the chosen take and shows how to repeat it.
 
 If a new render fails verification, the next episode still starts from
 the last successful revision. Rerun the same command to use cached work.
