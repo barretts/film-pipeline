@@ -1,5 +1,6 @@
 """Render a prepared film with local MiniMax H3 and recorded dialogue."""
 import argparse
+from contextlib import ExitStack, contextmanager
 import json
 import math
 from pathlib import Path
@@ -129,9 +130,10 @@ def graph_for(direction, name, shot, length, cast):
         schedule = g.add("BetaSamplingScheduler", model=shifted, steps=8, alpha=.5, beta=.7)
     else:
         turbo = g.add("LoraLoaderModelOnly", model=model, lora_name="minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors", strength_model=1.0)
-        sparse = g.add("Ref2VAVSAGatePatch", model=turbo, gate_file="fasth3_vsa_gate.safetensors", sparsity=direction["sparsity"])
+        detailed = direction.get("guided_quality")=="detail" and shot.get("model")=="ref2va" and shot.get("guide")
+        sparse = g.add("Ref2VAVSAGatePatch", model=turbo, gate_file="fasth3_vsa_gate.safetensors", sparsity=.45 if detailed else direction["sparsity"])
         shifted = g.add("MiniMaxH3SigmaShift", model=sparse, shift_video=direction["shift_video"], shift_audio=direction["shift_audio"])
-        schedule = g.add("BasicScheduler", model=shifted, scheduler="sgm_uniform", steps=direction["steps"], denoise=1.0)
+        schedule = g.add("BasicScheduler", model=shifted, scheduler="sgm_uniform", steps=6 if detailed else direction["steps"], denoise=1.0)
     guider = g.add("BasicGuider", model=shifted, conditioning=slot(conditioned_audio, 3))
     noise = g.add("RandomNoise", noise_seed=shot["seed"])
     sampler = g.add("KSamplerSelect", sampler_name="er_sde")
@@ -217,7 +219,30 @@ def prepare(bundle, looks, direction, jobs, machine):
     return job, plan
 
 
-def render_takes(job, plan, models, nodes, selected, *, activity=None):
+class RenderSession(ExitStack):
+    """Reuse only this episode's engine with byte-identical inputs for prompt/seed retries."""
+    engine = None
+
+    def acquire(self,machine,models,nodes,job,plan):
+        identity = (machine,models,nodes,{name:shot["media"] for name,shot in plan["shots"].items()})
+        if self.engine is not None and identity!=self.identity:
+            self.close()
+            self.engine = None
+        if self.engine is None:
+            self.identity = identity
+            self.engine = self.enter_context(private_engine(machine,models,job,job/"runs",
+                                                           node_directory=nodes,extensions=EXTENSIONS))
+        return self.engine
+
+
+def batch_order(direction,names):
+    def group(name):
+        shot = direction["shots"][name]
+        return (shot.get("model")!="fl2va",shot.get("adapter",{}).get("name",""))
+    return sorted(names,key=group)
+
+
+def render_takes(job, plan, models, nodes, selected, *, activity=None,session=None):
     if read(models/"installed.json") != WEIGHTS:
         raise ValueError("Install the pinned H3 weights using generation/setup_h3.py first.")
     for rel, (_, expected) in NODES.items():
@@ -254,7 +279,12 @@ def render_takes(job, plan, models, nodes, selected, *, activity=None):
         machine = dict(plan["runtime"])
         for field in ("python", "comfy_directory"):
             machine[field] = str((ROOT/machine[field]).resolve())
-        with private_engine(machine, models, job, job/"runs", node_directory=nodes, extensions=EXTENSIONS) as engine:
+        if plan["direction"].get("engine")=="batch":
+            missing = batch_order(plan["direction"],missing)
+            machine["retain_models"] = True
+        with ExitStack() as stack:
+            pool = session if session is not None else stack.enter_context(RenderSession())
+            engine = pool.acquire(machine,models,nodes,job,plan)
             print("Inference log", engine.log, flush=True)
             for name in missing:
                 shot = plan["shots"][name]

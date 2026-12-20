@@ -5,6 +5,8 @@ from copy import deepcopy
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"generation"))
@@ -14,6 +16,9 @@ from takefive.screenplay import screenplay
 from takefive.scene_director import direct
 from takefive.script import dump
 from takefive.reuse import guide_compatible
+from takefive.story_audio import write_performances, performance, RATE
+from takefive.audio import resample, save_wav, read_wav
+import h3
 
 
 SCENE = """Cast Al (Ryan): Shaved head
@@ -35,6 +40,51 @@ Bo: Are you sure?
 
 
 class UpgradeTests(unittest.TestCase):
+    def test_native_short_reply_uses_recording_clock_and_respects_hold(self):
+        plan = screenplay("Cast Itzel (Kristin): Grey hair\nEXT. Garden\nItzel: What?\n\nHold: 3.0\nItzel: Wait.")
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            raw = np.zeros(RATE*2)
+            raw[RATE//2:RATE] = .2
+            save_wav(folder/"reply.wav",raw)
+            records = {s["lines"][0]["id"]:folder/"reply.wav" for s in plan["shots"]}
+            timing,events = write_performances(plan["shots"],folder,folder/"cache",1,records)
+            self.assertTrue(events[0]["exterior"])
+            self.assertLess(timing["lengths"][0],48)
+            self.assertEqual(timing["lengths"][1],72)
+            self.assertAlmostEqual(events[0]["samples"]/RATE,.66,places=2)
+            signal,_ = read_wav(folder/"shot001-camera.wav")
+            self.assertGreater(signal.max(),.1)
+
+    def test_resample_rejects_aliasing(self):
+        t = np.arange(96000)/96000
+        self.assertLess(np.std(resample(np.sin(2*np.pi*35000*t),96000)),.01)
+
+    def test_kokoro_pace_and_reuse(self):
+        from takefive.voices import studio
+        with tempfile.TemporaryDirectory() as temp,patch("takefive.voices.signature",return_value=["a"]),patch("takefive.voices.server") as server:
+            folder = Path(temp)
+            save_wav(folder/"sample.wav",np.ones(24000)*.2,24000)
+            synth = server.return_value.__enter__.return_value
+            synth.return_value = (folder/"sample.wav").read_bytes()
+            with studio() as session:
+                for tone in ("slow","slow","quick"):
+                    samples = performance(dict(text="Where?",voice="af_heart",tone=tone),folder,None,session)
+                    self.assertEqual(len(samples),RATE)
+            self.assertEqual(synth.call_count,2)
+            self.assertLess(synth.call_args_list[0].args[2],synth.call_args_list[1].args[2])
+
+    def test_batch_order_does_not_change_edit_order(self):
+        shots = {"a":{},"b":{"model":"fl2va"},"c":{"model":"ref2va"},"d":{"model":"fl2va"}}
+        self.assertEqual(h3.batch_order({"shots":shots},list(shots)),["b","d","a","c"])
+        self.assertEqual(list(shots),list("abcd"))
+
+    def test_engine_reused_only_with_identical_sources(self):
+        with patch.object(h3,"private_engine") as engine,h3.RenderSession() as session:
+            for voice in ("one","one","changed"):
+                session.acquire({},ROOT,ROOT,ROOT,{"shots":{"x":{"media":{"voice":voice}}}})
+            self.assertEqual(engine.call_count,2)
+
     def test_anchor_errors(self):
         for bad in ("[beat:reply]","[beat:shot003]","[beat:../x]"):
             with self.assertRaises(ValueError):

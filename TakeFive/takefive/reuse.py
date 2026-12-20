@@ -17,7 +17,7 @@ def dependencies(project):
     for key,record in recipe["shots"].items():
         references[key] = digest({k:v for k,v in record.items() if k!="references"},
                                  [references[name] for name in record["references"]])
-    settings = {k:v for k,v in camera.items() if k not in ("cast_crops","shots")}
+    settings = {k:v for k,v in camera.items() if k not in ("cast_crops","shots","engine","guided_quality")}
     result = {}
     for shot in plan["shots"]:
         name = shot["id"]
@@ -31,6 +31,7 @@ def dependencies(project):
             "performance direction":direction["prompt"],"H3 model":direction.get("model","ref2va"),
             "visible speech":checksum(project/(name+"-camera.wav")),"duration":lengths[name],
             "camera settings":settings,
+            "guided quality":camera.get("guided_quality","standard") if direction.get("guide") and direction.get("model")=="ref2va" else None,
             "soundtrack":[checksum(project/"voices"/(line["id"]+".wav")) for line in shot["lines"]]
         }
     return result

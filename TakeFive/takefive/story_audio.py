@@ -5,12 +5,14 @@ import subprocess
 
 import numpy as np
 
-from .audio import RATE, read_wav, save_wav, speech
+from .audio import RATE, read_wav, save_wav, speech, resample
+from . import voices as local_voices
 from .script import FPS, binary, dump
 
 
 FRAME = RATE // FPS
 VOICES = {"Kristin":"en_US-kristin-medium","Ryan":"en_US-ryan-medium"}
+VOICES.update({name:"kokoro:"+name for name in local_voices.ENGLISH})
 
 
 def timing_for(shots, recordings):
@@ -45,7 +47,14 @@ def add_audio(track, source, start, gain=1.0):
         track[left:right] += source[left-start:right-start]*gain
 
 
-def performance(line, cache, recording):
+def trim_edges(samples):
+    active = np.flatnonzero(abs(samples)>max(.002,np.max(abs(samples))*.008))
+    if not len(active):
+        return samples
+    return samples[max(0,active[0]-int(.065*RATE)):active[-1]+int(.095*RATE)+1]
+
+
+def performance(line, cache, recording, synthesize=None):
     if recording is not None:
         if str(recording).casefold().endswith(".mp3"):
             # A shot cannot exceed 15 seconds. Decode one extra second so
@@ -60,13 +69,23 @@ def performance(line, cache, recording):
             samples, rate = read_wav(recording)
         if not len(samples) or np.max(np.abs(samples)) < .001:
             raise ValueError(f"Empty performance for {line['id']}")
-        if rate != RATE:
-            samples = np.interp(np.arange(round(len(samples)*RATE/rate))*rate/RATE, np.arange(len(samples)), samples)
+        samples = trim_edges(resample(samples,rate))
     else:
         notes = {s.strip().lower() for s in line.get("tone","").split(",")}
         pace = 1.15 if "slow" in notes else .91 if "quick" in notes else 1.
         spoken = line.get("spoken_text",line["text"])
-        _, samples, _ = speech({"voice":VOICES[line["voice"]],"line":spoken,"length_scale":pace},cache)
+        if line["voice"] in local_voices.ENGLISH:
+            if pace==1.:
+                if notes & {"softly","quietly","hesitant","sadly","devastated"}:
+                    pace = 1.09
+                elif notes & {"angry","urgently","urgent","sharply"}:
+                    pace = .93
+            path = synthesize(line["voice"],spoken,round(1/pace,3),cache)
+            samples,rate = read_wav(path)
+            samples = trim_edges(resample(samples,rate))
+        else:
+            _, samples, _ = speech({"voice":VOICES[line["voice"]],"line":spoken,"length_scale":pace,
+                                    "visemes":line.get("classic",False)},cache)
     # Match the level of the voiced portion without turning pauses into noise.
     active = samples[abs(samples) > .012]
     if not len(active):
@@ -82,14 +101,14 @@ def speech_features(signal):
     return bands/(np.linalg.norm(bands,axis=1,keepdims=True)+1e-6)
 
 
-def word_boundary(line,signal,cache):
+def word_boundary(line,signal,cache,synthesize=None):
     # Align scratch readings of both phrases against the uninterrupted take.
     # Only the original full recording is used for performance and the mix.
     suffix = line["cut_before"]
     prefix = line["text"][:-len(suffix)].strip()
     def reference(text):
         part = dict(line,text=text,spoken_text=text)
-        return speech_features(performance(part,cache,None))
+        return speech_features(performance(part,cache,None,synthesize) if synthesize else performance(part,cache,None))
     a,b = reference(prefix),reference(suffix)
     target = speech_features(signal)
     def costs(ref,track):
@@ -113,6 +132,11 @@ def word_boundary(line,signal,cache):
 
 
 def write_performances(shots, output, cache, seed, recordings=None):
+    with local_voices.studio() as synthesize:
+        return _schedule(shots,output,cache,seed,recordings,synthesize)
+
+
+def _schedule(shots,output,cache,seed,recordings,synthesize):
     """Use the same sample positions for dialogue, the editor and H3's dry stems."""
     recordings = recordings or {}
     cache.mkdir(parents=True,exist_ok=True)
@@ -127,11 +151,17 @@ def write_performances(shots, output, cache, seed, recordings=None):
         starts.append(first//FRAME)
         lines = shot["lines"]
         tight = bool(lines and (lines[0]["delivery"]=="tight" or lines[0].get("cut_before")))
-        minimum = round((shot["seconds"] or (0.75 if tight else 4.2 if lines else 2.8))*FPS)
+        classic = shot.get("classic",False)
+        requested = shot["seconds"]
+        if lines and shot.get("planned_duration") and not classic and requested==5:
+            requested = None
+        minimum = round((requested or (.75 if tight else (4.2 if classic else 1.25) if lines else 2.8))*FPS)
         length = minimum
         for j,line in enumerate(lines):
             key = line["id"]
-            signal = performance(line,cache,recordings.get(key))
+            speaker = synthesize if line["voice"] in local_voices.ENGLISH else None
+            signal = (performance(line,cache,recordings.get(key),speaker) if speaker else
+                      performance(dict(line,classic=classic),cache,recordings.get(key)))
             save_wav(voices/(key+".wav"),signal)
             audio[key] = signal
             delay = .78 if line["delivery"]=="after_beat" else .32
@@ -144,7 +174,7 @@ def write_performances(shots, output, cache, seed, recordings=None):
             if line.get("cut_before"):
                 if not across:
                     raise ValueError("A word cut needs an outgoing line and another shot")
-                boundary = word_boundary(line,signal,cache)
+                boundary = word_boundary(dict(line,classic=classic),signal,cache,speaker)
                 tail = len(signal)-boundary
                 # Snap the requested word to a frame, never split the audio.
                 onset = max(onset,first+minimum*FRAME-boundary)
@@ -155,6 +185,7 @@ def write_performances(shots, output, cache, seed, recordings=None):
             release = 3*FRAME if tight else round(.38*RATE)
             length = max(length, math.ceil((end-first-tail+(0 if across else release))/FRAME))
             events.append({**line,"shot":shot["id"],"at_sample":onset,"samples":len(signal),
+                           "exterior":shot.get("exterior",False),
                            "source":"recording" if key in recordings else VOICES[line["voice"]]})
         # A silent reaction must still contain the complete incoming line.
         if not lines and end>first:

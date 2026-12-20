@@ -95,8 +95,10 @@ def private_engine(machine, models, job, scratch, cpu=False, *, node_directory=N
         flags = ["--cpu","--disable-xformers","--disable-dynamic-vram"]
     if extensions:
         flags.extend(["--whitelist-custom-nodes", *extensions])
+    if cpu or not machine.get("retain_models"):
+        flags.append("--cache-none")
     args = [str(python),"-B",str(engine/"main.py"),"--listen","127.0.0.1","--port",str(port),"--offline",
-            "--disable-all-custom-nodes","--disable-auto-launch","--preview-method","none","--cache-none",
+            "--disable-all-custom-nodes","--disable-auto-launch","--preview-method","none",
             "--base-directory",str(run),"--input-directory",str(inputs),"--output-directory",str(outputs),
             "--extra-model-paths-config",str(model_paths),"--database-url","sqlite:///:memory:",*flags]
     log = scratch/(run.name+".log")

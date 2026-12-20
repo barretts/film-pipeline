@@ -24,6 +24,10 @@ from takefive.story_audio import write_performances
 
 def options(cli):
     group = cli.add_argument_group("Vertical episodes")
+    group.add_argument("--engine",choices=["safe","batch"],default="safe",help="Group H3 jobs and retain models with batch")
+    group.add_argument("--guided-quality",choices=["standard","detail"],default="standard",help="Six-step guided dialogue experiment")
+    group.add_argument("--classic-timing",action="store_true",help="Replay original Piper pacing and ordinal seeds")
+    group.add_argument("--quiet-guide",action="store_true",help="Keep proxy lips at rest in Blender steering")
     group.add_argument("--bookends",action="store_true",
                        help="Use both Blender camera endpoints for each shot, including local-only runs")
     group.add_argument("--director-model",choices=["deepseek/deepseek-v4-flash-0731","qwen/qwen3.8-flash"],
@@ -119,7 +123,7 @@ def compile_script(story, args, previous, offset=0):
         plan = screenplay(story,prior,offset=offset)
         # Old saved direction includes the original ordinal-dependent default lens.
         saved = read_json(args.reuse_direction).get("scene_direction",{}) if getattr(args,"reuse_direction",None) else {}
-        if not saved or (saved.get("version",1)>1 and not saved.get("legacy_seeds")):
+        if not getattr(args,"classic_timing",False) and (not saved or (saved.get("version",1)>1 and not saved.get("legacy_seeds"))):
             for shot in plan["shots"]:
                 if not shot.get("camera_lock") and any(l["mode"]=="onscreen" for l in shot["lines"]):
                     shot["camera"] = "medium" if int(digest(shot["beat_id"])[:4],16)%3==1 else "close"
@@ -233,6 +237,8 @@ def run(story, args):
         base = None
     plan, sources = compile_script(story,args,previous,len(base[2]["shots"]) if base else 0)
     framing = bind_shots(plan,args)
+    plan["engine"] = getattr(args,"engine","safe")
+    plan["guided_quality"] = getattr(args,"guided_quality","standard")
     if getattr(args,"reuse_unchanged",False) and not args.scene_director:
         raise ValueError("--reuse-unchanged requires --scene-director and --reuse-direction")
     if getattr(args,"scene_director",False):
@@ -246,8 +252,17 @@ def run(story, args):
         notes = saved_direction(plan,args.reuse_direction)
     else:
         notes = camera_notes(plan,args) if getattr(args,"director_model",None) else {}
+    if getattr(args,"classic_timing",False):
+        plan["legacy_seeds"] = True
+    if getattr(args,"quiet_guide",False):
+        plan["quiet_guide"] = True
+    from takefive import voices
+    if any(l["voice"] in voices.ENGLISH and l["id"] not in pairs(args.recording) for s in plan["shots"] for l in s["lines"]):
+        plan["voice_runtime"] = voices.signature()
     for shot in plan["shots"]:
         shot["seed_id"] = shot["id"] if plan.get("legacy_seeds") else shot["beat_id"]
+        if plan.get("legacy_seeds"):
+            shot["classic"] = True
     if notes:
         for shot in plan["shots"]:
             shot["direction"] = notes[shot["id"]]
@@ -286,7 +301,7 @@ def run(story, args):
     signature = digest(inputs_signature(runtime),checksum(Path(__file__)),checksum(Path(performance.__file__)),sync,
                        dialogue_model, checksum(performance.REVIEW) if review_faces else None,
                        checksum(Path(__file__).with_name("directed_video.py")),
-                       [checksum(ROOT/"takefive"/file) for file in ("screenplay.py","casting.py","extension.py")])
+                       [checksum(ROOT/"takefive"/file) for file in ("screenplay.py","casting.py","extension.py","voices.py")])
     key = digest("episode-v1",story,plan,args.seed,style,args.preview,signature,retakes,restages,guide_hashes,
                  blocking.version(),edited,checksum(args.blend) if args.blend else None,sorted(forced),
                  base[0]["sha256"] if base else None,
@@ -327,6 +342,8 @@ def run(story, args):
                                     "height":height,"timing":timing,"shot_keys":{}})
         write_shot_list(project, names, timing["lengths"])
         stage = blocking.revise(blocking.stage_plan(plan,timing,events),edited)
+        if plan.get("quiet_guide"):
+            stage["clay_mouth_flap"] = False
         for shot in stage["shots"]:
             if shot["id"] in requests:
                 shot["use_guide"] = shot["id"] in forced
@@ -351,6 +368,7 @@ def run(story, args):
                     guide_hashes[name] = checksum(path)
         stills,direction,assets = episode_recipes(plan,timing,events,args.seed,style,args.preview,retakes,
                                                  dialogue_model=dialogue_model,guided=guided|guides.keys())
+        direction.update(engine=plan["engine"],guided_quality=plan["guided_quality"])
         if args.through!="plan":
             match_blocking(project,stage,stills,notes,direction,equivalents)
         episode_guides(project,direction,timing,guides,guide_hashes)

@@ -138,6 +138,7 @@ def screenplay(text, prior=None, *, offset=0):
     camera, cue = "", "none"
     anchor = None
     scene = 0
+    exterior = False
 
     def flush():
         nonlocal directions, lines, seconds, camera, cue, ending, anchor
@@ -147,6 +148,7 @@ def screenplay(text, prior=None, *, offset=0):
         shot = _beat(state, directions, lines, scenes[-1] if scenes else None, idx, seconds,camera,cue)
         shot["id"] = f"shot{idx+1:03}"
         shot["scene"] = scene
+        shot["exterior"] = exterior
         if anchor:
             shot["beat_id"],anchor = anchor,None
         shot["costumes"] = {n:p["wardrobe"] for n,p in state["people"].items()}
@@ -179,6 +181,7 @@ def screenplay(text, prior=None, *, offset=0):
         if heading:
             flush()
             scene += 1
+            exterior = row[:3].upper()=="EXT"
             place = heading[1].strip()
             if place not in state["places"]:
                 _declare(state,"places",place,place)
@@ -379,6 +382,7 @@ def from_draft(plan, prior=None, *, offset=0):
                           "delivery":src["delivery"],"tone":"","voice":state["people"][src["speaker"]]["voice"]})
         state["place"] = src["place"]
         shot = _beat(state,[without_ids(src["action"])],lines,None,i,src["seconds"])
+        shot["planned_duration"] = True
         shot.update({k:src[k] for k in ("opening","visible","camera","cue")})
         shot["opening"] = without_ids(shot["opening"])
         if src.get("stage_direction"):

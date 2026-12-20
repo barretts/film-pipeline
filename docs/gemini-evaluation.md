@@ -48,13 +48,22 @@ bundles and the later generators describe different interfaces.
   and model training. These add dependencies without demonstrating a better
   episode. Preserve offline replay.
 
-## Implementation order
+## Changes and checks
 
 Beat names now survive renumbering through direction, image and motion
 seeds, guide comparison, edit reports and shot-specific controls. The FLUX
 and H3 cache compares actual input bytes per node and preserves legacy lookup.
 The existing eight-shot DeepSeek file still validates offline. The local
 benchmark now resolves its scratch directory before changing process folders.
+
+The installed audio.cpp and Kokoro Q8_0 generated two distinct mono 24 kHz
+performances. The Guest rehearsal with af_heart and am_michael produced nine
+lines across eight shots in 465 frames. H3 gets dry speech at 48 kHz.
+Natural timing follows the recording. A classic option preserves the old
+Piper treatment. GPU trials use separate job directories, fixed model inputs
+and independent energy measurements.
+
+## Implementation order
 
 1. Beat identity, scene cast, dependency checks and take-bound framing.
 2. Dialogue pacing, timing handles, local voices and word cuts.

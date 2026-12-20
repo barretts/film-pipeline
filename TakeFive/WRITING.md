@@ -52,6 +52,24 @@ The local Qwen planner interprets the scene. It can infer ordinary objects. **Ta
 
 ## Longer scenes and precise directions
 
+Short lines now get a natural pause based on the recorded speech. Use
+`Hold: 3.5` for a deliberate minimum or `(beat)` for hesitation. Imported
+recordings lose extended silence at their edges. To give H3 more time for
+the mouth to settle, add `--speech-handles confession`. Those extra frames
+are removed from the edit. Use `--classic-timing` for earlier Piper cuts.
+
+Kristin and Ryan remain the default local Piper voices. With audio.cpp
+and Kokoro installed, write `Cast Maya (af_heart): Dark curls.` or pass
+`--voice Maya=af_heart`. Other English choices include am_michael, am_echo,
+bf_emma and bm_george. The voice stays with the role and saved actor.
+Slow and quick control pace. Softly and urgently make smaller changes
+to Kokoro speed. This is a bank of preset voices.
+
+The launcher looks for Unsloth's local audio.cpp and the Kokoro 82M Q8_0
+GGUF under HF_HOME. Override these with TAKEFIVE_AUDIOCPP (server executable)
+and TAKEFIVE_KOKORO (model file). The server uses CPU and closes after
+synthesis. No recordings or screenplay text leave the workstation for speech.
+
 Optional beat names keep selected shots easy to find after an insertion. Put
 `[beat:confession]` on its own line immediately before the action or dialogue.
 Use a different name for each beat. Untagged beats use the location, visible

@@ -106,7 +106,8 @@ def build(plan, out, blend=None, *, soundtrack=None):
             if rate!=48000 or len(pcm)!=shot["frames"]*2000:
                 raise ValueError(f"{shot['id']}: dry recording does not match the Blender cut")
             energy = np.sqrt(np.mean(pcm.reshape(-1,2000)**2,axis=1))
-            levels[shot["id"]] = np.clip((energy-.009)*5,0.,1.).round(3).tolist()
+            if plan.get("clay_mouth_flap",True):
+                levels[shot["id"]] = np.clip((energy-.009)*5,0.,1.).round(3).tolist()
     key = digest(plan,version,[checksum(f) for f in sources],checksum(blend) if blend else "",
                  checksum(soundtrack) if soundtrack else "",levels)[:16]
     takes = out/"takes"

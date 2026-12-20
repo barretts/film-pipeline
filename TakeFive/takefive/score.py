@@ -87,11 +87,16 @@ def mix(source, target, events, episode):
     music *= np.repeat(envelope,tick)[:count,None]
     fade = min(round(RATE*.43),count)
     music[-fade:] *= np.linspace(1,0,fade)[:,None]
+    room = voice.copy()
+    for event in events:
+        if event.get("exterior") or event.get("mode")=="radio":
+            first = event["at_sample"]
+            room[first:first+event["samples"]] = 0.
     for channel in (0,1):
         music[:,channel] += voice
         for delay,level in ((.022,.061),(.041,.037),(.063,.023),(.092,.016)):
             shift = round((delay+.003*channel)*RATE)
-            music[shift:,channel] += voice[:-shift]*level
+            music[shift:,channel] += room[:-shift]*level
     music *= min(1.,.95/np.max(np.abs(music)))
     with wave.open(str(target),"wb") as out:
         out.setparams((2,2,RATE,count,"NONE",""))

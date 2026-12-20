@@ -59,7 +59,7 @@ def inputs_signature(runtime):
     model = Path(os.environ.get("TAKEFIVE_MODEL",runtime/"planner.gguf"))
     files = [model,*(runtime/"h3-models"/p for p in h3.WEIGHTS),
              *(runtime/"generation-models"/p for p in photos),*sorted((runtime/"voices").glob("*.onnx*")),
-             *(Path(binary(name)) for name in ("llama-completion","piper","rhubarb","ffmpeg","ffprobe"))]
+             *(Path(binary(name)) for name in ("llama-completion","piper","ffmpeg","ffprobe"))]
     return digest({p.name:checksum(p) for p in source},[file_stamp(p) for p in files],h3.WEIGHTS)
 
 
@@ -88,6 +88,12 @@ def compile_story(story, count, seed, style, project):
 
 
 def choose_takes(project, runtime, direction, seed, only=None):
+    with h3.RenderSession() as session:
+        sharing = {"session":session} if direction.get("engine")=="batch" else {}
+        return _choose_takes(project,runtime,direction,seed,only,sharing)
+
+
+def _choose_takes(project,runtime,direction,seed,only,sharing):
     from performance import check_dialogue_takes
     looks = project/"looks"
     keys = [only] if only else list(direction["shots"])
@@ -96,7 +102,7 @@ def choose_takes(project, runtime, direction, seed, only=None):
     machine = h3.read(HERE/"machine.json")
     job, plan = h3.prepare(project,looks,direction,jobs,machine)
     activity = {}
-    takes = h3.render_takes(job,plan,models,nodes,keys,activity=activity)
+    takes = h3.render_takes(job,plan,models,nodes,keys,activity=activity,**sharing)
     attempts = {}
     selected = {}
     def assess(name, path, receipt, dialogue):
@@ -124,7 +130,7 @@ def choose_takes(project, runtime, direction, seed, only=None):
                 take["prompt"] = take["speech_retry"]
         altjob, altplan = h3.prepare(project,looks,alternate,jobs,machine)
         plans.append(altjob)
-        retries = h3.render_takes(altjob,altplan,models,nodes,flagged,activity=activity)
+        retries = h3.render_takes(altjob,altplan,models,nodes,flagged,activity=activity,**sharing)
         dialogue = check_dialogue_takes(project,runtime,alternate,retries)
         for name,path in retries.items():
             choice = assess(name,path,altplan,dialogue)
