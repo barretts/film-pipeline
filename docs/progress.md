@@ -2,6 +2,15 @@
 
 [Start with a text file](../TakeFive/WRITING.md) · [Exact commands](../TakeFive/README.md#produce-a-vertical-series) · [Render costs and checks](production.md) · [Original plan](implementation-plan.md)
 
+## December 20, 2026 · Library staging
+
+The [No Vacancy scripts](../TakeFive/examples/no-vacancy/) exercise a reception
+counter, a key passing to a guest and a ring box in his room. Local Qwen,
+the room solver and Blender now use the same catalog. The first voiced
+rehearsal runs 26.46 seconds. A missing pickup hand and the camera clipping
+the held key were corrected in the generator. The photographic pass is under
+review. The existing published episodes are untouched.
+
 ## December 20, 2026 · Local studio upgrade
 
 **Second Slice** · [Saturday at Four](../TakeFive/Watch/second-slice/01.mp4)

@@ -167,31 +167,44 @@ def costs(project, run, delivery=None, *, photos=ROOT/"work"/"opening-frames", m
 
 def prop_cuts(project, scene, timing, state, prop):
     """Trace real reference inputs. A matching hash alone can't certify a visible result."""
-    from .screenplay import tag
-    key = "prop_"+tag(prop)
-    expected = state["references"].get(key)
+    from .prop_photos import photo
+    info = state.get("props",{}).get(prop,{})
     openings = extension.opening_records(project)
     cuts = []
     for shot, start, length in zip(scene["shots"],timing["starts"],timing["lengths"],strict=True):
         if prop not in shot.get("props",{}):
             continue
         name = shot["id"]
+        obj = shot.get("objects",{}).get(prop,{})
+        key = photo(prop,info,obj.get("start"))
+        expected = state["references"].get(key)
         if not expected or openings.get(name,{}).get("references",{}).get(key)!=expected:
             raise ValueError(f"{name} has no matching opening reference for {prop} in {project}")
+        if obj:
+            verified(project/"looks"/(key+".png"),expected)
         if sha := openings[name].get("sha256"):
             verified(project/"looks"/(name+".png"),sha)
         cuts.append({"shot":name,"holder":shot["props"][prop],"location":shot["place"],
                      "frame":start+min(FPS//2,length//2)})
+        if obj:
+            cuts[-1].update(asset=obj["start"]["asset"],reference_sha256=expected)
+        if obj and obj["start"]["asset"]!=obj["end"]["asset"]:
+            last = photo(prop,info,obj["end"])
+            final = state["references"].get(last)
+            if final and openings.get("end_"+name,{}).get("references",{}).get(last)==final:
+                verified(project/"looks"/(last+".png"),final)
+                cuts.append({**cuts[-1],"frame":start+length-1,"asset":obj["end"]["asset"],"reference_sha256":final})
     if not cuts:
         raise ValueError(f"No shots show {prop} in {project}")
-    return {"name":prop,"reference_sha256":expected,"cuts":cuts}
+    return {"name":prop,"reference_sha256":cuts[0].get("reference_sha256",expected),"cuts":cuts}
 
 
 def prop_sheet(paths, results, target):
     """Decode frames from verified movies so changes in appearance are easy to see."""
     from PIL import Image, ImageDraw, ImageFont
-    if len({r["prop"]["reference_sha256"] for r in results})!=1:
-        raise ValueError("The prop reference changed between episodes")
+    for older,newer in zip(results,results[1:]):
+        if older["prop"]["cuts"][-1].get("reference_sha256",older["prop"]["reference_sha256"]) != newer["prop"]["reference_sha256"]:
+            raise ValueError("The prop reference changed between episodes")
     if target.suffix.lower() not in (".png",".jpg",".jpeg"):
         raise ValueError("Use a .png or .jpg file for the prop review")
     cells = [(p,c) for p,r in zip(paths,results,strict=True) for c in r["prop"]["cuts"]]
@@ -295,8 +308,13 @@ def compare_edits(before, after):
         plate = "set_"+tag(place)
         compare(f"{place} set",old["references"].get(plate),new["references"].get(plate))
     for prop in sorted({k for s in b for k in s["props"]} & old["props"].keys()):
-        key = "prop_"+tag(prop)
-        compare("@"+prop,old["references"].get(key),new["references"].get(key))
+        from .prop_photos import photo
+        info = old["props"][prop]
+        key = photo(prop,info,info.get("physical"))
+        first_seen = next(s for s in b if prop in s["props"])
+        opening = first_seen.get("objects",{}).get(prop,{}).get("start")
+        compare("@"+prop,old["references"].get(key),
+                new["references"].get(photo(prop,new["props"][prop],opening)))
     # Check the images actually fed to each opening as well as the series library.
     # A new reverse angle or outfit can legitimately require a new reference.
     references = None

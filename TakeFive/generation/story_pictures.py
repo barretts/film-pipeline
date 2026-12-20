@@ -5,6 +5,7 @@ import json
 
 from takefive.script import binary, digest
 from takefive.casting import camera_view
+from takefive import prop_photos
 from takefive.screenplay import active_cast, tag
 from steering.rooms import SURFACES, scene_order
 
@@ -103,7 +104,68 @@ def dialogue_direction(shot, labels, setting, style, lines, start, end, guided):
     return prompt, locked, prefix+focus+"\n"+spoken+tail+sound
 
 
-def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None):
+def grounded_frames(shot,stage,recipe,diagram,projections):
+    """Preserve room orientation without turning tiny set dressing into giant foreground props."""
+    room = stage["sets"][shot["set"]]
+    cam = shot["camera"]
+    if not room.get("furniture") or cam["view"]=="insert":
+        return
+    recipe["prompt"] = re.sub(r"\b(?:(?:locked|fixed) )?tripod\b","stationary framing",recipe["prompt"],flags=re.I)
+    samples = (projections or {}).get(shot["id"],{}).get("projection",[])
+    if not samples:
+        return
+    people = samples[0]["people"]
+    roles = list(shot["actors"])
+    if cam["view"]=="wide":
+        # Close product plates in a distant shot caused floating, life-size objects.
+        if room["kit"]=="reception" and len(roles)==2 and not shot["props"] and not any(
+                o["start"]["holder"] for o in shot.get("objects",{}).values()):
+            recipe["prompt"] += (" Clear polished floor. Both people's hands are empty. "
+                                 "A walnut counter with a narrow top. All small items rest on the counter.")
+        return
+    if recipe.pop("custom_wall",False) or room["kit"]!="reception" or cam["focus"] not in people or cam.get("coverage")=="pair":
+        return
+    role = cam["focus"]
+    body = people[role]
+    # The desk is the same axis as in steering.furniture. Determine which side
+    # the camera sees from actual rig positions, independent of character names.
+    behind = body["mark"][1] > room["furniture"]["reception"]["xyz"][1]
+    wall = ("Immediately behind the clerk is the teal wall with its neat brass hooks. "
+            "The clerk is standing BEHIND the walnut reception counter, its ledge in the foreground."
+            if behind else "Behind the guest the lobby recedes into blue glass entry doors with warm brass handles. "
+                           "The guest faces the reception counter at the bottom of the frame.")
+    refs = recipe["references"]
+    if not refs or refs[-1]!=diagram or len(refs)<3:
+        return
+    # The shoulder itself is already in the diagram. A second portrait can produce a third person.
+    shoulder = cam.get("coverage")=="shoulder"
+    person = stage["cast"][role]
+    pose = "One person alone."
+    if shoulder:
+        partner = people[cam["partner"]]
+        edge = "left" if partner["face"][0] < body["face"][0] else "right"
+        pose = f"A single blurred shoulder from behind at the extreme {edge} edge. Only one face is visible."
+    recipe["references"] = [diagram,*refs[1:-2 if shoulder else -1]]
+    gaze = "left" if body["look"][0] < body["face"][0] else "right"
+    messages = [f"Transform the staging diagram in image 1 into a natural cinematic photograph. {wall}",
+                "Keep the exact camera position, framing, scale and layout in image 1. "
+                "Replace the figure with the real person in image 2, retaining their face and clothing exactly.",
+                f"{person['description']} {pose} Eyes directed slightly toward screen {gaze}. "
+                "Both eyes and mouth are in focus, lips relaxed, face mostly frontal."]
+    for index,name in enumerate(shot["props"],3):
+        track = shot.get("objects",{}).get(name)
+        if track:
+            obj = track["start"]
+            label = prop_photos.description(stage["props"][name],obj)
+            action = "held between the fingers near the chest" if obj["holder"]==role else "resting on the desk"
+            messages.append(f"Image {index} is the exact small object {action}. {label}")
+    if shot["props"]:
+        messages.append(shot["script"])
+    messages.append("Photorealistic film still. Soft warm hotel lighting, realistic skin and hair. No text.")
+    recipe["prompt"] = " ".join(messages)
+
+
+def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None,projections=None):
     """Register openings and requested endpoints to the same physical stage."""
     shots = stills["shots"]
     layouts = {}
@@ -113,7 +175,8 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None)
         place = shot["set"]
         room = stage["sets"][place]
         name,cam = shot["id"],shot["camera"]
-        if not notes and cam["view"]=="insert" and not shot.get("slide"):
+        tracked = {n:obj for n,obj in shot.get("objects",{}).items() if n in shot["props"]}
+        if not notes and cam["view"]=="insert" and not shot.get("slide") and not tracked:
             continue
         if (notes and cam["view"]=="insert" and not shots[name]["references"] and not shot["actors"] and
                 not shot["props"] and notes[name].get("override","").strip().lower() in ("","free","same")):
@@ -121,7 +184,7 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None)
             # A view of an empty table would replace the requested subject.
             previous = None
             continue
-        key = name if notes else (place,cam["view"],cam["focus"],cam.get("side"),tuple(shot["actors"]))
+        key = name if notes or shot.get("objects") else (place,cam["view"],cam["focus"],cam.get("side"),tuple(shot["actors"]))
         if key not in layouts:
             ref = "blocking_"+name
             source = (equivalents or {}).get(name,project/"blocking"/manifest[name]["picture"])
@@ -146,8 +209,18 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None)
             recipe["prompt"] = (f"Recreate image {index} as a realistic overhead photograph with the exact "
                 f"object from image 1. Entire frame is flat {SURFACES[room.get('kit','neutral')]}. "
                 +shot["script"]+" Macro cinematography, soft amber lighting, realistic anatomy.")
+        if tracked and shot.get("hands"):
+            fingers = []
+            for i,person in enumerate(shot["hands"]):
+                clothes = shot["cuffs"][person]
+                skin = "deep brown" if clothes["skin"]=="855444" else "light"
+                edge = ("far" if i==0 else "near") if shot.get("slide") else "right"
+                fingers.append(f"A {skin} hand enters from the {edge} edge.")
+            recipe["prompt"] += " "+" ".join(fingers)+" Show only hands and the object. No faces."
+        grounded_frames(shot,stage,recipe,layouts[key],projections)
         if notes:
             if (previous and previous["set"]==place and previous["camera"]==cam and
+                    previous.get("objects")==shot.get("objects") and
                     len(shot["actors"])==1 and shot["actors"].keys()==previous["actors"].keys()
                     and cam.get("move")=="still" and not shot["props"] and not previous["props"]):
                 # Begin a continuous performance in the same pose as the preceding cut.
@@ -186,6 +259,25 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None)
                 shots[end]["references"] = [ref,*recipe["references"][:-1]]
                 shots[end]["prompt"] = ("Recreate image 1 as a real film still. Match its object and hand "
                     "positions precisely. Image 2 supplies the object design. "+ending)
+            if tracked and cam["view"]=="insert" and not override:
+                targets = [prop_photos.photo(n,stage["props"][n],obj["end"]) for n,obj in tracked.items()]
+                subjects = " ".join(f"Image {i} supplies the exact {prop_photos.description(stage['props'][n],obj['end'])}."
+                                    for i,(n,obj) in enumerate(tracked.items(),2))
+                # Reconditioning on frame one here often reproduces the beginning of
+                # the action unchanged. Use the actual final pose plus its product view.
+                view = "Directly overhead." if shot.get("overhead") or shot.get("slide") else "Tight detail insert."
+                texture = SURFACES[room.get("kit","neutral")]
+                grip = next((o["end"]["holder"] for o in tracked.values() if o["end"]["holder"]),None)
+                hand = ""
+                if grip in shot.get("cuffs",{}):
+                    skin = "deep brown" if shot["cuffs"][grip]["skin"]=="855444" else "light"
+                    hand = f"A single {skin} hand lifts the object clear of the surface, pinched between thumb and forefinger."
+                elif shot.get("slide"):
+                    hand = "Object at the lower third of the image. Only fingertips at the very edges of the frame."
+                shots[end].update(references=[ref,*targets],
+                    prompt=(f"Recreate image 1 as a live action macro photograph. {view} Match its positions and scale. "
+                            f"Warm amber lighting on a {texture} tabletop. No faces, writing or extra objects. "
+                            +subjects+" "+hand+" "+ending))
             motion["shots"][name]["end_frame"] = last
 
 
@@ -223,8 +315,17 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
         still("set_"+tag(place),f"One establishing photograph of an empty {place}. {p['appearance']}. "
               "Show the layout and practical lighting clearly. Unoccupied, no people.")
     for prop,p in state["props"].items():
-        still("prop_"+tag(prop),f"A single prop photograph, {p['appearance']}. Plain neutral backdrop.",
-              size=[512,512])
+        if not p.get("physical"):
+            still("prop_"+tag(prop),f"A single prop photograph, {p['appearance']}. Plain neutral backdrop.",
+                  size=[512,512])
+    for prop,p,pose in prop_photos.inventory(plan):
+        ref = prop_photos.photo(prop,p,pose)
+        if ref not in photos:
+            still(ref,"A single realistic product photograph of the exact object in image 1. "
+                  "Preserve its shape, components, proportions, orientation and visible state. "
+                  +prop_photos.description(p,pose)+" Soft light, plain warm grey studio background. "
+                  "Only the object, no hands, no people.",[prop_photos.reference(p,pose)],
+                  size=[512,512],look="Photorealistic materials, precise edges.")
     groups = active_cast(plan["shots"])
     for i,shot in enumerate(plan["shots"]):
         roles = scene_order(plan,groups[i],shot)
@@ -277,9 +378,13 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
             cast.append(ref)
             labels.append(f"{name}, {person['appearance']}. {outfit}")
         for prop,owner in shot["props"].items():
-            cast.append("prop_"+tag(prop))
+            p = state["props"][prop]
+            pose = shot.get("objects",{}).get(prop,{}).get("start")
+            cast.append(prop_photos.photo(prop,p,pose))
+            if pose:
+                owner = pose["holder"]
             holder = f" Held by {owner}." if owner in shot["visible"] else ""
-            labels.append(state["props"][prop]["appearance"]+holder)
+            labels.append((prop_photos.description(p,pose) if pose else p["appearance"])+holder)
         for ref in cast:
             motion["cast_crops"][ref] = [0,0,1,1]
         framing = CAMERAS[shot["camera"]]
@@ -359,13 +464,23 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
             elif "overhead" in (shot.get("lens") or "").lower():
                 setting = "Top-down flat lay, only the object and tabletop fill the entire frame. Empty edges."
             objects = " ".join(f"Image {j+1}: {label}." for j,label in enumerate(labels))
-            still(key,f"Cinematic macro close-up. {objects} {shot['opening']} {framing}. "
+            motion_props = [o for n,o in shot.get("objects",{}).items() if n in shot["props"] and o["start"]!=o["end"]]
+            opening = shot["opening"]
+            if motion_props:
+                obj = motion_props[0]
+                opening = ("Held in one hand, just above the surface." if obj["start"]["holder"] else
+                           "Resting on the surface, still untouched. Fingertips approach from the edge of frame.")
+                room = state["places"][shot["place"]]
+                setting = SURFACES[room["kit"]]+" tabletop filling the frame, warm light, no faces."
+            still(key,f"Cinematic macro close-up. {objects} {opening} {framing}. "
                   f"Match the entire object in each photograph, in exact detail. No faces. "
                   f"Defocused background in {shot['place']}. {setting}",cast,persistent=False)
         else:
             still(key,f"Film still. {framing}. {occupants} {shot['opening']} Image 1 supplies only the location "
                   f"and light. {setting} {descriptions} Match each person's exact face, hair and clothing. "
                   "One full-bleed frame, spontaneous dramatic moment, no montage.", [location,*cast],persistent=False)
+        if shot.get("view") and shot["view"] in state["places"][shot["place"]].get("views",{}).values():
+            photos[key]["custom_wall"] = True
         refs = " ".join(f"<Picture {j+1}> shows {label}." for j,label in enumerate(labels))
         start = timing["starts"][i]*2000
         end = start+timing["lengths"][i]*2000
@@ -415,6 +530,8 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
                 # Reassert the composition within the cut (not H3's padding).
                 # The dry performance still runs on the original speech clock.
                 anchors.append(round((timing["lengths"][i]-1)*2/3))
+        if detail and any(n in shot["props"] and o["start"]!=o["end"] for n,o in shot.get("objects",{}).items()):
+            prompt = prompt.replace("No people visible.","Only the hands and props are visible. No faces.")
         motion["shots"][key] = {"cast":cast,"seed":take_seed,
                                 "photo_frames":anchors,"prompt":prompt}
         if shot.get("end_frame_note","").casefold()=="same":

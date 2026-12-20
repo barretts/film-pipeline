@@ -85,6 +85,50 @@ def evidence(inspection, shot):
     return facts,list(dict.fromkeys(warnings))
 
 
+def prop_details(project, state, shot, samples, warnings):
+    """Report what was staged, with direct links to both kinds of reference."""
+    from .prop_photos import reference, photo
+    inventory = shot.get("objects",{})
+    rows = []
+    for key, obj in inventory.items():
+        end = obj["end"]
+        prop = state["props"][key]
+        pictures = []
+        seen = set()
+        for pose in (obj["start"],end):
+            if pose["asset"] in seen:
+                continue
+            seen.add(pose["asset"])
+            for kind,ref in (("Blender",reference(prop,pose)),("Photo",photo(key,prop,pose))):
+                if (project/"looks"/(ref+".png")).is_file():
+                    pictures.append(f'<a href="looks/{ref}.png" target="_blank"><img width="70" height="70" '
+                                    f'loading="lazy" src="looks/{ref}.png" alt="{h(pose["asset"])}"> {kind}</a>')
+        def position(pose):
+            if pose["holder"]:
+                return pose["holder"]+" ("+pose["hand"]+")"
+            return pose["support"]+"."+pose["surface"]+" "+pose["side"]
+        start = obj["start"]
+        place = position(end)
+        if start!=end:
+            place = position(start)+" → "+place
+        framed = []
+        for sample in samples or []:
+            point = sample.get("objects",{}).get(key)
+            framed.append(bool(point and 0<point[0]<1 and 0<point[1]<1 and point[2]>0))
+        if framed and not all(framed):
+            if key in shot["props"]:
+                warnings.append(f"Check @{key} framing")
+            else:
+                place += " · off camera" if not any(framed) else " · partial view"
+        label = end["asset"] if end["asset"]==start["asset"] else start["asset"]+" → "+end["asset"]
+        origin = "writer" if end["source"]=="writer" else "auto · "+end["source"]
+        rows.append(f'<p><b>@{h(key)}</b> · {h(label)} · {h(origin)} · {h(obj["interaction"])}<br>'
+                    f'{h(place)}<br>{" ".join(pictures)}<br><code>Asset {h(key)}: {h(end["asset"])}</code></p>')
+    if not rows:
+        return ""
+    return f'<details><summary>Props and continuity ({len(rows)})</summary>{"".join(rows)}</details>'
+
+
 def write(project, movie=None, *, selectors=None):
     project = Path(project).resolve()
     def optional(name):
@@ -149,6 +193,10 @@ def write(project, movie=None, *, selectors=None):
             lines.append(f'<p><a href="{quote(voice)}" target="_blank">{h(line["speaker"])}</a> '
                          f'<small>{h(line["voice"])} · {h(line["mode"]+suffix)}</small><br>{h(line["text"])}</p>')
         warnings,figures = [],[]
+        props_html = prop_details(project,state,shot,covers,warnings)
+        for message in plan.get("prop_direction",{}).get("warnings",[]):
+            if name==shots[0]["id"] or any(key in message for key in shot["props"]):
+                warnings.append(message)
         for tag,caption in ((name,"Opening"),("end_"+name,"End")):
             if (project/"looks"/(tag+".png")).is_file():
                 figures.append(f'<a href="looks/{tag}.png" target="_blank"><img loading="lazy" src="looks/{tag}.png" alt="{caption} frame">{caption}</a>')
@@ -199,6 +247,7 @@ def write(project, movie=None, *, selectors=None):
 <div class="row"><div class="pictures">{"".join(figures)}</div><div class="text">
 <strong>{h(warning)}</strong><p>{h(shot["action"])}</p>{"".join(lines)}
 <small>{h(" · ".join(facts))}</small><p class="links">{" ".join(links)}</p></div></div>
+{props_html}
 <details><summary>Direction and revision controls</summary>
 <p>{h(notes.get("reason","Written blocking"))} {h(shot.get("fallback",""))}</p>
 <p>{h(why or "No recorded change")}</p>

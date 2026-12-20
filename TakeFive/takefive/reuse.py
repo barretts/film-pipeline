@@ -42,8 +42,10 @@ def keep_from(previous, plan, names):
                      "cue","end_frame_note","partner","coverage","performance","foreground","direction","stage_direction")}
             people = {n:state["people"][n].get("actor") or state["people"][n]["appearance"] for n in roles}
             lines = [{k:v for k,v in line.items() if k!="id"} for line in s["lines"]]
-            props = {n:state["props"][n]["appearance"] for n in s["props"]}
-            return digest(scene,people,lines,props,s["place"],state["places"][s["place"]]["appearance"])
+            props = {n:[state["props"][n].get(k) for k in ("appearance","size_cm","size_asset")]
+                     for n in {*s["props"],*s.get("objects",{})}}
+            room = state["places"][s["place"]]
+            return digest(scene,people,lines,props,s["place"],room["appearance"],room.get("furniture"),s.get("objects"))
         if not old or identity(old,saved["state"])!=identity(shot,plan["state"]):
             raise ValueError(f"{name} changed. Remove --keep for this shot.")
         source = old["id"]
@@ -108,7 +110,13 @@ def dependencies(project):
     references = dict(plan["state"]["references"])
     for layout in (project/"looks").glob("blocking_*.png"):
         references[layout.stem] = checksum(layout)
+    for model in (project/"looks").glob("model_*.png"):
+        references[model.stem] = checksum(model)
     for key,record in recipe["shots"].items():
+        # A --through plan run stops before the CPU product studio.
+        for ref in record["references"]:
+            if ref.startswith("model_") and ref not in references and not (project/"prop-views.json").exists():
+                references[ref] = digest("planned",ref)
         references[key] = digest({k:v for k,v in record.items() if k!="references"},
                                  [references[name] for name in record["references"]])
     settings = {k:v for k,v in camera.items() if k not in ("cast_crops","shots","engine","guided_quality")}
@@ -118,6 +126,7 @@ def dependencies(project):
         direction = camera["shots"][name]
         result[name] = {
             "wardrobe":shot["wardrobe"],"location":shot["place"],"prop":shot["props"],
+            "prop staging":shot.get("objects"),"furniture":plan["state"]["places"][shot["place"]].get("furniture"),
             "framing":[shot["camera"],shot.get("view"),shot.get("lens") or ""],
             "cast and prop references":{k:references[k] for k in direction["cast"]},
             "ending picture":references.get("end_"+name),"opening picture":references[name],"motion seed":direction["seed"],
@@ -242,7 +251,7 @@ def guide_compatible(prior,stage,old,shot):
     if comparable(old)!=comparable(shot):
         return False
     for group,keys in (("sets",[shot["set"]]),("cast",[*shot["actors"],*shot.get("hands",[])]),
-                       ("props",shot["props"])):
+                       ("props",{*shot["props"],*shot.get("objects",{})})):
         if any(stage[group].get(k)!=prior[group].get(k) for k in keys):
             return False
     return True

@@ -166,6 +166,7 @@ def compile_script(story, args, previous, offset=0):
         context = None if not prior else {k:prior[k] for k in ("people","places","history","props")}
         if context:
             context["history"] = context["history"][-2:]
+            context["props"] = {n:{k:p[k] for k in ("appearance","owner")} for n,p in context["props"].items()}
             # A stored camera plate is not an extra location or a script fact.
             context["places"] = {k:{"appearance":v["appearance"]} for k,v in context["places"].items()}
         for role,voice in voices.items():
@@ -345,6 +346,7 @@ def produce(story, args):
     with planning_slot():
         plan, sources = compile_script(story,args,previous,len(base[2]["shots"]) if base else 0)
     framing = bind_shots(plan,args)
+    written_ends = {s["id"] for s in plan["shots"] if "end_frame_note" in s}
     plan["engine"] = getattr(args,"engine",None) or ("batch" if args.preview and not getattr(args,"classic_timing",False) else "safe")
     plan["align_words"] = getattr(args,"align_words",False)
     plan["guided_quality"] = getattr(args,"guided_quality","standard")
@@ -385,6 +387,11 @@ def produce(story, args):
     edited = read_json(args.blocking) if args.blocking else None
     if edited is not None:
         blocking.apply_cuts(plan,edited)
+    # Resolve physical state before validating reuse or starting audio and Blender.
+    from takefive.prop_tracks import endpoints, stage_objects
+    with planning_slot():
+        stage_objects(plan,args)
+    endpoints(plan,notes,written_ends)
     names = [s["id"] for s in plan["shots"]]
     if args.sample and args.sample not in names:
         raise ValueError(f"Choose a shot from this script to sample. Received {args.sample}")
@@ -440,7 +447,8 @@ def produce(story, args):
     signature = digest(inputs_signature(runtime),checksum(Path(__file__)),checksum(Path(performance.__file__)),sync,
                        dialogue_model, [checksum(p) for p in (performance.REVIEW,performance.REVIEW.with_name("review_camera.py"))] if review_faces else None,
                        checksum(Path(__file__).with_name("episode_guides.py")),
-                       [checksum(ROOT/"takefive"/file) for file in ("screenplay.py","casting.py","extension.py","voices.py","alignment.py")])
+                       [checksum(ROOT/"takefive"/file) for file in ("screenplay.py","casting.py","extension.py","voices.py","alignment.py",
+                            "prop_library.py","placement.py","prop_tracks.py","prop_direction.py","prop_photos.py")])
     key = digest("episode-v1",story,plan,args.seed,style,args.preview,signature,retakes,restages,guide_hashes,
                  blocking.version(),edited,checksum(args.blend) if args.blend else None,sorted(forced),
                  base[0]["sha256"] if base else None,
@@ -524,7 +532,9 @@ def produce(story, args):
                               photo_retries=photo_retries)
         direction.update(engine=plan["engine"],guided_quality=plan["guided_quality"])
         if args.through!="plan":
-            match_blocking(project,stage,stills,notes,direction,equivalents)
+            from takefive import prop_photos
+            prop_photos.render(project,plan)
+            match_blocking(project,stage,stills,notes,direction,equivalents,projections)
         episode_guides(project,direction,timing,guides,guide_hashes)
         for name in args.refmod:
             role = plan["shots"][names.index(name)]["visible"][0]
