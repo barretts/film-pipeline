@@ -4,6 +4,13 @@
 
 ## December 19, 2026 · Local studio upgrade
 
+**Currently in production** · Second Slice uses two screenplays, a shared
+bakery and a sealed blue invitation. Both [the premiere](../TakeFive/Watch/second-slice/01-blender.mp4)
+and [the sequel](../TakeFive/Watch/second-slice/02-blender.mp4) have voiced
+Blender rehearsals over one minute. The premiere is rendering at production
+size. Review caught an empty counter and Cal opening his mouth after a
+line had finished. Corrections are in the screenplay and automatic speech check.
+
 See the [Gemini evaluation and measured trials](gemini-evaluation.md).
 [The Night Clerk](../TakeFive/Watch/spare-key/05-preview.mp4)
 and [So Am I](../TakeFive/Watch/spare-key/06-preview.mp4) continue the native
@@ -27,6 +34,9 @@ reusing takes from two revisions.
 - Keep an earlier take with `--keep beat@revision`. Edit the source script or
   change a seed for the rest. The review page includes the command for each
   beat. Never overwrite files in a finished revision.
+- Add `Portraits: all` for new faces. In a completed movie's review, expand
+  **Cast someone in a new show** and copy an Actor line to the next script.
+  The saved actor brings a face and voice. The new role gets its own wardrobe.
 - Check-Studio.cmd checks local models and tools. Studio mode uses the
   installed word model when present and falls back to reference readings
   when absent. GPU offload depends on a compatible llama.cpp build.
@@ -35,7 +45,7 @@ reusing takes from two revisions.
 
 The [hotel script](../TakeFive/examples/spare-key/01-directed.txt) and [saved DeepSeek decisions](../TakeFive/examples/spare-key/01-direction.json) replay offline. The final film cuts to June at 9.54 seconds on “my hand.” Last Train uses the same workflow with local decisions and a new cast and prop. Both exports passed decode and cut checks. Use `--reuse-unchanged` with saved scene decisions to replan only affected beats locally. The director remains opt-in pending phone and two-viewer review. See [pilot results](director-results.md) and [commands](../TakeFive/README.md#direct-a-conversation).
 
-## Verified episodes
+## Earlier releases from December 15
 
 | Series and film | Source | Duration | Phone export | Shots | Lines |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -46,9 +56,9 @@ The [hotel script](../TakeFive/examples/spare-key/01-directed.txt) and [saved De
 | Night Desk 1 · [Midnight Liar](../TakeFive/films/night-desk/01-midnight-liar.mp4) | [01.txt](../TakeFive/examples/night-desk/01.txt) | 20.00 s | 720 × 1280 | 4 | 4 |
 | Night Desk 2 · [The Will](../TakeFive/films/night-desk/02-the-will.mp4) | [02.txt](../TakeFive/examples/night-desk/02.txt) | 20.00 s | 720 × 1280 | 4 | 4 |
 
-**Delivered and stopped on December 15, 2026.** All six releases use native H3 speech, music and a clean picture. The four main Spare Key filenames now open the current cuts. The [launcher commands](production.md#launch-and-replay) reproduced the same six movies under `Watch`. The [previous MuseTalk versions](../TakeFive/films/spare-key/earlier-musetalk/) are saved separately. Compare the [key across four episodes](../TakeFive/films/spare-key/key-continuity.jpg) and the [envelope changing hands](../TakeFive/films/night-desk/envelope-continuity.jpg).
+All six releases use native H3 speech, music and a clean picture. The four main Spare Key filenames now open the current cuts. The [launcher commands](production.md#launch-and-replay) reproduced the same six movies under `Watch`. The [previous MuseTalk versions](../TakeFive/films/spare-key/earlier-musetalk/) are saved separately. Compare the [key across four episodes](../TakeFive/films/spare-key/key-continuity.jpg) and the [envelope changing hands](../TakeFive/films/night-desk/envelope-continuity.jpg).
 
-## What works now
+## Earlier production checks
 
 - Drop numbered text files onto [Make-Episode.cmd](../TakeFive/Make-Episode.cmd) or double-click it. Enter makes a quick movie, **2** a voiced Blender rehearsal, **3** a production movie. Watch the result under `TakeFive\Watch`. Revise the text and run it again. Matching footage is reused.
 - The text supplies dialogue and story facts. The local Qwen 2.5 3B planner directs prose. Screenplays give the writer exact control over turns, pauses, camera moves and offscreen lines. An 85-second CPU rehearsal kept all 16 quotes and a key handoff across two planning calls. It used 17 shots and an editable Blender stage.
@@ -59,9 +69,9 @@ The [hotel script](../TakeFive/examples/spare-key/01-directed.txt) and [saved De
 
 ## When you return
 
-1. **Watch the two long cuts first.** Check June’s push-in in episode three, Eli reading the times in episode four, and the pace of the short replies in Night Desk. Treat these as rough cuts. Voice delivery, gaze, hand contact and prop geometry can still vary.
-2. **Try a writer-led episode.** Save the continuation as `TakeFive\examples\spare-key\05.txt`. June and Eli are in the suite. The key is at the corridor lock, June has Rose’s envelope, and the last question is “Where’s my son?” Keep the existing names and prop IDs. Run option **2** to check timing and cuts, then **1** for a quick native movie and **3** for a production export.
-3. **Polish only the weak shots.** Change text or camera direction first. Use `--sample`, `--retake`, `--restage`, a recording or an edited Blender guide when needed. The [controls](../TakeFive/README.md#choose-what-to-render) keep unrelated takes intact.
+1. **Review the current cuts.** Focus on the dialogue that carries across a change of camera, the listening actor and the recurring props. The shot review links each cut to its source.
+2. **Continue a series.** The next free filenames are `examples\spare-key\07.txt` and `examples\second-slice\03.txt` in TakeFive. Keep the existing location and character names and prop IDs. Complete the preceding movie before making the sequel. For a new show start a fresh folder with `01.txt`.
+3. **Revise from text.** Try option **5** for the rehearsal, **4** for a quick movie and **6** for production. Change only the weak beats. See [the writer's guide](../TakeFive/WRITING.md#first-cut-to-revision) for actor, guide and seed controls.
 
 ## Later, if work resumes
 
