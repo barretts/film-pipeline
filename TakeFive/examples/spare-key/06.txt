@@ -31,7 +31,7 @@ INT. Lobby
 Camera: close, quiet locked portrait
 Rose shakes her head almost imperceptibly.
 Rose (slow): I wasn't talking about [cut] the boy.
-Hold: 2.1
+Hold: 1.6
 End frame: free
 
 INT. Corridor

@@ -355,7 +355,10 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
         refs = " ".join(f"<Picture {j+1}> shows {label}." for j,label in enumerate(labels))
         start = timing["starts"][i]*2000
         end = start+timing["lengths"][i]*2000
-        lines = [e for e in events if e["mode"]=="onscreen" and shot["visible"]==[e["speaker"]]
+        # The mix can continue over a listener. The dry camera stem stops at
+        # this cut, even when H3 receives extra silent frames after the edit.
+        lines = [dict(e,samples=min(e["samples"],end-e["at_sample"])) for e in events
+                 if e["mode"]=="onscreen" and shot["visible"]==[e["speaker"]]
                  and start <= e["at_sample"] < end]
         take_seed = (retakes or {}).get(key,seed_for(seed,"motion",identities[key]))
         handles = {}

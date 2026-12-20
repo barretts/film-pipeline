@@ -422,6 +422,21 @@ class UpgradeTests(unittest.TestCase):
             self.assertEqual(events[0]["cut_method"],"whisper")
             self.assertEqual(events[0]["at_sample"]+15360,clock["starts"][1]*2000)
             self.assertFalse(read_wav(folder/"shot002-camera.wav")[0].any())
+            from story_pictures import episode_recipes
+            from takefive.casting import cast
+            cast(plan,ROOT,{}, {})
+            plan["shots"][0]["speech_handles"] = True
+            for guided in ([],["shot001"]):
+                _,motion,_ = episode_recipes(plan,clock,events,10,"cinema",True,
+                                            dialogue_model="fl2va",guided=guided)
+                first = motion["shots"]["shot001"]
+                stop = (clock["lengths"][0]+first["head"])/24
+                self.assertEqual(first["tail"],8)
+                for prompt in (first["prompt"],first["speech_retry"]):
+                    self.assertIn(f"-{stop:.2f}] S1 speaks",prompt)
+                    self.assertIn("You held </d>",prompt)
+                    self.assertNotIn("my hand.",prompt)
+                self.assertEqual(events[0]["samples"],RATE)
 
     def test_native_short_reply_uses_recording_clock_and_respects_hold(self):
         plan = screenplay("Cast Itzel (Kristin): Grey hair\nEXT. Garden\nItzel: What?\n\nHold: 3.0\nItzel: Wait.")
