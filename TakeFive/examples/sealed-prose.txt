@@ -1,0 +1,14 @@
+Prop letter: A sealed cream envelope with a round red wax seal.
+Prop mobile: A black mobile phone.
+Place letter: desk.top left
+Place mobile: desk.top right
+
+In a private office, Mina and Owen face each other across a walnut desk. Mina is a woman with short curly hair in a green jacket. Owen is a man with dark hair in a grey shirt.
+
+In close-up Mina looks at Owen and asks, "Did you know?"
+
+An insert shows Mina as she picks up @letter from the desk beside @mobile.
+
+An insert shows only their hands. Mina hands @letter to Owen.
+
+In close-up Owen looks down at @letter and whispers, "I signed it."

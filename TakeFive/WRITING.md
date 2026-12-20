@@ -329,8 +329,8 @@ different IDs, even two identical mugs. For a single action, use the
 character's name and one verb. Give the next action its own beat.
 
 Use `--studio` to let local Qwen choose models. The default workflow
-matches models by rules. With studio direction the model gets up to four suitable choices per
-prop and the available surfaces. TakeFive checks the choice and does the
+matches models by rules. With studio direction the model gets up to four
+suitable choices per prop and the available surfaces. TakeFive checks the choice and does the
 geometry locally. An unmatched prop uses a simple rehearsal shape and gets
 a warning. Find a closer model in the [illustrated catalog](assets/Blender/index.html).
 A script can settle a choice without editing the generated files.
@@ -371,13 +371,15 @@ Place tea: service.inside
 
 To stage two chairs, write `Ada sits at the table. Ben sits opposite Ada.`
 in a kitchen or cafe. Subsequent reverses keep their seats. Write
-`Ada stands up.` to release hers. The [apartment example](tests/apartment.txt)
+`Ada stands up.` to release hers. A bag left on a seat reserves that spot.
+The [apartment example](tests/apartment.txt)
 shows how to cut from both seated actors to two objects on the same table.
 
 A telephone receiver fits a `phone_base` object's `dock`. A radio fits a
 `radio_dock`. State pairs include ring cases, invitations, journals,
 laptops, phones and whole or cut cakes. The rehearsal rotates lids on
-the case and laptop. Other pairs switch models at the change.
+the case and laptop. Other pairs switch models at the change. Write
+`Mina flips @mobile.` twice to leave the phone facing its original way.
 
 For a pickup, set-down, handoff, slide or opening, use `Camera: insert`
 to see the contact. TakeFive prepares the starting and ending photographs
@@ -385,10 +387,23 @@ from the Blender guide. `End frame: same` is useful for a static cutaway.
 `End frame: free` lets the video model choose the ending. Only override
 the end when you want to change the automatic choice.
 
+Use `Cue: click` on its own line before an action. The sound follows the
+start of a pickup or opening, or the landing of a slide or set-down. For
+a knock followed by a reply, use `Cue: knock` and write the first line
+as `Mina (beat): Who's there?` to let all three knocks finish.
+
 Use the [No Vacancy scripts](examples/no-vacancy/) for a two-episode example.
 Check the matching review page in `Watch` for the selected model, placement,
 decision source and photographs. Look at the actual movie too. Fingers,
 small background items and the exact silhouette can change between shots.
+
+To check a recurring object, run this in the TakeFive folder after both
+movies finish. The sheet shows frames from the movies at the beginning
+and end of a transfer. The report checks the images used as references.
+
+~~~powershell
+.\runtime\inference-env\Scripts\python.exe -B -m takefive.review --compare --prop room_key --sheet Watch/no-vacancy/key.jpg Watch/no-vacancy/01-preview.mp4 Watch/no-vacancy/02-preview.mp4
+~~~
 
 ## Return to the same room
 

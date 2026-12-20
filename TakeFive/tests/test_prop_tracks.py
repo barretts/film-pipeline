@@ -70,6 +70,27 @@ The @book closes.
         self.assertEqual([s["objects"]["book"]["end"]["asset"] for s in plan["shots"]],
                          ["open_journal","journal"])
 
+    def test_prose_camera_words_do_not_change_a_held_prop(self):
+        shots = compile_story("""Cast Mina (Kristin): Dark hair
+Cast Owen (Ryan): Grey suit
+Prop case: A closed velvet ring box
+Asset case: ring_box
+INT. Office
+An insert shows Mina picking up @case.
+
+An insert shows Mina handing @case to Owen.
+
+Cut to a close-up of Owen looking down at @case.
+
+Close on Owen opening @case.
+
+In close up Owen looks at @case.
+""")["shots"]
+        tracks = [s["objects"]["case"] for s in shots]
+        self.assertEqual([item["interaction"] for item in tracks],["lift","handoff","keep","change","keep"])
+        self.assertEqual([item["end"]["asset"] for item in tracks],["ring_box"]*3+["open_ring_box"]*2)
+        self.assertEqual([item["end"]["holder"] for item in tracks],["Mina"]+["Owen"]*4)
+
     def test_repeated_flips_follow_current_face_across_batches_and_episodes(self):
         for first in ("Asset mobile: phone_down\n",""):
             plan = compile_story("Cast Ben (Ryan): Short hair\nProp mobile: A face down phone\n"+

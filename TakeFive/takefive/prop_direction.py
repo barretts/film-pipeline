@@ -15,20 +15,27 @@ from .script import WORK, digest
 SKILL = Path(__file__).with_name("prop-direction.md")
 ACTIONS = {
     "slide": r"slides?|push(?:es)? across|sliding",
-    "handoff": r"hands?(?: over)?|gives?|passes|presents?",
-    "place": r"puts?(?: down)?|sets?(?: down)?|places?|lays?|returns?|deposits?|leaves?",
-    "lift": r"picks? up|takes?|lifts?|grabs?|retrieves?|raises?|picks?",
+    "handoff": r"hands?(?: over)?|handing(?: over)?|gives?|giving|passes|passing|presents?",
+    "place": r"puts?(?: down)?|putting|sets?(?: down)?|setting|places?|placing|lays?|returns?|deposits?|leaves?",
+    "lift": r"picks? up|picking up|takes?|taking|lifts?|lifting|grabs?|retrieves?|raises?|picks?",
     "carry": r"carries|carrying|walks? with",
     "hold": r"holds?|holding|clutches|grips?",
-    "change": r"opens?|unseals?|closes?|shuts?|cuts?|flips?|turns? over",
+    "change": r"opens?|opening|unseals?|closes?|closing|shuts?|cuts?|flips?|turns? over",
     "rest": r"lies|rests?|sits?|stands?|remains?",
 }
 MOVES = {"lift", "carry", "hold", "handoff"}
 
 
+def physical_words(shot):
+    # A cut to a close-up of an open case neither cuts nor closes the case.
+    text = without_ids(shot.get("stage_direction") or shot["action"])
+    return re.sub(r"\b(?:close[- ]?up|close (?:shot|on|to)|cuts? (?:back )?to|"
+                  r"opens? on|opening (?:shot|frame)|setting the scene)\b"," ",text,flags=re.I)
+
+
 def intent(shot, name, people):
     """Only action text can authorize a transfer. Never infer one from dialogue."""
-    text = without_ids(shot.get("stage_direction") or shot["action"])
+    text = physical_words(shot)
     label = re.sub("[-_]", " ", name)
     noun = re.search(r"(?<!\w)" + re.escape(label) + r"(?!\w)", text, re.I)
     prefix = text[:noun.start()] if noun else text
@@ -109,11 +116,12 @@ def choices(plan):
                 states = [notes["state"]]
             elif action == "change":
                 states = list(family(hits[0]))
-                if re.search(r"\b(?:opens?|unseals?|cuts?)\b", words, re.I):
+                movement = physical_words(shot)
+                if re.search(r"\b(?:opens?|opening|unseals?|cuts?)\b",movement,re.I):
                     states = states[-1:]
-                elif re.search(r"\b(?:shuts?|closes?)\b",words,re.I):
+                elif re.search(r"\b(?:shuts?|closes?|closing)\b",movement,re.I):
                     states = states[:1]
-                elif re.search(r"\b(?:flips?|turns?\b[^.;!?]*\bover)\b",words,re.I):
+                elif re.search(r"\b(?:flips?|turns?\b[^.;!?]*\bover)\b",movement,re.I):
                     # Respect a face-down starting model even on its first mention.
                     states = [states[0] if hits[0]==states[-1] else states[-1]]
                     if not fixed:
