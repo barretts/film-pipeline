@@ -24,6 +24,8 @@ from takefive.story_audio import write_performances
 
 def options(cli):
     group = cli.add_argument_group("Vertical episodes")
+    group.add_argument("--studio",action="store_true",
+                       help="Direct locally with speech handles and installed word timing")
     group.add_argument("--align-words",action="store_true",help="Time word cuts and caption phrases with local Whisper")
     group.add_argument("--engine",choices=["safe","batch"],help="Group H3 jobs with batch (preview default), or release between shots with safe")
     group.add_argument("--guided-quality",choices=["standard","detail"],default="standard",help="Six-step guided dialogue experiment")
@@ -245,8 +247,29 @@ def saved_direction(plan, path):
     return {s["id"]:{k:s["direction"][k] for k in ("ending","lens")} for s in previous}
 
 
+def studio_options(args):
+    """Use the normal episode path and make local direction a single opt-in choice."""
+    from copy import copy
+    from takefive import alignment
+    opts = copy(args)
+    opts.scene_director = True
+    if opts.director_model and opts.director_model!="local":
+        raise ValueError("The studio preset uses local direction. Remove --studio to select a remote director.")
+    if not opts.reuse_direction or opts.reuse_unchanged:
+        opts.director_model = "local"
+    if not opts.speech_handles and opts.lip_sync!="musetalk":
+        opts.speech_handles = ["all"]
+    if not opts.align_words:
+        opts.align_words = (alignment.HOME/"base.en.pt").is_file()
+    print("Studio director",opts.director_model or "saved","/ word timing",
+          "Whisper" if opts.align_words else "reference reading",flush=True)
+    return opts
+
+
 def run(story,args):
     from takefive.director import acceleration
+    if getattr(args,"studio",False):
+        args = studio_options(args)
     with acceleration(getattr(args,"gpu_layers",0)):
         return produce(story,args)
 

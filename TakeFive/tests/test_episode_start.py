@@ -13,6 +13,37 @@ from takefive.script import dump
 
 
 class DropTests(unittest.TestCase):
+    def test_studio_uses_local_direction_and_optional_alignment(self):
+        import argparse
+        cli = argparse.ArgumentParser()
+        start.episodes.options(cli)
+        args = cli.parse_args(["--studio"])
+        with patch("takefive.alignment.HOME",self.home):
+            preset = start.episodes.studio_options(args)
+            self.assertTrue(preset.scene_director)
+            self.assertEqual(preset.director_model,"local")
+            self.assertEqual(preset.speech_handles,["all"])
+            self.assertEqual(args.speech_handles,[])
+            self.assertFalse(preset.align_words)
+            (self.home/"base.en.pt").touch()
+            args.reuse_direction = Path("saved.json")
+            preset = start.episodes.studio_options(args)
+            self.assertTrue(preset.align_words)
+            self.assertIsNone(preset.director_model)
+            args.director_model = "example/paid"
+            with self.assertRaisesRegex(ValueError,"local direction"):
+                start.episodes.studio_options(args)
+
+    def test_drop_can_start_director_and_open_local_review(self):
+        with patch.object(sys.stdin,"isatty",return_value=True), \
+                patch("builtins.input",side_effect=["4","R"]), \
+                patch.object(start,"produce",return_value=("movie",self.home)) as run, \
+                patch.object(start.os,"startfile",create=True) as open_file:
+            start.start(self.options)
+        self.assertEqual(run.call_args.args[-1],"preview")
+        self.assertTrue(run.call_args.args[0].studio)
+        open_file.assert_called_once_with(self.home/"review.html")
+
     def setUp(self):
         work = tempfile.TemporaryDirectory()
         self.addCleanup(work.cleanup)

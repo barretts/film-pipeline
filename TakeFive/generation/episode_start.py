@@ -142,10 +142,13 @@ def start(args):
             print("\n1   Quick movie with sound and music (recommended first)")
             print("2   Blender preview with sound, before using the GPU")
             print("3   Production movie with sound and music")
-            choice = input("\nPress Enter for 1, or type 2 or 3\n").strip() or "1"
-            if choice not in ("1","2","3"):
-                raise ValueError("Choose 1, 2 or 3")
-            mode = {"1":"preview","2":"guides","3":"production"}[choice]
+            print("4   Quick movie with a local AI director and native dialogue timing")
+            choice = input("\nPress Enter for 1, or type 2, 3 or 4\n").strip() or "1"
+            if choice not in ("1","2","3","4"):
+                raise ValueError("Choose 1, 2, 3 or 4")
+            if choice=="4":
+                args.studio = True
+            mode = {"1":"preview","2":"guides","3":"production","4":"preview"}[choice]
         else:
             mode = "preview"
         video,project = produce(args,jobs,mode)
@@ -166,8 +169,8 @@ def start(args):
         raise SystemExit(1)
     if interactive:
         try:
-            answer = input("\nW to watch, E for editable files, or Enter to finish\n").strip().lower()
+            answer = input("\nW to watch, R to review the shots, E for editable files, or Enter to finish\n").strip().lower()
         except EOFError:
             return
-        if answer in ("w","e"):
-            os.startfile(video if answer=="w" else project)
+        if answer in ("w","e","r"):
+            os.startfile(video if answer=="w" else project/"review.html" if answer=="r" else project)

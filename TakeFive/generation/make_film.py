@@ -246,7 +246,11 @@ def main():
     if (args.scene_director or args.bookends or args.director_model or args.vertical or args.series or args.extend or args.preview or args.social or args.score or args.sample
             or args.through!="film" or args.cast or args.save_actor
             or args.guide or args.blocking or args.blend or args.retake or args.restage or args.voice or args.recording
-            or args.episode!=1 or args.lip_sync!="auto" or args.framing
+            or args.episode!=1 or args.lip_sync!="auto" or args.framing or args.studio
+            or args.keep or args.refmod or args.turnaround or args.actor_view or args.gpu_layers
+            or args.speech_handles or args.reuse_direction or args.reuse_unchanged or args.engine
+            or args.align_words or args.classic_timing or args.quiet_guide or args.guided_quality!="standard"
+            or args.sample_lora
             or is_screenplay(story)):
         args.out = args.out or ROOT/"output"/"series"
         print(episodes.run(story,args),flush=True)

@@ -2,6 +2,24 @@
 
 [Start with a text file](../TakeFive/WRITING.md) · [Exact commands](../TakeFive/README.md#produce-a-vertical-series) · [Render costs and checks](production.md) · [Original plan](implementation-plan.md)
 
+## December 19, 2026 · Local studio upgrade
+
+See the [Gemini evaluation, trials and receipts](gemini-evaluation.md). The
+newest [Guest cut](../TakeFive/Watch/guest-studio/01-preview.mp4) combines
+eight verified takes from two revisions. The first
+[Night Clerk cut with corrected wardrobe](../TakeFive/Watch/spare-key/05-preview.mp4)
+uses two new clips and eight cached clips. Both are 720 × 1280 phone
+exports of preview renders, with a continuous score and native speech.
+
+- Drop a script on Make-Episode.cmd and choose 4 to try local AI direction.
+  Press R to review the shots. Options 1–3 remain available.
+- Keep an earlier take with `--keep beat@revision`. Edit the source script or
+  change a seed for the rest. The review page includes the command for each
+  beat. Never overwrite files in a finished revision.
+- Check-Studio.cmd checks local models and tools. Studio mode uses the
+  installed word model when present and falls back to reference readings
+  when absent. GPU offload depends on a compatible llama.cpp build.
+
 ## Scene director pilot
 
 The [hotel script](../TakeFive/examples/spare-key/01-directed.txt) and [saved DeepSeek decisions](../TakeFive/examples/spare-key/01-direction.json) replay offline. The final film cuts to June at 9.54 seconds on “my hand.” Last Train uses the same workflow with local decisions and a new cast and prop. Both exports passed decode and cut checks. Use `--reuse-unchanged` with saved scene decisions to replan only affected beats locally. The director remains opt-in pending phone and two-viewer review. See [pilot results](director-results.md) and [commands](../TakeFive/README.md#direct-a-conversation).
