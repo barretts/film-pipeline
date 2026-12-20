@@ -315,10 +315,28 @@ class UpgradeTests(unittest.TestCase):
         self.assertEqual(concerns(uncertain),[])
         lag = dict(clean,dialogue=dict(voiced=35,peak=.78,zero_lag=.05,mouth_lag_frames=6))
         self.assertEqual(concerns(lag),["speech timing"])
+        bridge = dict(clean,dialogue=dict(voiced=18,peak=.679,zero_lag=.255,mouth_lag_frames=-7))
+        self.assertEqual(concerns(bridge),["speech timing"])
+        bridge["dialogue"]["voiced"] = 8
+        self.assertFalse(concerns(bridge))
         zoom = dict(clean,camera={"max":1.23,"corner_delta_p90":25,"inspect":"movement"})
         self.assertLess(rank(clean),rank(zoom))
         self.assertLess(rank(zoom),rank(dict(clean,frozen=True)))
         self.assertFalse(any(defects(zoom)))
+
+    def test_locked_listener_keeps_coverage_when_the_preceding_confession_changes(self):
+        from takefive.scene_director import revise_saved
+        old = dict(coverage="angled")
+        saved = dict(dependencies=dict(shot001="a",shot002="b"),beats=dict(shot001="truth",shot002="reaction"),
+                     decisions=dict(shot001=old,shot002=old))
+        schema = dict(properties={k:dict(properties=dict(coverage=dict(enum=["tight","angled"])))
+                                  for k in ("shot002","shot003")})
+        next_rows = dict.fromkeys(schema["properties"],dict(coverage="tight"))
+        data,changed = revise_saved(saved,dict(shot002="c",shot003="d"),schema,next_rows,
+                                    dict(shot002="truth",shot003="reaction"),locked=["shot003"])
+        self.assertEqual(changed,["shot002"])
+        self.assertEqual(data["shot003"],old)
+        self.assertEqual(data["shot002"]["coverage"],"tight")
 
     def test_rooms_and_physical_scale_survive_continuation(self):
         from steering.episode import stage_plan

@@ -123,13 +123,17 @@ def beat_dependencies(plan,scene,schema,*,legacy=False):
     return keys
 
 
-def revise_saved(saved,keys,schema,local,identities=None):
+def revise_saved(saved,keys,schema,local,identities=None,locked=()):
     prior = saved.get("dependencies")
     if not prior:
         raise ValueError("Replay the original script once to save per-shot dependencies")
     old = {beat:k for k,beat in saved.get("beats",{}).items()}
     match = {k:old.get(identities[k]) if old and identities else k for k in keys}
-    kept = {k for k in keys if prior.get(match[k])==keys[k] and match[k] in saved["decisions"]}
+    # An explicit performance lock keeps the original direction when only
+    # the context changes. Schema validation, keep_from and stage_kept still
+    # check the shot, cast, recording and duration before any media is used.
+    kept = {k for k in keys if (prior.get(match[k])==keys[k] or k in locked)
+            and match[k] in saved["decisions"]}
     answer = {k:saved["decisions"][match[k]] if k in kept else local[k] for k in keys}
     # A changed beat may have supplied the only shoulder angle in the old cut.
     eligible = [k for k in keys if "shoulder" in schema["properties"][k]["properties"]["coverage"]["enum"]]
@@ -222,7 +226,7 @@ def direct(plan,args):
         old = saved.get("version",1)==1
         expected = beat_dependencies(plan,scene,schema,legacy=True) if old else keys
         if getattr(args,"reuse_unchanged",False):
-            answer,revised = revise_saved(saved,expected,schema,local,identities)
+            answer,revised = revise_saved(saved,expected,schema,local,identities,getattr(args,"keep",()))
             print("Local revision of",", ".join(revised) or "no shots",flush=True)
         else:
             if saved["input"]!=signature or saved.get("dependencies",expected)!=expected:

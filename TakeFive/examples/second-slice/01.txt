@@ -73,9 +73,10 @@ Mara: You said your divorce wasn't final.
 Hold: 2.9
 
 [beat:same]
-Cal draws a breath. He says it before he can change his mind.
-Cal (quietly): It isn't. I'm marrying [cut] my wife again.
-Hold: 1.9
+Camera: shoulder over Mara, locked tripod
+Cal meets her gaze. His jaw tightens.
+Cal (quietly): It never was. I'm marrying [cut] my wife again.
+Hold: 1.65
 
 [beat:reaction]
 Mara listens, stunned. She blinks very slowly, lips closed.
@@ -83,7 +84,8 @@ Hold: 2.15
 End frame: free
 
 [beat:memory]
-Cal looks her in the eye for the first time.
+Camera: close, locked tripod, gaze right
+Cal looks straight at her. His voice softens. He is alone in frame.
 Cal: She lost ten years, Mara. She thinks it's the day before our wedding.
 Hold: 5.25
 

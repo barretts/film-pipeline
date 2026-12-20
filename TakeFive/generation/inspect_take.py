@@ -37,7 +37,7 @@ def concerns(assessment):
     speech = assessment.get("dialogue",{})
     camera = assessment.get("camera",{})
     issues = []
-    if (speech.get("voiced",0)>=24 and abs(speech.get("mouth_lag_frames",0))>=5
+    if (speech.get("voiced",0)>=16 and abs(speech.get("mouth_lag_frames",0))>=5
             and speech.get("peak",0)>.50 and speech.get("peak",0)-speech.get("zero_lag",0)>.25):
         issues.append("speech timing")
     if (camera.get("inspect") and camera.get("corner_delta_p90",0)>18 and
