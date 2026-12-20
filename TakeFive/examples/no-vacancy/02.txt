@@ -32,6 +32,7 @@ The dark green @promise rests on the bedside cabinet.
 [beat:reveal]
 Camera: insert, locked tripod
 Hold: 3.1
+Cue: click
 Dean opens @promise to reveal a single diamond ring inside.
 
 [beat:ring]
@@ -46,8 +47,8 @@ Rae takes a breath and meets his eyes.
 Rae: No, Dean. We buried an empty coffin.
 
 [beat:knock]
-Camera: close, steady
+Camera: close, locked tripod, Dean's face fills the frame against soft teal curtains
 Cue: knock
 Hold: 2.9
-Dean turns toward the sound at the door.
-Dean (softly): Ben? Is that you?
+Dean freezes, then turns his eyes toward the sound at the door.
+Dean (beat, softly): Ben? Is that you?

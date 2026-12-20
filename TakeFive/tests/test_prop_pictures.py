@@ -94,9 +94,13 @@ Place key: nightstand.top left
 Sam sets @key beside @box.
 """)
         start = images["shot001"]["prompt"]
-        self.assertIn("image 1 is held in one hand",start)
-        self.assertIn("image 2 is resting on the right",start)
+        self.assertIn("image 2 is held in one",start)
+        self.assertIn("from the left edge",start)
+        self.assertIn("image 3 is resting on the right",start)
         self.assertIn("Directly overhead",start)
+        self.assertEqual(images["shot001"]["references"][0],"blocking_shot001")
+        self.assertEqual(images["shot001"]["references"][1:],images["end_shot001"]["references"][1:3])
+        self.assertIn("image 2 is resting on the left",images["end_shot001"]["prompt"])
 
     def test_arrival_does_not_ask_h3_to_reintroduce_a_frontal_guest(self):
         _,stage,images,motion,_ = self.build("""Cast Rae (Kristin): A woman in teal.

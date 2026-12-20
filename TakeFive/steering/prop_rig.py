@@ -7,7 +7,7 @@ from mathutils import Euler, Vector
 
 from takefive import stage
 from takefive.placement import model
-from takefive.prop_library import catalog
+from takefive.prop_library import catalog, MOVE_START, MOVE_END
 
 
 def append_assets(keys):
@@ -235,11 +235,11 @@ def hand_motion(root, pos, rot, item, obj, p, frame, lid=None):
         if obj["interaction"]=="handoff":
             away = smooth((p-.45)/.29) if side<0 else 1-smooth((p-.27)/.31)
         elif obj["interaction"]=="place":
-            away = smooth((p-.81)/.17)
+            away = smooth((p-MOVE_END)/.17)
         elif obj["interaction"]=="change":
             away = max(1-smooth(p/.24),smooth((p-.62)/.31))
         else:
-            away = 1-smooth(p/.16)
+            away = 1-smooth(p/MOVE_START)
         hand.location = (pos+rot.to_matrix() @ Vector(point)-root.location+
                          Vector((side*.20*away,0,.006+.04*away)))
         hand.keyframe_insert(data_path="location",frame=frame)
@@ -271,7 +271,7 @@ def transform(pose, item, track, shot, room, rigs, resolved):
         contact = insert_point(track,room,shot)
         if track["start"].get("xyz") or track["end"].get("xyz"):
             contact += Vector((0,-.03,.135))
-    hanging = special=="hanging" or (owner and special=="table" and key in
+    hanging = special=="hanging" or (owner and special=="table" and not shot.get("overhead") and key in
                 ("key","hotel_key","pendant","handbag","suitcase","briefcase","shopping_bag","duffel"))
     rotation = Euler((math.pi/2 if hanging else 0,0,0))
     if hanging and owner in shot["actors"]:
@@ -288,7 +288,7 @@ def animate(tracks, shot, room, rigs, supports, frame, t):
     if not tracks:
         return
     p = t/(shot["frames"]-1)
-    phase = smooth((p-.16)/.65)
+    phase = smooth((p-MOVE_START)/(MOVE_END-MOVE_START))
     objects = shot.get("objects",{})
     if any(pose["holder"] in shot["actors"] for obj in objects.values()
            for pose in (obj["start"],obj["end"])):

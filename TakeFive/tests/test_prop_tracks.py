@@ -205,6 +205,36 @@ Ada stands up.
         self.assertGreater(b["objects"]["bag"]["start"]["xyz"][1],b["objects"]["mug"]["start"]["xyz"][1])
         self.assertEqual(c["objects"],d["objects"])
 
+    def test_physical_click_and_a_knock_before_a_reply_follow_the_film_clock(self):
+        import numpy as np
+        from takefive.story_audio import write_performances, practical, RATE
+        from takefive.prop_library import MOVE_END
+        shot = compile_story("""Cast Ben (Ryan): Short hair
+Prop key: A brass key
+INT. Suite
+Camera: insert
+Cue: click
+Ben sets @key on the nightstand.
+""")["shots"][0]
+        track = np.zeros(3*RATE)
+        practical(track,shot,0,len(track),np.random.default_rng(3))
+        onset = np.where(np.abs(track)>.001)[0][0]/RATE
+        self.assertAlmostEqual(onset,MOVE_END*(3-1/24),places=3)
+        for delivery in ("beat","tight"):
+            plan = compile_story(f"""Cast Ben (Ryan): Short hair
+INT. Suite
+Cue: knock
+Ben ({delivery}): Hello?
+""")
+            with tempfile.TemporaryDirectory() as temp, patch("takefive.story_audio.speech") as voice:
+                voice.return_value = (None,np.sin(.1*np.arange(RATE)),[])
+                _,events = write_performances(plan["shots"],Path(temp),Path(temp)/"cache",4)
+            start = events[0]["at_sample"]/RATE
+            if delivery=="beat":
+                self.assertGreater(start,1.16)
+            else:
+                self.assertLess(start,.45)
+
     def test_all_room_layouts_clear_door_and_stay_inside_walls(self):
         for kit in ("living","office","cafe","reception","bedroom","kitchen"):
             for obj in layout(kit).values():

@@ -14,6 +14,8 @@ PAIRS = (("ring_box", "open_ring_box"), ("invitation", "open_invitation"),
          ("phone_up", "phone_down"), ("cake", "cut_cake"))
 DOCKS = {"radio_dock": "radio", "phone_base": "handset"}
 SIDES = ("center", "left", "right", "front", "back")
+# Fraction of the shot occupied by the physical move, shared with the sound edit.
+MOVE_START, MOVE_END = .16, .81
 # Short phrases bridge screenplay vocabulary and Asset Browser names.
 ALIASES = {
     "hotel_key": ("room key", "hotel key", "key and fob", "key with a red", "key tag", "key fob"),

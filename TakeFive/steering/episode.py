@@ -231,6 +231,12 @@ def stage_plan(plan, timing, events):
         if objects:
             shots[-1]["objects"] = objects
             shots[-1]["overhead"] = "overhead" in shot.get("lens","").lower()
+            if view=="insert" and hands and changes and changes[0]["interaction"] in ("lift","place"):
+                # Approach the nearer edge. Reaching across the whole counter
+                # can hide a second object for the entire transfer.
+                contact = changes[0]["end"] if changes[0]["interaction"]=="place" else changes[0]["start"]
+                if contact.get("side")=="left" and contact.get("angle",0)==0:
+                    shots[-1]["hand_edge"] = "left"
     result = {"version":1,"title":plan["title"],"fps":24,"width":216,"height":384,
               "cast":cast,"sets":sets,"shots":shots,"props":{
                   n:{**{k:v for k,v in spec.items() if k not in ("physical","owner")},
@@ -275,9 +281,12 @@ def revise(auto, edited):
             raise ValueError(f"{shot['id']} needs at least {original['frames']} frames for its recording")
         shot["dialogue"] = original["dialogue"]
         shot["props"] = original["props"]
+        shot.pop("hand_edge",None)
         if "objects" in original:
             for field in ("objects","overhead","cuffs","hands","slide"):
                 shot[field] = original[field]
+            if "hand_edge" in original:
+                shot["hand_edge"] = original["hand_edge"]
         else:
             shot.pop("objects",None)
         if digest(shot["actors"])==shot.get("source_actors"):

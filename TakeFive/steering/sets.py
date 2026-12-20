@@ -97,7 +97,8 @@ def insert_support(shot, room, cast):
             for i,name in enumerate(shot["hands"]):
                 if track["interaction"]!="handoff" and i:
                     break
-                side = -1 if track["interaction"]=="handoff" and not i else 1
+                left = not i if track["interaction"]=="handoff" else shot.get("hand_edge")=="left"
+                side = -1 if left else 1
                 pickup_hand(root,shot["cuffs"][name],side,name)
     return root,pos
 

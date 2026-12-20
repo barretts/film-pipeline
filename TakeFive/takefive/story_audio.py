@@ -11,6 +11,7 @@ from .script import FPS, binary, dump
 
 
 FRAME = RATE // FPS
+KNOCKS = (.45,.80,1.16)
 VOICES = {"Kristin":"en_US-kristin-medium","Ryan":"en_US-ryan-medium"}
 VOICES.update({name:"kokoro:"+name for name in local_voices.ENGLISH})
 
@@ -177,6 +178,8 @@ def _schedule(shots,output,cache,seed,recordings,synthesize,align_words):
             words = starts_by_line.get(key,[])
             cut_method = None
             delay = .78 if line["delivery"]=="after_beat" else .32
+            if not j and shot["cue"]=="knock" and line["delivery"]=="after_beat":
+                delay = KNOCKS[-1]+.16
             if line["delivery"]=="tight":
                 onset = max(first+2*FRAME, end+3*FRAME if end else 0)
             else:
@@ -261,8 +264,15 @@ def practical(track, shot, first, length, rng):
                          "door":(103,9,.13),"bell":(820,4,.09),"click":(420,45,.09)}[cue]
     t = np.arange(round(RATE*.65))/RATE
     hit = (np.sin(2*np.pi*hz*t)+.39*rng.normal(size=len(t)))*np.exp(-t*decay)*volume
-    offsets = [.45,.80,1.16] if cue=="knock" else (np.arange(.35,length/RATE-.20,.54)
+    offsets = KNOCKS if cue=="knock" else (np.arange(.35,length/RATE-.20,.54)
                                                      if cue=="footsteps" else [.65])
+    if cue=="click":
+        from .prop_library import MOVE_START, MOVE_END
+        for name,movement in shot.get("objects",{}).items():
+            if name in shot["props"] and movement["start"]!=movement["end"]:
+                phase = MOVE_END if movement["interaction"] in ("place","slide") else MOVE_START
+                offsets = [phase*(length-FRAME)/RATE]
+                break
     for delay in offsets:
         add_audio(track,hit,first+round(delay*RATE))
 
