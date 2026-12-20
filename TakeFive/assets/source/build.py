@@ -16,7 +16,7 @@ sys.dont_write_bytecode = True
 from registry import assets
 from model import Model
 import photos
-import tableware, stationery, keepsakes, electronics, personal
+import tableware, stationery, keepsakes, electronics, personal, dressing, furniture
 
 
 def catalog_id(label):
