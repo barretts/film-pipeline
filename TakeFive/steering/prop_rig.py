@@ -162,11 +162,13 @@ def insert_point(track, room, shot):
     return sum(points,Vector()) / len(points)
 
 
-def insert_camera(shot, room):
-    tracks = [shot["objects"][n] for n in shot["props"] if n in shot["objects"]]
+def insert_camera(shot, room, props):
+    names = [n for n in shot["props"] if n in shot["objects"]]
+    tracks = [shot["objects"][n] for n in names]
     targets = [insert_point(track,room,shot) for track in tracks]
     center = sum(targets, Vector()) / len(targets)
-    sizes = [catalog().model(p["asset"])["size"] for t in tracks for p in (t["start"],t["end"])]
+    sizes = [model(props[n],t[phase]["asset"])["size"]
+             for n,t in zip(names,tracks) for phase in ("start","end")]
     handling = any(t["start"].get("holder") or t["end"].get("holder") for t in tracks)
     span = max(max(d) for d in sizes) + 2*max((c-center).length for c in targets)
     height = max(d[2] for d in sizes)
@@ -210,8 +212,14 @@ def pickup_hand(parent, person, side, holder):
     return hand
 
 
+def grip_anchor(item, side):
+    handles = item["anchors"]
+    edge = "left" if side=="L" else "right"
+    return handles.get("grip", handles.get(edge, [0,0,item["size"][2]*.5]))
+
+
 def hand_motion(root, pos, rot, item, obj, p, frame, lid=None):
-    point = item["anchors"].get("grip",[0,0,item["size"][2]*.7])
+    point = grip_anchor(item,obj["start"].get("hand") or obj["end"].get("hand"))
     if lid is not None:
         turn = Euler((lid.rotation_euler.x-lid["shut_angle"],0,0))
         point = (Vector(item["anchors"]["hinge"]) +
@@ -268,7 +276,7 @@ def transform(pose, item, track, shot, room, rigs, resolved):
         rotation.z = rigs[owner].rotation_euler.z + math.pi/2
     if special=="lock":
         rotation = Euler((math.pi,0,0))
-    offset = Vector(item["anchors"].get("grip",[0,0,item["size"][2]*.5]))
+    offset = Vector(grip_anchor(item,pose.get("hand")))
     if special=="palm":
         offset = Vector((0,.055,-.004))
     return contact - rotation.to_matrix() @ offset,rotation

@@ -11,6 +11,8 @@ from takefive.prop_library import catalog
 from takefive.prop_tracks import stage_objects
 from takefive.screenplay import screenplay
 
+TRAY = Path(__file__).with_name("tray.txt").read_text("utf8")
+
 LOBBY = """Cast June (Kristin): A woman with brown skin
 Cast Eli (Ryan): A man with dark hair
 Prop coffee: A teal ceramic mug
@@ -149,6 +151,19 @@ The @coffee rests beside the telephone.
         self.assertAlmostEqual(items["coffee"]["xyz"][2],.76749)
         self.assertAlmostEqual(items["phone"]["xyz"][0]-.0571,items["receiver"]["xyz"][0])
         self.assertAlmostEqual(items["receiver"]["xyz"][2],.80825)
+
+    def test_carry_a_loaded_tray_across_rooms_and_lower_it_on_another_surface(self):
+        plan = compile_story(TRAY)
+        start,lift,carry,land = (s["objects"]["cup"] for s in plan["shots"])
+        self.assertEqual(start["end"],lift["start"])
+        self.assertEqual(carry["start"]["place"],"Suite")
+        self.assertNotIn("xyz",carry["end"])
+        self.assertEqual(land["start"],carry["end"])
+        pose = plan["state"]["props"]["cup"]["physical"]
+        self.assertEqual(pose,land["end"])
+        self.assertEqual(pose["support"],"tray")
+        self.assertEqual(pose["place"],"Suite")
+        self.assertAlmostEqual(pose["xyz"][2],.59+.01749)
 
     def test_no_overlap_fallback_then_fail_explicit_conflicts(self):
         story = """Prop one: Diner mug

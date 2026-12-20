@@ -3,7 +3,7 @@
 import re
 
 from steering.furniture import furnish, preferred_surface
-from .placement import held, rest
+from .placement import held, rest, rotate
 from .prop_direction import direct_props, intent, MOVES
 from .prop_library import catalog, family, placement
 from .screenplay import active_cast
@@ -114,6 +114,41 @@ def room_notes(plan):
             shot.pop("prop_notes",None)
 
 
+def follow_supports(poses, rooms):
+    """Move nested contents with their support. Only the outermost prop occupies a hand."""
+    roots = {}
+    pending = set()
+
+    def resolve(name):
+        if name in roots:
+            return roots[name]
+        if name in pending:
+            raise ValueError(f"Circular prop supports involving {name}")
+        pending.add(name)
+        p = poses[name]
+        parent = p.get("support")
+        root = name
+        if parent in poses and parent not in rooms[p["place"]].get("furniture",{}):
+            root = resolve(parent)
+            host = poses[parent]
+            p = dict(p, place=host["place"], angle=host.get("angle",0)+p["turn"])
+            if "xyz" in host:
+                x,y,z = host["xyz"]
+                dx,dy = rotate(p["local"][:2],host["angle"])
+                p["xyz"] = [round(x+dx,7),round(y+dy,7),round(z+p["local"][2],7)]
+            else:
+                # The wrist defines the world transform only when Blender evaluates the rig.
+                p.pop("xyz",None)
+            poses[name] = p
+        roots[name] = root
+        pending.remove(name)
+        return root
+
+    for name in poses:
+        resolve(name)
+    return roots
+
+
 def stage_objects(plan,args=None):
     room_notes(plan)
     furnish(plan)
@@ -139,6 +174,8 @@ def stage_objects(plan,args=None):
         for name,pose in list(physical.items()):
             if pose["holder"] in group:
                 physical[name] = dict(pose,place=place)
+        follow_supports(physical,state["places"])
+        before = physical.copy()
         objects = {}
         notes = shot.get("prop_notes",{})
         preset = prepared.get(shot["id"],{})
@@ -215,11 +252,18 @@ def stage_objects(plan,args=None):
                 shot["props"][name] = end["holder"] or place
             physical[name] = end
             objects[name] = dict(start=start,end=end,interaction=action,actor=actor,recipient=recipient)
+        roots = follow_supports(physical,state["places"])
+        required = {roots[n] for n in objects}
+        starts = {**before,**{n:o["start"] for n,o in objects.items()}}
+        follow_supports(starts,state["places"])
         for name, pose in physical.items():
             if pose["place"] != place:
                 continue
-            if name not in objects and (not pose["holder"] or pose["holder"] in active):
-                objects[name] = dict(start=pose,end=pose,interaction="keep",actor="",recipient="")
+            carrier = physical[roots[name]]["holder"]
+            if carrier and carrier not in active and roots[name] not in required:
+                continue
+            obj = objects.setdefault(name,dict(interaction="keep",actor="",recipient=""))
+            obj.update(start=starts.get(name,pose),end=pose)
         if objects:
             shot["objects"] = objects
         if shot["visible"]:
@@ -228,6 +272,7 @@ def stage_objects(plan,args=None):
             if name in physical and actor in people:
                 pose = physical[name]
                 physical[name] = held(name,pose["asset"],pose["source"],place,actor,physical,people)
+    follow_supports(physical,state["places"])
     for name,pose in physical.items():
         props[name].update(physical=pose,owner=pose["holder"] or pose["place"])
     for message in warnings:

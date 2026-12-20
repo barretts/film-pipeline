@@ -103,7 +103,7 @@ def sample(a, frame):
     return path[-1],a["heading"],a["phase"]+dist,0.,p
 
 
-def make_camera(shot, room, actors):
+def make_camera(shot, room, actors, props):
     cam = shot["camera"]
     if "position" in cam and "target" in cam:
         origin = Vector((room["offset"],0,0))
@@ -164,7 +164,7 @@ def make_camera(shot, room, actors):
         pos = target+Vector((1.70*sign_x,.46,.12))
         lens = 42.
     elif cam["view"]=="insert" and any(n in shot.get("objects",{}) for n in shot.get("props",{})):
-        pos,target = prop_rig.insert_camera(shot,room)
+        pos,target = prop_rig.insert_camera(shot,room,props)
         lens = 41.
     elif cam["view"]=="insert" and shot.get("props"):
         flat = shot["placement"] in ("table","palm")
@@ -262,7 +262,7 @@ def bake(plan, dest):
             for frame in sorted({0,last,at or 0,min(last,(at or 0)+9)}):
                 shape.value = float(at is not None and (at==0 or frame>at))
                 shape.keyframe_insert(data_path="value",frame=first+frame)
-        camera, depths = make_camera(shot,room,actors)
+        camera, depths = make_camera(shot,room,actors,plan.get("props",{}))
         origin = camera.location.copy()
         cam = shot["camera"]
         move = cam.get("move","still")

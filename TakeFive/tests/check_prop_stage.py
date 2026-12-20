@@ -7,6 +7,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+TRAY = (ROOT/"tests/tray.txt").read_text("utf8")
 sys.path[:0] = [str(ROOT), str(ROOT/"steering")]
 
 OFFICE = """Cast Sam (Ryan): A man in a blue suit.
@@ -47,9 +48,10 @@ def stages():
     from takefive.screenplay import casting_notes, screenplay
 
     previous = None
-    for path in ("01.txt", "02.txt", None):
-        text = (ROOT/"examples/no-vacancy"/path).read_text("utf8") if path else OFFICE
-        plan = screenplay(casting_notes(text)[0], previous if path else None)
+    examples = ROOT/"examples/no-vacancy"
+    stories = [(examples/name).read_text("utf8") for name in ("01.txt","02.txt")]
+    for i,text in enumerate([*stories,OFFICE,TRAY]):
+        plan = screenplay(casting_notes(text)[0], previous if i==1 else None)
         stage_objects(plan)
         n = len(plan["shots"])
         timing = dict(starts=[i*24 for i in range(n)], lengths=[24]*n, frames=n*24)
@@ -101,9 +103,14 @@ def check(plan, dest):
                     error = (mesh.matrix_world.translation-Vector(p["xyz"])-offset).length
                     assert error<.0001, (shot["id"],name,error)
                     placements += 1
+                if p.get("support") in roots:
+                    origin = roots[p["support"]].matrix_world @ Vector(p["local"])
+                    assert (mesh.matrix_world.translation-origin).length<.0001, (shot["id"],name,origin)
                 if p["holder"] in shot["actors"]:
                     contact = grip(bpy.data.objects[p["holder"]],p["hand"])
-                    error = (mesh.matrix_world @ Vector(mesh["anchor_grip"])-contact).length
+                    side = "anchor_left" if p["hand"]=="L" else "anchor_right"
+                    anchor = mesh["anchor_grip"] if "anchor_grip" in mesh else mesh[side]
+                    error = (mesh.matrix_world @ Vector(anchor)-contact).length
                     assert error<.0001,(shot["id"],name,error)
                     grips += 1
             if angles:
