@@ -40,6 +40,23 @@ Bo: Are you sure?
 
 
 class UpgradeTests(unittest.TestCase):
+    def test_extension_smooths_only_quiet_unvoiced_edges_and_keeps_exact_clock(self):
+        from takefive.extension import blend_room_tone
+        left,right = (np.full(2000,x,dtype="<i2").tobytes() for x in (1200,-1200))
+        out1,out2,count = blend_room_tone(left,right,[])
+        self.assertEqual(count,960)
+        self.assertEqual((len(out1),len(out2)),(len(left),len(right)))
+        self.assertEqual((left[:-960],right[960:]),(out1[:-960],out2[960:]))
+        self.assertLess(abs(np.diff(np.frombuffer(out1+out2,"<i2"))).max(),5)
+        events = [dict(at_sample=1000,samples=960),dict(at_sample=2020,samples=800)]
+        out1,out2,count = blend_room_tone(left,right,events)
+        self.assertEqual(count,40)
+        self.assertEqual((left[:-40],right[40:]),(out1[:-40],out2[40:]))
+        for edge in [dict(at_sample=1990,samples=10),dict(at_sample=2000,samples=12),dict(at_sample=0)]:
+            self.assertEqual(blend_room_tone(left,right,[edge]),(left,right,0))
+        loud = np.full(2000,26000,dtype="<i2").tobytes()
+        self.assertEqual(blend_room_tone(left,loud,[]),(left,loud,0))
+
     def test_script_controls_foreground_listener_and_native_speech_with_three_cast(self):
         from steering.episode import stage_plan
         from takefive.casting import cast

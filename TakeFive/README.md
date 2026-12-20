@@ -209,6 +209,9 @@ The everyday Make-Episode launcher creates its own library names, such as `spare
 `--cast Iris=june` selects the current actor for a new role. To pin a version, use the exact ID printed by `--list-actors`, such as `--cast Iris=june@33eac10af8297b79`. Only identity and default voice travel to a new film. `--voice Iris=Ryan` overrides the voice independently. The installed English voices are Kristin and Ryan.
 
 Increment `--episode` for the next episode. To **append** a scene to the same edit, point `--extend` at a completed revision and keep the same preview or production size. Save the original path for later edits of the new scene.
+The join blends up to 20 ms of quiet room tone. It leaves speech, loud
+effects, shot lengths and the original picture clips intact. See
+`room_tone_blend_samples` in `extension.json` for the actual overlap.
 
 ~~~powershell
 .\Make-Film.cmd .\examples\continuity\booking-hall.txt --series return-ticket --preview --seed 5301 --lip-sync musetalk
