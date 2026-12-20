@@ -596,3 +596,70 @@ as its predecessor. Both Watch reviews link to these receipts. The
 paired checks matched all three portraits, voices, costumes, three sets
 and both objects. The latest replay took 40.17 s for measured stages
 and 13.97 s for the two exports together.
+
+### Separate the voiced rehearsal from the scored preview
+
+A rehearsal requested after a completed quick film could open the film
+when the writer pressed **R**. Both modes can use the same revision.
+Each now keeps a distinct player. The Watch shortcut ending in
+`-blender.html` opens `rehearsal.html` and plays the voiced Blender
+movie. The preview shortcut still opens `review.html` with the finished
+performances and cast selectors. Rehearsing preserves the saved cast and
+current episode pointer.
+
+I reproduced the wrong destination in a launcher test, then opened
+The Night Clerk and The Other Order through their new rehearsal links
+in offline Edge. Both stopped on the end of the requested shot within
+one frame. Both fit a 390-pixel viewport.
+
+### The Other Order
+
+The first production pass lasted 4,987.77 s across rendering stages and
+used 164.45 Wh. The score export took 24.52 s. All 18 clips were new.
+Two automatic replacements used the same photos and recordings with a
+new seed and explicit speaking direction.
+
+| Performance | First take | Selected take |
+| --- | --- | --- |
+| Cal on the hospital papers | Mouth kept moving in the silent tail. Zero-delay correlation −0.331 | Speech throughout both sentences. Correlation 0.543 with its maximum at zero |
+| Alice on her last line | Visible tears, barely any lip motion. Mouth range 0.014 | Range 0.292, peak one frame early. The tear effect is lost |
+
+Cal used FL2VA. Alice's 149-frame shot used REF2VA, the Blender push
+and a 158-frame model input. Both routes can succeed or miss the line.
+Performance measurements are estimates. Cal's “Alice, please” shot
+starts with his mouth already open. It peaks eight frames early over the
+whole clip, one frame early inside the spoken interval. I kept his
+pointing gesture and the over-the-shoulder reverse.
+
+The initial opening check replaced eight steep profiles with clearer
+views of the mouth. Several people then held both hands together in
+front of their chests. I asked for close-ups of Mara putting the call
+on speaker, Alice answering and Mara receiving the news. The local
+director revised only those three camera choices. All 17 voice files,
+the complete mix and the timing stayed identical. Use a plain
+`Camera: close` when the shot only needs a tighter face.
+
+The last shot also had `gaze left`. The first revised Blender stage
+measured −19° and picked the right-facing portrait despite a left-facing
+photo prompt. The camera now honors the eyeline for a stationary solo
+actor facing front. The corrected projection was +19° with the left
+portrait. Comparing rehearsals before and after the code fix showed
+only the last opening diagram changed. The 38 selected clips of the
+premiere and both short films replayed from cache and their three
+published movies were byte-identical to their previous versions.
+
+For “You said those were the forms”, a separate sample kept the same
+opening, recording, seed and cut. Sending the photograph and voice to
+FL2VA moved the whole-clip peak from seven frames early to one frame
+early. The 45% push also disappeared. I chose this take with
+`Motion guide: Off` for `consent`. The stronger push remains in the
+preceding draft. The trial took 182.94 s in the motion stage, using
+5.669 Wh. The 64.03 s of still work also covered the three new close-ups.
+
+~~~powershell
+.\Make-Film.cmd examples/second-slice/02.txt --series second-slice --episode 2 --seed 4102 --studio --reuse-direction examples/second-slice/02-direction.json --guide consent=off --sample consent
+~~~
+
+Use `--guide consent=blender` to compare against the guided version.
+Both cuts leave the recorded words “to bring him home” over Cal's silent
+reaction.

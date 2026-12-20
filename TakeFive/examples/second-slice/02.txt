@@ -83,7 +83,7 @@ Cal (softly): You signed the papers at the hospital. The night your father died.
 Hold: 5.0
 
 [beat:consent]
-Motion guide: Blender
+Motion guide: Off
 Mara blinks, stunned.
 Mara: You said those were the forms [cut] to bring him home.
 Hold: 2.4
