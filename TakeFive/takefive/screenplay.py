@@ -28,6 +28,35 @@ def without_ids(text):
     return PROP_ID.sub(lambda m:re.sub("[-_]"," ",m[1]),text)
 
 
+def casting_notes(text):
+    """Extract production choices before the prose planner sees the story."""
+    assigned,views = {},[]
+    body = text.splitlines(keepends=True)
+    started = False
+    for i,line in enumerate(body):
+        row = line.strip()
+        match = re.fullmatch(r"(?:Actor[ \t]+([^:]+)|Portraits)[ \t]*:(.*)",row,re.I)
+        if not match:
+            if row and not row.startswith("#") and not re.match(
+                    r"^(?:Title\s*:|(?:Cast|Wardrobe|Location|Kit|Prop|Size|Holder|Voice|Pronounce)\s+[^:]+:)",row,re.I):
+                started = True
+            continue
+        if started:
+            raise ValueError(f"Line {i+1} needs to be in the casting header before the scene")
+        role,value = (match[1] or "").strip(),match[2].strip()
+        if match[1] is not None:
+            if not role or role in assigned or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,47}(?:@[0-9a-f]{16})?",value):
+                raise ValueError(f"Line {i+1} needs one Actor Name: saved-id or saved-id@version per role")
+            assigned[role] = value
+        else:
+            names = [n.strip() for n in value.split(",")]
+            if views or not all(names) or ("all" in names and len(names)>1):
+                raise ValueError(f"Line {i+1} needs one Portraits: all or a comma-separated list of roles")
+            views = names
+        body[i] = "\n"
+    return "".join(body),assigned,views
+
+
 def prose_input(text, prior):
     """Share a Prop declaration between free prose and the full screenplay format."""
     header = re.compile(r"^[ \t]*Prop[ \t]+@?([\w-]+)[ \t]*:([^\n]*)$",re.I|re.M)
@@ -44,8 +73,8 @@ def prose_input(text, prior):
 
 def is_screenplay(text, prior=None):
     """A continuation may begin with just a line from a returning character."""
-    markers = (r"^\s*(?:(?:INT|EXT)\.\s+|(?:Title|Camera|Hold|Cue)\s*:|"
-               r"(?:Cast|Wardrobe|Location|Kit|Prop|Size|Holder|Voice|View|Pronounce)\s+[^:\n]+:)")
+    markers = (r"^\s*(?:(?:INT|EXT)\.\s+|(?:Title|Camera|Hold|Cue|Portraits)\s*:|"
+               r"(?:Cast|Actor|Wardrobe|Location|Kit|Prop|Size|Holder|Voice|View|Pronounce)\s+[^:\n]+:)")
     if re.search(markers, text, re.I | re.M):
         return True
     return any(re.search(r"^\s*" + re.escape(role) + r"\s*(?:\([^()\n]+\))?\s*:", text, re.M)
@@ -141,8 +170,13 @@ def _beat(state, directions, lines, previous, index, seconds=None, camera_note="
             "lines":lines, "seconds":seconds, "cue":cue,"lens":lens.strip(),"view":view,**framing}
 
 
-def screenplay(text, prior=None, *, offset=0):
+def screenplay(text, prior=None, *, offset=0, performers=None):
     state = deepcopy(prior) if prior else initial_state()
+    for role,info in (performers or {}).items():
+        if role not in state["people"]:
+            _declare(state,"people",role,info["appearance"],info["voice"])
+        else:
+            state["people"][role].update(info)
     scenes = []
     title = ""
     directions, lines = [], []
@@ -251,6 +285,8 @@ def screenplay(text, prior=None, *, offset=0):
                 name = name.removeprefix("@")
             if kind == "cast":
                 person = re.fullmatch(r"(.+?)\s*\((\w+)\)",name)
+                if person and person[1] in (performers or {}):
+                    raise ValueError(f"Line {number} declares {person[1]} twice. Use either Actor or Cast.")
                 if not person or person[2] not in VOICES:
                     raise ValueError(f"Line {number} needs Cast Name ({' or '.join(VOICES)})")
                 _declare(state,"people",person[1],value,person[2])

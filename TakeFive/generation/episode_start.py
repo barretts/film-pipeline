@@ -11,7 +11,7 @@ import episodes
 from takefive.casting import read_json, save_actor
 from takefive.finishing import checksum
 from takefive.production import staging
-from takefive.dailies import watch_link
+from takefive.dailies import watch_link, write
 from takefive.screenplay import tag
 from takefive.script import ROOT, digest
 
@@ -115,11 +115,16 @@ def produce(args, jobs, mode):
             project = movie.parents[1]
         else:
             project = movie.parents[2]
+            selectors = {}
+            print("To cast these performers in another script, copy a line and change the role name.")
             for role in read_json(project/"continuity.json")["people"]:
                 actor = series+"-"+tag(role)
                 if len(actor)>48:
                     actor = actor[:35]+"-"+digest(actor)[:12]
-                save_actor(project,options.library,role,actor)
+                saved = save_actor(project,options.library,role,actor)
+                selectors[role] = saved
+                print(f"Actor {role}: {saved}")
+            print("Review",write(project,movie,selectors=selectors),flush=True)
         suffix = {"preview":"-preview","guides":"-blender","production":""}[mode]
         video = watch/series/f"{number:02}{suffix}.mp4"
         watch_copy(movie,video)

@@ -1,3 +1,5 @@
+Actor Mara: second-slice-mara
+Actor Cal: second-slice-cal
 Prop invitation: A sealed cobalt blue paper envelope with a round gold wax seal. No writing.
 
 At dawn in a bakery, rain runs down the window. Mara, the baker in a mustard yellow chef jacket, faces Cal in a navy blue shirt across a pale marble island. They are alone.

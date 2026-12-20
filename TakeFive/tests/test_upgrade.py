@@ -40,6 +40,54 @@ Bo: Are you sure?
 
 
 class UpgradeTests(unittest.TestCase):
+    def test_casting_header_resolves_the_saved_voice_and_views_without_cli_flags(self):
+        from takefive.casting import save_actor, freeze
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            library = root/"actors"
+            (root/"looks").mkdir()
+            original = screenplay("Cast Tim (Ryan): Silver hair\nINT. Room\nTim: Please.")
+            episodes.cast(original,library,{}, {})
+            (root/"looks"/"face_tim.png").write_bytes(b"portrait")
+            freeze(root,original,["face_tim"])
+            who = save_actor(root,library,"Tim","the-baker")
+            args = SimpleNamespace(cast=[],voice=[],library=library,seed=4101)
+            story = ("Actor Ben: the-baker\nPortraits: Ben\nWardrobe Ben: Raincoat\n"
+                     "INT. Office\nBen: Wait.\n")
+            plan,sources = episodes.compile_script(story,args,None)
+            person = plan["state"]["people"]["Ben"]
+            self.assertEqual((person["actor"],person["wardrobe"],person["appearance"]),(who,"Raincoat","Silver hair"))
+            self.assertEqual(set(person["views"]),{"left","right"})
+            self.assertEqual(plan["shots"][0]["lines"][0]["voice"],"Ryan")
+            self.assertEqual(sources["face_ben"].read_bytes(),b"portrait")
+            pinned = story.replace("the-baker",who)
+            self.assertEqual(episodes.compile_script(pinned,args,None),(plan,sources))
+            args.cast = ["Ben="+who]
+            args.voice = ["Ben=Kristin"]
+            override,_ = episodes.compile_script(story.replace("the-baker","missing"),args,None)
+            self.assertEqual(override["shots"][0]["lines"][0]["voice"],"Kristin")
+            args.cast = []
+            with self.assertRaisesRegex(ValueError,"list-actors"):
+                episodes.compile_script(story.replace("the-baker","missing"),args,None)
+            with self.assertRaisesRegex(ValueError,"declares Ben twice"):
+                episodes.compile_script("Cast Ben (Kristin): Wrong\n"+story,args,None)
+
+    def test_casting_notes_keep_prose_and_prop_syntax_separate(self):
+        from takefive.screenplay import casting_notes, is_screenplay, prose_input
+        body = 'Ava takes the @ring. Ava asks, "Who gave it to you?"'
+        text = "Actor Ava: the-baker@abcd1234abcd1234\nPortraits: Ava, Tom\nProp ring: Gold\n\n"+body
+        self.assertTrue(is_screenplay(text))
+        story,assigned,views = casting_notes(text)
+        plain,prior = prose_input(story,None)
+        self.assertEqual(plain,body)
+        self.assertEqual(prior["props"]["ring"]["appearance"],"Gold")
+        self.assertEqual(assigned,{"Ava":"the-baker@abcd1234abcd1234"})
+        self.assertEqual(views,["Ava","Tom"])
+        for bad in ("Actor Ava: ../other","Actor Ava: baker@bad","Actor Ava: a\nActor Ava: b",
+                    "INT. Room\nPortraits: all","Portraits: Ava,","Portraits: all, Ava","Portraits: all\nPortraits: Ava"):
+            with self.subTest(bad=bad),self.assertRaises(ValueError):
+                casting_notes(bad)
+
     def test_script_can_select_staging_and_takes_on_a_drop(self):
         text = ("Cast Ann (Kristin): Red hair\nINT. Office\n[beat:door]\n"
                 "Opening seed: 3520274338\nMotion guide: Blender\nAnn: Wait.\n\n"
@@ -77,7 +125,7 @@ class UpgradeTests(unittest.TestCase):
     def test_checked_in_bakery_direction_is_replayable_with_no_model_or_cache(self):
         folder = ROOT/"examples"/"second-slice"
         args = SimpleNamespace(reuse_direction=folder/"01-direction.json",director_model=None,seed=4101,
-                               cast=[],voice=[],library=ROOT,turnaround=["all"])
+                               cast=[],voice=[],library=ROOT)
         with patch("takefive.director.ask",side_effect=AssertionError("Offline replay requested")):
             first,_ = episodes.compile_script((folder/"01.txt").read_text(encoding="utf8"),args,None)
             direct(first,args)
@@ -96,6 +144,8 @@ class UpgradeTests(unittest.TestCase):
             second,_ = episodes.compile_script((folder/"02.txt").read_text(encoding="utf8"),args,prior)
             direct(second,args)
         self.assertEqual(second["scene_direction"]["revised"],[])
+        for role in ("Mara","Cal","Alice"):
+            self.assertEqual(set(second["state"]["people"][role]["views"]),{"left","right"})
         sequel = {s["beat_id"]:s for s in second["shots"]}
         self.assertEqual(len(sequel),18)
         self.assertEqual(sequel["flour"]["partner"],"Cal")
@@ -359,6 +409,9 @@ class UpgradeTests(unittest.TestCase):
             self.assertIn("&lt;mine&gt;",page)
             self.assertIn("--retake truth=",page)
             self.assertNotIn("--keep truth@",page)
+            self.assertNotIn("Cast someone in a new show",page)
+            page = write(folder,selectors={"May":"the-baker@abcd1234abcd1234"}).read_text(encoding="utf8")
+            self.assertIn("<code>Actor May: the-baker@abcd1234abcd1234</code>",page)
             outside = folder/"accepted/picture/shot001.mp4"
             outside.parent.mkdir(parents=True)
             outside.write_bytes(b"take")

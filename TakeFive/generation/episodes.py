@@ -17,7 +17,7 @@ from takefive.director import draft, reverse_views
 from takefive.extension import prefix, prepend
 from takefive.finishing import checksum, finish, sample, write_shot_list
 from takefive.production import staging, verify_film
-from takefive.screenplay import from_draft, prose_input, screenplay, tag
+from takefive.screenplay import casting_notes, from_draft, prose_input, screenplay, tag
 from takefive.script import ROOT, WORK, digest, dump
 from takefive.story_audio import write_performances
 
@@ -121,7 +121,10 @@ def deliver(project, args):
             report = review(path)
             if report["picture_warnings"]:
                 raise ValueError(f"Check these frames before sharing the film: {report['picture_warnings']}")
-            print("Review",write(project,path),flush=True)
+            # The episode launcher adds verified cast selectors to the review
+            # after it saves the actors, before it publishes the Watch link.
+            if not getattr(args,"defer_publication",False):
+                print("Review",write(project,path),flush=True)
         if not getattr(args,"defer_publication",False):
             publish(project)
     return path
@@ -137,10 +140,21 @@ def library_action(args, project=None):
 
 def compile_script(story, args, previous, offset=0):
     prior = read_json(previous/"continuity.json") if previous else None
-    assigned, voices = pairs(args.cast), pairs(args.voice)
+    story,requested,portraits = casting_notes(story)
+    assigned, voices = {**requested,**pairs(args.cast)}, pairs(args.voice)
     prose = prose_input(story,prior)
+    performers = {}
+    for role in (assigned if prose is not None else requested):
+        try:
+            version,info,_ = load_actor(args.library,assigned[role])
+        except FileNotFoundError as exc:
+            raise ValueError(f"Cannot find the saved actor {assigned[role]} for {role}. Run Make-Film.cmd --list-actors.") from exc
+        assigned[role] = version
+        performers[role] = {k:info[k] for k in ("appearance","voice")}
     if prose is None:
-        plan = screenplay(story,prior,offset=offset)
+        plan = screenplay(story,prior,offset=offset,performers=performers)
+        for role in requested:
+            voices.setdefault(role,plan["state"]["people"][role]["voice"])
         # Old saved direction includes the original ordinal-dependent default lens.
         saved = read_json(args.reuse_direction).get("scene_direction",{}) if getattr(args,"reuse_direction",None) else {}
         if not getattr(args,"classic_timing",False) and (not saved or (saved.get("version",1)>1 and not saved.get("legacy_seeds"))):
@@ -154,18 +168,13 @@ def compile_script(story, args, previous, offset=0):
             context["history"] = context["history"][-2:]
             # A stored camera plate is not an extra location or a script fact.
             context["places"] = {k:{"appearance":v["appearance"]} for k,v in context["places"].items()}
-        performers = {}
-        for role,selector in assigned.items():
-            version,info,_ = load_actor(args.library,selector)
-            assigned[role] = version
-            performers[role] = {k:info[k] for k in ("appearance","voice")}
         for role,voice in voices.items():
             performers.setdefault(role,{})["voice"] = voice
         planned = draft(story,args.shots,args.seed,WORK/"story-plans",continuity=context or {},performers=performers)
         plan = from_draft(planned,prior,offset=offset)
     reverse_views(plan,args.seed,WORK/"story-plans",use_planner=prose is not None)
     sources = cast(plan,args.library,assigned,voices,previous)
-    assign_views(plan,sources,getattr(args,"turnaround",[]),pairs(getattr(args,"actor_view",[])))
+    assign_views(plan,sources,getattr(args,"turnaround",[]) or portraits,pairs(getattr(args,"actor_view",[])))
     if previous:
         # A selective retake can change the preceding edit while leaving its
         # continuity state identical. Keep the lineage in the episode key,

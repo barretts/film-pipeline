@@ -54,14 +54,15 @@ opening seed repeats the photographic setup. The sound can change.
 [beat:steps]
 Motion guide: Blender
 Opening seed: 3520274338
+Motion seed: 1144810681
 Camera: insert, tight on the brass lock, still
 The brass @key hangs from the lock in the walnut door. The scarlet diamond fob sways.
 Cue: footsteps
 Hold: 2.1
-End frame: free
+End frame: same
 ~~~
 
-All three production notes are optional. `Motion guide: Blender` sends
+These production notes are optional. `Motion guide: Blender` sends
 the rehearsal movement to H3 for that shot. `Motion guide: Off` keeps
 the Blender framing and lets H3 animate directly from the photograph and
 dry recording. Try this if a short reply seems early or stiff. Leave the
@@ -123,8 +124,9 @@ In close-up Theo takes the @room_key. Theo asks, "Then why is her room still loc
 
 The local Qwen planner interprets the scene. It can infer ordinary objects. **Tag every appearance of a story-critical object** to control exactly which shots get its reference. Reuse the ID in later episodes. Omit the declaration after the first episode. A misspelled ID stops before image generation. A matching reference helps keep the color and silhouette, but fingers, fine details and exact placement can vary. Check the handoff in the movie.
 
-The [bakery prose example](examples/bakery-prose.txt) includes a silent
-detail. Write “An insert shows only the sealed blue @invitation lying
+The [bakery prose example](examples/bakery-prose.txt) uses two saved
+actors from Second Slice. Make the first episode or remove both Actor
+lines to try new faces. Write “An insert shows only the sealed blue @invitation lying
 flat on the marble” in its own paragraph to keep faces out of the shot.
 A quoted line on an explicit insert plays offscreen. Use “in close-up” to
 keep the local director from widening an important reaction.
@@ -222,14 +224,36 @@ If a run stops, read the named shot and reason in the window. Fix a typo or simp
 
 ## Reuse a face in another story
 
-The launcher saves a version of each actor, including the voice. Wardrobe
-and room state stay with the series. For example, after completing Second
-Slice, cast Mara as a new character with `--cast Eva=second-slice-mara`.
-Declare Eva in the new script and give her a costume for this role.
-Use `Make-Film.cmd --list-actors` to see the available versions.
+Make a preview or production movie to save its actors. Open the matching
+review page in Watch and expand **Cast someone in a new show**. Copy one
+line for each performer into the header of a new script. Change the role
+name and give the role a new costume. Wardrobe and rooms stay with the show.
+Regular sequels inherit the cast automatically.
 
-Add `--turnaround Mara` on a new actor's first run to generate two extra
-portraits. `--turnaround all` does this for every actor with missing views.
+After Saturday at Four, this screenplay casts Mara as a new character.
+
+~~~text
+Actor Eva: second-slice-mara
+Wardrobe Eva: A dove gray suit and a silver lapel pin.
+Location Office: A quiet law office at dawn.
+
+INT. Office
+Eva studies the door.
+Eva: If he asks, you never saw me.
+~~~
+
+Use `Actor Eva` in place of a `Cast Eva` description. This loads the face,
+voice and saved camera angles. The review includes an `@version` suffix
+to keep the same face and voice. The shorter ID above selects the
+latest saved version. In prose, put the Actor lines above the opening
+paragraph and describe the new costumes in that paragraph. Use
+`Make-Film.cmd --list-actors` to see current IDs. The command-line option
+`--cast Eva=second-slice-mara` overrides the script selection.
+
+For new faces put `Portraits: all` at the top of a script to generate two
+extra views wherever they are missing. For selected people use
+`Portraits: Mara, Cal`. The equivalent options are `--turnaround all` or
+`--turnaround Mara --turnaround Cal`. These photos add work on the first run.
 Blender's projected head angle selects a view. Review the three faces on
 the shot page. If you have a preferred photograph, use
 `--actor-view Mara.left=portrait.png`. Left means her nose points toward

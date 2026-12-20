@@ -152,8 +152,11 @@ class DropTests(unittest.TestCase):
             dump(p/"continuity.json",{"people":{"Nora":{}}})
             return out
         with patch.object(start.episodes,"run",side_effect=render), \
-                patch.object(start,"save_actor") as save:
+                patch.object(start,"save_actor",return_value="my-hotel-nora@abcdef1234567890") as save, \
+                patch.object(start,"write") as review:
             film,project = start.produce(self.options,start.scripts(self.scripts[:1]),"production")
+        review.assert_called_once_with(project,project/"exports"/"score"/"episode.mp4",
+                                        selectors={"Nora":"my-hotel-nora@abcdef1234567890"})
         self.assertIn(project.name+"/review.html",film.with_suffix(".html").read_text())
         self.assertEqual(start.episodes.current(project.parent),project)
         start.watch_link(project,film,film)

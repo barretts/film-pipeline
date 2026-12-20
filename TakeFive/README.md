@@ -23,6 +23,12 @@ from TakeFive. The first command rehearses. The second generates the movie.
 .\Make-Episode.cmd examples/second-slice/01.txt --series studio-test --studio --preview
 ~~~
 
+The two [Second Slice scripts](examples/second-slice/) request
+`Portraits: all` so Explorer and PowerShell use the same portrait options.
+The [prose example](examples/bakery-prose.txt) demonstrates using the saved
+performers in another script. See [casting](WRITING.md#reuse-a-face-in-another-story)
+for selecting an actor by name or version.
+
 `--studio` selects local scene direction, internal speech handles for all
 speaking shots and optional installed Whisper timing. It also accepts a
 saved direction file and works with `--score` for production. The supplied

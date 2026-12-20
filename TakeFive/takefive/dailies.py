@@ -78,7 +78,7 @@ def evidence(inspection, shot):
     return facts,list(dict.fromkeys(warnings))
 
 
-def write(project, movie=None):
+def write(project, movie=None, *, selectors=None):
     project = Path(project).resolve()
     def optional(name):
         path = project/name
@@ -198,6 +198,12 @@ def write(project, movie=None):
                                  f'<img src="looks/{key}.png" alt="{h(role)} {side}"></a>')
             cast.append(f'<div><div class="portraits">{"".join(group)}</div>'
                         f'{h(role)}<br><small>{h(person["voice"])}</small></div>')
+    if selectors:
+        lines = "".join(f'<code>Actor {h(role)}: {h(selector)}</code>' for role,selector in selectors.items())
+        cast.append('<details><summary>Cast someone in a new show</summary>'
+                    '<p>Copy a line to the top of your new script. Change the role name. '
+                    'Keep the actor ID for the same face and voice. Add a Wardrobe line for the new costume.</p>'
+                    f'{lines}</details>')
     header = "Rehearsal" if movie==draft else "Episode"
     cost = " · ".join(f"{run[k]} {label}" for k,label in (("seconds_to_render","s render"),("gpu_board_wh","Wh GPU"),
                      ("peak_board_mib","MiB peak")) if run.get(k) is not None)

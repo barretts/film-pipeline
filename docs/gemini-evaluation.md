@@ -439,3 +439,35 @@ voice recordings. It uses the first episode's opening seed for the
 envelope, with an anchor at frame 94. One Blender guide encoded
 differently after rebuilding the scene. Comparing its 158 decoded frames
 passed the same equivalence check used for reusing completed guides.
+
+### Cast and choose portraits in the text
+
+The first Explorer comparison exposed a missing setting. Without
+`--turnaround all`, the first script in Second Slice would lose all four
+side portraits. Both scripts now include `Portraits: all`. Replaying them
+without that option matched the earlier voiced Blender movies, all 33
+recordings, all 16 motion guides, opening plans and H3 instructions.
+
+The launcher now prints verified actor IDs and lists them in the movie
+review under **Cast someone in a new show**. Put an Actor line in the
+header of prose or a screenplay. A bare ID uses the current version. Keep
+the suffix to lock a particular face and voice. To repeat the Last Train
+test, copy its screenplay and replace the two Cast lines with these.
+Leave the Wardrobe lines intact.
+
+~~~text
+Actor Tess: second-slice-mara@884abce0ee4e3170
+Actor Ben: second-slice-cal@06008d674bcafc5f
+~~~
+
+The [recast screenplay](../TakeFive/work/upgrade-checks/recast/e01/22144a852374e89b/blocking/preview.mp4)
+matched the six portraits, four recordings, mix, opening plan, motion
+instructions and Blender edit from the command with two `--cast` options. A second check used the [prose script](../TakeFive/examples/bakery-prose.txt).
+Its [332-frame rehearsal](../TakeFive/work/upgrade-checks/actor-script/Watch/bakery-prose/01-blender.mp4),
+mix, scene plan and both guides all matched byte for byte. These tests
+reuse the assets saved on this workstation. For a different machine use
+the IDs saved by that installation.
+
+~~~powershell
+.\Make-Episode.cmd examples/bakery-prose.txt --out work/upgrade-checks/actor-script --studio --through guides
+~~~
