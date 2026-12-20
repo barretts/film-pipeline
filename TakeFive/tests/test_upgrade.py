@@ -359,6 +359,15 @@ Hold: 5
             insert = cut["shots"][1]
             insert.update(settings)
             direct(cut,SimpleNamespace(reuse_direction=None,director_model=None,classic_timing=classic))
+            if insert["seconds"]==2:
+                self.assertEqual(insert["end_frame_note"],"same")
+                self.assertEqual(insert["lens"],"locked overhead")
+                episodes.cast(cut,ROOT,{}, {})
+                timing = dict(starts=[0,60],lengths=[60,48])
+                motion = episodes.episode_recipes(cut,timing,[],5,"drama")[1]["shots"][insert["id"]]
+                self.assertEqual(motion["photo_frames"],[0,47])
+                self.assertTrue(motion["locked_camera"])
+                self.assertNotIn("breathing",motion["prompt"])
             return insert["seconds"]
         self.assertEqual(length(),5)
         self.assertEqual(length(planned_duration=True),2)
@@ -368,6 +377,8 @@ Hold: 5
         self.assertEqual(length(planned_duration=True,action="A hand slides the note across the counter."),5)
         self.assertEqual(length(planned_duration=True,stage_direction="The note lies still for five seconds."),5)
         self.assertEqual(length(planned_duration=True,stage_direction="The note lies still until a hand lifts it."),5)
+        self.assertEqual(length(planned_duration=True,stage_direction="The camera pans to a note lying flat."),5)
+        self.assertEqual(length(planned_duration=True,lens="slow push in"),5)
         self.assertEqual(length(planned_duration=True,lines=[dict(plan["shots"][0]["lines"][0],mode="offscreen")]),5)
 
     def test_reframed_single_uses_the_same_wall_as_a_later_closeup(self):
