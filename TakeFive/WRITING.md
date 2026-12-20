@@ -8,6 +8,8 @@ Save a plain UTF-8 text file as `01.txt` in a folder named for your show. Drag t
 | **2** | A voiced Blender rehearsal in `01-blender.mp4`. Check the cuts, pace and camera moves here before spending GPU time. |
 | **3** | A production movie in `01.mp4`. This renders larger shots and takes longer. |
 | **4** | A quick movie with the local AI director, speech handles and installed word timing. The model can take several minutes on a CPU. |
+| **5** | A voiced Blender rehearsal with the same local AI director and timing. |
+| **6** | A full-size production movie with the same local AI director and timing. |
 
 Press **W** at the end to watch, **R** to review individual shots, **E** to open the editable project or Enter to close. Finish a quick or production movie before making its sequel. You can select several numbered scripts together for a movie run. The launcher sorts them. To revise a script, save your changes and run it again. TakeFive reuses matching shots and saves replaced movies under `Earlier`. If a story change affects later episodes, run those scripts again in order.
 
@@ -17,9 +19,11 @@ Press **W** at the end to watch, **R** to review individual shots, **E** to open
    structure of [a one-minute scene](examples/second-slice/01.txt). Use one
    speaker per visible talking shot. For a reaction, show the listener and
    put `(off)` after the speaker's name.
-2. For the local director's rehearsal use `Make-Episode.cmd your-show\01.txt --studio --through guides`.
-   A plain numbered script also works in the Explorer menu. Option 2 uses
-   the written cameras, while option 4 adds the local director and renders.
+2. Drop the file and choose **5** to hear the locally directed Blender
+   rehearsal. Change the script if necessary. Choose **4** to see the
+   generated actors, then **6** for production. Keep the same script and
+   local model between passes to reuse the director's choices. Larger
+   videos need new motion takes and performances can vary.
 3. Check the rhythm and screen direction. At the end of a movie press
    **R**. The page shows each shot, its recording and the selected take.
    A timing flag is a reason to play the line. A nod or a face turning

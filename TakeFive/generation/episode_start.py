@@ -142,13 +142,17 @@ def start(args):
             print("\n1   Quick movie with sound and music (recommended first)")
             print("2   Blender preview with sound, before using the GPU")
             print("3   Production movie with sound and music")
-            print("4   Quick movie with a local AI director and native dialogue timing")
-            choice = input("\nPress Enter for 1, or type 2, 3 or 4\n").strip() or "1"
-            if choice not in ("1","2","3","4"):
-                raise ValueError("Choose 1, 2, 3 or 4")
-            if choice=="4":
+            print("\nWith the local AI director and native dialogue timing")
+            print("4   Quick movie")
+            print("5   Voiced Blender rehearsal")
+            print("6   Production movie")
+            choice = input("\nPress Enter for 1, or type a number from 1 to 6\n").strip() or "1"
+            modes = {"1":"preview","2":"guides","3":"production","4":"preview","5":"guides","6":"production"}
+            if choice not in modes:
+                raise ValueError("Choose a number from 1 to 6")
+            if choice in ("4","5","6"):
                 args.studio = True
-            mode = {"1":"preview","2":"guides","3":"production","4":"preview"}[choice]
+            mode = modes[choice]
         else:
             mode = "preview"
         video,project = produce(args,jobs,mode)

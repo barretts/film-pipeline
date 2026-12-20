@@ -11,7 +11,8 @@ eight verified takes from two revisions. The first
 uses two new clips and eight cached clips. Both are 720 × 1280 phone
 exports of preview renders, with a continuous score and native speech.
 
-- Drop a script on Make-Episode.cmd and choose 4 for local AI direction.
+- Drop a script on Make-Episode.cmd and choose 5 for a locally directed
+  Blender rehearsal. Use 4 for an AI preview or 6 for production.
   Press R to review the shots or open the HTML file beside the MP4 in Watch.
   The launcher verifies the export and viewing copy before the next episode
   can pick up the revised story.

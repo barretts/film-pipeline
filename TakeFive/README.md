@@ -2,7 +2,7 @@
 
 ## Produce a vertical series
 
-**From Explorer** — Drop numbered scripts onto [Make-Episode.cmd](Make-Episode.cmd). Choose **1** for a quick movie, **2** for the voiced Blender cut, **3** for full production or **4** for a quick movie with local AI direction. Press **W** to watch, **R** to review individual shots or **E** to open the project. The [writing guide](WRITING.md) includes a copyable prompt and revision controls.
+**From Explorer** — Drop numbered scripts onto [Make-Episode.cmd](Make-Episode.cmd). Choose **1** for a quick movie, **2** for the voiced Blender cut or **3** for full production. To use local AI direction choose **4**, **5** or **6** for the same three stages. Press **W** to watch, **R** to review individual shots or **E** to open the project. The [writing guide](WRITING.md) includes a copyable prompt and revision controls.
 
 **From PowerShell** — The same launcher takes scripts in any order. It uses the folder name as the show name, saves actors under names such as `spare-key-june` and writes phone copies to `Watch\spare-key`.
 

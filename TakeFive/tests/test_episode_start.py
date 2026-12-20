@@ -44,6 +44,18 @@ class DropTests(unittest.TestCase):
         self.assertTrue(run.call_args.args[0].studio)
         open_file.assert_called_once_with(self.home/"review.html")
 
+    def test_explorer_offers_rehearsal_preview_and_production_with_or_without_ai(self):
+        for i,mode in enumerate(("preview","guides","production")*2,1):
+            options = SimpleNamespace(**vars(self.options),studio=False)
+            with self.subTest(choice=i), patch.object(sys.stdin,"isatty",return_value=True), \
+                    patch("builtins.input",side_effect=[str(i),""]), \
+                    patch.object(start,"produce",return_value=("movie",self.home)) as run:
+                start.start(options)
+                opts,jobs,actual = run.call_args.args
+                self.assertEqual(actual,mode)
+                self.assertEqual(opts.studio,i>3)
+                self.assertEqual(jobs,[("my-hotel",1,self.scripts[0])])
+
     def setUp(self):
         work = tempfile.TemporaryDirectory()
         self.addCleanup(work.cleanup)
