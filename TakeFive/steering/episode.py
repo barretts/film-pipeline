@@ -40,6 +40,7 @@ def camera_move(words, walking):
 
 
 def stage_plan(plan, timing, events):
+    from steering.furniture import seat_mark
     state = plan["state"]
     cast,sets,shots = {},{},[]
     staged = set()
@@ -181,6 +182,12 @@ def stage_plan(plan, timing, events):
                 # Hold a prop on the camera side of the body. The opposite
                 # wrist can be completely outside a portrait reverse shot.
                 actors[name]["prop_hand"] = carriers.get(name,"L" if order.index(name)%2 else "R")
+        for name,actor in actors.items():
+            if name in shot.get("seats",{}):
+                actor["seat"] = seat_mark(location,shot["seats"][name])
+                actor["action"] = "talk_seated" if actor["action"].startswith("talk") else "listen_seated"
+            if name in shot.get("up",[]):
+                actor["stand"] = True
         view = shot["camera"]
         move = camera_move(shot.get("lens") or words,moving)
         focus = moving or (visible[0] if visible else "work" if view=="insert" else "room")

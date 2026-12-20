@@ -30,6 +30,7 @@ ALIASES = {
     "photo_frame": ("framed photo",), "photograph": ("photo",), "handset": ("phone receiver", "telephone receiver"),
     "keyboard": ("computer keyboard",),
     "cake_slice": ("slice of cake",), "teacup": ("tea cup",), "tumbler": ("water glass",),
+    "duffel": ("travel bag", "overnight bag", "sports bag", "duffel bag"),
     "wine_glass": ("wineglass",), "radio": ("walkie talkie",), "prescription": ("pill bottle",),
 }
 # Shared descriptive words alone are poor evidence of object identity.

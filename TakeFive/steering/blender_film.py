@@ -26,7 +26,7 @@ def setup_actors(shot, room, previous, distance):
         last = previous.get((shot["set"],name))
         action = b["action"]
         seated = action in ("sit","talk_seated","listen_seated") or (
-            last and last["seated"] and action in ("talk","listen","lean"))
+            last and last["seated"] and not b.get("stand") and action in ("talk","listen","lean"))
         fallback = "staff" if seated else ("visitor" if index==0 else "center")
         def locate(key, default):
             if key=="carry":
@@ -34,7 +34,10 @@ def setup_actors(shot, room, previous, distance):
             return marks[key].copy()
         start = locate(b["from"],fallback)
         path = [start]
-        if action=="enter":
+        if b.get("seat"):
+            # Resting thigh centre is at .91 - .415 and has radius .095.
+            path = [Vector(b["seat"]["xyz"])+Vector((room["offset"],0,-.40))]
+        elif action=="enter":
             end = marks[b["to"]] if b["to"] not in ("carry","door","outside") else marks["visitor"]
             path = [marks["outside"], marks["door"], end]
         elif action=="exit":
@@ -48,6 +51,10 @@ def setup_actors(shot, room, previous, distance):
                 start = marks["door"]
             end = marks[b["to"]] if b["to"]!="carry" else marks["far" if action=="walk_away" else "door"]
             path = [start, end]
+        elif b.get("stand"):
+            start.z = 0.
+            if last and last["seated"]:
+                start += Vector((math.sin(last["heading"]),-math.cos(last["heading"]),0))*.56
         elif seated and b["from"]=="carry" and not last:
             path = [marks["staff"]]
         elif action=="open":
@@ -63,6 +70,9 @@ def setup_actors(shot, room, previous, distance):
                 a["path"][0] = a["path"][0]+Vector((.50,0,0))
             claimed.append(a["path"][0])
     for name,a in result.items():
+        if seat := a["b"].get("seat"):
+            a["heading"] = math.radians(seat["facing"])
+            continue
         face = a["b"]["face"]
         if face in result and face!=name:
             target = result[face]["path"][-1]
@@ -105,6 +115,7 @@ def sample(a, frame):
 
 def make_camera(shot, room, actors, props):
     cam = shot["camera"]
+    lens_scale = 1.
     if "position" in cam and "target" in cam:
         origin = Vector((room["offset"],0,0))
         pos, target = origin+Vector(cam["position"]), origin+Vector(cam["target"])
@@ -116,15 +127,19 @@ def make_camera(shot, room, actors, props):
         side = Vector((forward.y,-forward.x,0))
         if side.x<0:
             side = -side
+        if actor["seated"] and abs(side.y)>.99 and side.y>0:
+            side = -side
         side *= cam["axis"]
         view = cam["coverage"]
-        target = loc+Vector((0,0,1.48 if view=="tight" else 1.42))
+        drop = .415 if actor["seated"] else 0.
+        target = loc+Vector((0,0,(1.48 if view=="tight" else 1.42)-drop))
         if view=="pair":
-            target = (loc+actors[cam["partner"]]["path"][-1])*.5+Vector((0,0,1.21))
+            other = actors[cam["partner"]]
+            target = (loc+other["path"][-1])*.5+Vector((0,0,1.21-(drop+.415*other["seated"])*.5))
             pos = target+side*4.55+Vector((0,0,.3))
         elif view=="shoulder":
             near = actors[cam["partner"]]["path"][-1]
-            pos = near+forward*.40+side*.40+Vector((0,0,1.57))
+            pos = near+forward*.40+side*.40+Vector((0,0,1.57-.415*actors[cam["partner"]]["seated"]))
             target += side*.08
         else:
             pos = target+forward*(1.38 if view=="tight" else 1.65)+side*(.54 if view=="tight" else 1.03)+Vector((0,0,.1))
@@ -166,6 +181,15 @@ def make_camera(shot, room, actors, props):
     elif cam["view"]=="insert" and any(n in shot.get("objects",{}) for n in shot.get("props",{})):
         pos,target = prop_rig.insert_camera(shot,room,props)
         lens = 41.
+        # A large pair of products can put the overhead camera above the ceiling.
+        # Move toward the target and widen the lens by the same proportion.
+        ray = pos-target
+        for i,lo,hi in ((0,room["offset"]-5.6,room["offset"]+5.6),
+                        (1,-6.25,1.42),(2,.10,4.4 if room["kit"]=="reception" else 3.4)):
+            if lo <= target[i] <= hi and not lo <= pos[i] <= hi:
+                limit = lo if pos[i]<lo else hi
+                lens_scale = min(lens_scale,(limit-target[i])/ray[i])
+        pos = target+ray*lens_scale
     elif cam["view"]=="insert" and shot.get("props"):
         flat = shot["placement"] in ("table","palm")
         target = insert_mark(shot,room)+Vector((0,-.064,0) if flat else (0,0,-.061))
@@ -177,6 +201,19 @@ def make_camera(shot, room, actors, props):
         target = room["marks"][cam["focus"]]+Vector((0,.60,1.36 if cam["focus"]=="door" else 1.02))
         pos = target+Vector((-.29*room["sign"],-2.16,.035))
         lens = 57.
+    elif cam["view"]=="wide" and actors and all(a["b"].get("seat") for a in actors.values()):
+        points = [a["path"][0] for a in actors.values()]
+        target = sum(points,Vector())/len(points)
+        target.z = .84
+        # Look across the dining axis. Keep both seats and the table in portrait.
+        along_y = abs(points[-1].y-points[0].y)>abs(points[-1].x-points[0].x)
+        distance = max(4.25,4.*max((p-target).xy.length for p in points)+2.25)
+        # Stay in front of the reverse wall and shelving while preserving the field of view.
+        available = target.x-room["offset"]+5.6 if along_y else target.y+6.25
+        lens_scale = min(1.,available/distance)
+        distance *= lens_scale
+        pos = target+Vector((-distance,0,.50) if along_y else (0,-distance,.50))
+        lens = 35.
     elif cam["view"]=="wide" or cam["focus"] not in actors:
         pos, target = Vector((room["offset"],-6.02,1.57)),Vector((room["offset"],.32,1.06))
         lens = 36.
@@ -196,7 +233,7 @@ def make_camera(shot, room, actors, props):
         # Keep a reverse camera inside the back wall.
         pos.y = min(pos.y,1.39)
         lens = 56. if close else 44.
-    lens = cam.get("lens",lens)
+    lens = cam.get("lens",lens)*lens_scale
     camera = stage.camera(shot["id"]+" / "+cam["view"], pos, target, lens)
     d = (target-pos).length
     return camera, (max(.08,d-1.4),d+2.7)

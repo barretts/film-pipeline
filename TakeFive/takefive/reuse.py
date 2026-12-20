@@ -39,7 +39,7 @@ def keep_from(previous, plan, names):
             if s.get("partner"):
                 roles.add(s["partner"])
             scene = {k:s.get(k) for k in ("action","opening","visible","wardrobe","props","camera","lens","view",
-                     "cue","end_frame_note","partner","coverage","performance","foreground","direction","stage_direction")}
+                     "cue","end_frame_note","partner","coverage","performance","foreground","direction","stage_direction","seats","up")}
             people = {n:state["people"][n].get("actor") or state["people"][n]["appearance"] for n in roles}
             lines = [{k:v for k,v in line.items() if k!="id"} for line in s["lines"]]
             props = {n:[state["props"][n].get(k) for k in ("appearance","size_cm","size_asset")]
@@ -127,6 +127,7 @@ def dependencies(project):
         result[name] = {
             "wardrobe":shot["wardrobe"],"location":shot["place"],"prop":shot["props"],
             "prop staging":shot.get("objects"),"furniture":plan["state"]["places"][shot["place"]].get("furniture"),
+            "seats":shot.get("seats"),
             "framing":[shot["camera"],shot.get("view"),shot.get("lens") or ""],
             "cast and prop references":{k:references[k] for k in direction["cast"]},
             "ending picture":references.get("end_"+name),"opening picture":references[name],"motion seed":direction["seed"],

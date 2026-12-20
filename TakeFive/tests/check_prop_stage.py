@@ -8,6 +8,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 TRAY = (ROOT/"tests/tray.txt").read_text("utf8")
+APARTMENT = (ROOT/"tests/apartment.txt").read_text("utf8")
 sys.path[:0] = [str(ROOT), str(ROOT/"steering")]
 
 OFFICE = """Cast Sam (Ryan): A man in a blue suit.
@@ -50,7 +51,7 @@ def stages():
     previous = None
     examples = ROOT/"examples/no-vacancy"
     stories = [(examples/name).read_text("utf8") for name in ("01.txt","02.txt")]
-    for i,text in enumerate([*stories,OFFICE,TRAY]):
+    for i,text in enumerate([*stories,OFFICE,TRAY,APARTMENT]):
         plan = screenplay(casting_notes(text)[0], previous if i==1 else None)
         stage_objects(plan)
         n = len(plan["shots"])
@@ -72,9 +73,33 @@ def check(plan, dest):
     assert len(furniture)==sum(len(p.get("furniture",{})) for p in plan["sets"].values())
     assert all(ob.get("tf_id") and ob.type=="MESH" and not ob.library for ob in furniture)
     cameras = {m.frame:m.camera for m in scene.timeline_markers if m.camera}
+    def first_hit(camera,point):
+        start = camera.matrix_world.translation
+        hit,_,_,_,obj,_ = scene.ray_cast(bpy.context.evaluated_depsgraph_get(),start,(point-start).normalized())
+        assert hit, (camera.name,point)
+        return obj
     first = grips = hinges = placements = inserts = 0
     for shot in plan["shots"]:
         offset = Vector((25*list(plan["sets"]).index(shot["set"]),0,0))
+        if any(a.get("seat") for a in shot["actors"].values()):
+            scene.frame_set(first)
+            for role,actor in shot["actors"].items():
+                seat = actor["seat"]
+                rig = bpy.data.objects[role]
+                chair = next(o for o in furniture if o["support_id"]==seat["support"])
+                point = chair.matrix_world @ Vector(chair["anchor_"+seat["anchor"]])
+                hip = rig.matrix_world @ rig.pose.bones["thigh.L"].head
+                assert (rig.matrix_world.translation-point).xy.length<.0001
+                assert abs(hip.z-.095-point.z)<.002
+                head = rig.pose.bones["head"]
+                target = rig.matrix_world @ ((head.head+head.tail)*.5)
+                seen = first_hit(cameras[first],target)
+                assert seen.parent==rig or seen.name.startswith(role+" /"), (role,seen.name)
+            a,b = [bpy.data.objects[name] for name in shot["actors"]]
+            assert (a.location-b.location).length>1.25
+            assert abs(abs(a.rotation_euler.z-b.rotation_euler.z)-3.14159)<.001
+            samples = blender_film.measure_composition(scene,cameras[first],shot,first)
+            assert all(.04<v["face"][0]<.96 for s in samples for v in s["people"].values())
         if shot["camera"]["view"]=="insert":
             samples = blender_film.measure_composition(scene,cameras[first],shot,first)
             error = framing_error(shot,samples)
@@ -102,6 +127,14 @@ def check(plan, dest):
                 if p.get("xyz"):
                     error = (mesh.matrix_world.translation-Vector(p["xyz"])-offset).length
                     assert error<.0001, (shot["id"],name,error)
+                    if p["support"]=="dining_table":
+                        table = next(o for o in furniture if o["support_id"]=="dining_table")
+                        top = max((table.matrix_world @ Vector(c)).z for c in table.bound_box)
+                        base = min((mesh.matrix_world @ Vector(c)).z for c in mesh.bound_box)
+                        assert abs(base-top)<.002,(name,base-top)
+                        if shot["camera"]["view"]=="insert":
+                            hit = first_hit(cameras[first],mesh.matrix_world @ Vector((0,0,.03)))
+                            assert hit==mesh,(mesh.name,hit.name)
                     placements += 1
                 if p.get("support") in roots:
                     origin = roots[p["support"]].matrix_world @ Vector(p["local"])

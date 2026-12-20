@@ -183,6 +183,28 @@ The @one sits next to @two.
             with self.assertRaisesRegex(ValueError,problem):
                 compile_story(story.replace("INT.",instructions+"\nINT."))
 
+    def test_seats_persist_across_reverses_and_release_on_standing(self):
+        story = Path(__file__).with_name("apartment.txt").read_text("utf8")
+        plan = compile_story(story+"""
+
+Ada: How long?
+
+Ben: All night.
+
+Ada stands up.
+""")
+        a,b,c,d,e = plan["shots"]
+        self.assertEqual(a["seats"],d["seats"])
+        self.assertNotEqual(a["seats"]["Ada"],a["seats"]["Ben"])
+        self.assertNotIn("Ada",e["seats"])
+        self.assertIn("Ben",e["seats"])
+        self.assertIn("Ada",e["up"])
+        self.assertEqual(plan["state"]["places"]["Loft"]["seats"],e["seats"])
+        self.assertEqual(b["objects"]["mug"]["start"]["support"],"dining_table")
+        self.assertEqual(b["objects"]["bag"]["start"]["asset"],"duffel")
+        self.assertGreater(b["objects"]["bag"]["start"]["xyz"][1],b["objects"]["mug"]["start"]["xyz"][1])
+        self.assertEqual(c["objects"],d["objects"])
+
     def test_all_room_layouts_clear_door_and_stay_inside_walls(self):
         for kit in ("living","office","cafe","reception","bedroom","kitchen"):
             for obj in layout(kit).values():

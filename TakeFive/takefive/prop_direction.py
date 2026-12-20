@@ -90,6 +90,8 @@ def choices(plan):
             surfaces = [surface]
             named_surface = re.search(r"\b(?:on|onto|at|across|from) (?:the |a )?"+
                                       re.escape(surface.split(".")[0].replace("_"," "))+r"\b",words,re.I)
+            if surface=="dining_table.top" and re.search(r"\btable\b",words,re.I):
+                named_surface = True
             if "place" not in notes and not named_surface:
                 for host, obj in place["furniture"].items():
                     surfaces += [host+"."+s for s in db.get(obj["asset"])["surfaces_cm"]

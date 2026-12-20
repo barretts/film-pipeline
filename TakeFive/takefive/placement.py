@@ -75,10 +75,13 @@ def rest(name, key, source, place, state, physical, location, *, exact=False,
         raise ValueError(f"{name} is too tall for {point} ({zmax*100:g} cm clearance)")
     cx,cy,cz,width,depth = host["surfaces"][surface]
     taken = {}
+    heights = {}
     for other, pose in physical.items():
         if other == name or pose["place"] != place or pose.get("support") != label or pose.get("surface") != surface:
             continue
-        taken[other] = footprint(pose, model(props[other], pose["asset"]))
+        occupant = model(props[other], pose["asset"])
+        taken[other] = footprint(pose,occupant)
+        heights[other] = occupant["size"][2]
     for turn in ([previous["turn"]] if previous else [0] if surface=="dock" else [0,90]):
         w,d = item["size"][:2]
         if turn % 180:
@@ -86,6 +89,19 @@ def rest(name, key, source, place, state, physical, location, *, exact=False,
         if w>width+.00001 or d>depth+.00001:
             continue
         candidates = slots(w, d, width, depth, side, exact)
+        if taken and not exact and not previous and side=="center":
+            # Prefer a free slot behind shorter objects in the room's wide view.
+            # Compare in room coordinates, including on a rotated dining table.
+            angle = target.get("angle",0)
+            def obscures(slot):
+                x,y = rotate(slot,angle)
+                for other,(u,v,ow,od) in taken.items():
+                    a,b = rotate([u,v],angle)
+                    span = (d+od if angle%180 else w+ow)/2
+                    if abs(x-a)<span and (heights[other]-item["size"][2])*(y-b)>0:
+                        return True
+                return False
+            candidates = sorted(candidates,key=obscures)
         if previous:
             x,y = previous["slot"]
             if motion == "slide":
