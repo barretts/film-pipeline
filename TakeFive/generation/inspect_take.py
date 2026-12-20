@@ -47,4 +47,12 @@ def concerns(assessment):
 
 
 def rank(assessment):
-    return (*defects(assessment),len(concerns(assessment)))
+    issues = concerns(assessment)
+    # Both attempts can drift. Among otherwise equal locked shots prefer
+    # the one that stays closer to the opening scale. Unflagged movement
+    # must never trigger a retry or penalize a deliberate camera move.
+    drift = 0.
+    if "locked camera drift" in issues:
+        camera = assessment["camera"]
+        drift = max(abs(camera.get(k,1)-1) for k in ("min","max"))
+    return (*defects(assessment),len(issues),int("speech timing" in issues),drift)

@@ -492,3 +492,27 @@ The check flagged Cal's actual take. I replayed the encoded Guest pilot,
 Six Minutes, The Night Clerk and So Am I through the same check. It
 flagged none of their 34 visible dialogue shots. That is a regression
 check on this material. Small offsets and bad syllables can still pass.
+
+### Choosing between two imperfect takes
+
+The late-speech warning triggered one native retake of Cal on the original
+photograph, length and recording. TakeFive selected that second performance.
+The mouth reached the same opening threshold at frame 7, three frames
+before the voice. Its measured range rose from 0.113 to 0.286. The
+zero-delay correlation changed from −0.489 to 0.523. The peak at +4 frames
+was only 0.028 higher. Inspect his first syllable and the silent hold
+after “me”. A peak only indicates where to review the performance.
+
+Both first attempts at the locked invitation drifted. The original
+tiebreak kept a 118.3% enlargement even though the second take reached
+only 14.7%. For otherwise comparable flagged camera takes, the selector
+now prefers the smaller scale deviation. Deliberate moves and shots
+below the warning threshold incur no penalty. Rechecking seven existing
+two-take decisions changed only that insert. I still used the stronger
+photographic endpoint in the script.
+
+The hotel replays with casting in the review page selected all 20 clips
+from cache. Both masters and both scored MP4s matched the earlier cuts by
+SHA-256. I played a shot from each review in offline Edge and opened the
+casting instructions at a 390-pixel viewport. Each page showed the three
+verified actor versions and fit without horizontal scrolling.

@@ -442,6 +442,21 @@ class UpgradeTests(unittest.TestCase):
         self.assertLess(rank(zoom),rank(dict(clean,frozen=True)))
         self.assertFalse(any(defects(zoom)))
 
+    def test_retry_selects_less_drift_when_both_locked_inserts_move(self):
+        from inspect_take import rank
+        def take(low,high,corner,locked=True):
+            camera = dict(min=low,max=high,corner_delta_p90=corner)
+            if locked:
+                camera["inspect"] = "movement in locked shot"
+            return dict(black=False,frozen=False,possible_cuts=[],camera=camera)
+        first = take(.999,2.183,104.7)
+        second = take(.978,1.147,22.3)
+        self.assertLess(rank(second),rank(first))
+        self.assertLess(rank(second),rank(take(.73,1.,25)))
+        self.assertFalse(any(rank(take(1.,1.08,22))))
+        self.assertFalse(any(rank(take(1.,2.183,104.7,False))))
+        self.assertLess(rank(first),rank(dict(second,dialogue={"speech_warning":"no movement"})))
+
     def test_anchoring_a_prop_changes_only_its_direction_but_a_new_action_reaches_neighbors(self):
         from takefive.scene_director import specification, beat_dependencies
         script = """Cast Mara (Kristin): Short curls
