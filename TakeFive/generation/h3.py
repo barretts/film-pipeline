@@ -1,6 +1,6 @@
 """Render a prepared film with local MiniMax H3 and recorded dialogue."""
 import argparse
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack
 import json
 import math
 from pathlib import Path
@@ -13,13 +13,13 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 from local_engine import private_engine
-from prepare import voice_stem
-from realistic import accept, saved, content_graph, cached_asset
+from voice_stem import voice_stem
+from media_cache import accept, saved, content_graph, cached_asset
 from setup_h3 import EXTENSIONS, FL2VA, FL2VA_SHA256, NODES, WEIGHTS, fl2va_receipt
 from takefive.finishing import checksum, finish
 from takefive.production import staging
 from takefive.script import SHOTS, digest, dump, shot_ids
-from workflows import Graph, slot, steering_frames
+from shot_graph import Graph, slot, steering_frames
 
 
 def read(path):

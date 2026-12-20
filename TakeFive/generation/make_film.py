@@ -52,7 +52,7 @@ def exclusive(project):
 
 def inputs_signature(runtime):
     source = [Path(__file__),*(HERE/f for f in ("story_pictures.py","inspect_take.py","opening_frames.py",
-              "h3.py","prepare.py","workflows.py","local_engine.py","realistic.py","setup_h3.py","machine.json")),
+              "h3.py","voice_stem.py","shot_graph.py","local_engine.py","media_cache.py","setup_h3.py","machine.json")),
               *(ROOT/"takefive"/f for f in ("director.py","story_audio.py","audio.py","script.py","production.py","finishing.py"))]
     photos = ["diffusion_models/flux-2-klein-4b-fp8.safetensors","text_encoders/qwen_3_4b.safetensors",
               "vae/flux2-vae.safetensors"]
