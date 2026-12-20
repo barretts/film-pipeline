@@ -344,6 +344,35 @@ class UpgradeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"--keep"):
                 bound(bad)
 
+    def test_reframed_single_uses_the_same_wall_as_a_later_closeup(self):
+        from takefive.director import reverse_views
+        from story_pictures import episode_recipes
+        plan = screenplay(SCENE)
+        _,opening,reverse,returning,other = plan["shots"]
+        # A prose draft can start wide on a single speaker. The director
+        # narrows it after a reverse wall has already been designed.
+        opening["camera"] = "wide"
+        returning.update(camera="close",camera_lock=True)
+        with patch("takefive.director.ask",return_value=dict(
+                wall="Pale blue",landmark="Clock",lighting="Morning sun")) as planner:
+            reverse_views(plan,5,ROOT,use_planner=True)
+        self.assertEqual(planner.call_count,1)
+        self.assertIsNone(opening["view"])
+        self.assertIn("Clock",returning["view"])
+        direct(plan,SimpleNamespace(reuse_direction=None,director_model=None))
+        self.assertIn(opening["camera"],("close","medium"))
+        self.assertEqual(opening["view"],returning["view"])
+        self.assertTrue(opening["countershot"])
+        self.assertEqual(reverse["view"],other["view"])
+        self.assertNotEqual(opening["view"],reverse["view"])
+        episodes.cast(plan,ROOT,{}, {})
+        timing = dict(starts=[0,48,96,144,192],lengths=[48]*5)
+        photos = episode_recipes(plan,timing,[],5,"drama")[0]["shots"]
+        wall = photos[opening["id"]]["references"][0]
+        self.assertEqual(wall,photos[returning["id"]]["references"][0])
+        self.assertIn("Clock",photos[wall]["prompt"])
+        self.assertNotEqual(wall,photos[reverse["id"]]["references"][0])
+
     def test_local_model_can_only_write_changed_beats(self):
         from takefive.scene_director import specification
         args = SimpleNamespace(reuse_direction=None,director_model="local",seed=5)

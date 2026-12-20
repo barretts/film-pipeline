@@ -294,7 +294,15 @@ def direct(plan,args):
                 s["partner"] = next(n for n in group if n!=focus)
             if view=="pair":
                 s["view"] = None
-            s["countershot"] = False
+                s["countershot"] = False
+            else:
+                # A draft wide may have become a single after reverse_views
+                # chose a wall for a later close-up of this same actor.
+                room = plan["state"]["places"][s["place"]]
+                saved_view = room.get("countershots",{}).get(focus)
+                if not s.get("view") and saved_view and focus not in room.get("views",{}):
+                    s.update(view=saved_view["view"],countershot=saved_view["designed"])
+                s.setdefault("countershot",False)
         if row["pacing"]!="written":
             for line in s["lines"]:
                 if line["delivery"]=="early":
