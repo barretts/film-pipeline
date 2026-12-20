@@ -70,6 +70,24 @@ GGUF under HF_HOME. Override these with TAKEFIVE_AUDIOCPP (server executable)
 and TAKEFIVE_KOKORO (model file). The server uses CPU and closes after
 synthesis. No recordings or screenplay text leave the workstation for speech.
 
+Optional `--align-words` uses a separate CPU Whisper process to align the
+written words to the recording for [cut] and caption timing. The recording
+stays continuous. If a word cannot be aligned, TakeFive compares scratch
+readings of the two phrases. Check cut_method in dialogue.json.
+On this workstation the dependencies are installed in runtime/whisper.
+To recreate them, run from TakeFive
+
+~~~powershell
+uv pip install --python runtime/inference-env/Scripts/python.exe --target runtime/whisper --no-deps openai-whisper==20250625 numba==0.61.2 llvmlite==0.44.0 more-itertools==10.7.0 tiktoken==0.11.0 numpy==2.2.6
+~~~
+
+Place the official Whisper base.en.pt in runtime/whisper. Its SHA-256 is
+checked before loading. Optional `--quiet-guide` turns off proxy speech
+animation while keeping the dry recording. `--guided-quality detail` tests
+six sampler steps for guided dialogue. `--engine batch` groups jobs by
+model while keeping the edit in screenplay order. Use `--engine safe` for
+the original low memory configuration.
+
 Optional beat names keep selected shots easy to find after an insertion. Put
 `[beat:confession]` on its own line immediately before the action or dialogue.
 Use a different name for each beat. Untagged beats use the location, visible

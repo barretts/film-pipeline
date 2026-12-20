@@ -269,6 +269,9 @@ def render_takes(job, plan, models, nodes, selected, *, activity=None,session=No
             legacy = saved(cache/spec["legacy_key"],"picture",name)
             if legacy:
                 previous = accept(legacy,cache/spec["key"],"picture",name,plan)
+                original = cache/spec["legacy_key"]/"cost.json"
+                if original.is_file():
+                    shutil.copyfile(original,cache/spec["key"]/"cost.json")
         if previous:
             accept(previous, job, "picture", name, plan)
             if activity is not None:

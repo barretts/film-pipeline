@@ -131,12 +131,12 @@ def word_boundary(line,signal,cache,synthesize=None):
     return boundary
 
 
-def write_performances(shots, output, cache, seed, recordings=None):
+def write_performances(shots, output, cache, seed, recordings=None, *, align_words=False):
     with local_voices.studio() as synthesize:
-        return _schedule(shots,output,cache,seed,recordings,synthesize)
+        return _schedule(shots,output,cache,seed,recordings,synthesize,align_words)
 
 
-def _schedule(shots,output,cache,seed,recordings,synthesize):
+def _schedule(shots,output,cache,seed,recordings,synthesize,align_words):
     """Use the same sample positions for dialogue, the editor and H3's dry stems."""
     recordings = recordings or {}
     cache.mkdir(parents=True,exist_ok=True)
@@ -146,6 +146,17 @@ def _schedule(shots,output,cache,seed,recordings,synthesize):
     unknown = recordings.keys() - {l["id"] for shot in shots for l in shot["lines"]}
     if unknown:
         raise ValueError(f"Unknown recording IDs: {sorted(unknown)}")
+    for shot in shots:
+        for line in shot["lines"]:
+            key = line["id"]
+            signal = (performance(line,cache,recordings.get(key),synthesize) if line["voice"] in local_voices.ENGLISH else
+                      performance(dict(line,classic=shot.get("classic",False)),cache,recordings.get(key)))
+            save_wav(voices/(key+".wav"),signal)
+            audio[key] = signal
+    starts_by_line = {}
+    if align_words:
+        from .alignment import align,boundary as cut_sample
+        starts_by_line = align(voices,[l for s in shots for l in s["lines"]],cache)
     first = end = 0
     for i,shot in enumerate(shots):
         starts.append(first//FRAME)
@@ -160,10 +171,9 @@ def _schedule(shots,output,cache,seed,recordings,synthesize):
         for j,line in enumerate(lines):
             key = line["id"]
             speaker = synthesize if line["voice"] in local_voices.ENGLISH else None
-            signal = (performance(line,cache,recordings.get(key),speaker) if speaker else
-                      performance(dict(line,classic=classic),cache,recordings.get(key)))
-            save_wav(voices/(key+".wav"),signal)
-            audio[key] = signal
+            signal = audio[key]
+            words = starts_by_line.get(key,[])
+            cut_method = None
             delay = .78 if line["delivery"]=="after_beat" else .32
             if line["delivery"]=="tight":
                 onset = max(first+2*FRAME, end+3*FRAME if end else 0)
@@ -174,7 +184,10 @@ def _schedule(shots,output,cache,seed,recordings,synthesize):
             if line.get("cut_before"):
                 if not across:
                     raise ValueError("A word cut needs an outgoing line and another shot")
-                boundary = word_boundary(dict(line,classic=classic),signal,cache,speaker)
+                boundary = cut_sample(line,words,len(signal)) if words else None
+                cut_method = "whisper" if boundary else "reference"
+                if boundary is None:
+                    boundary = word_boundary(dict(line,classic=classic),signal,cache,speaker)
                 tail = len(signal)-boundary
                 # Snap the requested word to a frame, never split the audio.
                 onset = max(onset,first+minimum*FRAME-boundary)
@@ -186,6 +199,8 @@ def _schedule(shots,output,cache,seed,recordings,synthesize):
             length = max(length, math.ceil((end-first-tail+(0 if across else release))/FRAME))
             events.append({**line,"shot":shot["id"],"at_sample":onset,"samples":len(signal),
                            "exterior":shot.get("exterior",False),
+                           **({"word_samples":words} if words else {}),
+                           **({"cut_method":cut_method,"cut_sample":boundary} if cut_method else {}),
                            "source":"recording" if key in recordings else VOICES[line["voice"]]})
         # A silent reaction must still contain the complete incoming line.
         if not lines and end>first:

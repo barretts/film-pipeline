@@ -65,6 +65,9 @@ def render(project, runtime, replacements=None):
                     legacy = saved(jobs/digest(graph,sigs)[:18],"look",name)
                     if legacy:
                         take = accept(legacy,cache,"look",name,{})
+                        original = legacy.parents[2]/"cost.json"
+                        if original.is_file():
+                            shutil.copyfile(original,cache/"cost.json")
                 started = None
                 receipt = receipts.get(name,{})
                 if not take and receipt.get("key")==key and photo.is_file() and checksum(photo)==receipt.get("sha256"):

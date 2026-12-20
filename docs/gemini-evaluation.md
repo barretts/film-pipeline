@@ -63,6 +63,31 @@ Natural timing follows the recording. A classic option preserves the old
 Piper treatment. GPU trials use separate job directories, fixed model inputs
 and independent energy measurements.
 
+Whisper base.en ran in an isolated CPU process, aligning the Kokoro word
+“my” to 0.32 s within Eli's recording. Free transcription of the full mix
+estimated 0.305 s after the scheduled onset. The reference-reading method
+cut at 0.48 s. The new alignment is opt-in. One full-mix transcription
+confused “I know” with “No”, but the isolated recording transcribed as
+written. Never use a transcript alone as a lip movement check.
+
+### Four-shot H3 trial
+
+Used the first four Last Train cuts (39 frames each), fixed images, guides,
+seeds and audio. Each run generated all four videos in its own cache.
+
+| Schedule | Wall seconds | Prompt seconds | Peak MiB | Board Wh |
+| --- | ---: | ---: | ---: | ---: |
+| Original order, safe | 352.66 | 269.05 | 15860 | 4.8464 |
+| Grouped, retained models | 212.26 | 188.68 | 15843 | 4.4886 |
+
+PyAV decoded all 156 frames and NumPy found exact RGB equality for each pair.
+No black frames, frozen takes or suspected cuts. The second run was 39.8%
+shorter overall and used 7.4% less GPU board energy. Warm filesystem caches
+and startup time may explain some of the difference. This is one preview
+trial. Keep safe mode available and record the operating mode with each job.
+Trial folders under `work/upgrade-checks` are control/478c14ef06fec5ee and
+batch/d83a5e1c91681d77.
+
 ## Implementation order
 
 1. Beat identity, scene cast, dependency checks and take-bound framing.

@@ -24,6 +24,7 @@ from takefive.story_audio import write_performances
 
 def options(cli):
     group = cli.add_argument_group("Vertical episodes")
+    group.add_argument("--align-words",action="store_true",help="Time word cuts and caption phrases with local Whisper")
     group.add_argument("--engine",choices=["safe","batch"],default="safe",help="Group H3 jobs and retain models with batch")
     group.add_argument("--guided-quality",choices=["standard","detail"],default="standard",help="Six-step guided dialogue experiment")
     group.add_argument("--classic-timing",action="store_true",help="Replay original Piper pacing and ordinal seeds")
@@ -238,6 +239,7 @@ def run(story, args):
     plan, sources = compile_script(story,args,previous,len(base[2]["shots"]) if base else 0)
     framing = bind_shots(plan,args)
     plan["engine"] = getattr(args,"engine","safe")
+    plan["align_words"] = getattr(args,"align_words",False)
     plan["guided_quality"] = getattr(args,"guided_quality","standard")
     if getattr(args,"reuse_unchanged",False) and not args.scene_director:
         raise ValueError("--reuse-unchanged requires --scene-director and --reuse-direction")
@@ -301,7 +303,7 @@ def run(story, args):
     signature = digest(inputs_signature(runtime),checksum(Path(__file__)),checksum(Path(performance.__file__)),sync,
                        dialogue_model, checksum(performance.REVIEW) if review_faces else None,
                        checksum(Path(__file__).with_name("directed_video.py")),
-                       [checksum(ROOT/"takefive"/file) for file in ("screenplay.py","casting.py","extension.py","voices.py")])
+                       [checksum(ROOT/"takefive"/file) for file in ("screenplay.py","casting.py","extension.py","voices.py","alignment.py")])
     key = digest("episode-v1",story,plan,args.seed,style,args.preview,signature,retakes,restages,guide_hashes,
                  blocking.version(),edited,checksum(args.blend) if args.blend else None,sorted(forced),
                  base[0]["sha256"] if base else None,
@@ -332,7 +334,8 @@ def run(story, args):
         if "scene_direction" in plan:
             from takefive.scene_director import shot_list
             (project/"direction.md").write_text(shot_list(plan),encoding="utf8")
-        timing,events = write_performances(plan["shots"],project,WORK/"story-voices",args.seed,recordings)
+        timing,events = write_performances(plan["shots"],project,WORK/"story-voices",args.seed,recordings,
+                                           align_words=plan["align_words"])
         shots = [{**shot,"dialogue":[{"speaker":line["speaker"],"text":line["text"],
                    "source":"on_screen" if line["mode"]=="onscreen" else line["mode"]} for line in shot["lines"]]}
                  for shot in plan["shots"]]

@@ -79,6 +79,10 @@ def captions(events, audio):
                 stop = max(end,stop)
             else:
                 estimate = start+round((end-start)*sum(weights[:i+1])/sum(weights))
+                words = event.get("word_samples",[])
+                if len(words)==len(event["text"].split()):
+                    offset = sum(len(" ".join(part).split()) for part in chunks[:i+1])
+                    estimate = start+words[offset]
                 radius = min(int(.16*RATE),(end-start)//(4*len(chunks)))
                 ends = range(max(cursor+1,estimate-radius),min(end,estimate+radius)+1,RATE//100)
                 def cost(sample):

@@ -40,6 +40,22 @@ Bo: Are you sure?
 
 
 class UpgradeTests(unittest.TestCase):
+    def test_word_alignment_falls_back_on_invalid_alias_or_endpoints(self):
+        from takefive.alignment import boundary
+        line = dict(text="You held my hand.",cut_before="my hand.")
+        self.assertEqual(boundary(line,[0,7680,15360,25920],60231),15360)
+        for words in ([0,14000],[0,1000,1200,36000],[0,18000,60000,60100]):
+            self.assertIsNone(boundary(line,words,60231))
+
+    def test_forced_word_timing_keeps_the_listener_silent(self):
+        plan = screenplay("Cast May (Kristin): Dark hair\nCast Ren (Ryan): Bald\nINT. Shop\nMay: You held [cut] my hand.\n\nRen nods.")
+        with tempfile.TemporaryDirectory() as tmp,patch("takefive.alignment.align",return_value={"shot001-l1":[0,7680,15360,25920]}),patch("takefive.story_audio.performance",return_value=np.ones(RATE)*.12):
+            folder = Path(tmp)
+            clock,events = write_performances(plan["shots"],folder,folder/"cache",10,align_words=True)
+            self.assertEqual(events[0]["cut_method"],"whisper")
+            self.assertEqual(events[0]["at_sample"]+15360,clock["starts"][1]*2000)
+            self.assertFalse(read_wav(folder/"shot002-camera.wav")[0].any())
+
     def test_native_short_reply_uses_recording_clock_and_respects_hold(self):
         plan = screenplay("Cast Itzel (Kristin): Grey hair\nEXT. Garden\nItzel: What?\n\nHold: 3.0\nItzel: Wait.")
         with tempfile.TemporaryDirectory() as temp:
