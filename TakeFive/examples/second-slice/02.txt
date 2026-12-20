@@ -1,0 +1,112 @@
+Title: Second Slice - The Other Order
+Cast Alice (bf_isabella): A white woman of forty with pale skin, an angular face, gray-green eyes, and long straight platinum blonde hair parted in the middle.
+Wardrobe Alice: A scarlet wool coat with a high collar, small silver earrings.
+Location Street: A narrow sidewalk outside the bakery at dawn. Rain on the pavement. A dark green painted shopfront with a softly glowing window and amber lights inside.
+Kit Street: street
+
+INT. Bakery
+[beat:deny]
+Cal shakes his head, searching for words.
+Cal: That's impossible. Alice doesn't even know your name.
+Hold: 3.95
+
+[beat:flour]
+Mara looks straight at him, a trace of a bitter smile.
+Mara: She knew I was wearing yellow. She knew you were here.
+Hold: 4.15
+
+[beat:window]
+Cal looks toward the window, then back at her.
+Cal (tight): Where is she?
+Hold: 1.85
+
+[beat:outside]
+Camera: insert, locked overhead
+The cobalt blue @invitation rests on pale marble with its round gold wax seal still intact.
+Mara (off): Across the street. She's been there since we opened.
+Hold: 3.95
+End frame: free
+
+[beat:speaker]
+Mara lowers her eyes toward a phone below the counter.
+Mara: You're on speaker, Alice.
+Cue: click
+Hold: 2.5
+
+EXT. Street
+View Alice: Wall only. A rain-speckled dark green shop window with warm golden lights reflected in it. Early dawn.
+[beat:question]
+Alice leans closer to the telephone below frame. A faint smile appears.
+Alice: Did he give you the story about my memory?
+Cue: rain
+Hold: 4.0
+
+INT. Bakery
+[beat:listening]
+Cal listens, eyes wide. His lips stay closed.
+Alice (radio): I remember everything. Even the lemon cake.
+Hold: 3.6
+
+[beat:stop]
+Cal cuts in, pleading.
+Cal: Alice, please. You promised you'd leave her out of this.
+Hold: 4.1
+
+[beat:who]
+Mara draws back from the counter.
+Mara: Out of what?
+Hold: 1.95
+
+EXT. Street
+[beat:sale]
+Alice takes a breath, looking across the road.
+Alice (slow): The sale of your bakery. He put it on the market last Friday.
+Hold: 5.75
+
+INT. Bakery
+[beat:property]
+Mara turns her eyes toward him.
+Mara: You can't sell this place. My father left it to me.
+Hold: 4.3
+
+[beat:signature]
+Cal lowers his gaze.
+Cal (softly): You signed the papers at the hospital. The night your father died.
+Hold: 5.0
+
+[beat:consent]
+Mara blinks, stunned.
+Mara: You said those were the forms [cut] to bring him home.
+Hold: 2.4
+
+[beat:guilt]
+Cal looks down, unable to answer. His mouth stays closed.
+Hold: 2.2
+End frame: free
+
+EXT. Street
+[beat:receipt]
+Alice shakes her head. Her expression softens.
+Alice: Your father's real signature is in that envelope. Take it to a lawyer.
+Hold: 5.2
+
+INT. Bakery
+[beat:why]
+Mara looks down at the counter and takes a breath.
+Mara (softly): Why would you do this for me?
+Hold: 3.1
+
+EXT. Street
+[beat:father]
+Camera: close, slow push in
+Alice's eyes fill with tears. She looks up from the phone.
+Alice (quietly): Because the last thing he asked me to do was look after my little sister.
+Hold: 6.2
+End frame: free
+
+INT. Bakery
+[beat:sister]
+Mara looks up sharply in disbelief. Her lips part slightly.
+Mara (beat, softly): Alice?
+Hold: 2.35
+End frame: free

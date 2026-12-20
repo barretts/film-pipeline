@@ -7,10 +7,35 @@ Save a plain UTF-8 text file as `01.txt` in a folder named for your show. Drag t
 | **1** or Enter | A quick movie with dialogue and music in `01-preview.mp4` |
 | **2** | A voiced Blender rehearsal in `01-blender.mp4`. Check the cuts, pace and camera moves here before spending GPU time. |
 | **3** | A production movie in `01.mp4`. This renders larger shots and takes longer. |
+| **4** | A quick movie with the local AI director, speech handles and installed word timing. The model can take several minutes on a CPU. |
 
-Press **W** at the end to watch, **E** to open the editable project or Enter to close. Finish a quick or production movie before making its sequel. You can select several numbered scripts together for a movie run. The launcher sorts them. To revise a script, save your changes and run it again. TakeFive reuses matching shots and saves replaced movies under `Earlier`. If a story change affects later episodes, run those scripts again in order.
+Press **W** at the end to watch, **R** to review individual shots, **E** to open the editable project or Enter to close. Finish a quick or production movie before making its sequel. You can select several numbered scripts together for a movie run. The launcher sorts them. To revise a script, save your changes and run it again. TakeFive reuses matching shots and saves replaced movies under `Earlier`. If a story change affects later episodes, run those scripts again in order.
 
-## A brief for a writer or an LLM
+## First cut to revision
+
+1. Start with [a short script](examples/spare-key/01-directed.txt) or copy the
+   structure of [a one-minute scene](examples/second-slice/01.txt). Use one
+   speaker per visible talking shot. For a reaction, show the listener and
+   put `(off)` after the speaker's name.
+2. For the local director's rehearsal use `Make-Episode.cmd your-show\01.txt --studio --through guides`.
+   A plain numbered script also works in the Explorer menu. Option 2 uses
+   the written cameras, while option 4 adds the local director and renders.
+3. Check the rhythm and screen direction. At the end of a movie press
+   **R**. The page shows each shot, its recording and the selected take.
+   A timing flag is a reason to play the line. A nod or a face turning
+   away can throw off the automatic check.
+4. Change the script and run the same command again. For a local revision,
+   add `--reuse-unchanged` to `--studio` after the first completed movie.
+   Give important moments stable names such as `[beat:confession]`. Use
+   `--keep confession` for the current take or copy the exact revision
+   option from the review. A different line, recording, size or duration
+   needs its own performance.
+5. If a good photograph moves badly, try `--retake confession=801`.
+   If the photograph itself is wrong, try `--restage confession=802`.
+   Use one choice per beat. A revised take can affect the next shot
+   if they share a pose or an ongoing line.
+
+## A brief for a writer
 
 Copy these instructions and add your story idea and the ending of the previous episode. See [Night Desk](examples/night-desk/01.txt) and [the envelope handoff](examples/night-desk/02.txt) for complete examples.
 
@@ -103,16 +128,34 @@ are left, top, width and height as fractions of the original picture.
 {"confession":{"for_take":"replace with the 64-character hash","crop":[0.05,0.05,0.9,0.9]}}
 ~~~
 
-When reusing a saved scene director file after changes, include
+To revise the current directed episode, add `--reuse-unchanged` to the
+same `--scene-director` or `--studio` command. For a different saved plan use
 `--scene-director --reuse-direction path/to/director.json --reuse-unchanged`.
 Adjacent shots can be redirected if the interaction changes. Existing
 version 1 direction files retain their original seed order for exact replay.
 
-For a longer episode, keep the same paragraph format. Give each speaking shot one quoted turn. Tagged prose can also include silent actions in their own paragraphs. Over 16 shots the local planner works in batches of ten, with one cast and one continuous edit. An unstructured paragraph is limited to 16 shots. Check the timing in the Blender rehearsal. The planner often allows five seconds per turn, which can feel slow for a short reply.
+For a longer episode, keep the same paragraph format. Give each speaking shot one quoted turn. Tagged prose can also include silent actions in their own paragraphs. Over 16 shots the local planner works in batches of ten, with one cast and one continuous edit. An unstructured paragraph is limited to 16 shots. Check the timing in the Blender rehearsal. Use a numbered screenplay when exact wording, camera cuts and timing matter.
 
 Use the [screenplay format](README.md#write-the-script) for multiple lines per shot, precise holds or dialogue over a cut. You can give that format and the [minute-long example](examples/spare-key/03.txt) to a writing model. In a screenplay, put `Holder room_key: Theo` on a separate line **before** the first shot where Theo has it. Keep the same ID in the action. The launcher handles both formats.
 
 If a run stops, read the named shot and reason in the window. Fix a typo or simplify that shot in the text, then rerun the same file. The last good movie stays available. [Advanced controls](README.md#choose-what-to-render) let you keep a particular performance, replace one recording or change a single camera.
+
+## Reuse a face in another story
+
+The launcher saves a version of each actor, including the voice. Wardrobe
+and room state stay with the series. For example, after completing Second
+Slice, cast Mara as a new character with `--cast Eva=second-slice-mara`.
+Declare Eva in the new script and give her a costume for this role.
+Use `Make-Film.cmd --list-actors` to see the available versions.
+
+Add `--turnaround Mara` on a new actor's first run to generate two extra
+portraits. `--turnaround all` does this for every actor with missing views.
+Blender's projected head angle selects a view. Review the three faces on
+the shot page. If you have a preferred photograph, use
+`--actor-view Mara.left=portrait.png`. Left means her nose points toward
+the left edge of the picture. The image must be a single PNG. Keep the
+same options on revisions of this episode. The next episode inherits the
+saved images automatically.
 
 ## Return to the same room
 

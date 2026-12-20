@@ -2,7 +2,7 @@
 
 ## Produce a vertical series
 
-**From Explorer** — Drop numbered text files onto [Make-Episode.cmd](Make-Episode.cmd). Choose **1** for a quick movie, **2** for the voiced Blender cut or **3** for full production. Press **W** to watch the result or **E** to open the project. The [writing guide](WRITING.md) includes a copyable prompt and examples of prop IDs.
+**From Explorer** — Drop numbered scripts onto [Make-Episode.cmd](Make-Episode.cmd). Choose **1** for a quick movie, **2** for the voiced Blender cut, **3** for full production or **4** for a quick movie with local AI direction. Press **W** to watch, **R** to review individual shots or **E** to open the project. The [writing guide](WRITING.md) includes a copyable prompt and revision controls.
 
 **From PowerShell** — The same launcher takes scripts in any order. It uses the folder name as the show name, saves actors under names such as `spare-key-june` and writes phone copies to `Watch\spare-key`.
 
@@ -10,6 +10,33 @@
 .\Make-Episode.cmd .\examples\spare-key\01.txt .\examples\spare-key\02.txt --preview
 .\Make-Episode.cmd .\examples\spare-key\03.txt .\examples\spare-key\04.txt --score
 ~~~
+
+### Local studio
+
+Run `Check-Studio.cmd` to check the installation. Add `--deep` to verify
+the large H3 checkpoints. The [upgrade log](../docs/gemini-evaluation.md)
+records the trials and their limitations. Run the following in PowerShell
+from TakeFive. The first command rehearses. The second generates the movie.
+
+~~~powershell
+.\Make-Episode.cmd examples/second-slice/01.txt --series studio-test --studio --through guides
+.\Make-Episode.cmd examples/second-slice/01.txt --series studio-test --studio --preview
+~~~
+
+`--studio` selects local scene direction, internal speech handles for all
+speaking shots and optional installed Whisper timing. It also accepts a
+saved direction file and works with `--score` for production. The supplied
+Kokoro scripts require audio.cpp and the Kokoro model. See
+[voice setup](WRITING.md#longer-scenes-and-precise-directions). For Piper
+alone try `examples/01-last-train.txt`. Use `--scene-director` without a
+model for fast deterministic blocking.
+
+The bundled planner runs on CPU. To offload planning, set
+`TAKEFIVE_LLAMA_COMPLETION` to a local CUDA llama-completion executable,
+`TAKEFIVE_MODEL` to a compatible Qwen GGUF and add `--gpu-layers 99`.
+Planning releases the GPU before picture generation. Use the same values for
+rehearsal and production. Keep the selected model file in place for replay.
+No paid account is needed for the local mode.
 
 ### Direct a conversation
 
@@ -24,9 +51,17 @@ Run from TakeFive in PowerShell. The hotel example replays saved DeepSeek choice
 
 For fresh paid direction replace `--reuse-direction` and its filename with `--director-model deepseek/deepseek-v4-flash-0731 --director-key-file "$HOME\Desktop\second\openrouter.txt" --director-budget 1`. This sends scene text, dialogue, wardrobe, set descriptions and allowed choices. Images, recordings and video stay local. The USD limit includes prior directing receipts under work/camera-notes. A request with uncertain billing keeps its reservation. Check provider usage before reconciling it. The planner allows one correction per run. There is no automatic provider switch.
 
-Read `direction.md` in the output folder for the reason behind each cut. To tweak a decision, save a separate copy of director.json, edit scene_direction.decisions and pass that copy to `--reuse-direction`. For example, try angled instead of shoulder on one dialogue shot. After editing a script, add `--reuse-unchanged` alongside `--scene-director --reuse-direction` to keep matching beats and replan affected shots locally. This checks adjacent dialogue, actor positions, wardrobe and prop state. Review the list in direction.md. A changed shot ID or a new actor can invalidate multiple decisions. For older plans without dependency hashes, replay the original screenplay once and use its new director.json. Or omit all model and reuse options for local rules. Keep the same command options across preview and production to reuse decisions. Use `--speech-handles shot004` only for timing experiments. It aims for at least 10 frames of lead and 8 frames of release inside H3 and keeps the original cut length.
+Read `direction.md` in the output folder for the reason behind each cut. To tweak a decision, save a separate copy of director.json, edit scene_direction.decisions and pass that copy to `--reuse-direction`. For example, try angled instead of shoulder on one dialogue shot. After editing a script, add `--reuse-unchanged` to the same `--scene-director` command. This reads the current completed revision unless you specify `--reuse-direction` as well. This checks adjacent dialogue, actor positions, wardrobe and prop state. Review the list in direction.md. A stable `[beat:name]` survives insertions. A new encounter can invalidate adjacent decisions. For older plans without dependency hashes, replay the original screenplay once and use its new director.json. Or omit all model and reuse options for local rules. Keep the same command options across preview and production to reuse decisions. Use `--speech-handles shot004` for one performance or `--speech-handles all` for every speaking shot. It aims for at least 10 frames of lead and 8 frames of release inside H3 and keeps the original cut length.
 
 To try one local H3 LoRA on a sample, append `--sample shot004 --sample-lora "$HOME\Downloads\MMH3-RealismSlider-V1.safetensors"`. TakeFive stages a hash-named copy in the local model library at strength 0.6. This sample cannot publish over your finished episode. Keep the script, adapter file, direction, voices, seed and resolution fixed when repeating the comparison. Remove both flags for the production cut.
+
+The optional RefMod comparison uses a verified local ComfyUI-MiniMaxH3Mod
+0.2.6 installation. Copy the headless node files into the private runtime
+with `runtime\inference-env\Scripts\python.exe generation\setup_h3.py --refmod "path\to\ComfyUI-MiniMaxH3Mod"`.
+Add `--refmod confession --guide confession=blender` to a single-actor
+shot. This uses REF2VA, an in-memory compressed portrait and the same dry
+audio. It never trains or saves a mod. Compare first using Make-Film.cmd
+with `--sample confession`. No optional node is loaded for ordinary renders.
 
 ### Keep one room across cuts
 
@@ -48,7 +83,7 @@ $film = '.\examples\spare-key\01-front-desk.txt'
 .\Make-Film.cmd $film --series spare-key-desk --seed 4101 --bookends
 ~~~
 
-For optional paid direction, replace `--bookends` with `--director-model deepseek/deepseek-v4-flash-0731` or `--director-model qwen/qwen3.8-flash`. Set `OPENROUTER_API_KEY` or pass `--director-key-file` with a local key file. Only scene descriptions, names, actions, camera and view notes go to OpenRouter. The model chooses lenses and final poses. Scripted endings take priority. TakeFive caches identical requests in `work/camera-notes`. Reuse the same options when moving from frames to film.
+For optional paid direction, replace `--bookends` with `--director-model deepseek/deepseek-v4-flash-0731` or `--director-model qwen/qwen3.8-flash`. Set an explicit cumulative `--director-budget` in USD. Set `OPENROUTER_API_KEY` or pass `--director-key-file` with a local key file. Only scene descriptions, names, actions, camera and view notes go to OpenRouter. The model chooses lenses and final poses. Scripted endings take priority. TakeFive caches identical requests in `work/camera-notes`. Reuse the same options when moving from frames to film.
 
 If a shot snaps to a different pose mid-action, try `End frame: free` on that shot. H3 keeps the opening image and any motion guide. The next shot gets its own opening because there is no ending photograph to carry over.
 
@@ -138,6 +173,10 @@ Native H3 dialogue defaults to a fixed camera. To request a move, write `Camera:
 | `--recording shot003-l1=voice.mp3` | Use an MP3 or mono 16-bit PCM WAV for one line. Keep the matching transcript in the script. The edit follows the recorded duration. |
 | `--guide shot003=movement.mp4` | Use a portrait Blender guide alongside the cast, opening and dry speech. Match the duration from `render.json` at 24 fps. |
 | `--restage shot003=57` | Change one opening image seed. |
+| `--keep confession` | Reuse the verified take by beat name. Add `@REVISION` to select an earlier completed cut in the same episode. |
+| `--turnaround all` | Generate missing side portraits and choose them by projected actor angle. |
+| `--actor-view June.left=left.png` | Import a screen-left portrait without editing the actor library by hand. |
+| `--framing edits.json` | Apply an edit bound to the selected take's checksum. See [the crop example](WRITING.md#longer-scenes-and-precise-directions). |
 | `--retake shot003=57` | Change one motion seed while keeping the opening image. |
 | `--preview` | Generate 352 × 640 footage and master it at 360 × 640. Production uses 576 × 1024. |
 | `--score` | Export a stereo phone copy with music and no text. Previews upscale to 720 × 1280 and production upscales to 1080 × 1920. |
