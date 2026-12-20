@@ -369,6 +369,11 @@ Place service: desk.top left
 Place tea: service.inside
 ~~~
 
+To stage two chairs, write `Ada sits at the table. Ben sits opposite Ada.`
+in a kitchen or cafe. Subsequent reverses keep their seats. Write
+`Ada stands up.` to release hers. The [apartment example](tests/apartment.txt)
+shows how to cut from both seated actors to two objects on the same table.
+
 A telephone receiver fits a `phone_base` object's `dock`. A radio fits a
 `radio_dock`. State pairs include ring cases, invitations, journals,
 laptops, phones and whole or cut cakes. The rehearsal rotates lids on

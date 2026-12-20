@@ -118,6 +118,22 @@ Dean walks up to the front desk. Rae waits behind the desk.
         sample["objects"]["key"][0] = -.1
         self.assertIn("outside",framing_error(shot,[sample]))
 
+    def test_review_separates_the_start_model_from_a_requested_change(self):
+        from takefive.dailies import prop_details
+        plan,_,_,_,_ = self.build("""Cast Mina (Kristin): A woman in teal.
+Prop box: A closed velvet ring case
+Place box: nightstand.top left
+INT. Bedroom
+Camera: insert
+Mina opens @box.
+""")
+        with tempfile.TemporaryDirectory() as temp:
+            html = prop_details(Path(temp),plan["state"],plan["shots"][0],[],[])
+        self.assertIn("Asset box: ring_box",html)
+        self.assertIn("Place box: nightstand.top left",html)
+        self.assertIn("State box: open_ring_box",html)
+        self.assertNotIn("Asset box: open_ring_box",html)
+
     def test_written_free_ending_wins_over_automatic_contact(self):
         _,_,images,motion,_ = self.build("""Cast Dean (Ryan): A man in brown.
 Prop room_key: A brass hotel key

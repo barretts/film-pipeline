@@ -122,8 +122,19 @@ def prop_details(project, state, shot, samples, warnings):
                 place += " · off camera" if not any(framed) else " · partial view"
         label = end["asset"] if end["asset"]==start["asset"] else start["asset"]+" → "+end["asset"]
         origin = "writer" if end["source"]=="writer" else "auto · "+end["source"]
+        # Copying the end model into an Asset line would start an opening
+        # action with the lid already up. Show the two instructions separately.
+        controls = [f"Asset {key}: {start['asset']}"]
+        notes = shot.get("prop_notes",{}).get(key,{})
+        if target := notes.get("place"):
+            controls.append(f"Place {key}: {target['support']}.{target['surface']} {target['side']}")
+        if notes.get("holder"):
+            controls.append(f"Holder {key}: {notes['holder']}")
+        if start["asset"]!=end["asset"] or "state" in notes:
+            controls.append(f"State {key}: {end['asset']}")
+        cues = "<br>".join(f"<code>{h(c)}</code>" for c in controls)
         rows.append(f'<p><b>@{h(key)}</b> · {h(label)} · {h(origin)} · {h(obj["interaction"])}<br>'
-                    f'{h(place)}<br>{" ".join(pictures)}<br><code>Asset {h(key)}: {h(end["asset"])}</code></p>')
+                    f'{h(place)}<br>{" ".join(pictures)}<br>{cues}</p>')
     if not rows:
         return ""
     return f'<details><summary>Props and continuity ({len(rows)})</summary>{"".join(rows)}</details>'

@@ -4,12 +4,13 @@
 
 ## December 20, 2026 · Library staging
 
-The [No Vacancy scripts](../TakeFive/examples/no-vacancy/) exercise a reception
-counter, a key passing to a guest and a ring box in his room. Local Qwen,
-the room solver and Blender now use the same catalog. The first voiced
-rehearsal runs 26.46 seconds. A missing pickup hand and the camera clipping
-the held key were corrected in the generator. The photographic pass is under
-review. The existing published episodes are untouched.
+The [writing guide](../TakeFive/WRITING.md#give-a-prop-a-continuing-role)
+now covers selecting, placing and carrying objects from the 100-model library.
+[A Late Arrival](../TakeFive/Watch/no-vacancy/01-preview.mp4) passed review
+at 26.88 seconds. A revised lobby entrance, a matching background behind
+the key and a longer spoken question retained five of eight existing takes.
+The [sequel](../TakeFive/examples/no-vacancy/02.txt) starts in the suite
+with the same key in Dean's left hand. Its rehearsal is in progress.
 
 ## December 20, 2026 · Local studio upgrade
 
