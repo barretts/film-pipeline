@@ -88,6 +88,21 @@ trial. Keep safe mode available and record the operating mode with each job.
 Trial folders under `work/upgrade-checks` are control/478c14ef06fec5ee and
 batch/d83a5e1c91681d77.
 
+### Local production checks
+
+Run `Check-Studio.cmd` in TakeFive to list local dependencies, remaining disk,
+and free GPU memory. Add `--deep` for H3 and FL2VA checkpoint hashes or
+`--json` for tools. On this machine all 27 initial checks passed, including
+the optional face, voice and timing tools. Free VRAM changes during each
+render. The check never starts a server or downloads a missing model.
+
+The bundled CPU model returned a valid eight-shot Guest plan on its second
+attempt. Its first answer had a control character inside JSON. Use
+`--director-model local` for constrained scene decisions. With
+`--reuse-unchanged` it gets only changed beats and neighboring context.
+After repeated invalid responses the launcher identifies the fallback
+in the log and records the rules in director.json.
+
 ## Implementation order
 
 1. Beat identity, scene cast, dependency checks and take-bound framing.
