@@ -61,7 +61,11 @@ The catalog and index report **centimetres**. Blender custom properties use **lo
 | `surface_<name>` | `surfaces_cm` | Centre X, Y, Z followed by usable width and depth |
 | `clearance_<name>` | `clearance_cm` | Maximum usable height where there is a limit |
 
-The library is standalone. The episode generator does not read these IDs or automatically substitute these objects. Existing scripts, films, stages and Blender preferences are unchanged. The [desk example](source/showcase.py) demonstrates placement from the saved data in a separate scene.
+## Use the library in an episode
+
+Declare a `Prop` and write its `@id` in an action. TakeFive selects a model, places it in the named room and appends editable copies to the Blender rehearsal. The [writer's guide](../WRITING.md#give-a-prop-a-continuing-role) explains optional controls for the model, surface, size, holder and state. The [No Vacancy scripts](../examples/no-vacancy/) follow one hotel key between two rooms.
+
+The launcher reads the local folder directly. No Blender preference changes are needed. The [desk example](source/showcase.py) also demonstrates placement outside the launcher. Keep `catalog.json`, `revisions.json` and `TakeFive.blend` together. Rebuild them together after changing a model. The library checksum guards against mismatched files, while each model has its own revision for reuse.
 
 ## Verify or rebuild
 
@@ -73,6 +77,12 @@ $blender = 'F:\ue\Blender 5.2\blender.exe'
 ```
 
 The verifier reopens the file, checks for external dependencies and appends every marked object into a clean scene. It checks catalogs, IDs, thumbnails, materials, mesh geometry, dimensions, base origins, placement properties, support heights and both docks. Each surface is sampled at 81 points.
+
+To check real camera framing, surface contacts, grips and hinges across the example scripts, run this separate CPU check from the repository root.
+
+```powershell
+.\TakeFive\runtime\inference-env\Scripts\python.exe -B .\TakeFive\tests\check_prop_stage.py
+```
 
 To make a separate copy from source, choose a new or empty destination. This command leaves the published folder alone.
 

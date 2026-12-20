@@ -11,6 +11,21 @@
 .\Make-Episode.cmd .\examples\spare-key\03.txt .\examples\spare-key\04.txt --score
 ~~~
 
+### Stage a recurring object
+
+Start with the [No Vacancy scripts](examples/no-vacancy/). They use the
+[Blender library](assets/README.md) for a reception desk, a guest's key
+and a hinged ring box. Read [how to place an object](WRITING.md#give-a-prop-a-continuing-role)
+to control a shot from the text. Run these from the TakeFive folder.
+
+~~~powershell
+.\Make-Episode.cmd examples/no-vacancy/01.txt --studio --lip-sync native --through guides
+.\Make-Episode.cmd examples/no-vacancy/01.txt examples/no-vacancy/02.txt --studio --lip-sync native --preview
+~~~
+
+In `Watch/no-vacancy`, open the matching HTML page to compare the
+Blender layout, product photos, actual takes and continuity.
+
 ### Local studio
 
 Watch [Saturday at Four](Watch/second-slice/01.mp4) and [The Other Order](Watch/second-slice/02.mp4).

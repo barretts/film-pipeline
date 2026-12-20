@@ -298,19 +298,106 @@ shot review identifies the chosen take and shows how to repeat it.
 If a new render fails verification, the next episode still starts from
 the last successful revision. Rerun the same command to use cached work.
 
+## Give a prop a continuing role
+
+For the easiest start, give a story object a short ID, describe it once,
+and mention the ID when the camera should see it. Here is a complete
+scene you can try.
+
+~~~text
+Cast Mina (af_bella): A woman with short black hair.
+Location Lobby: A hotel reception desk at dusk.
+Prop token: A brass hotel key with a red leather fob.
+Prop coffee: A turquoise ceramic mug.
+Place coffee: reception.ledge left
+
+INT. Lobby
+Camera: insert, locked overhead
+Mina slides @token across the counter.
+
+Camera: insert
+Mina picks up @token.
+
+Camera: medium
+Mina looks down at @token.
+Mina: He left this for you.
+~~~
+
+Both items start on the same counter. The insert follows the key. The slide leaves it on the desk. The pickup moves it into Mina's hand.
+The next numbered episode can use `@token` directly. Give distinct items
+different IDs, even two identical mugs. For a single action, use the
+character's name and one verb. Give the next action its own beat.
+
+Use `--studio` to let local Qwen choose models. The default workflow
+matches models by rules. With studio direction the model gets up to four suitable choices per
+prop and the available surfaces. TakeFive checks the choice and does the
+geometry locally. An unmatched prop uses a simple rehearsal shape and gets
+a warning. Find a closer model in the [illustrated catalog](assets/Blender/index.html).
+A script can settle a choice without editing the generated files.
+
+| Optional instruction before a beat | Effect |
+| --- | --- |
+| `Asset token: hotel_key` | Pick this catalog ID from here on. The story ID stays `token`. |
+| `Place token: reception.ledge center` | Reserve an exact spot. On a set-down it specifies the landing point. |
+| `Holder token: Mina` | Start with the key already in Mina's hand. A location name puts it in that room. |
+| `Size token: 5 x 12 x 1 cm` | Set width, depth and height together. Leave this out to use the measured model. |
+| `State promise: open_ring_box` | Show the matching open state from this beat. Write `Mina opens @promise.` for the movement. |
+
+Put setup instructions with the declarations or before the action they
+affect. Declare a prop before directing it. Use one of `Holder` and `Place`
+at a time. Choose `left`, `right`, `front`, `back` or `center` in the furniture's
+own orientation. Left stays left on the furniture when the camera reverses.
+An impossible written placement stops before the video render. Move it
+or remove the instruction to let TakeFive find space.
+
+| Room kit | Useful surfaces |
+| --- | --- |
+| reception | `reception.ledge`, `reception.staff`, `console.top` |
+| bedroom | `nightstand.top`, `bed.duvet` |
+| office | `desk.top`, `bookcase.shelf_1` through `bookcase.shelf_5` |
+| kitchen | `island.top`, `dining_table.top` |
+| living | `coffee_table.top`, `coffee_table.shelf`, `sofa.seat_1` |
+| cafe | `cafe_table.top` |
+| counter, corridor, street, neutral | `island.top`, `console.top`, `bench.seat`, `desk.top`, respectively |
+
+To stack items, use the supporting **story ID** in the second placement.
+
+~~~text
+Prop service: A room service tray.
+Prop tea: A blue mug.
+Place service: desk.top left
+Place tea: service.inside
+~~~
+
+A telephone receiver fits a `phone_base` object's `dock`. A radio fits a
+`radio_dock`. State pairs include ring cases, invitations, journals,
+laptops, phones and whole or cut cakes. The rehearsal rotates lids on
+the case and laptop. Other pairs switch models at the change.
+
+For a pickup, set-down, handoff, slide or opening, use `Camera: insert`
+to see the contact. TakeFive prepares the starting and ending photographs
+from the Blender guide. `End frame: same` is useful for a static cutaway.
+`End frame: free` lets the video model choose the ending. Only override
+the end when you want to change the automatic choice.
+
+Use the [No Vacancy scripts](examples/no-vacancy/) for a two-episode example.
+Check the matching review page in `Watch` for the selected model, placement,
+decision source and photographs. Look at the actual movie too. Fingers,
+small background items and the exact silhouette can change between shots.
+
 ## Return to the same room
 
 Give each room one name. Reuse it on the scene heading and in sequels.
 TakeFive picks a Blender layout from the location. For more control, specify
 one of `bedroom`, `corridor`, `reception`, `kitchen`, `office`, `counter`,
-`street` or `neutral`. An optional size sets the prop's physical width,
+`living`, `cafe`, `street` or `neutral`. An optional size sets the prop's physical width,
 depth and height in the Blender rehearsal. The final video can vary.
 
 ~~~text
 Location Loft: A bakery kitchen with green cupboards and a marble island.
 Kit Loft: kitchen
 Prop note: A cream envelope with a red seal.
-Size @note: 16 x 1 x 10 cm
+Size @note: 16 x 10 x 1 cm
 Holder note: Loft
 
 INT. Loft
