@@ -267,6 +267,7 @@ def apply_cuts(plan, edited):
             raise ValueError(f"{source['id']}: use 18 to 360 frames for the cut")
         if shot["frames"]!=shot.get("source_frames"):
             source["seconds"] = shot["frames"]/24
+            source.pop("planned_duration",None)
 
 
 def revise(auto, edited):

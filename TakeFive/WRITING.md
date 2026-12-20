@@ -328,6 +328,12 @@ The next numbered episode can use `@token` directly. Give distinct items
 different IDs, even two identical mugs. For a single action, use the
 character's name and one verb. Give the next action its own beat.
 
+For prose, see [the sealed envelope handoff](examples/sealed-prose.txt).
+Put the prop instructions above the story. Give each shot its own paragraph,
+with any dialogue in quotes. A simple silent pickup or handoff takes three
+seconds in the prose planner's shortest slot. Write "slowly" for a longer
+action or use the screenplay format and `Hold: 4` for an exact duration.
+
 Use `--studio` to let local Qwen choose models. The default workflow
 matches models by rules. With studio direction the model gets up to four
 suitable choices per prop and the available surfaces. TakeFive checks the choice and does the

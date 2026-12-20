@@ -75,6 +75,15 @@ def endpoints(plan, notes, locked):
                   if k in shot["props"] and o["start"]!=o["end"]]
         if not moving:
             continue
+        # The prose planner's shortest slot is five seconds. A single
+        # silent hand action rarely needs that much screen time.
+        words = shot.get("stage_direction") or shot["action"]
+        if (shot.get("planned_duration") and shot.get("seconds")==5 and not shot.get("classic")
+                and not shot.get("lens") and not shot["lines"] and shot["cue"]=="none"
+                and len(moving)==1 and moving[0][1]["interaction"] in ("lift","place","handoff","slide","change")
+                and not re.search(r"\b(?:slow\w*|paus\w*|lingers?|seconds?|then|until|holds?|deliberately|"
+                                  r"pans?|dolly|push(?:es)? in|pulls? back|tilts?|tracks?|zooms?|handheld)\b",words,re.I)):
+            shot["seconds"] = 3
         lines = []
         for key, obj in moving:
             pose = obj["end"]

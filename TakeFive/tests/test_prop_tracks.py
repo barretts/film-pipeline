@@ -256,6 +256,31 @@ Ada sits down. The @bag rests beside her.
         with self.assertRaisesRegex(ValueError,"Ada is sitting there.*Place bag"):
             compile_story("INT. Room\nPlace bag: bench.seat right\nThe @bag rests there.",plan["state"])
 
+    def test_trim_only_an_automatic_single_action_insert(self):
+        from takefive.prop_tracks import endpoints
+        from steering.episode import apply_cuts
+        def timed(*,edited=False,**settings):
+            plan = compile_story("""Cast Ben (Ryan): Short hair
+Prop key: A brass key
+INT. Office
+Camera: insert
+Hold: 5
+Ben picks up @key.
+""")
+            shot = plan["shots"][0]
+            shot.update(settings)
+            if edited:
+                apply_cuts(plan,dict(shots=[dict(id=shot["id"],set=shot["place"],actors={},
+                                                frames=120,source_frames=72)]))
+            endpoints(plan,{},set())
+            return shot["seconds"]
+        self.assertEqual(timed(planned_duration=True),3)
+        self.assertEqual(timed(planned_duration=True,stage_direction="Ben slowly lifts the key."),5)
+        self.assertEqual(timed(planned_duration=True,seconds=8),8)
+        self.assertEqual(timed(planned_duration=True,classic=True),5)
+        self.assertEqual(timed(planned_duration=True,edited=True),5)
+        self.assertEqual(timed(),5)
+
     def test_physical_click_and_a_knock_before_a_reply_follow_the_film_clock(self):
         import numpy as np
         from takefive.story_audio import write_performances, practical, RATE
