@@ -15,6 +15,10 @@ Press **W** at the end to watch, **R** to review individual shots, **E** to open
 
 ## First cut to revision
 
+Each viewing copy has a matching HTML page. Open `01-blender.html` to
+check the voiced rehearsal, `01-preview.html` for the quick movie or
+`01.html` for production. Pressing **R** opens the version you just made.
+
 1. Start with [a short script](examples/spare-key/01-directed.txt) or copy the
    structure of [a one-minute scene](examples/second-slice/01.txt). Use one
    speaker per visible talking shot. For a reaction, show the listener and

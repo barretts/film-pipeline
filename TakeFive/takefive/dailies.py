@@ -19,10 +19,15 @@ def url(project, path):
     return quote(Path(os.path.relpath(path,project)).as_posix(),safe="/.-_")
 
 
+def review_path(project, movie):
+    """A rehearsal and its finished preview can share the same revision."""
+    return project/("rehearsal.html" if movie==project/"blocking/preview.mp4" else "review.html")
+
+
 def watch_link(project, movie, video):
     """Keep a relative link to this revision beside the verified viewing copy."""
     from .finishing import checksum
-    target = project/"review.html"
+    target = review_path(project,movie)
     if (video.suffix.lower()!=".mp4" or not target.is_file() or
             not video.is_file() or checksum(video)!=checksum(movie)):
         raise ValueError("Choose the matching Watch movie for this review")
@@ -102,6 +107,7 @@ def write(project, movie=None, *, selectors=None):
     events = {r["id"]:r for r in optional("dialogue.json")}
     draft = project/"blocking/preview.mp4"
     movie = Path(movie).resolve() if movie else project/"film.mp4"
+    target = review_path(project,movie)
     if not movie.is_relative_to(project) or not movie.is_file():
         movie = draft
     if not movie.is_file():
@@ -214,7 +220,6 @@ def write(project, movie=None, *, selectors=None):
         title=h(plan["title"]),version=h(project.name),summary=h(f'{len(shots)} shots · {clock["frames"]/24:.2f}s · {attention} automatic flag{"s" if attention!=1 else ""}'),
         movie=url(project,movie),draft=url(project,draft),nav="".join(nav),shots="".join(sections),
         actors="".join(cast),cost=h(cost),header=header)
-    target = project/"review.html"
     with staging(project) as temp:
         (temp/target.name).write_text(html,encoding="utf8")
         os.replace(temp/target.name,target)

@@ -113,6 +113,8 @@ def produce(args, jobs, mode):
         movie = episodes.run(text,options)
         if mode=="guides":
             project = movie.parents[1]
+            # A cached movie already has a review with its selected performances.
+            write(project,movie)
         else:
             project = movie.parents[2]
             selectors = {}
@@ -128,8 +130,8 @@ def produce(args, jobs, mode):
         suffix = {"preview":"-preview","guides":"-blender","production":""}[mode]
         video = watch/series/f"{number:02}{suffix}.mp4"
         watch_copy(movie,video)
+        print("Review shots",watch_link(project,movie,video),flush=True)
         if mode!="guides":
-            print("Review shots",watch_link(project,movie,video),flush=True)
             episodes.publish(project)
         print(f"\nReady to watch\n{video}\n\nEditable files\n{project}",flush=True)
         last = video,project
@@ -202,4 +204,5 @@ def start(args):
         except EOFError:
             return
         if answer in ("w","e","r"):
-            os.startfile(video if answer=="w" else project/"review.html" if answer=="r" else project)
+            review = project/("rehearsal.html" if mode=="guides" else "review.html")
+            os.startfile({"w":video,"e":project,"r":review}[answer])

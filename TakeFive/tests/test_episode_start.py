@@ -138,6 +138,39 @@ class DropTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"matching HTML"):
             watch_source(watch)
 
+    def test_rehearsal_review_stays_on_blender_after_a_finished_preview(self):
+        from takefive.screenplay import screenplay
+        self.options.reuse_direction = None
+        self.options.reuse_unchanged = False
+        p = self.options.out/"my-hotel"/"e01"/("a"*16)
+        draft = p/"blocking"/"preview.mp4"
+        draft.parent.mkdir(parents=True)
+        draft.write_bytes(b"clay rehearsal")
+        (p/"film.mp4").write_bytes(b"finished picture")
+        plan = screenplay("Cast May (Kristin): Black hair\nINT. Bar\n[beat:truth]\nMay: It's mine!")
+        dump(p/"director.json",plan)
+        dump(p/"scene.json",plan)
+        dump(p/"render.json",{"timing":{"starts":[0],"lengths":[24],"frames":24}})
+        completed = start.write(p,selectors={"May":"hotel-may@abcd1234abcd1234"})
+        before = completed.read_bytes()
+        with patch.object(start,"ROOT",self.home), \
+                patch.object(start.episodes,"run",return_value=draft), \
+                patch.object(start.episodes,"publish") as publish, \
+                patch.object(start,"save_actor") as save, \
+                patch.object(sys.stdin,"isatty",return_value=True), \
+                patch("builtins.input",side_effect=["5","R"]), \
+                patch.object(start.os,"startfile",create=True) as opened:
+            start.start(self.options)
+        publish.assert_not_called()
+        save.assert_not_called()
+        review = p/"rehearsal.html"
+        opened.assert_called_once_with(review)
+        self.assertIn('src="blocking/preview.mp4"',review.read_text(encoding="utf8"))
+        self.assertEqual(completed.read_bytes(),before)
+        copy = self.options.out/"Watch"/"my-hotel"/"01-blender.mp4"
+        self.assertEqual(copy.read_bytes(),draft.read_bytes())
+        self.assertIn(p.name+"/rehearsal.html",copy.with_suffix(".html").read_text())
+
     def test_production_keeps_a_verified_watch_copy_and_saves_the_cast(self):
         def render(text,args):
             self.assertTrue(args.defer_publication)
