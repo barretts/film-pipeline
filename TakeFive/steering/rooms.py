@@ -6,14 +6,17 @@ SURFACES = {
     "reception":"walnut wood", "kitchen":"pale stone", "bedroom":"oak",
     "corridor":"dark wood", "office":"wood", "counter":"wood",
     "street":"stone", "neutral":"plain wood",
+    "living":"walnut wood", "cafe":"wood",
 }
 PATTERNS = (
-    ("reception",r"reception desk|front desk|hotel lobby"),
+    ("reception",r"reception desk|front desk|hotel lobby|hotel reception"),
+    ("living",r"living room|sitting room|lounge|sofa|coffee table"),
+    ("cafe",r"cafe|café|coffee shop|bistro"),
     ("kitchen",r"kitchen|kitchenette|pantry|bakery"),
     ("corridor",r"corridor|hallway|passageway"),
     ("bedroom",r"bedroom|suite|bedside|nightstand|headboard"),
     ("office",r"office|study|workstation|radio room"),
-    ("counter",r"counter|bar|cafe|diner|checkout"),
+    ("counter",r"counter|bar|diner|checkout"),
     ("street",r"street|outdoors|outside|sidewalk|exterior|platform"),
 )
 

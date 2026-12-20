@@ -1,0 +1,169 @@
+from copy import deepcopy
+import json
+from pathlib import Path
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from steering.furniture import layout
+from takefive.prop_library import catalog
+from takefive.prop_tracks import stage_objects
+from takefive.screenplay import screenplay
+
+LOBBY = """Cast June (Kristin): A woman with brown skin
+Cast Eli (Ryan): A man with dark hair
+Prop coffee: A teal ceramic mug
+Prop room_key: A brass hotel key with a scarlet tag
+Place coffee: reception.ledge left
+Place room_key: reception.ledge center
+INT. Hotel Lobby
+Eli approaches the front desk. June waits behind the desk.
+
+Camera: insert
+June slides @room_key across the counter toward Eli.
+
+June: Take it.
+
+Camera: insert
+Eli picks up @room_key and examines it.
+
+Eli: Thank you.
+"""
+
+
+def compile_story(story, previous=None, args=None):
+    plan = screenplay(story,previous)
+    stage_objects(plan,args)
+    return plan
+
+
+class TrackTests(unittest.TestCase):
+    def test_room_and_holder_survive_cuts_and_continue_in_a_new_episode(self):
+        first = compile_story(LOBBY)
+        room = first["state"]["places"]["Hotel Lobby"]
+        self.assertEqual(set(room["furniture"]), {"reception","bench","console"})
+        a,b,c,d,e = [s["objects"]["room_key"] for s in first["shots"]]
+        self.assertEqual(a["end"]["asset"],"hotel_key")
+        self.assertEqual(a["end"],b["start"])
+        self.assertEqual(b["interaction"],"slide")
+        self.assertEqual((b["actor"],b["recipient"]),("June","Eli"))
+        self.assertLess(b["end"]["xyz"][1],a["end"]["xyz"][1])
+        self.assertEqual(b["end"],c["end"])
+        self.assertEqual(c["end"],d["start"])
+        self.assertEqual(d["end"]["holder"],"Eli")
+        self.assertEqual(e["end"],d["end"])
+        coffee = [s["objects"]["coffee"]["end"] for s in first["shots"]]
+        self.assertEqual(coffee,[coffee[0]]*5)
+        self.assertEqual(coffee[0]["xyz"][2],1.10)
+        self.assertLess(coffee[0]["xyz"][0],a["end"]["xyz"][0])
+        original = deepcopy(first["state"])
+        later = compile_story("INT. Hotel Suite\nEli carries @room_key.\n\nEli sets @room_key on the nightstand.",original)
+        self.assertEqual(first["state"],original)
+        a,b = later["shots"]
+        self.assertNotIn("coffee",a["objects"])
+        self.assertEqual(a["objects"]["room_key"]["start"]["hand"],e["end"]["hand"])
+        self.assertEqual(b["objects"]["room_key"]["end"]["support"],"nightstand")
+        self.assertEqual(later["state"]["props"]["room_key"]["owner"],"Hotel Suite")
+
+    def test_author_changes_take_effect_in_order_and_pair_base_stays_put(self):
+        a,b,c = compile_story("""Prop promise: A box
+Asset promise: ring_box
+Place promise: nightstand.top center
+INT. Bedroom
+The @promise sits here.
+
+State promise: open_ring_box
+The @promise reveals a ring.
+
+Asset promise: gift
+The @promise sits here.
+""")["shots"]
+        x,y,z = [s["objects"]["promise"]["end"] for s in (a,b,c)]
+        self.assertEqual((x["asset"],y["asset"],z["asset"]),("ring_box","open_ring_box","gift"))
+        def base(p):
+            offset = catalog().model(p["asset"])["anchors"]["base"]
+            return [round(u+v,6) for u,v in zip(p["xyz"],offset)]
+        self.assertEqual(base(x),base(y))
+        self.assertEqual(x["source"],"writer")
+
+    def test_nested_tray_and_dock(self):
+        shot = compile_story("""Prop tray: A tray
+Prop coffee: Ceramic mug
+Prop phone: A telephone base
+Asset phone: phone_base
+Prop receiver: A handset
+Asset receiver: handset
+Place coffee: tray.inside center
+Place tray: desk.top left
+Place receiver: phone.dock
+Place phone: desk.top right
+INT. Office
+The @coffee rests beside the telephone.
+""")["shots"][0]
+        items = {n:obj["end"] for n,obj in shot["objects"].items()}
+        self.assertAlmostEqual(items["coffee"]["xyz"][2],.76749)
+        self.assertAlmostEqual(items["phone"]["xyz"][0]-.0571,items["receiver"]["xyz"][0])
+        self.assertAlmostEqual(items["receiver"]["xyz"][2],.80825)
+
+    def test_no_overlap_fallback_then_fail_explicit_conflicts(self):
+        story = """Prop one: Diner mug
+Prop two: Diner mug
+INT. Office
+The @one sits next to @two.
+"""
+        a,b = compile_story(story)["shots"][0]["objects"].values()
+        self.assertNotEqual(a["end"]["slot"],b["end"]["slot"])
+        for instructions,problem in (
+                ("Place one: desk.top\nPlace two: desk.top","cannot fit"),
+                ("Place one: desk.shelf","valid surface"),
+                ("Place one: ghost.top","No support"),
+                ("Place one: two.top\nPlace two: one.top","Circular"),
+                ("State one: open_ring_box","cannot change"),
+                ("Size one: 22x20x34 cm\nPlace one: bookcase.shelf_1","too tall")):
+            with self.assertRaisesRegex(ValueError,problem):
+                compile_story(story.replace("INT.",instructions+"\nINT."))
+
+    def test_all_room_layouts_clear_door_and_stay_inside_walls(self):
+        for kit in ("living","office","cafe","reception","bedroom","kitchen"):
+            for obj in layout(kit).values():
+                x,y,_ = obj["xyz"]
+                w,d,_ = catalog().model(obj["asset"])["size"]
+                if obj["angle"] in (-90,90):
+                    w,d = d,w
+                self.assertLess(abs(x)+w/2,5.85)
+                self.assertLess(y+d/2,1.60)
+                self.assertFalse(abs(x+1.65)<.85+w/2 and y+d/2>-.5)
+
+    def test_unsupported_id_keeps_legacy_proxy_with_visible_warning(self):
+        plan = compile_story("Prop relic: A brass orrery\nINT. Study\nThe @relic gleams.")
+        self.assertIn("stand-in",plan["prop_direction"]["warnings"][0])
+        self.assertNotIn("physical",plan["state"]["props"]["relic"])
+
+    def test_select_from_bounded_local_prompt_then_replay_without_inference(self):
+        args = SimpleNamespace(scene_director=True,director_model="local",seed=9)
+        def ask(skill, text, schema, seed, cache, tokens, check, *, attempts):
+            self.assertEqual(attempts,2)
+            self.assertNotIn("coordinates",text)
+            data = json.loads(text)
+            self.assertLessEqual(len(data),6)
+            self.assertTrue(all(len(row["candidates"])<=4 for row in data.values()))
+            answer = {k:v["suggested"] for k,v in data.items()}
+            check(answer)
+            return answer
+        with patch("takefive.director.ask",side_effect=ask) as mock:
+            plan = compile_story(LOBBY,args=args)
+            self.assertTrue(mock.called)
+        with tempfile.TemporaryDirectory() as temp:
+            args.reuse_direction = Path(temp)/"director.json"
+            args.reuse_direction.write_text(json.dumps(plan))
+            with patch("takefive.director.ask",side_effect=AssertionError("unexpected model")):
+                other = compile_story(LOBBY,args=args)
+        self.assertTrue(all(r["source"]=="saved" for r in other["prop_direction"]["decisions"].values()))
+
+    def test_invalid_model_selection_does_not_get_to_blender(self):
+        args = SimpleNamespace(scene_director=True,director_model="local",seed=9)
+        with patch("takefive.director.ask",return_value={"p0":{"asset":"invented"}}):
+            plan = compile_story(LOBBY,args=args)
+        self.assertIn("rule-based",plan["prop_direction"]["warnings"][0])
+        self.assertEqual(plan["state"]["props"]["room_key"]["physical"]["asset"],"hotel_key")

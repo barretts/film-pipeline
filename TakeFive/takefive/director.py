@@ -75,7 +75,7 @@ def clean(value):
     return " ".join(value.split()).strip()
 
 
-def ask(system, user, schema, seed, directory, tokens, check):
+def ask(system, user, schema, seed, directory, tokens, check, *, attempts=3):
     model = local_model()
     exe = binary("llama-completion")
     layers = LAYERS.get()
@@ -91,7 +91,7 @@ def ask(system, user, schema, seed, directory, tokens, check):
     message = user
     with staging(directory) as scratch:
         dump(scratch/"schema.json",schema)
-        for attempt in range(3):
+        for attempt in range(attempts):
             prompt = f"<|im_start|>system\n{system}<|im_end|>\n<|im_start|>user\n{message}<|im_end|>\n<|im_start|>assistant\n"
             if stop_thinking:
                 prompt += "<think>\n\n</think>\n\n"
@@ -107,8 +107,9 @@ def ask(system, user, schema, seed, directory, tokens, check):
                 answer,_ = json.JSONDecoder().raw_decode(raw[raw.index("{"):])
                 check(answer)
             except (ValueError,KeyError,TypeError) as error:
-                if attempt == 2:
-                    raise ValueError(f"Local director could not compile the story after three attempts: {error}") from error
+                if attempt + 1 == attempts:
+                    count = "three" if attempts == 3 else str(attempts)
+                    raise ValueError(f"Local director could not compile the story after {count} attempts: {error}") from error
                 print(f"Local director retry {attempt+2}: {error}",flush=True)
                 message = f"{user}\n\nCorrect this issue in the previous draft: {error}. Return a complete new JSON object."
                 continue
