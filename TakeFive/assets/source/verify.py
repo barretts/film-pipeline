@@ -20,7 +20,7 @@ def check_object(o, record, catalogs):
     name = o.name
     info = o.asset_data
     require(info and catalogs[info.catalog_id] == record["category"], name+" catalog")
-    require(set(record["tags"]) <= {t.name for t in info.tags}, name+" tags")
+    require({record["id"],*record["tags"]} <= {t.name for t in info.tags}, name+" tags")
     require(o.preview and min(o.preview.image_size) >= 128, name+" preview")
     require(o.get("tf_id") == record["id"], name+" ID")
     require(o.type == "MESH" and o.parent is None and o.matrix_world == Matrix.Identity(4),
@@ -44,16 +44,22 @@ def check_object(o, record, catalogs):
             cm = record[key][label]
             require(len(cm)==len(values)==length and
                     all(abs(a*100-b)<.001 for a,b in zip(values,cm)), name+" "+label)
+    limits = {k[10:]:round(100*o[k],4) for k in o.keys() if k.startswith("clearance_")}
+    require(limits==record["clearance_cm"] and limits.keys()<=record["surfaces_cm"].keys(),
+            name+" clearance data")
     if record["surfaces_cm"]:
         tree = BVHTree.FromBMesh(bm)
         for label in record["surfaces_cm"]:
             x,y,z,w,d = o["surface_"+label]
             require(w>0 and d>0, name+" usable area")
-            for u,v in product((-.5,0,.5),repeat=2):
+            clearance = limits.get(label,100*hi.z)/100
+            for u,v in product([i/8 for i in range(-4,5)],repeat=2):
                 start = Vector((x+u*w,y+v*d,z+.002))
                 hit,normal,_,dist = tree.ray_cast(start,Vector((0,0,-1)),.004)
                 require(hit is not None and abs(dist-.002)<1e-5 and normal.z>.999,
                         f"{name} {label} has no flat support at {tuple(start)}")
+                above = tree.ray_cast(start,Vector((0,0,1)),clearance-.00201)[0]
+                require(above is None, f"{name} {label} obstructed above {tuple(start)}")
     bm.free()
 
 
@@ -97,12 +103,15 @@ def import_library(folder):
         check_object(o,records[o.name],catalogs)
     surfaces = sum(len(r["surfaces_cm"]) for r in records.values())
     anchors = sum(len(r["anchors_cm"]) for r in records.values())
-    print(f"Verified {len(records)} Blender assets, {len(catalogs)} catalogs, "
-          f"{anchors} anchors and {surfaces} support surfaces.")
     objects = {o["tf_id"]:o for o in dst.objects}
     check_dock(objects["radio"],objects["radio_dock"])
     check_dock(objects["handset"],objects["phone_base"])
-    print("Both handsets seat in their respective docks.")
+    for a,b in (("ring_box","open_ring_box"),("invitation","open_invitation"),
+                ("laptop","laptop_closed"),("phone_up","phone_down"),("cake","cut_cake")):
+        for obj in (objects[a],objects[b]):
+            require(abs(obj["anchor_base"][2])<1e-5, obj.name+" base point")
+    print(f"Verified {len(records)} Blender assets, {len(catalogs)} catalogs, "
+          f"{anchors} anchors, {surfaces} support surfaces, two docks and five state pairs.")
     return objects
 
 

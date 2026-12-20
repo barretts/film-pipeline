@@ -1,5 +1,6 @@
 """Build the TakeFive object library in a new folder, using Blender in background mode."""
 import argparse
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -16,7 +17,9 @@ sys.dont_write_bytecode = True
 from registry import assets
 from model import Model
 import photos
-import tableware, stationery, keepsakes, electronics, personal, dressing, furniture
+import showcase
+from verify import import_library
+import tableware, stationery, keepsakes, electronics, personal, dressing, furniture, kitchen
 
 
 def catalog_id(label):
@@ -29,18 +32,30 @@ def describe(obj,item):
     size = cm(obj.dimensions)
     anchors = {k[7:]:cm(obj[k]) for k in obj.keys() if k.startswith("anchor_")}
     surfaces = {k[8:]:cm(obj[k]) for k in obj.keys() if k.startswith("surface_")}
+    clearance = {k[10:]:round(100*obj[k],4) for k in obj.keys() if k.startswith("clearance_")}
     obj["tf_id"] = item.id
     obj.asset_mark()
     info = obj.asset_data
     info.catalog_id = catalog_id(item.category)
     info.author = "TakeFive"
-    info.description = " × ".join(f"{n:g}" for n in size)+" cm (W × D × H)"
+    info.description = " × ".join(f"{round(n,2):g}" for n in size)+" cm (W × D × H)"
     if surfaces:
         info.description += ". Supports: "+", ".join(surfaces)
-    for tag in dict.fromkeys(["TakeFive",item.category,*item.tags.split()]):
+    for tag in dict.fromkeys(["TakeFive",item.category,item.id,*item.tags.split()]):
         info.tags.new(tag)
     return dict(id=item.id,name=item.name,category=item.category,tags=item.tags.split(),
-                size_cm=size,anchors_cm=anchors,surfaces_cm=surfaces)
+                size_cm=size,anchors_cm=anchors,surfaces_cm=surfaces,clearance_cm=clearance)
+
+
+def gallery(dest,manifest,previews,scene):
+    def jpeg(path):
+        return base64.b64encode(path.read_bytes()).decode("ascii")
+    data = dict(manifest)
+    data["assets"] = [dict(a,jpeg=jpeg(previews[a["id"]])) for a in manifest["assets"]]
+    encoded = json.dumps(data,separators=(",",":")).replace("<","\\u003c")
+    template = (SOURCE/"gallery.html").read_text(encoding="utf8")
+    html = template.replace("@@SCENE@@",jpeg(scene)).replace("@@DATA@@",encoded)
+    (dest/"index.html").write_text(html,encoding="utf8")
 
 
 def assemble(dest,cache):
@@ -83,6 +98,10 @@ def assemble(dest,cache):
     (dest/"blender_assets.cats.txt").write_text("\n".join(cats)+"\n",encoding="utf8")
     manifest = dict(library="TakeFive.blend",blender=bpy.app.version_string,assets=meta)
     (dest/"catalog.json").write_text(json.dumps(manifest,indent=2,ensure_ascii=False)+"\n",encoding="utf8")
+    objects = import_library(dest)
+    illustration = cache/"desk.jpg"
+    showcase.photograph(objects,illustration)
+    gallery(dest,manifest,previews,illustration)
     print(f"Saved {len(meta)} assets in {len(groups)} catalogs to {dest}",flush=True)
 
 

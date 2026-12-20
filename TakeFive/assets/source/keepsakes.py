@@ -177,3 +177,20 @@ def bands(m):
             m.box("paper",(0,-2.34,.73),(2.27,.43,1.21),.16)
             m.disk(color,(.7,-2.57,.7),.25,.15,(90,0,0))
     m.anchor("grip",(-2.85,2.38,.63))
+
+
+@things("Car remote","car key fob lock vehicle",45,-27)
+def car_fob(m):
+    m.slab("iron",(0,0,.78),(3.89,6.91,1.56),1.72)
+    m.slab("black",(0,0,1.56),(3.51,6.61,.31),1.56)
+    for i,(z,color) in enumerate(((1.6,"smoke"),(-.06,"smoke"),(-1.72,"coral"))):
+        m.slab(color,(0,z,1.81),(2.47,1.47,.24),.52)
+        if i<2:
+            m.hoop("cream",(.16*i,z+.19,1.939),.266,.051)
+            if i:
+                m.slab(color,(.41,z+.06,1.993),(.29,.16,.054),.04)
+            m.box("cream",(0,z-.19,1.982),(.84,.53,.113),.054)
+        else:
+            m.prism("cream",[(-.39,z-.26),(.39,z-.26),(0,z+.37)],1.964,.091)
+    m.hoop("steel",(0,-4.22,.86),1.33,.137)
+    m.anchor("grip",(0,0,.81))

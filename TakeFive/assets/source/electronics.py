@@ -79,7 +79,7 @@ def radio_dock(m):
     m.box("iron",(0,3,3.48),(8.63,1.25,4.4),.44)
     m.box("iron",(0,-3.04,2.32),(8.63,1.22,1.37),.41)
     m.box("teal",(0,-3.88,1.35),(2.4,.085,.3),.041)
-    m.surface("dock",(0,0,2.155),6.28,4.56)
+    m.surface("dock",(0,0,2.155),6.4,4.56)
     m.anchor("dock",(0,0,2.155))
 
 
@@ -161,7 +161,7 @@ def notebook(m,opened):
         m.disk("mist",(0,-20.56,-.022),.118,.038)
         m.anchor("screen",(0,-10.79,-.051))
     m.anchor("hinge",(0,10.47,1.715))
-    m.anchor("base",(0,0,0))
+    m.anchor("base",(0,0,.02))
 
 
 @tech("Laptop open","computer office keyboard screen monitor",29,31)
@@ -257,3 +257,56 @@ def remote(m):
             m.box("cream",(1.04*i,-4.51+j,2.298),(.691,.086,.04))
         m.box("cream",(1.04*i,-3.51,2.298),(.086,.691,.04))
     m.anchor("grip",(0,-3.71,1.09))
+
+
+@tech("USB drive","flash drive memory stick storage evidence",43,-31)
+def usb_drive(m):
+    m.slab("graphite",(0,-.59,.44),(1.96,4.51,.88),.41)
+    m.slab("coral",(0,-.59,.887),(1.67,4.21,.092),.33)
+    m.disk("sky",(0,.92,.94),.127,.047)
+    m.box("steel",(0,2.19,.44),(1.21,1.24,.48),.058)
+    for s in (-1,1):
+        m.box("black",(s*.31,2.31,.679),(.226,.317,.053))
+    m.box("ink",(0,2.81,.44),(1.067,.07,.356),.034)
+    m.hoop("steel",(0,-3.42,.39),.789,.107)
+    m.anchor("grip",(0,-1.61,.43))
+    m.anchor("plug",(0,2.81,.44))
+
+
+@tech("Rangefinder camera","photograph film camera lens evidence",21,30)
+def camera(m):
+    m.box("pewter",(0,0,4.19),(13.68,4.69,8.38),.71,6)
+    m.box("black",(0,0,3.76),(13.81,4.82,5.84),.67,6)
+    m.slab("screen",(4.15,-2.375,7.43),(2.48,1.18,.369),.286,(90,0,0))
+    m.slab("cream",(-3.69,-2.375,7.43),(3.04,1.07,.37),.214,(90,0,0))
+    for x in (-4.87,4.87):
+        m.disk("iron",(x,0,8.5),1.34,.91,n=20)
+        m.disk("chrome",(x,0,9),.918,.18)
+    m.disk("wax",(-5.334,-2.43,5.13),.52,.28,(90,0,0))
+    with m.at((0,-2.31,3.77),(90,0,0)):
+        m.disk("chrome",(0,0,.26),3.481,.77,n=56)
+        m.disk("graphite",(0,0,1.56),3.12,2.86,n=56)
+        m.disk("iron",(0,0,2.31),3.19,.86,n=56)
+        m.disk("black",(0,0,3.36),3.21,.82,n=56)
+        m.disk("screen",(0,0,3.782),2.61,.077,n=56)
+        m.hoop("chrome",(0,0,3.77),2.846,.122,segments=56)
+        m.ball("screen",(0,0,3.81),(1.81,1.81,.272))
+        m.anchor("lens",(0,0,4.12))
+    m.anchor("grip",(-5.32,0,3.41))
+    m.anchor("shutter",(-4.87,0,9.09))
+
+
+@tech("Flashlight","battery light torch handheld search",34,28)
+def flashlight(m):
+    m.lathe("graphite",[(0,1.78),(.19,1.96),(1.3,1.96),(1.52,1.67),(10.73,1.67),
+                        (11.27,1.98),(11.98,2.04),(13.81,2.89),(16.91,2.89),
+                        (16.91,2.49),(15.24,2.36)])
+    m.disk("chrome",(0,0,16.75),2.491,.205)
+    m.disk("cream",(0,0,16.85),.81,.084)
+    for z in (1,10.77,11.62,14.36,15.19,16.28):
+        m.hoop("iron",(0,0,z),2.91 if z>14 else 1.96,.134)
+    for i in range(8):
+        m.disk("rubber",(0,0,2.16+i*.856),1.789,.5)
+    m.box("amber",(0,-1.86,9.89),(1.02,.689,1.59),.29)
+    m.anchor("grip",(0,0,6.19))
+    m.anchor("light",(0,0,16.98))

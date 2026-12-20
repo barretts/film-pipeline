@@ -93,7 +93,7 @@ def coffee_table(m):
     m.box("walnut",(0,0,40.81),(116,62,3.38),1.39)
     m.box("oak",(0,0,14.22),(106.86,54.11,2.22),1.03)
     m.surface("top",(0,0,42.5),112,58)
-    m.surface("shelf",(0,0,15.33),92,50)
+    m.surface("shelf",(0,0,15.33),92,50,23.79)
 
 
 @furniture("Bedside cabinet","nightstand side table drawer bedroom",22,27)
@@ -116,7 +116,8 @@ def bookcase(m):
     for i in range(6):
         z = 9.5+35*i
         m.box("walnut",(0,0,z),(92 if i==5 else 84.64,37,3),.52)
-        m.surface("top" if i==5 else "shelf_"+str(i+1),(0,-1.5,z+1.5),82,31)
+        m.surface("top" if i==5 else "shelf_"+str(i+1),(0,-1.5,z+1.5),82,31,
+                  None if i==5 else 32)
 
 
 @furniture("Dining chair","kitchen upholstered chair seat",17,30)
@@ -205,4 +206,4 @@ def console(m):
         pull(m,x,-18.35,69.11)
     m.box("walnut",(0,0,18.35),(115.53,34.57,3.35),.93)
     m.surface("top",(0,0,84),120,34)
-    m.surface("shelf",(0,0,20.025),101,31)
+    m.surface("shelf",(0,0,20.025),101,31,38.73)

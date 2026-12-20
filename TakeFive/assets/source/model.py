@@ -122,8 +122,8 @@ class Model:
     def anchor(self, name, xyz):
         self.points[name] = self.pose @ Vector(xyz)
 
-    def surface(self, name, xyz, w, d):
-        self.surfaces[name] = (self.pose @ Vector(xyz), w, d)
+    def surface(self, name, xyz, w, d, clearance=None):
+        self.surfaces[name] = (self.pose @ Vector(xyz), w, d, clearance)
 
     def part(self, material, points, faces, smooth=False):
         offset = len(self.verts)
@@ -232,6 +232,8 @@ class Model:
         obj = bpy.data.objects.new(name,mesh)
         for key,point in self.points.items():
             obj["anchor_"+key] = list((point-base)*.01)
-        for key,(point,w,d) in self.surfaces.items():
+        for key,(point,w,d,clearance) in self.surfaces.items():
             obj["surface_"+key] = [*((point-base)*.01), w*.01, d*.01]
+            if clearance is not None:
+                obj["clearance_"+key] = clearance*.01
         return obj
