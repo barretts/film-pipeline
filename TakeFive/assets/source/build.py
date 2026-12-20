@@ -130,6 +130,8 @@ def assemble(dest, cache):
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf8", newline="\n"
     )
     objects = import_library(dest)
+    from fingerprint import publish
+    publish(dest, objects)
     with tempfile.TemporaryDirectory() as temp:
         illustration = Path(temp) / "desk.jpg"
         showcase.photograph(objects, illustration)

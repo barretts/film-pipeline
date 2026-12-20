@@ -8,6 +8,7 @@ import re
 
 from .story_audio import VOICES
 from .script import digest
+from .prop_library import note
 
 PROP_ID = re.compile(r"(?<!\w)@([a-zA-Z0-9][a-zA-Z0-9_-]*)")
 
@@ -38,7 +39,7 @@ def casting_notes(text):
         match = re.fullmatch(r"(?:Actor[ \t]+([^:]+)|Portraits)[ \t]*:(.*)",row,re.I)
         if not match:
             if row and not row.startswith("#") and not re.match(
-                    r"^(?:Title\s*:|(?:Cast|Wardrobe|Location|Kit|Prop|Size|Holder|Voice|Pronounce)\s+[^:]+:)",row,re.I):
+                    r"^(?:Title\s*:|(?:Cast|Wardrobe|Location|Kit|Prop|Asset|Place|State|Size|Holder|Voice|Pronounce)\s+[^:]+:)",row,re.I):
                 started = True
             continue
         if started:
@@ -59,14 +60,20 @@ def casting_notes(text):
 
 def prose_input(text, prior):
     """Share a Prop declaration between free prose and the full screenplay format."""
-    header = re.compile(r"^[ \t]*Prop[ \t]+@?([\w-]+)[ \t]*:([^\n]*)$",re.I|re.M)
+    header = re.compile(r"^[ \t]*(Prop|Asset|Place|State)[ \t]+@?([\w-]+)[ \t]*:([^\n]*)$",re.I|re.M)
     body = header.sub("",text).strip() if header.search(text) else text
     if not body or is_screenplay(body,prior):
         return None
     if header.search(text):
         prior = deepcopy(prior) if prior else initial_state()
-        for name,description in header.findall(text):
-            _declare(prior,"props",name,description.strip())
+        for match in header.finditer(text):
+            kind,name,value = match[1].lower(),match[2],match[3].strip()
+            if kind=="prop":
+                _declare(prior,"props",name,value)
+            else:
+                if header.sub("",text[:match.start()]).strip():
+                    raise ValueError("Put prop instructions before free prose or use INT. headings for changes between shots")
+                _instruction(prior,prior.setdefault("prop_notes",{}),kind,name,value)
     prop_ids(body,(prior or {}).get("props",{}))
     return body,prior
 
@@ -74,7 +81,7 @@ def prose_input(text, prior):
 def is_screenplay(text, prior=None):
     """A continuation may begin with just a line from a returning character."""
     markers = (r"^\s*(?:(?:INT|EXT)\.\s+|(?:Title|Camera|Hold|Cue|Portraits)\s*:|"
-               r"(?:Cast|Actor|Wardrobe|Location|Kit|Prop|Size|Holder|Voice|View|Pronounce)\s+[^:\n]+:)")
+               r"(?:Cast|Actor|Wardrobe|Location|Kit|Prop|Asset|Place|State|Size|Holder|Voice|View|Pronounce)\s+[^:\n]+:)")
     if re.search(markers, text, re.I | re.M):
         return True
     return any(re.search(r"^\s*" + re.escape(role) + r"\s*(?:\([^()\n]+\))?\s*:", text, re.M)
@@ -170,6 +177,15 @@ def _beat(state, directions, lines, previous, index, seconds=None, camera_note="
             "lines":lines, "seconds":seconds, "cue":cue,"lens":lens.strip(),"view":view,**framing}
 
 
+def _instruction(state, pending, kind, name, value):
+    if name not in state["props"]:
+        raise ValueError(f"Declare Prop {name} before {kind.title()} {name}")
+    notes = pending.setdefault(name,{})
+    if kind in notes or (kind in ("place","holder") and {"place","holder"} & notes.keys()):
+        raise ValueError(f"Conflicting {kind.title()} instructions for {name} before the same beat")
+    notes[kind] = note(kind,value)
+
+
 def screenplay(text, prior=None, *, offset=0, performers=None):
     state = deepcopy(prior) if prior else initial_state()
     for role,info in (performers or {}).items():
@@ -185,6 +201,7 @@ def screenplay(text, prior=None, *, offset=0, performers=None):
     camera, cue = "", "none"
     anchor = None
     production = {}
+    pending = {}
     scene = 0
     exterior = False
 
@@ -210,6 +227,9 @@ def screenplay(text, prior=None, *, offset=0, performers=None):
         if production:
             shot["production"] = production.copy()
             production.clear()
+        if pending:
+            shot["prop_notes"] = pending.copy()
+            pending.clear()
         scenes.append(shot)
         directions, lines, seconds = [], [], None
         camera, cue = "", "none"
@@ -277,11 +297,11 @@ def screenplay(text, prior=None, *, offset=0, performers=None):
             if cue not in ("none","knock","door","footsteps","rain","wind","static","bell","click","typing"):
                 raise ValueError(f"Line {number} has unknown sound cue {value}")
             continue
-        declaration = re.fullmatch(r"(Cast|Wardrobe|Location|Kit|Prop|Size|Holder|Voice|View|Pronounce)\s+(.+)", label, re.I)
+        declaration = re.fullmatch(r"(Cast|Wardrobe|Location|Kit|Prop|Asset|Place|State|Size|Holder|Voice|View|Pronounce)\s+(.+)", label, re.I)
         if declaration:
             flush()
             kind, name = declaration[1].lower(), declaration[2].strip()
-            if kind in ("prop","holder","size"):
+            if kind in ("prop","holder","size","asset","place","state"):
                 name = name.removeprefix("@")
             if kind == "cast":
                 person = re.fullmatch(r"(.+?)\s*\((\w+)\)",name)
@@ -298,6 +318,11 @@ def screenplay(text, prior=None, *, offset=0, performers=None):
                     raise ValueError(f"Line {number} needs an existing location and one of {', '.join(SURFACES)}")
                 if place.setdefault("kit",kit)!=kit:
                     raise ValueError(f"Use a new location for a different layout of {name}")
+            elif kind in ("asset","place","state"):
+                try:
+                    _instruction(state,pending,kind,name,value)
+                except ValueError as error:
+                    raise ValueError(f"Line {number}: {error}") from error
             elif kind=="size":
                 match = re.fullmatch(r"(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*cm",value,re.I)
                 size = [float(x) for x in match.groups()] if match else []
@@ -319,6 +344,7 @@ def screenplay(text, prior=None, *, offset=0, performers=None):
                 if name not in state["props"] or value not in {*state["people"],*state["places"]}:
                     raise ValueError(f"Unknown prop or holder at line {number}")
                 state["props"][name]["owner"]=value
+                _instruction(state,pending,kind,name,value)
             else:
                 _declare(state,"places" if kind=="location" else "props", name,value)
             continue
@@ -356,6 +382,11 @@ def screenplay(text, prior=None, *, offset=0, performers=None):
         raise ValueError(f"Unused beat {anchor}")
     if production:
         raise ValueError("A motion guide or seed needs a shot")
+    if pending:
+        if not scenes or any(set(entry)!={"holder"} for entry in pending.values()):
+            raise ValueError("A prop instruction needs a following shot")
+        # Existing scripts sometimes record a transfer after the final insert.
+        scenes[-1]["after_holders"] = {p:entry["holder"] for p,entry in pending.items()}
     if not scenes:
         raise ValueError("The screenplay needs dialogue or action")
     for shot in scenes:
@@ -371,6 +402,8 @@ def screenplay(text, prior=None, *, offset=0, performers=None):
 
 def finalize(title, state, shots):
     assign_beats(shots)
+    if state.get("prop_notes"):
+        shots[0]["prop_notes"] = state.pop("prop_notes")
     aliases = state.get("pronunciations",{})
     words = "|".join(re.escape(w) for w in sorted(aliases,key=len,reverse=True))
     for shot in shots:
