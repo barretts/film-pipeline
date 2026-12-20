@@ -4,6 +4,11 @@ The [December 15 release table](progress.md#earlier-releases-from-december-15) l
 
 ## Current native H3 releases
 
+For the four December 20 studio cuts, use [the new films and commands](studio-results.md).
+They include two one-minute episodes of Second Slice and two short
+continuations of The Spare Key. The remaining notes here
+cover the original six films.
+
 All six files in the [release table](progress.md#earlier-releases-from-december-15) are 9:16 H.264, 24 frames per second with 48 kHz stereo AAC. The four short exports use 352 × 640 generation, 360 × 640 masters and 720 × 1280 delivery. The two longer ones use 576 × 1024 generation and 1080 × 1920 delivery. The resolution increase happens during encoding. Captions are off. The score and dialogue are mixed in the exported movies.
 
 Use the [numbered launcher for The Spare Key](../TakeFive/README.md#produce-a-vertical-series) or [the two Night Desk commands](../TakeFive/README.md#reproduce-night-desk). A new project can start with an empty actor library. The Night Desk commands use the saved June and Eli actors. The archive at `films/spare-key/earlier-musetalk` preserves the previous four releases. The files in `h3-dialogue` match the new main copies. Ignore the older local `native-h3` comparison folder for playback.

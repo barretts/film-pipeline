@@ -4,13 +4,19 @@
 
 Start with the [writer's guide and copyable prompt](TakeFive/WRITING.md). Save scripts as `01.txt`, `02.txt` and so on in a folder named for your series. The next episode inherits the cast, voices, wardrobe, settings and props. A writer can name a recurring object once and use its ID, such as `@room_key`, in each shot that shows it.
 
+**Watch Second Slice** · [Saturday at Four](TakeFive/Watch/second-slice/01.mp4) · [The Other Order](TakeFive/Watch/second-slice/02.mp4)
+
+A baker recognizes the handwriting on a wedding order. These two one-minute episodes follow the same cast and the [sealed blue invitation](TakeFive/Watch/second-slice/invitation.jpg). Open the [studio results](docs/studio-results.md) for the original scripts, voiced Blender rehearsals, shot players and production commands.
+
 **Watch The Spare Key** · [The Guest](TakeFive/films/spare-key/01-the-guest.mp4) · [Something Borrowed](TakeFive/films/spare-key/02-something-borrowed.mp4) · [The Last Page](TakeFive/films/spare-key/03-the-last-page.mp4) · [Six Minutes](TakeFive/films/spare-key/04-six-minutes.mp4)
 
 On the night before her wedding, a hotel clerk checks in a guest whose funeral she attended. The four vertical episodes follow June and Eli from the lobby to room nine. [See how the key carries through the cuts](TakeFive/films/spare-key/key-continuity.jpg). All four links open the native H3 versions. The [earlier MuseTalk cuts](TakeFive/films/spare-key/earlier-musetalk/) remain available.
 
+Continue with [The Night Clerk](TakeFive/Watch/spare-key/05-preview.mp4) and [So Am I](TakeFive/Watch/spare-key/06-preview.mp4). These short studio previews bring June, Eli and Rose back to the same hotel. Compare the [key in the door](TakeFive/Watch/spare-key/key.jpg) and the [hospital bands](TakeFive/Watch/spare-key/bands.jpg).
+
 **Watch Night Desk** · [Midnight Liar](TakeFive/films/night-desk/01-midnight-liar.mp4) · [The Will](TakeFive/films/night-desk/02-the-will.mp4) · [Sealed envelope handoff](TakeFive/films/night-desk/envelope-continuity.jpg)
 
-[Where to resume](docs/progress.md#when-you-return) · [Reproduce all six releases](docs/production.md#launch-and-replay) · [Costs and checks](docs/production.md#render-costs)
+[Where to resume](docs/progress.md#when-you-return) · [Reproduce the original six](docs/production.md#launch-and-replay) · [Studio costs and checks](docs/studio-results.md#verification-and-cost)
 
 The [vertical series guide](TakeFive/README.md#produce-a-vertical-series) covers the command line and controls for a single shot. Compare [Night Desk in prose](TakeFive/examples/night-desk/) with [The Spare Key in screenplay format](TakeFive/examples/spare-key/). The [progress log](docs/progress.md) records the tests and cuts. The [implementation plan](docs/implementation-plan.md) and [H3 research](docs/script-to-video.md) explain the design.
 

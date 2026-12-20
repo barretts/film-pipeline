@@ -13,6 +13,10 @@
 
 ### Local studio
 
+Watch [Saturday at Four](Watch/second-slice/01.mp4) and [The Other Order](Watch/second-slice/02.mp4).
+The [studio results](../docs/studio-results.md) include the two short
+hotel sequels, the prose test, shot players, exact commands and costs.
+
 Run `Check-Studio.cmd` to check the installation. Add `--deep` to verify
 the large H3 checkpoints. The [upgrade log](../docs/gemini-evaluation.md)
 records the trials and their limitations. Run the following in PowerShell

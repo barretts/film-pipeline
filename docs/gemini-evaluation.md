@@ -420,7 +420,8 @@ It lasts 332 frames. The blue envelope sits by itself in the third shot,
 between two close-ups. The still plan uses the envelope reference and
 the camera diagram. The motion plan names only the envelope. The six
 actor portraits match the saved actors and all four WAV files match the
-first rehearsal. No new H3 footage was generated for this test.
+first rehearsal. That early test stopped at Blender. See the
+[finished plain-text test](#finishing-the-plain-text-test) below.
 
 ### Keep the actors when fixing an insert
 
@@ -663,3 +664,80 @@ preceding draft. The trial took 182.94 s in the motion stage, using
 Use `--guide consent=blender` to compare against the guided version.
 Both cuts leave the recorded words “to bring him home” over Cal's silent
 reaction.
+
+### The final four cuts
+
+[Watch the films and reproduce the commands](studio-results.md).
+The released sequel to Saturday at Four is
+[The Other Order](../TakeFive/Watch/second-slice/02.mp4).
+The [shot player](../TakeFive/Watch/second-slice/02.html) includes the cast,
+rehearsal and isolated performances. The latest cut retained 14 of 18
+edited shots from its first production pass. Another take, the isolated
+`consent` trial, came from the sample cache. Only 005, 006 and 018
+needed new motion. The selected clips in 012 and 017 are the earlier
+native retries. All 17 recordings and the timed dialogue mix stayed the same.
+
+In the new close-up in 006, the camera pushed in 40% and a cup appeared.
+TakeFive retried the shot once. It selected a take with a 2.1% change
+and no cup. Alice's mouth opens with the line around frame nine and
+closes for the initial sounds in “my memory”. The energy correlation
+is weak, so review this shot by ear. In 013 the approved shot cuts to
+Cal at frame 1,140. Whisper placed “to” at 47.56 s compared with a
+47.50 s cut. Mara keeps speaking for another 1.165 s while the receiving
+camera track contains no speech. Full-mix transcription wrote “sign”
+for “signed” and added “and” before “you do this for me”.
+
+In both bakery films the sealed invitation uses the same opening photo.
+The 115- and 95-frame inserts held the seal in place. The second movie
+inherits the first's two angle portraits and front view for each actor,
+both voices, the costumes, bakery and invitation. Alice and the street
+are new. The final pair check on the hotel movies also confirmed the
+three returning voices and faces, three sets and both physical props.
+The latest four revisions, hashes, stage times and review points are in
+[the delivery table](studio-results.md#verification-and-cost).
+
+### Finishing the plain-text test
+
+The [script](../TakeFive/examples/bakery-prose.txt) supplies two actor IDs,
+one named object, a room and five paragraphs of action and speech.
+I ran it with `--studio --preview`. The local director narrowed a wide
+draft to a solo speaker after the room view had been chosen. This gave
+Mara the window behind Cal. Choosing the view after the director's pass
+puts her back against her wall. The bakery sign can still vary with the
+angle. A five-second silent insert now lasts two seconds for a resting
+object, with the same overhead photo at frames 0 and 47. The envelope
+had almost slid out of view on the first short take.
+
+Mara's first guided take showed a bright patch inside her mouth at
+frame 11. A second guided seed repeated the defect on the same word.
+I tried a native FL2VA take with the opening photo and recording.
+The patch went away and the zero-delay correlation rose from 0.199 to
+0.766. This is a measurement of this one delivery.
+
+TakeFive checks for a large white patch inside an open mouth over three
+consecutive frames. The check requires a single tracked face and a
+voiced clip. In a scan of 71 recordings of speaking takes including
+alternate cuts, the alert was confined to Mara's line. It is a useful
+warning on this material. It can still miss defects or flag a smile.
+
+For stationary solo dialogue with an automatic Blender guide, the studio
+can spend its single retry on the photo and voice. It preserves the
+original seed, opening picture, dry recording, timing and handles. The
+decision leaves deliberate camera motion, prop work, custom guides,
+edited staging and explicit writer choices alone. The other path still
+tries a new native take with the requested guidance. Both attempts remain
+in [the review](../TakeFive/Watch/bakery-prose/01-preview.html).
+
+Replaying from the text alone matched the earlier `--guide shot001=off`
+test byte for byte. Only the first performance and the overhead insert
+differ from the original 332-frame preview. The other three edited clips,
+all four recordings, both voices and the six saved portraits match.
+[The Invitation](../TakeFive/Watch/bakery-prose/01-preview.mp4) now runs
+260 frames. The opening camera warning remains visible for inspection.
+
+I then ran `--keep shot001@a89316f255235386` on that same script.
+The picture matched but the camera warning disappeared. The review had
+used the settings of the original guided shot. It now checks the selected
+take's actual camera lock. The repeat kept the same raw take, FL2VA label,
+corner warning at frame 12 and film checksum. The review offers script
+seed lines on screenplays and command-line controls on prose.

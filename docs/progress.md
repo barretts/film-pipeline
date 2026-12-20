@@ -2,14 +2,23 @@
 
 [Start with a text file](../TakeFive/WRITING.md) · [Exact commands](../TakeFive/README.md#produce-a-vertical-series) · [Render costs and checks](production.md) · [Original plan](implementation-plan.md)
 
-## December 19, 2026 · Local studio upgrade
+## December 20, 2026 · Local studio upgrade
 
 **Second Slice** · [Saturday at Four](../TakeFive/Watch/second-slice/01.mp4)
-runs 63.75 seconds. The [shot review](../TakeFive/Watch/second-slice/01.html)
-links to the voiced rehearsal, cast and individual takes. The sealed
-invitation stays on the marble island. The dialogue crosses the cuts at
-41.79 and 60.96 seconds. The [sequel rehearsal](../TakeFive/Watch/second-slice/02-blender.mp4)
-runs 66.54 seconds. Its full-size production render is in progress.
+and [The Other Order](../TakeFive/Watch/second-slice/02.mp4) run 63.75 and
+66.54 seconds. Mara and Cal keep their faces, voices, wardrobe and bakery.
+Compare the [sealed invitation](../TakeFive/Watch/second-slice/invitation.jpg)
+in both cuts. Watch the cut to Cal at 47.50 seconds in the sequel while Mara
+finishes her sentence.
+
+The [studio report](studio-results.md) links all four films, rehearsals,
+reviews, commands and costs. The [short prose test](../TakeFive/Watch/bakery-prose/01-preview.mp4)
+casts the same performers in a separate project. The [text](../TakeFive/examples/bakery-prose.txt)
+alone drives the five shots. The studio recovered Mara's first line on its
+second native take. All 176 tests and 28 studio checks passed.
+The four episodes total 56 shots and 4,391 frames. Rendering stages used
+0.551 kWh on the GPU across all four episode folders including earlier trials.
+There were no paid API calls.
 
 See the [Gemini evaluation and measured trials](gemini-evaluation.md).
 [The Night Clerk](../TakeFive/Watch/spare-key/05-preview.mp4)
