@@ -12,7 +12,7 @@ from .audio import RATE, read_wav
 from .casting import read_json, verified
 from .extension import prefix
 from .production import verify_film
-from .script import FPS, ROOT, WORK, binary
+from .script import FPS, ROOT, WORK, binary, digest
 from .story_audio import FRAME, add_audio
 
 
@@ -110,6 +110,20 @@ def check_dialogue(project, scene, timing, decoded):
             "min_audio_match": min(matches.values(), default=None)}
 
 
+def legacy_photo_cost(folder,expected):
+    """Older migrated stills sometimes left their cost with the original cache entry."""
+    from .finishing import checksum
+    graph = folder/"graph.json"
+    if not graph.is_file() or not expected:
+        return None
+    record = read_json(graph)
+    old = folder.parent/digest(record["graph"],record["references"])[:18]
+    receipt = old/"cost.json"
+    if receipt.is_file() and any(checksum(path)==expected for path in (old/"accepted"/"look").glob("*.png")):
+        return read_json(receipt).get("seconds")
+    return None
+
+
 def costs(project, run, delivery=None, *, photos=ROOT/"work"/"opening-frames", motion=WORK/"story-motion"/"shot-cache"):
     """Distinguish the price of the selected jobs from the work on the last completed run."""
     selection = read_json(project/"take-selection.json")
@@ -131,6 +145,8 @@ def costs(project, run, delivery=None, *, photos=ROOT/"work"/"opening-frames", m
                 receipt = cache/key/"cost.json"
                 if receipt.is_file():
                     elapsed = read_json(receipt).get("seconds")
+                elif stage=="stills":
+                    elapsed = legacy_photo_cost(cache/key,item.get("sha256"))
             if not elapsed:
                 missing.append(f"{stage}/{name}")
             else:

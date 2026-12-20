@@ -39,6 +39,22 @@ class EpisodeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"reference changed"):
                 prop_sheet([root,root],[{"prop":info},{"prop":dict(info,reference_sha256="d"*64)}],root/"proof.jpg")
 
+    def test_legacy_photo_cost_requires_matching_image_bytes(self):
+        from takefive.script import digest
+        from takefive.review import legacy_photo_cost
+        from takefive.finishing import checksum
+        with tempfile.TemporaryDirectory() as folder:
+            new = Path(folder)/"new"
+            new.mkdir()
+            dump(new/"graph.json",dict(graph={"1":"test"},references={}))
+            old = Path(folder)/digest({"1":"test"},{})[:18]
+            photo = old/"accepted"/"look"/"first.png"
+            photo.parent.mkdir(parents=True)
+            photo.write_bytes(b"first photo")
+            dump(old/"cost.json",{"seconds":3.8})
+            self.assertEqual(legacy_photo_cost(new,checksum(photo)),3.8)
+            self.assertIsNone(legacy_photo_cost(new,"bad"))
+
     def test_selected_job_costs_use_accepted_take_and_are_separate_from_warm_run(self):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)

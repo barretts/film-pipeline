@@ -123,6 +123,8 @@ def dependencies(project):
             "ending picture":references.get("end_"+name),"opening picture":references[name],"motion seed":direction["seed"],
             "motion guide":direction.get("guide"),"photo frames":direction.get("photo_frames",[0]),
             "performance direction":direction["prompt"],"H3 model":direction.get("model","ref2va"),
+            "RefMod":references.get(direction.get("refmod")),
+            "sample adapter":direction.get("adapter"),
             "visible speech":checksum(project/(name+"-camera.wav")),"duration":lengths[name],
             "camera settings":settings,
             "guided quality":camera.get("guided_quality","standard") if direction.get("guide") and direction.get("model")=="ref2va" else None,
@@ -189,7 +191,7 @@ def check_openings(project, previous):
     after = read_json(project/"opening-takes.json")
     for name,row in report["shots"].items():
         old = report.get("previous_names",{}).get(name,name)
-        if old not in before or name not in after or "opening picture" in row["why"]:
+        if row["action"]=="keep" or old not in before or name not in after or "opening picture" in row["why"]:
             continue
         if before[old]["sha256"]!=after[name]["sha256"]:
             row["action"] = "check render cache"
