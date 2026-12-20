@@ -1,10 +1,10 @@
 # TakeFive production notes
 
-Run the [four Make-Film commands](../TakeFive/README.md#produce-a-vertical-series) in order on the installed Windows workstation. Each starts with one UTF-8 screenplay. The production versions use `--score` for a clean vertical picture and a stereo music mix. The browser-free local workflow writes its final MP4 path to the console. The [release table](progress.md#verified-episodes) links directly to each checked export.
+The [December 15 release table](progress.md#earlier-releases-from-december-15) links to the six original native H3 exports. Use the [episode launcher](../TakeFive/README.md#produce-a-vertical-series) on this Windows workstation. Each command starts with a UTF-8 screenplay. The production versions use `--score` for a clean vertical picture and stereo music mix. The launcher prints the final MP4 path.
 
 ## Current native H3 releases
 
-All six files in the [release table](progress.md#verified-episodes) are 9:16 H.264, 24 frames per second with 48 kHz stereo AAC. The four short exports use 352 × 640 generation, 360 × 640 masters and 720 × 1280 delivery. The two longer ones use 576 × 1024 generation and 1080 × 1920 delivery. The resolution increase happens during encoding. Captions are off. The score and dialogue are mixed in the exported movies.
+All six files in the [release table](progress.md#earlier-releases-from-december-15) are 9:16 H.264, 24 frames per second with 48 kHz stereo AAC. The four short exports use 352 × 640 generation, 360 × 640 masters and 720 × 1280 delivery. The two longer ones use 576 × 1024 generation and 1080 × 1920 delivery. The resolution increase happens during encoding. Captions are off. The score and dialogue are mixed in the exported movies.
 
 Use the [numbered launcher for The Spare Key](../TakeFive/README.md#produce-a-vertical-series) or [the two Night Desk commands](../TakeFive/README.md#reproduce-night-desk). A new project can start with an empty actor library. The Night Desk commands use the saved June and Eli actors. The archive at `films/spare-key/earlier-musetalk` preserves the previous four releases. The files in `h3-dialogue` match the new main copies. Ignore the older local `native-h3` comparison folder for playback.
 

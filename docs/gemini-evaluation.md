@@ -550,3 +550,49 @@ seed, subject and view. Its 95 frames have anchors on 0, 24, 47, 70 and 94.
 ~~~powershell
 .\Make-Film.cmd examples/second-slice/01.txt --series second-slice --episode 1 --seed 4101 --studio --reuse-direction examples/second-slice/01-direction.json --sample order
 ~~~
+
+### Saturday at Four in production
+
+The [finished 63.75-second premiere](../TakeFive/Watch/second-slice/01.mp4)
+and its [shot review](../TakeFive/Watch/second-slice/01.html) use the
+[screenplay](../TakeFive/examples/second-slice/01.txt) and
+[saved local direction](../TakeFive/examples/second-slice/01-direction.json).
+The first full render took 4,535.27 s of measured render work plus
+25.71 s for delivery, with 153.835 Wh on the GPU board. It produced
+18 takes and two automatic alternatives. It exposed a missing invitation
+between the actors, unwanted motion on the insert and two early replies.
+
+The first revision changed 001, 003, 004 and 005, keeping the other
+14 encoded clips and the voice mix. The next change replaced only 004
+with the six-anchor take. The launcher found that sample in the cache.
+It assembled and published the film without generating any more footage.
+The selected alternate of Cal in 016 survived both changes.
+
+The scored copy has 1,530 frames and 3,060,000 stereo sample times.
+All 13 visible speaking shots have measurable mouth movement. Check
+Cal at 7.38 and 52.46 seconds. The energy estimates peak four frames
+early and four late. The final push into Cal's face is intentional.
+The automatic face count struggled with the two profiles in the wide
+shot, the foreground shoulder in 006 and the extreme close-up in 018.
+Frames from the delivery show Mara and Cal in the wide and one speaking
+face over Mara's shoulder in 006. Cal is alone in the closing reaction.
+
+Whisper placed “my” at 41.82 s and “if” at 60.96 s against picture cuts
+at 41.792 and 60.958 s. The original voices continue over the listeners
+for 1.130 and 1.706 s. Both receiving camera recordings contain zero
+speech samples in those intervals. The continuous transcription misheard
+three pronouns or contractions and wrote “tears” for cake tiers. Isolating
+the four lines from the dry recordings recovered the written words.
+Isolating the same excerpts in the score recovered the pronouns, but
+“guests” also became “gasps” on the insert. Check that line by ear.
+
+### Replaying the hotel shorts
+
+After the held-insert change, both short films reproduced with 20
+cached clips. The masters, each edited clip and both scored movies
+matched the earlier cuts by SHA-256. The two new receipts are
+`009cbe202c2d8311` and `9ce733c1e2d5ee91`. The second names the first
+as its predecessor. Both Watch reviews link to these receipts. The
+paired checks matched all three portraits, voices, costumes, three sets
+and both objects. The latest replay took 40.17 s for measured stages
+and 13.97 s for the two exports together.

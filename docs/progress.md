@@ -4,12 +4,12 @@
 
 ## December 19, 2026 · Local studio upgrade
 
-**Currently in production** · Second Slice uses two screenplays, a shared
-bakery and a sealed blue invitation. Both [the premiere](../TakeFive/Watch/second-slice/01-blender.mp4)
-and [the sequel](../TakeFive/Watch/second-slice/02-blender.mp4) have voiced
-Blender rehearsals over one minute. The premiere is rendering at production
-size. Review caught an empty counter and Cal opening his mouth after a
-line had finished. Corrections are in the screenplay and automatic speech check.
+**Second Slice** · [Saturday at Four](../TakeFive/Watch/second-slice/01.mp4)
+runs 63.75 seconds. The [shot review](../TakeFive/Watch/second-slice/01.html)
+links to the voiced rehearsal, cast and individual takes. The sealed
+invitation stays on the marble island. The dialogue crosses the cuts at
+41.79 and 60.96 seconds. The [sequel rehearsal](../TakeFive/Watch/second-slice/02-blender.mp4)
+runs 66.54 seconds. Its full-size production render is in progress.
 
 See the [Gemini evaluation and measured trials](gemini-evaluation.md).
 [The Night Clerk](../TakeFive/Watch/spare-key/05-preview.mp4)
