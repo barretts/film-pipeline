@@ -17,6 +17,7 @@ Mara: She knew I was wearing yellow. She knew you were here.
 Hold: 4.15
 
 [beat:window]
+Motion guide: Off
 Cal looks toward the window, then back at her.
 Cal (tight): Where is she?
 Hold: 1.85
@@ -55,6 +56,7 @@ Cal: Alice, please. You promised you'd leave her out of this.
 Hold: 4.1
 
 [beat:who]
+Motion guide: Off
 Mara draws back from the counter.
 Mara: Out of what?
 Hold: 1.95
@@ -109,6 +111,7 @@ End frame: free
 
 INT. Bakery
 [beat:sister]
+Motion guide: Off
 Mara looks up sharply in disbelief. Her lips part slightly.
 Mara (beat, softly): Alice?
 Hold: 2.35

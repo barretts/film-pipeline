@@ -70,7 +70,7 @@ def options(cli):
                        help="Generate missing three-quarter portraits for one role or all")
     for flag,example in [("cast","Role=performer[@version]"),("save-actor","Role=performer"),
                          ("actor-view","Role.left=portrait.png"),
-                         ("guide","shot001=steering.mp4"),
+                         ("guide","BEAT=blender|off|steering.mp4"),
                          ("voice","Role=voice"),("recording","shot001-l1=audio.wav"),
                          ("retake","shot001=seed"),("restage","shot001=seed")]:
         group.add_argument("--"+flag,action="append",default=[],metavar=example)
@@ -402,9 +402,12 @@ def produce(story, args):
             pins.update(reuse.keep_from(source,plan,names_to_keep))
         plan["kept"] = {name:pin["row"]["sha256"] for name,pin in pins.items()}
     forced = {k for k,v in requests.items() if v=="blender"}
+    disabled = {k for k,v in requests.items() if v=="off"}
+    if disabled:
+        plan["disabled_guides"] = sorted(disabled)
     if set(requests)-set(names):
         raise ValueError("Unknown guide shots: "+", ".join(sorted(set(requests)-set(names))))
-    guides = {k:Path(v).resolve() for k,v in requests.items() if k not in forced}
+    guides = {k:Path(v).resolve() for k,v in requests.items() if k not in forced|disabled}
     guide_hashes = {k:checksum(path) for k,path in guides.items()}
     style = args.style if args.style != STYLE else SERIAL_STYLE
     sync = performance.resolve(runtime,args.lip_sync)
@@ -478,9 +481,11 @@ def produce(story, args):
                     source["coverage"] = "angled"
                     source["fallback"] = staged["camera"]["fallback"]
                     dump(project/"director.json",plan)
-            guided.update(generated)
+            # Even an edited .blend can contribute the opening layout while
+            # the writer asks H3 to perform a short line without a motion clip.
+            guided.update(generated.keys()-disabled)
             for name,path in generated.items():
-                if name not in guides:
+                if name not in guides and name not in disabled:
                     guides[name] = path
                     guide_hashes[name] = checksum(path)
         timeline = project/"blocking"/"timeline.json"

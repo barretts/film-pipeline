@@ -54,8 +54,12 @@ End frame: free
 ~~~
 
 All three production notes are optional. `Motion guide: Blender` sends
-the rehearsal movement to H3 for that shot. Leave it out to let TakeFive
-choose. A seed is a repeatable choice with the same inputs. Changing the
+the rehearsal movement to H3 for that shot. `Motion guide: Off` keeps
+the Blender framing and lets H3 animate directly from the photograph and
+dry recording. Try this if a short reply seems early or stiff. Leave the
+line out to let TakeFive choose.
+
+A seed is a repeatable choice with the same inputs. Changing the
 camera, script, subject or model can change the result. The object ID
 supplies the reference across appearances.
 
@@ -63,7 +67,7 @@ To audition a different choice once, use `--retake steps=801` for motion
 or `--restage steps=802` for the opening. A command-line value overrides
 its matching script line. A pinned take keeps its own production choices.
 For an external guide, pass `--guide steps=path-to-a-portrait-video.mp4`
-at the command line. Screenplays can request the built-in Blender guide only.
+at the command line. External video paths stay outside the script.
 
 ## A brief for a writer
 

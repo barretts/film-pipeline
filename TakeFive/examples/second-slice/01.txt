@@ -27,6 +27,7 @@ Mara (tight): Nobody orders one by accident.
 Hold: 5.1
 
 [beat:early]
+Motion guide: Off
 Cal glances down at the counter and lifts his eyebrows.
 Cal: It's six in the morning. Can we do this later?
 Hold: 3.9
@@ -40,6 +41,7 @@ Hold: 4.8
 End frame: free
 
 [beat:saturday]
+Motion guide: Off
 Mara watches him. Her smile goes.
 Mara: Saturday at four. Sound familiar?
 Hold: 3.0
@@ -56,6 +58,7 @@ Mara: The bride came in herself. She even left me an invitation.
 Hold: 4.3
 
 [beat:seal]
+Motion guide: Off
 Motion seed: 22518
 Cal looks down in alarm.
 Cal (quick): Did you open it?

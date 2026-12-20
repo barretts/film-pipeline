@@ -230,8 +230,8 @@ def screenplay(text, prior=None, *, offset=0):
             if option in production:
                 raise ValueError(f"Line {number} repeats {label} in the same shot")
             if option=="guide":
-                if value.casefold()!="blender":
-                    raise ValueError(f"Line {number} needs Motion guide: Blender. Use --guide for a video file.")
+                if value.casefold() not in ("blender","off"):
+                    raise ValueError(f"Line {number} needs Blender or Off for the motion guide. Use --guide for a video file.")
             elif not re.fullmatch("[0-9]{1,15}",value) or int(value)>=2**48:
                 raise ValueError(f"Line {number} needs a nonnegative 48-bit seed for {label}")
             production[option] = value.casefold()

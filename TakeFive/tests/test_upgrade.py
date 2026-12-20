@@ -53,6 +53,9 @@ class UpgradeTests(unittest.TestCase):
         trial = SimpleNamespace(sample=None,restage=["door=17"],guide=["door=my.mp4"],keep=["answer"])
         episodes.bind_shots(screenplay(text),trial)
         self.assertEqual((trial.restage,trial.guide,trial.retake),(["shot001=17"],["shot001=my.mp4"],[]))
+        natural = SimpleNamespace(sample=None)
+        episodes.bind_shots(screenplay(text.replace("guide: Blender","guide: Off")),natural)
+        self.assertEqual(natural.guide,["shot001=off"])
         for value in ("Motion seed: 1","Opening seed: -1","Motion guide: arbitrary.mp4","Motion seed: 281474976710656"):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 screenplay(text+value)
