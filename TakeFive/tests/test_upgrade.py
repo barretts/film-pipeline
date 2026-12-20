@@ -40,6 +40,43 @@ Bo: Are you sure?
 
 
 class UpgradeTests(unittest.TestCase):
+    def test_compare_edits_tracks_actual_picture_after_insertion(self):
+        from takefive.review import compare_edits
+        with tempfile.TemporaryDirectory() as tmp:
+            first,second = Path(tmp)/"first",Path(tmp)/"second"
+            for p,beats,clips in [(first,["fly","land"],["a","b"]),(second,["wait","fly","land"],["c","a","d"])]:
+                p.mkdir()
+                shots = [dict(id=f"shot{i:03}",beat_id=b) for i,b in enumerate(beats,1)]
+                dump(p/"scene.json",dict(shots=shots))
+                dump(p/"run.json",dict(edit_sha256=dict(zip([s["id"] for s in shots],clips))))
+            delta = compare_edits(first,second)
+            self.assertEqual(delta["renumbered"],dict(shot001="shot002"))
+            self.assertEqual(delta["changed"],["shot003"])
+            self.assertEqual(delta["added"],["shot001"])
+
+    def test_sequel_checks_actual_predecessor_and_visible_wardrobe(self):
+        from takefive.review import compare_edits
+        with tempfile.TemporaryDirectory() as tmp:
+            first,second = Path(tmp)/"e01"/"a",Path(tmp)/"e02"/"b"
+            for p in (first,second):
+                p.mkdir(parents=True)
+                dump(p/"run.json",dict(previous="a"))
+                dump(p/"scene.json",dict(shots=[dict(id="shot001",visible=["A"],wardrobe=dict(A="blue"),
+                     place="Cafe",props={"book":"A"},lines=[])]))
+                dump(p/"opening-takes.json",dict(shot001=dict(references={"set_cafe":"d","blocking_shot001":"b"})))
+                dump(p/"continuity.json",dict(people=dict(A=dict(voice="Ryan",portrait="face_a",wardrobe="red")),
+                     props={"book":{}},places={"Cafe":{}},references=dict(face_a="c",set_cafe="d",prop_book="e")))
+            delta = compare_edits(first,second)
+            self.assertEqual(delta["review_changes"],["A wardrobe"])
+            self.assertEqual(delta["matched"],["A portrait","A voice","Cafe set","@book"])
+            self.assertEqual(delta["opening_images"],dict(reused=["set_cafe"],added=[]))
+            dump(second/"opening-takes.json",dict(shot001=dict(references={"set_cafe":"other"})))
+            with self.assertRaisesRegex(ValueError,"recorded set_cafe"):
+                compare_edits(first,second)
+            dump(second/"run.json",dict(previous="other"))
+            with self.assertRaisesRegex(ValueError,"did not continue"):
+                compare_edits(first,second)
+
     def test_actor_angles_are_verified_and_follow_recasting(self):
         from PIL import Image
         from takefive.casting import assign_views, cast, save_actor, load_actor, freeze

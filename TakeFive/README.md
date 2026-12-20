@@ -231,6 +231,24 @@ $revision = Join-Path $folder (Get-Content -Raw "$folder\current.json" | Convert
 
 For a new export from a completed edit, run `.\Make-Film.cmd $revision --score` or `.\Make-Film.cmd $revision --social`. This skips generation and keeps the series pointer unchanged.
 
+Use two **revision folders** or their exported movies in story order to
+verify a sequel. For instance, after making the first two Second Slice episodes
+you can check the cast, voices and room, then see the envelope in both edits.
+
+~~~powershell
+$pair = foreach ($number in 'e01','e02') {
+    $base = ".\output\series\second-slice\$number"
+    Join-Path $base (Get-Content -Raw "$base\current.json" | ConvertFrom-Json).version
+}
+.\runtime\inference-env\Scripts\python.exe -B -m takefive.review --compare --prop invitation --sheet .\invitation.jpg @pair
+~~~
+
+The comparison lists reused and new images supplied to the opening frames.
+Watch for drift in the movie even when the inputs match. With two revisions
+of one episode, the same command without the prop and sheet options reports
+unchanged, renumbered, changed, added and removed shots by beat and encoded
+picture checksum.
+
 Pass an exported `episode.mp4` to `takefive.review` to check that file with its receipts. It decodes the picture, checks every presentation timestamp against the 24 fps edit and compares recorded dialogue at the planned sample positions. Review the mouths, acting, backgrounds and hands visually. The camera estimate can include motion by the actor.
 
 For locked shots, `review_camera.py` checks the image scale and both upper corners. It prints `inspect` for a scale change over 10% or sustained corner changes. `peak_frame` is the zero-based frame in that shot with the largest sampled corner change. Check that frame against the opening. A passing hand or a light change can also trigger the check.

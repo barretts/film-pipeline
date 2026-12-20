@@ -215,6 +215,82 @@ def prop_sheet(paths, results, target):
     board.save(target,quality=94,subsampling=0)
 
 
+def episode_folder(path):
+    return path if path.is_dir() else path.parents[2] if path.name=="episode.mp4" else path.parent
+
+
+def compare_edits(before, after):
+    """Report continuity between adjacent episodes or picture reuse within one episode."""
+    from .screenplay import tag
+    first,second = (episode_folder(p.resolve()) for p in (before,after))
+    run,latest = (read_json(p/"run.json") for p in (first,second))
+    a,b = (read_json(p/"scene.json")["shots"] for p in (first,second))
+    if first.parent==second.parent:
+        def beats(shots):
+            result = {s.get("beat_id",s["id"]):s["id"] for s in shots}
+            if len(result)!=len(shots):
+                raise ValueError("Repeated beat names in an extended edit. Compare the individual cuts instead.")
+            return result
+        old,new = beats(a),beats(b)
+        common = [k for k in new if k in old]
+        if not run.get("edit_sha256") or not latest.get("edit_sha256"):
+            raise ValueError("Comparing revisions needs the per-shot edit checksums")
+        same = [key for key in common if run["edit_sha256"][old[key]]==latest["edit_sha256"][new[key]]]
+        return dict(revision=first.name,unchanged=[new[k] for k in same],
+                    renumbered={old[k]:new[k] for k in same if old[k]!=new[k]},
+                    changed=[new[k] for k in common if k not in same],
+                    added=[new[k] for k in new if k not in old],removed=[old[k] for k in old if k not in new])
+    if first.parent.parent!=second.parent.parent or latest.get("previous")!=first.name:
+        raise ValueError(f"{second} did not continue {first}. Compare the actual preceding revision.")
+    old,new = (read_json(p/"continuity.json") for p in (first,second))
+    matched,changed = [],[]
+    def compare(label,left,right):
+        (matched if left is not None and left==right else changed).append(label)
+    active = set()
+    for shot in b:
+        active.update(shot["visible"])
+        active.update(line["speaker"] for line in shot["lines"])
+    for name in sorted(active & old["people"].keys()):
+        role = old["people"][name]
+        cast = new["people"][name]
+        compare(f"{name} portrait",old["references"].get(role["portrait"]),new["references"].get(cast["portrait"]))
+        for side,key in sorted(role.get("views",{}).items()):
+            current = cast.get("views",{}).get(side)
+            compare(f"{name} {side}",old["references"].get(key),new["references"].get(current))
+        compare(f"{name} voice",role["voice"],cast["voice"])
+        worn = next((s["wardrobe"][name] for s in b if name in s["visible"]),None)
+        if worn is not None:
+            compare(f"{name} wardrobe",role["wardrobe"],worn)
+    for place in sorted({s["place"] for s in b} & old["places"].keys()):
+        plate = "set_"+tag(place)
+        compare(f"{place} set",old["references"].get(plate),new["references"].get(plate))
+    for prop in sorted({k for s in b for k in s["props"]} & old["props"].keys()):
+        key = "prop_"+tag(prop)
+        compare("@"+prop,old["references"].get(key),new["references"].get(key))
+    # Check the images actually fed to each opening as well as the series library.
+    # A new reverse angle or outfit can legitimately require a new reference.
+    references = None
+    if (second/"opening-takes.json").is_file():
+        openings = read_json(second/"opening-takes.json")
+        reused,fresh = set(),set()
+        for shot in b:
+            for key,value in openings.get(shot["id"],{}).get("references",{}).items():
+                if not key.startswith(("look_","angle_","face_","prop_","set_")):
+                    continue
+                if not value or new["references"].get(key)!=value:
+                    raise ValueError(f'{shot["id"]} did not use the recorded {key} image')
+                if key in old["references"]:
+                    if old["references"][key]==value:
+                        reused.add(key)
+                    elif key not in changed:
+                        changed.append(key)
+                else:
+                    fresh.add(key)
+        references = dict(reused=sorted(reused),added=sorted(fresh))
+    return dict(continued_from=first.name,matched=matched,review_changes=changed,
+                new_cast=sorted(active-old["people"].keys()),opening_images=references)
+
+
 def review(path, include_costs=False, prop=None):
     if path.is_dir():
         path = path / "film.mp4"
@@ -259,17 +335,23 @@ if __name__ == "__main__":
     cli.add_argument("path", type=Path, nargs="+", help="Episode revision directory, film.mp4 or its exported episode.mp4")
     cli.add_argument("--costs", action="store_true", help="Show selected job times and last run costs separately")
     cli.add_argument("--html",action="store_true",help="Regenerate each local review.html alongside the master")
+    cli.add_argument("--compare",action="store_true",help="Check returning cast and sets, or compare retained cuts between revisions")
     cli.add_argument("--prop",help="Verify this prop's opening references and report the relevant cuts")
     cli.add_argument("--sheet",type=Path,help="Compare a prop across the supplied edits in one PNG or JPEG")
     args = cli.parse_args()
     if args.sheet and not args.prop:
         cli.error("Choose a prop for the sheet with --prop")
+    if args.compare and len(args.path)<2:
+        cli.error("Give at least two revisions in story or edit order")
     paths = [p.resolve() for p in args.path]
     results = [review(p,args.costs,args.prop) for p in paths]
+    if args.compare:
+        for i in range(1,len(paths)):
+            results[i]["comparison"] = compare_edits(paths[i-1],paths[i])
     if args.html:
         from .dailies import write
         for p,result in zip(paths,results,strict=True):
-            project = p if p.is_dir() else p.parents[2] if p.name=="episode.mp4" else p.parent
+            project = episode_folder(p)
             result["review"] = str(write(project,None if p.is_dir() else p))
     if args.sheet:
         prop_sheet(paths,results,args.sheet)
