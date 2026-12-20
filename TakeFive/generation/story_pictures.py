@@ -4,6 +4,7 @@ import subprocess
 import json
 
 from takefive.script import binary, digest
+from takefive.casting import camera_view
 from takefive.screenplay import active_cast, tag
 from steering.rooms import SURFACES, scene_order
 
@@ -175,7 +176,7 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None)
 
 
 def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=None, *,
-                    dialogue_model=None, guided=()):
+                    dialogue_model=None, guided=(), projections=None):
     """Bind names to the actual images used by both FLUX and H3."""
     state = plan["state"]
     people = state["people"]
@@ -199,6 +200,11 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
         still(p["portrait"],f"One head-and-shoulders casting photograph. {p['appearance']}. "
               "Full hairstyle and face visible. Relaxed closed lips, neutral expression, simple charcoal tee, "
               "softly lit plain warm gray background, front view.",size=[512,672])
+        for side,key in p.get("views",{}).items():
+            still(key,f"Single casting portrait photograph of the same person as image 1. {p['appearance']}. "
+                  f"Turn the face and shoulders forty degrees toward the {side} edge of the picture. "
+                  "Both eyes and mouth visible. Preserve facial structure, age, skin tone and hairstyle. "
+                  "Plain gray shirt against a gray background. Relaxed closed lips.",[p["portrait"]],[512,672])
     for place,p in state["places"].items():
         still("set_"+tag(place),f"One establishing photograph of an empty {place}. {p['appearance']}. "
               "Show the layout and practical lighting clearly. Unoccupied, no people.")
@@ -233,15 +239,27 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
                                  [location])
                 setting = f"{setting} This angle faces {view}"
         cast, labels = [], []
+        frames = (projections or {}).get(key,{}).get("projection",[])
+        marks = frames[0]["people"] if frames else {}
         for name in shot["visible"]:
             person = people[name]
             outfit = shot["wardrobe"][name]
             ref = person["portrait"]
+            side = camera_view(person,marks.get(name,{}))
             if outfit:
                 ref = still(f"look_{tag(name)}_{digest(outfit)[:10]}",
                             f"Dress the person in image 1 in this exact outfit: {outfit}. Preserve the face, "
                             f"age and hair of image 1 exactly. {person['appearance']}. One waist-up photograph, "
                             "relaxed arms, neutral background. Show the clothing clearly.",[ref],[512,736])
+            if side!="front":
+                angle = person["views"][side]
+                if outfit:
+                    ref = still(f"look_{tag(name)}_{side}_{digest(outfit)[:10]}",
+                                f"One waist-up photograph of the person in image 1 facing screen {side}. "
+                                f"Keep their exact face, angle and hair. Dress them like image 2. {outfit}. "
+                                "Neutral background. Both eyes visible.",[angle,ref],[512,736])
+                else:
+                    ref = angle
             cast.append(ref)
             labels.append(f"{name}, {person['appearance']}. {outfit}")
         for prop,owner in shot["props"].items():

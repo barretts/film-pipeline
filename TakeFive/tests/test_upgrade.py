@@ -40,6 +40,50 @@ Bo: Are you sure?
 
 
 class UpgradeTests(unittest.TestCase):
+    def test_actor_angles_are_verified_and_follow_recasting(self):
+        from PIL import Image
+        from takefive.casting import assign_views, cast, save_actor, load_actor, freeze
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            looks = root/"looks"
+            looks.mkdir()
+            library = root/"library"
+            plan = screenplay("Cast Al (Ryan): Short hair\nINT. Bar\nAl: One please.")
+            sources = cast(plan,library,{}, {})
+            assign_views(plan,sources,["all"],{})
+            for name,color in zip(("face_al","angle_al_left","angle_al_right"),("red","green","blue")):
+                Image.new("RGB",(20,20),color).save(looks/(name+".png"))
+            freeze(root,plan,["face_al","angle_al_left","angle_al_right"])
+            who = save_actor(root,library,"Al","the-baker")
+            other = screenplay("Cast Tom (Kristin): Blonde hair\nINT. Bus\nTom: Stop!")
+            linked = cast(other,library,{"Tom":who},{})
+            self.assertEqual(set(linked),{"face_tom","angle_tom_left","angle_tom_right"})
+            self.assertEqual(other["state"]["people"]["Tom"]["views"]["left"],"angle_tom_left")
+            with self.assertRaises(ValueError):
+                assign_views(other,linked,[],{"Tom.front":looks/"face_al.png"})
+            assign_views(other,linked,[],{"Tom.left":looks/"face_al.png"})
+            self.assertEqual(linked["angle_tom_left"],(looks/"face_al.png").resolve())
+            linked["angle_tom_right"].write_bytes(b"damage")
+            with self.assertRaisesRegex(ValueError,"changed reference"):
+                load_actor(library,who)
+
+    def test_portraits_follow_projected_face_with_neutral_fallback(self):
+        from takefive.casting import assign_views, cast, camera_view
+        from story_pictures import episode_recipes
+        plan = screenplay("Cast Al (Ryan): Bald\nWardrobe Al: Blue suit\nINT. Bar\nAl: Sir?")
+        sources = cast(plan,ROOT,{}, {})
+        assign_views(plan,sources,["Al"],{})
+        person = plan["state"]["people"]["Al"]
+        self.assertEqual([camera_view(person,{"yaw_deg":yaw}) for yaw in (13,28,-40,180)],
+                         ["front","left","right","front"])
+        timing = dict(starts=[0],lengths=[48])
+        projection = {"shot001":{"projection":[{"people":{"Al":{"yaw_deg":-23}}}]}}
+        stills,motion,assets = episode_recipes(plan,timing,[],12,"test",projections=projection)
+        key = next(k for k in assets if k.startswith("look_al_right_"))
+        self.assertIn(key,stills["shots"]["shot001"]["references"])
+        self.assertEqual(stills["shots"][key]["references"][0],"angle_al_right")
+        self.assertIn(key,motion["cast_crops"])
+
     def test_keep_uses_named_beat_and_checks_content(self):
         from takefive.reuse import keep_from
         from takefive.finishing import checksum

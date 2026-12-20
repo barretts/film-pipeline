@@ -12,7 +12,7 @@ from steering import episode as blocking
 from render_cost import measure
 from takefive import reuse
 from story_pictures import episode_recipes, match_blocking, SERIAL_STYLE, STYLE
-from takefive.casting import cast, freeze, load_actor, materialize, read_json, save_actor
+from takefive.casting import assign_views, cast, freeze, load_actor, materialize, read_json, save_actor
 from takefive.director import draft, reverse_views
 from takefive.extension import prefix, prepend
 from takefive.finishing import checksum, finish, sample, write_shot_list
@@ -61,7 +61,10 @@ def options(cli):
                        help="Render one shot with the production sound. Do not publish a new episode.")
     group.add_argument("--library",type=Path,default=ROOT/"output"/"actors")
     group.add_argument("--list-actors",action="store_true")
+    group.add_argument("--turnaround",action="append",metavar="ROLE",default=[],
+                       help="Generate missing three-quarter portraits for one role or all")
     for flag,example in [("cast","Role=performer[@version]"),("save-actor","Role=performer"),
+                         ("actor-view","Role.left=portrait.png"),
                          ("guide","shot001=steering.mp4"),
                          ("voice","Role=voice"),("recording","shot001-l1=audio.wav"),
                          ("retake","shot001=seed"),("restage","shot001=seed")]:
@@ -151,6 +154,7 @@ def compile_script(story, args, previous, offset=0):
         plan = from_draft(planned,prior,offset=offset)
     reverse_views(plan,args.seed,WORK/"story-plans",use_planner=prose is not None)
     sources = cast(plan,args.library,assigned,voices,previous)
+    assign_views(plan,sources,getattr(args,"turnaround",[]),pairs(getattr(args,"actor_view",[])))
     return plan,sources
 
 
@@ -412,8 +416,10 @@ def produce(story, args):
                 if name not in guides:
                     guides[name] = path
                     guide_hashes[name] = checksum(path)
+        timeline = project/"blocking"/"timeline.json"
+        projections = read_json(timeline) if args.through!="plan" and timeline.is_file() else {}
         stills,direction,assets = episode_recipes(plan,timing,events,args.seed,style,args.preview,retakes,
-                                                 dialogue_model=dialogue_model,guided=guided|guides.keys())
+                              dialogue_model=dialogue_model,guided=guided|guides.keys(),projections=projections)
         direction.update(engine=plan["engine"],guided_quality=plan["guided_quality"])
         if args.through!="plan":
             match_blocking(project,stage,stills,notes,direction,equivalents)
