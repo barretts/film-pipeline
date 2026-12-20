@@ -20,6 +20,8 @@ The four episodes total 56 shots and 4,391 frames. Rendering stages used
 0.551 kWh on the GPU across all four episode folders including earlier trials.
 There were no paid API calls.
 
+The [implementation diff](gemini-implementation-diff.md) lists the eight Blender layouts,
+which props have distinct shapes and where the staging still fails.
 See the [Gemini evaluation and measured trials](gemini-evaluation.md).
 [The Night Clerk](../TakeFive/Watch/spare-key/05-preview.mp4)
 and [So Am I](../TakeFive/Watch/spare-key/06-preview.mp4) continue the native

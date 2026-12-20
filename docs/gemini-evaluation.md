@@ -1,5 +1,8 @@
 # TakeFive upgrade log
 
+See the [implementation diff](gemini-implementation-diff.md) for the Blender asset inventory,
+remaining workflow gaps and proposed checks for the next episode.
+
 ## Baseline, 19 December 2026
 
 Production starts at 1585453 on a 16 GiB RTX 4060 Ti. Existing series, film
