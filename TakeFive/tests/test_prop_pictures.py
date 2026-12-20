@@ -138,6 +138,40 @@ Mina opens @box.
         self.assertIn("State box: open_ring_box",html)
         self.assertNotIn("Asset box: open_ring_box",html)
 
+    def test_review_checks_both_endpoints_even_with_one_photo_for_a_pickup(self):
+        from takefive.review import prop_cuts
+        from takefive.finishing import checksum
+        plan,_,_,_,_ = self.build("""Cast Mina (Kristin): A woman in teal.
+Prop key: A brass hotel key
+INT. Lobby
+Camera: insert
+Mina picks up @key.
+""")
+        state = plan["state"]
+        key = photo("key",state["props"]["key"],plan["shots"][0]["objects"]["key"]["start"])
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root/"looks").mkdir()
+            def still(name):
+                path = root/"looks"/(name+".png")
+                path.write_bytes(name.encode())
+                return checksum(path)
+            refs = state["references"] = {key:still(key)}
+            photos = {n:dict(sha256=still(n),references=refs) for n in ("shot001","end_shot001")}
+            dump(root/"opening-takes.json",photos)
+            dump(root/"opening-frames.json",dict(shots=dict.fromkeys(photos,{})))
+            args = root,plan,dict(starts=[48],lengths=[72]),state,"key"
+            first,last = prop_cuts(*args)["cuts"]
+            self.assertEqual((first["frame"],first["holder"],first["phase"]),(48,"Lobby","start"))
+            self.assertEqual((last["frame"],last["holder"],last["phase"]),(119,"Mina","end"))
+            (root/"looks"/"end_shot001.png").write_bytes(b"wrong")
+            with self.assertRaisesRegex(ValueError,"changed reference"):
+                prop_cuts(*args)
+            del photos["end_shot001"]
+            dump(root/"opening-takes.json",photos)
+            with self.assertRaisesRegex(ValueError,"matching ending reference"):
+                prop_cuts(*args)
+
     def test_written_free_ending_wins_over_automatic_contact(self):
         _,_,images,motion,_ = self.build("""Cast Dean (Ryan): A man in brown.
 Prop room_key: A brass hotel key

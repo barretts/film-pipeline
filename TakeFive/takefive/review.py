@@ -170,6 +170,8 @@ def prop_cuts(project, scene, timing, state, prop):
     from .prop_photos import photo
     info = state.get("props",{}).get(prop,{})
     openings = extension.opening_records(project)
+    recipes = project/"opening-frames.json"
+    planned = read_json(recipes)["shots"] if recipes.is_file() else {}
     cuts = []
     for shot, start, length in zip(scene["shots"],timing["starts"],timing["lengths"],strict=True):
         if prop not in shot.get("props",{}):
@@ -184,16 +186,27 @@ def prop_cuts(project, scene, timing, state, prop):
             verified(project/"looks"/(key+".png"),expected)
         if sha := openings[name].get("sha256"):
             verified(project/"looks"/(name+".png"),sha)
+        moving = obj and obj["start"]!=obj["end"]
         cuts.append({"shot":name,"holder":shot["props"][prop],"location":shot["place"],
-                     "frame":start+min(FPS//2,length//2)})
+                     "frame":start if moving else start+min(FPS//2,length//2)})
         if obj:
-            cuts[-1].update(asset=obj["start"]["asset"],reference_sha256=expected)
-        if obj and obj["start"]["asset"]!=obj["end"]["asset"]:
+            cuts[-1].update(asset=obj["start"]["asset"],reference_sha256=expected,
+                            holder=obj["start"]["holder"] or shot["place"])
+        # The hand or position can change without changing the product photo.
+        # Show both ends of that action and verify the actual last-frame inputs.
+        end = "end_"+name
+        if moving and (end in openings or end in planned):
             last = photo(prop,info,obj["end"])
             final = state["references"].get(last)
-            if final and openings.get("end_"+name,{}).get("references",{}).get(last)==final:
-                verified(project/"looks"/(last+".png"),final)
-                cuts.append({**cuts[-1],"frame":start+length-1,"asset":obj["end"]["asset"],"reference_sha256":final})
+            record = openings.get(end,{})
+            if not final or record.get("references",{}).get(last)!=final or not record.get("sha256"):
+                raise ValueError(f"{name} has no matching ending reference for {prop} in {project}")
+            verified(project/"looks"/(last+".png"),final)
+            verified(project/"looks"/(end+".png"),record["sha256"])
+            cuts[-1]["phase"] = "start"
+            cuts.append({**cuts[-1],"frame":start+length-1,"phase":"end",
+                         "holder":obj["end"]["holder"] or shot["place"],
+                         "asset":obj["end"]["asset"],"reference_sha256":final})
     if not cuts:
         raise ValueError(f"No shots show {prop} in {project}")
     return {"name":prop,"reference_sha256":cuts[0].get("reference_sha256",expected),"cuts":cuts}
@@ -225,8 +238,12 @@ def prop_sheet(paths, results, target):
               "-i",video,"-frames:v","1","-vf",f"scale={w}:{h}:flags=lanczos",
               "-f","rawvideo","-pix_fmt","rgb24","pipe:1"])
         board.paste(Image.frombytes("RGB",(w,h),rgb),(x,y+34))
-        draw.text((x+4,y+1),f"{episode}     /     {cut['shot'].upper()}",font=bold,fill="#efc47c")
-        draw.text((x+4,y+h+41),f"{cut['location']}   /   {cut['frame']/FPS:.2f} s",font=normal,fill="#f2f1e7")
+        phase = "   /   "+cut["phase"].upper() if cut.get("phase") else ""
+        draw.text((x+4,y+1),f"{episode}   /   {cut['shot'].upper()}{phase}",font=bold,fill="#efc47c")
+        label = cut["location"]
+        if cut.get("holder") and cut["holder"]!=label:
+            label += "   /   "+cut["holder"]
+        draw.text((x+4,y+h+41),f"{label}   /   {cut['frame']/FPS:.2f} s",font=normal,fill="#f2f1e7")
     board.save(target,quality=94,subsampling=0)
 
 
@@ -386,7 +403,7 @@ if __name__ == "__main__":
     cli.add_argument("--html",action="store_true",help="Regenerate each local review.html alongside the master")
     cli.add_argument("--watch-copy",type=Path,help="Refresh the review link beside an existing, matching Watch MP4")
     cli.add_argument("--compare",action="store_true",help="Check returning cast and sets, or compare retained cuts between revisions")
-    cli.add_argument("--prop",help="Verify this prop's opening references and report the relevant cuts")
+    cli.add_argument("--prop",help="Verify this prop's opening and ending references and report the relevant cuts")
     cli.add_argument("--sheet",type=Path,help="Compare a prop across the supplied edits in one PNG or JPEG")
     args = cli.parse_args()
     if args.sheet and not args.prop:

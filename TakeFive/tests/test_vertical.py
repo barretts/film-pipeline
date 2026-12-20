@@ -99,11 +99,17 @@ class VerticalEditTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 prefix(first,180,320)
             refs = {"prop_key":"a"*64}
+            last = first/"looks"/"end_s1.png"
+            Image.new("RGB",(9,16),"red").save(last)
             dump(first/"opening-takes.json",{"s1":{"sha256":checksum(first/"looks"/"s1.png"),
-                                                   "references":refs,"seconds":21.5}})
+                                                   "references":refs,"seconds":21.5},
+                                              "end_s1":{"sha256":checksum(last),"references":refs,"seconds":15.5}})
             dump(second/"opening-takes.json",{"s2":{"seconds":12.5}})
             prepend(prefix(first,90,160),second,first)
             self.assertEqual(list(read_json(second/"opening-takes.json")),["s2"])
+            self.assertEqual(checksum(second/"looks"/last.name),checksum(last))
+            self.assertEqual(read_json(second/"extension.json")["retained_openings"]["end_s1"],
+                             {"sha256":checksum(last),"references":refs})
             scene = {"shots":[{"id":"s1","props":{"key":"Desk"},"place":"Lobby"},{"id":"s2"}]}
             args = second,scene,read_json(second/"render.json")["timing"],{"references":refs},"key"
             self.assertEqual(prop_cuts(*args)["cuts"][0]["shot"],"s1")

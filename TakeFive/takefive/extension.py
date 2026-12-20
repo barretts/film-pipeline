@@ -89,11 +89,15 @@ def prepend(base, project, previous):
     for name in names:
         shutil.copyfile(cut/"shots"/(name+".mp4"),project/"shots"/(name+".mp4"))
         shutil.copyfile(cut/(name+"-camera.wav"),project/(name+"-camera.wav"))
-        source = previous/"looks"/(name+".png")
-        if name in openings and openings[name].get("sha256"):
-            verified(source,openings[name]["sha256"])
-            retained[name] = {key:openings[name][key] for key in ("sha256","references") if key in openings[name]}
-        shutil.copyfile(source,project/"looks"/source.name)
+        for still in (name,"end_"+name):
+            source = previous/"looks"/(still+".png")
+            record = openings.get(still,{})
+            if record.get("sha256"):
+                verified(source,record["sha256"])
+                retained[still] = {key:record[key] for key in ("sha256","references") if key in record}
+            elif still!=name:
+                continue
+            shutil.copyfile(source,project/"looks"/source.name)
     shutil.copytree(cut/"voices",project/"voices",dirs_exist_ok=True)
     events = read_json(previous/"dialogue.json")
     events.extend({**e,"at_sample":e["at_sample"]+frames*FRAME} for e in read_json(project/"dialogue.json"))
