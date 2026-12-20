@@ -191,3 +191,41 @@ identity improvement.
 - Power figures cover the GPU board during measured stages. Elapsed time
   includes waiting behind other work on the card. Export time is separate.
   No remote text or media requests were made in this upgrade.
+
+### Reusing a performer in a different story
+
+I recast Tess and Ben in Last Train with the actors who played Mara and
+Cal in Second Slice. The new 7.54 s Blender cut has four lines. All six
+portrait files match the originals by SHA-256. Tess kept the corduroy
+jacket in her new script and spoke with af_bella. Ben kept his denim
+shirt and spoke with am_fenrir. This test stops at the voiced rehearsal.
+The two photographed bakery episodes test returning roles.
+
+Run from TakeFive after making the bakery premiere. Omit the version
+suffixes to use the latest saved actors.
+
+~~~powershell
+.\Make-Film.cmd examples/01-last-train.txt --series recast --episode 1 --seed 1812 --out work/upgrade-checks --scene-director --speech-handles all --cast Tess=second-slice-mara@884abce0ee4e3170 --cast Ben=second-slice-cal@06008d674bcafc5f --preview --through guides
+~~~
+
+### Timing and continuity defects found during production
+
+- A 179-frame edit exposed 16 samples of rounding in the MP4 time unit.
+  Re-exporting the existing master with the movie and track clocks
+  aligned gave exactly 179 frames and 358,000 samples at 48 kHz.
+  The regression test also checks a 47-frame ending.
+- A mid-line cut left eight silent frames in the H3 input while the
+  prompt still told the actor to speak. The instruction now ends with
+  the dry camera recording. Both the primary and retry prompts are
+  checked for FL2VA and REF2VA. The full performance continues over
+  the listener.
+- When the writer named the brass lock in a camera note, the first
+  rehearsal put the key on a table. Blender now also reads the insert
+  framing. It distinguishes a reference to the door lock from a locked
+  tripod. In the new hotel rehearsals the two lock diagrams have the
+  same image checksum despite different shot numbers and lengths.
+- A predecessor can get a new take without changing its cast or story
+  facts. The sequel now records that exact predecessor when computing
+  its revision. Physical shot caches remain independent of that ID.
+  An extended movie also keeps the opening references from retained
+  shots so a prop check can span the join.

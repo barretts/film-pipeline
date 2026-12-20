@@ -10,7 +10,7 @@ import numpy as np
 
 from .audio import RATE, read_wav
 from .casting import read_json, verified
-from .extension import opening_records, prefix
+from . import extension
 from .production import verify_film
 from .script import FPS, ROOT, WORK, binary, digest
 from .story_audio import FRAME, add_audio
@@ -170,7 +170,7 @@ def prop_cuts(project, scene, timing, state, prop):
     from .screenplay import tag
     key = "prop_"+tag(prop)
     expected = state["references"].get(key)
-    openings = opening_records(project)
+    openings = extension.opening_records(project)
     cuts = []
     for shot, start, length in zip(scene["shots"],timing["starts"],timing["lengths"],strict=True):
         if prop not in shot.get("props",{}):
@@ -273,7 +273,7 @@ def compare_edits(before, after):
     # A new reverse angle or outfit can legitimately require a new reference.
     references = None
     if (second/"opening-takes.json").is_file():
-        openings = opening_records(second)
+        openings = extension.opening_records(second)
         reused,fresh = set(),set()
         for shot in b:
             for key,value in openings.get(shot["id"],{}).get("references",{}).items():
@@ -300,7 +300,7 @@ def review(path, include_costs=False, prop=None):
     project = path.parents[2] if social else path.parent
     data = read_json(project / "run.json")
     media = data["media"]
-    _, _, scene, spec = prefix(project, media["width"], media["height"])
+    _, _, scene, spec = extension.prefix(project, media["width"], media["height"])
     verified(project / "input.txt", data["input_sha256"])
     state = read_json(project / "continuity.json")
     for key, sha in state["references"].items():
