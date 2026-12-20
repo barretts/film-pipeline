@@ -43,7 +43,7 @@ label input,label select{display:block;width:100%;font-size:16px;height:48px;mar
 .tile:hover{box-shadow:0 6px 18px #14292a1c;border-color:var(--accent)}
 .tile img{display:block;aspect-ratio:1;width:100%;background:#9fb0b9}
 .tile .caption{padding:13px;display:block}
-.tile b{display:block;font-size:16px;font-weight:650;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tile b{display:block;font-size:16px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}
 .measure{font-size:13px;font-variant-numeric:tabular-nums;font-weight:400;color:var(--sub)}
 .label{color:var(--accent);margin-bottom:4px;font-size:10px;letter-spacing:1.1px}
 footer{font-size:14px;color:var(--sub);margin:38px auto;padding-block:23px;border-top:1px solid var(--line)}
@@ -92,12 +92,12 @@ code{font:14px/1.5 Consolas,monospace;overflow-wrap:anywhere}
 <body>
 <header>
 <div class="brand"><i></i>TakeFive</div>
-<button id="guide">Use in Blender ↗</button>
+<button id="guide" aria-haspopup="dialog">Use in Blender</button>
 </header>
 <main>
 <section class="hero" aria-labelledby="title-main">
 <div class="intro">
-<small id="count"></small>
+<small id="count">TakeFive · Blender</small>
 <h1 id="title-main">Prop library</h1>
 <p>Find a prop, check its size and see where it fits. Select a model for placement points and matching pieces.</p>
 </div>
@@ -110,6 +110,7 @@ code{font:14px/1.5 Consolas,monospace;overflow-wrap:anywhere}
 </div>
 <nav id="groups" aria-label="Catalogs"></nav>
 <div id="status" role="status"></div>
+<noscript>Enable JavaScript for the offline catalog, or open TakeFive.blend in Blender’s Asset Browser.</noscript>
 <section id="grid" aria-label="Assets"></section>
 <p id="empty" hidden>No items match. Try a shorter search or reset the filters.</p>
 </main>
@@ -210,6 +211,7 @@ function render() {
     const tile = button("",()=>detail(a),"tile");
     tile.dataset.id = a.id;
     tile.title = a.name;
+    tile.setAttribute("aria-haspopup","dialog");
     const photo = make("img");
     photo.alt = "";
     photo.src = image(a);

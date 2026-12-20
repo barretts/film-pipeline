@@ -1,0 +1,11 @@
+# TakeFive prop catalogs
+VERSION 1
+
+3d9aefdc-adc0-59de-87c6-e56867842cd9:Electronics:Electronics
+06dde44f-f1bd-5482-9757-7da496604736:Furniture:Furniture
+15dfe184-95b6-50df-9ee2-bbe466ef3506:Keepsakes:Keepsakes
+115f849e-3d2d-5453-ab56-ae256dd095d7:Kitchen and bakery:Kitchen and bakery
+fbc0308a-575f-5dc0-abec-6def834e21e5:Paper and desk:Paper and desk
+dae793ba-4401-58d2-b678-ff352e939114:Personal effects:Personal effects
+726a5f77-9c74-5a9f-b106-6b374e747012:Set dressing:Set dressing
+99b81ace-70f1-51e4-be51-7c29fb0536ad:Tableware:Tableware

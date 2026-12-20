@@ -1,6 +1,8 @@
 """Catalog records are also used to build the offline visual index."""
+
 from dataclasses import dataclass
 from typing import Callable
+
 
 @dataclass(frozen=True)
 class Asset:
@@ -27,5 +29,7 @@ def category(label):
                 raise ValueError(f"Duplicate asset {item.id} or {name}")
             assets[item.id] = item
             return fn
+
         return register
+
     return add
