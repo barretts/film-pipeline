@@ -58,7 +58,7 @@ Hold: 2.35
 
 INT. Lobby
 [beat:warning]
-Motion guide: Blender
+Motion guide: Off
 Rose lowers her chin and leans closer, desperate to be heard.
 Rose (slow): Whatever he tells you, [cut] don't let him in.
 Hold: 2.2

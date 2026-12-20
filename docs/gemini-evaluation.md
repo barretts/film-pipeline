@@ -334,3 +334,65 @@ two earlier envelope appearances from the saved opening references.
 All four lines survived, including the one that spans a cut. Minimum
 audio correlation was 0.990. Reusing the clock took 5.94 s of rendering
 and 4.14 s of export time. GPU board energy for that run was 0.008 Wh.
+
+### Edit one line with the local director
+
+The drop launcher's local rehearsal option produced five shots and
+four lines in 179 frames on the bundled CPU planner. This check supplied
+the menu keys through standard input and used the real planner, voices
+and Blender. The saved viewing copy matched the rehearsal byte for byte.
+
+I changed Tess's last line in a copy of Last Train to “He never got off.”
+and ran the same rehearsal with `--reuse-direction` pointing to the
+first director.json and `--reuse-unchanged`. The planner received shots
+004 and 005, which share a dialogue cut. Decisions for 001 to 003 and
+the other three WAV files matched the first pass exactly. The new rehearsal lasted
+180 frames. Watch kept the original MP4 under Earlier.
+
+### Two short hotel episodes
+
+In The Night Clerk, Rose was starting her warning with a visible
+mouth opening about ten frames before the recording. The animated
+Blender guide pushed her face toward the lens. An isolated
+`--sample warning` used `Motion guide: Off` on the same photograph,
+line and seed. The mouth correlation at zero offset rose from 0.612
+to 0.712 and the estimated peak moved from −8 to −1 frame. I chose
+that take in the screenplay. The other nine opening frames, all ten
+camera tracks and the voiced rehearsal were unchanged.
+
+In So Am I, the revised question starts with Eli's name. The change
+resolved a “you lie” recognition error on the mix. A second seed for
+Rose on “I wasn't talking about” gave a weaker alignment peak than
+the edited take. I kept the stronger delivery. Watch those syllables
+and “So am I” for a possible small lead. These estimates compare mouth
+opening to speech energy and can be thrown off by breaths and consonants.
+
+The second hotel's key insert still enlarged by 11.1% after switching to
+Blender. Reusing the earlier motion seed reduced that to 7.4%. With the
+same seed and guide, `End frame: same` placed the original photograph on
+frames 0 and 49 of the 50-frame cut. Scale stayed at 1.000 throughout,
+with 0.7 upper-corner change, median grayscale frame change of 1.792
+and no detected freeze or jump. The preceding shot cuts on “the boy”
+at 15.833 s while the original recording continues over the key.
+
+The final [05](../TakeFive/Watch/spare-key/05-preview.mp4) and
+[06](../TakeFive/Watch/spare-key/06-preview.mp4) releases each retained
+nine of the prior ten encoded clips. The short films ran for 26.000
+and 26.667 s. Of 1,264 frames at 24 fps every timestamp matched.
+Unprompted CPU transcription of the two scored phone copies recovered
+all 92 words. The timing estimate on “don't” was 21.28 s against the
+21.292 s cut. For “the boy” it was 15.84 s against the 15.833 s cut.
+The speech checks on the encoded copies found a moving mouth in all
+13 visible dialogue shots. Two of Rose's estimates in 06 peaked four
+frames early, marked in the [review page](../TakeFive/Watch/spare-key/06-preview.html).
+
+| Final episode | Revision | Latest stage seconds | Export seconds | Total stage seconds including trials | Total board Wh |
+| --- | --- | ---: | ---: | ---: | ---: |
+| The Night Clerk | e885702e2b08b4a3 | 17.81 | 6.50 | 1698.04 | 39.791 |
+| So Am I | ff6da6f1ee10d4f7 | 135.56 | 6.67 | 1736.45 | 43.271 |
+
+Totals include preview revisions and sample attempts recorded under
+the two episode folders. The separate stationary-band comparison lives
+under `work/upgrade-checks`. The last run of 05 selected a successful
+sample from cache. The last run of 06 generated one new motion clip.
+The launcher also preserved the earlier cuts in Watch.

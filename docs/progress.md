@@ -4,12 +4,16 @@
 
 ## December 19, 2026 · Local studio upgrade
 
-See the [Gemini evaluation, trials and receipts](gemini-evaluation.md). The
-newest [Guest cut](../TakeFive/Watch/guest-studio/01-preview.mp4) combines
-eight verified takes from two revisions. The first
-[Night Clerk cut with corrected wardrobe](../TakeFive/Watch/spare-key/05-preview.mp4)
-uses two new clips and eight cached clips. Both are 720 × 1280 phone
-exports of preview renders, with a continuous score and native speech.
+See the [Gemini evaluation and measured trials](gemini-evaluation.md).
+[The Night Clerk](../TakeFive/Watch/spare-key/05-preview.mp4)
+and [So Am I](../TakeFive/Watch/spare-key/06-preview.mp4) continue the native
+H3 version of Six Minutes. They preserve June, Eli, Rose and their voices,
+the lobby, suite, corridor, [key](../TakeFive/Watch/spare-key/key.jpg)
+and [hospital bands](../TakeFive/Watch/spare-key/bands.jpg). All 92 words
+were recovered from the two scores. Review Rose's two timing flags in
+[So Am I](../TakeFive/Watch/spare-key/06-preview.html). The separate
+[Guest pilot](../TakeFive/Watch/guest-studio/01-preview.mp4) demonstrates
+reusing takes from two revisions.
 
 - Drop a script on Make-Episode.cmd and choose 5 for a locally directed
   Blender rehearsal. Use 4 for an AI preview or 6 for production.
