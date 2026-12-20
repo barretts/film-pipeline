@@ -124,6 +124,36 @@ print(json.dumps([summary(speech,late),summary(speech,normal),
             self.assertIn("inspect",rows["native"])
             self.assertGreaterEqual(rows["doors"]["peak_frame"],8)
 
+    @unittest.skipUnless((ROOT/"runtime/sync/python.exe").exists(), "Requires local OpenCV review runtime")
+    def test_held_insert_checks_the_subject_with_stationary_corners_and_excludes_padding(self):
+        from inspect_take import concerns,rank
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            Image.new("RGB",(180,320),"black").save(folder/"ref.png")
+            ffmpeg("-f","lavfi","-i","color=black:s=180x320:r=24","-frames:v","48",
+                   "-vf","drawbox=x=36:y=100:w=108:h=120:c=white:t=fill:enable='gte(n,24)'",
+                   "-c:v","libx264",folder/"moving.mp4")
+            code = """
+import json,sys
+from pathlib import Path
+sys.path.insert(0,sys.argv[1])
+from review_camera import measure
+path=Path(sys.argv[2])
+movie=path/'moving.mp4'
+print(json.dumps([measure(movie,True,still=path/'ref.png',limit=n) for n in (24,48)]+[measure(movie,True)]))
+"""
+            out = subprocess.check_output([ROOT/"runtime/sync/python.exe","-I","-B","-c",code,ROOT/"generation",folder])
+            still,changed,ordinary = json.loads(out)
+        self.assertEqual(still["changed_area_p90"],0.)
+        self.assertGreater(changed["changed_area_p90"],.15)
+        self.assertNotIn("changed_area_p90",ordinary)
+        self.assertNotIn("inspect",changed)
+        base = dict(black=False,frozen=False,possible_cuts=[])
+        self.assertEqual(concerns(dict(base,camera=changed)),["change in stationary insert"])
+        self.assertFalse(any(rank(dict(base,camera=still))))
+        self.assertGreater(rank(dict(base,camera=changed)),rank(dict(base,camera=still)))
+
     def test_opening_retry_is_bounded_to_the_untrackable_speaker(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

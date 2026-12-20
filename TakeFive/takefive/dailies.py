@@ -75,6 +75,8 @@ def evidence(inspection, shot):
         facts.append(f'Scale {cam["end"]-1:+.1%} · corners {cam["corner_delta_p90"]:.1f}')
     elif cam.get("warning"):
         facts.append(cam["warning"])
+    if "changed_area_p90" in cam:
+        facts.append(f'Area changed from still, 90th percentile {cam["changed_area_p90"]:.1%}')
     return facts,list(dict.fromkeys(warnings))
 
 
@@ -202,7 +204,8 @@ def write(project, movie=None, *, selectors=None):
         lines = "".join(f'<code>Actor {h(role)}: {h(selector)}</code>' for role,selector in selectors.items())
         cast.append('<details><summary>Cast someone in a new show</summary>'
                     '<p>Copy a line to the top of your new script. Change the role name. '
-                    'Keep the actor ID for the same face and voice. Add a Wardrobe line for the new costume.</p>'
+                    'Keep the actor ID for the same face and voice. Describe the new outfit in prose, '
+                    'or use a Wardrobe line in a screenplay.</p>'
                     f'{lines}</details>')
     header = "Rehearsal" if movie==draft else "Episode"
     cost = " · ".join(f"{run[k]} {label}" for k,label in (("seconds_to_render","s render"),("gpu_board_wh","Wh GPU"),

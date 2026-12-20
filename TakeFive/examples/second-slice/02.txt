@@ -26,8 +26,8 @@ Hold: 1.85
 [beat:outside]
 Motion guide: Blender
 Opening seed: 1373583912
-Camera: insert, locked tripod overhead
-The cobalt blue @invitation rests on pale marble with its round gold wax seal still intact.
+Camera: insert, locked overhead
+A sealed cobalt blue @invitation rests flat on the pale marble. A round gold seal catches the morning light.
 Mara (off): Across the street. She's been there since we opened.
 Hold: 3.95
 End frame: same

@@ -414,7 +414,17 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
         if shot.get("end_frame_note","").casefold()=="same":
             # Use the opening photo again on the last *edited* frame. A new
             # photograph could change the object or its position on the set.
-            anchors.append(timing["lengths"][i]-1)
+            last = timing["lengths"][i]-1
+            anchors.append(last)
+            if lock and last>=72:
+                # H3 can invent a complete action between two identical
+                # photos on a long hold. Guide it throughout the insert.
+                intervals = (last+23)//24
+                anchors[:] = [round(last*n/intervals) for n in range(intervals+1)]
+                motion["shots"][key]["prompt"] += (
+                    " Continuous photographic still life. Everything stays exactly as photographed, "
+                    "untouched and motionless throughout. Only the ambient light subtly changes. "
+                    "The frame stays empty of hands and people from start to finish.")
             motion["shots"][key].update(hold_opening=True,locked_camera=True)
         elif lock and shot["camera"]=="insert" and not shot["visible"]:
             motion["shots"][key]["locked_camera"] = True

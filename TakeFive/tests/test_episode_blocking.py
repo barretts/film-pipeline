@@ -158,6 +158,33 @@ End frame: free
         self.assertNotIn("end_shot004",stills["shots"])
         self.assertNotIn("end_frame",held)
 
+    def test_long_stationary_insert_keeps_its_intermediate_anchors_with_blender(self):
+        import h3
+        from episode_guides import episode_guides
+        from takefive.finishing import checksum
+        from takefive.production import ffmpeg
+        text = SCRIPT.replace("The key swings in the door lock.","The key rests on the counter.")
+        text = text.replace("Camera: insert","Camera: insert, locked overhead")
+        self.plan = screenplay(text+"Hold: 4.8\nEnd frame: same\n")
+        cast(self.plan,ROOT,{}, {})
+        self.direct()
+        _,motion,_ = episode_recipes(self.plan,self.timing,self.events,42,"film",preview=True)
+        shot = motion["shots"]["shot004"]
+        frames = self.timing["lengths"][-1]
+        self.assertEqual(frames,115)
+        expected = [0,23,46,68,91,114]
+        self.assertEqual(shot["photo_frames"],expected)
+        guide = self.folder/"still.mp4"
+        ffmpeg("-f","lavfi","-i","color=blue:s=108x192:r=24","-frames:v",str(frames),"-c:v","libx264",guide)
+        episode_guides(self.folder,motion,self.timing,{"shot004":guide},{"shot004":checksum(guide)})
+        self.assertEqual(shot["photo_frames"],expected)
+        self.assertEqual(shot["guide"]["frames"],124)
+        graph,_ = h3.graph_for(motion,"shot004",shot,124,{})
+        anchors = [n["inputs"]["frame_idx"] for n in graph.values() if n["class_type"]=="MiniMaxH3AddGuide"]
+        self.assertEqual(anchors,expected)
+        self.assertIn("untouched",shot["prompt"])
+        self.assertNotIn("photographed cast",shot["prompt"])
+
     def test_free_ending_keeps_opening_without_forcing_final_pose(self):
         stage = self.direct()
         notes = {s["id"]:{"ending":"Stay."} for s in stage["shots"]}

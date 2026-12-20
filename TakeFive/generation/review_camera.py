@@ -32,7 +32,19 @@ def upper_corners(frame):
     return np.stack((blurred[:54,:24], blurred[:54,-24:])).astype(np.float32)
 
 
-def measure(path, locked=False):
+def thumbnail(frame):
+    small = cv2.resize(frame,(90,160),interpolation=cv2.INTER_AREA)
+    return cv2.GaussianBlur(small,(5,5),1.2).astype(np.float32)
+
+
+def measure(path, locked=False, *, still=None, limit=None):
+    """For stationary inserts, check the interior against the planned photo too."""
+    reference,areas = None,[]
+    if still is not None:
+        image = cv2.imdecode(np.fromfile(still,dtype=np.uint8),cv2.IMREAD_COLOR)
+        if image is None:
+            raise ValueError(f"Cannot read the stationary insert reference {still}")
+        reference = thumbnail(image)
     video = cv2.VideoCapture(str(path))
     previous = None
     background = None
@@ -43,6 +55,10 @@ def measure(path, locked=False):
         count = int(video.get(cv2.CAP_PROP_FRAME_COUNT))
         if not video.isOpened() or count < 2:
             raise ValueError(f"Unreadable clip in {path}")
+        if limit is not None:
+            if not 1<=limit<=count:
+                raise ValueError(f"Expected at least {limit} frames in {path}")
+            count = limit
         for index in range(count):
             if not video.grab():
                 raise ValueError(f"Missing frame {index} in {path}")
@@ -51,6 +67,12 @@ def measure(path, locked=False):
             ok, frame = video.retrieve()
             if not ok:
                 raise ValueError(f"Unreadable frame {index} in {path}")
+            if reference is not None:
+                # Ignore a uniform exposure or white balance shift. Track
+                # large local changes, such as a hand crossing the object.
+                diff = thumbnail(frame)-reference
+                local = np.abs(diff-np.median(diff,axis=(0,1))).max(axis=2)
+                areas.append(float((local>40).mean()))
             corners = upper_corners(frame)
             if background is None:
                 background = corners
@@ -70,6 +92,8 @@ def measure(path, locked=False):
     peak = max(changes, key=changes.get)
     delta = float(np.percentile(list(changes.values()), 90))
     result = {"corner_delta_p90":round(delta,1), "peak_frame":peak}
+    if areas:
+        result["changed_area_p90"] = round(float(np.percentile(areas,90)),4)
     if missed > .1*(len(scales)-1+missed):
         result["warning"] = "insufficient tracks"
     else:
@@ -92,6 +116,7 @@ if __name__ == "__main__":
             for clip in sorted((src/receipt["edit"]/"shots").glob("*.mp4")):
                 shot = shots.get(clip.stem,{})
                 locked = shot.get("locked_camera",False) or len(shot.get("photo_frames",[])) > 1
-                print(clip.stem, json.dumps(measure(clip,locked)), flush=True)
+                still = src/"looks"/(clip.stem+".png") if shot.get("hold_opening") else None
+                print(clip.stem, json.dumps(measure(clip,locked,still=still)), flush=True)
         else:
             print(src.name, json.dumps(measure(src)), flush=True)

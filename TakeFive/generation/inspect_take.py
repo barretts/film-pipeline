@@ -43,6 +43,8 @@ def concerns(assessment):
     if (camera.get("inspect") and camera.get("corner_delta_p90",0)>18 and
             (camera.get("max",1)>1.12 or camera.get("min",1)<.88)):
         issues.append("locked camera drift")
+    if camera.get("changed_area_p90",0)>.12:
+        issues.append("change in stationary insert")
     return issues
 
 
@@ -55,4 +57,5 @@ def rank(assessment):
     if "locked camera drift" in issues:
         camera = assessment["camera"]
         drift = max(abs(camera.get(k,1)-1) for k in ("min","max"))
-    return (*defects(assessment),len(issues),int("speech timing" in issues),drift)
+    area = assessment.get("camera",{}).get("changed_area_p90",0) if "change in stationary insert" in issues else 0.
+    return (*defects(assessment),len(issues),int("speech timing" in issues),area,drift)

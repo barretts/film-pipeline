@@ -48,7 +48,12 @@ def episode_guides(project, direction, timing, guides, fingerprints):
                     or checksum(source)!=fingerprints[name]):
                 raise ValueError(f"Unexpected length or changed source for {name} steering")
             out.replace(path)
-        # The supplied moving reference controls blocking after the opening frame.
-        shots[name]["photo_frames"] = [0,frames-1] if shots[name].get("hold_opening") else [0]
+        # Preserve all the writer's still-life anchors on the edit clock.
+        # For movement, the guide controls blocking after the opening.
+        if not shots[name].get("hold_opening"):
+            shots[name]["photo_frames"] = [0]
         shots[name]["guide"] = {"sha256":checksum(path),"source":fingerprints[name],"frames":length}
-        shots[name]["prompt"] += " Follow <Video 1> for blocking and timing. Use the photographed cast and set."
+        if shots[name].get("hold_opening") and len(shots[name]["photo_frames"])>2:
+            shots[name]["prompt"] += " Match the fixed arrangement in <Video 1> for the whole shot."
+        else:
+            shots[name]["prompt"] += " Follow <Video 1> for blocking and timing. Use the photographed cast and set."

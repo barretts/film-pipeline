@@ -516,3 +516,37 @@ from cache. Both masters and both scored MP4s matched the earlier cuts by
 SHA-256. I played a shot from each review in offline Edge and opened the
 casting instructions at a 390-pixel viewport. Each page showed the three
 verified actor versions and fit without horizontal scrolling.
+
+### The camera held still while a hand broke continuity
+
+The first anchored envelope insert kept its scale within 0.4%, but H3
+showed the invitation open and introduced a hand closing it. This would
+contradict the subsequent dialogue. I checked the actual clip against the
+Blender guide, which showed an untouched envelope in an empty frame.
+
+The camera check now samples the edited frames of a held insert against
+its opening photograph. It reduces both to 90 × 160, smooths grain, removes
+the median color shift, then measures the fraction of pixels with a channel
+difference above 40 on an eight-bit scale. A 90th percentile above 12%
+requests one alternate. This detects a large change in composition.
+Small marks, fingers and subtle changes can still slip through.
+
+| Shot | Largest scale | Changed area, 90th percentile | Observation |
+| --- | ---: | ---: | --- |
+| So Am I, key | 1.000 | 4.0% | Fob moves slightly |
+| Saturday at Four, two anchors | 1.004 | 21.8% | A hand opens or closes the envelope |
+| Saturday at Four, six anchors | 1.000 | 0.0% | Envelope remains sealed in the sampled frames |
+
+For a locked object insert longer than three seconds with `End frame: same`,
+the model now sees the opening photograph about once per second. The
+revised prompt specifies an untouched object. These changes were tested
+together. The [sample](../TakeFive/output/series/second-slice/e01/e73732330797762c/samples/shot004.mp4)
+kept the seed, camera, full 115 frames and the original Blender guide.
+Anchors fell on 0, 23, 46, 68, 91 and 114. Its median frame change was
+0.265. No cut or frozen clip was detected. The sample's motion stage took
+317.06 s and 9.799 Wh. The second script uses the same opening description,
+seed, subject and view. Its 95 frames have anchors on 0, 24, 47, 70 and 94.
+
+~~~powershell
+.\Make-Film.cmd examples/second-slice/01.txt --series second-slice --episode 1 --seed 4101 --studio --reuse-direction examples/second-slice/01-direction.json --sample order
+~~~

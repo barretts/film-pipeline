@@ -170,7 +170,8 @@ if __name__=="__main__":
             result.update(review(args.project,path,[path.stem]))
             shot = motion[path.stem]
             locked = shot.get("locked_camera") or "Locked tripod camera." in shot.get("prompt","")
-            result[path.stem]["camera"] = measure(path,locked)
+            still = args.project/"looks"/(path.stem+".png") if shot.get("hold_opening") else None
+            result[path.stem]["camera"] = measure(path,locked,still=still,limit=result[path.stem]["frames"])
     elif args.openings:
         result = stage_report(args.project)
         print(json.dumps(result),flush=True)

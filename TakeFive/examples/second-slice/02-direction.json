@@ -23,7 +23,7 @@
     },
     "legacy_seeds": false,
     "skill": "8a504572a60fd0ff2b920313d5499d0583569913c0858b205b08358071782184",
-    "input": "ebb9f5a2cdf079b00fc17a8cf32edd18aa1d7fa35c89ee97f1e048a2e04d43c7",
+    "input": "e9169c3703efd5ffbdfeb768878b8192f76e79e833197180b092097a99a83d19",
     "model": "saved",
     "decisions": {
       "shot001": {
@@ -45,13 +45,13 @@
         "reason": "The written action emphasizes Mara's cold realization without breaking the locked tripod frame."
       },
       "shot003": {
-        "coverage": "shoulder",
-        "response": "lean",
-        "cue": "before",
+        "coverage": "tight",
+        "response": "still",
+        "cue": "speech",
         "pacing": "written",
         "end": "free",
-        "ending": "Cal leans forward, his eyes fixed on the window as he asks where she is.",
-        "reason": "The shoulder reverse reveals Cal's desperation while the tight pacing matches his urgent question."
+        "ending": "Cal looks toward the window, then back at her.",
+        "reason": "Hold the written action and preserve screen direction."
       },
       "shot004": {
         "coverage": "written",
@@ -59,17 +59,17 @@
         "cue": "speech",
         "pacing": "written",
         "end": "written",
-        "ending": "The cobalt blue invitation rests on pale marble with its round gold wax seal still intact.",
+        "ending": "A sealed cobalt blue invitation rests flat on the pale marble. A round gold seal catches the morning light.",
         "reason": "Hold the written action and preserve screen direction."
       },
       "shot005": {
         "coverage": "tight",
-        "response": "listen",
-        "cue": "before",
+        "response": "still",
+        "cue": "speech",
         "pacing": "natural",
         "end": "free",
-        "ending": "Mara lowers her gaze slowly, her hand resting on the counter as she speaks.",
-        "reason": "The tight single focuses on Mara's subtle shift in demeanor as she reveals the phone call."
+        "ending": "Mara lowers her eyes toward a phone below the counter.",
+        "reason": "Hold the written action and preserve screen direction."
       },
       "shot006": {
         "coverage": "angled",
@@ -192,9 +192,9 @@
     "dependencies": {
       "shot001": "65fd5386e2baf7da82da8367483d3fdbb80e5401edb41d101f59731aeeca38c4",
       "shot002": "abe547ed5ecd3e98d0ffdacdbcb56dc9e774d91b336983078523752494cc0703",
-      "shot003": "9970800458e5cd23ff9344aa4dc1e734a90b9ea663121494556e2619a2036eaf",
-      "shot004": "c911c23ac439aa146b9000d46489dcdab7bb9eb0882f6566bfc60effea86afeb",
-      "shot005": "d47f2ebc5a9c6a1306cb54fe240a8730f037d04836fdc3e3993834c6a25778de",
+      "shot003": "4820c052b16104c9ad47b7f88e3a1fd078a809355052d0985c26d24c04e27ee3",
+      "shot004": "8b6188acfe349468baf79e26c47802b4593373b43912be570665932537324fb8",
+      "shot005": "f17b572b9ff6f9e58e6e8a079a1fd998832d84d511725baf8cc746d65a771e1b",
       "shot006": "71feb77c1902d96b45615e89b37c9573100ee8d10b1fa3878e200fc4486c95c1",
       "shot007": "b8fac549fc41a2c7fa37d70568ddc7a06a478a8c8d5d9ccae0647afdbcb6a0a5",
       "shot008": "97e6e90f4774296ddf07586d507d5323d66b94bb6233a1213e1e4bcfa6a44f74",

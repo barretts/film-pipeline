@@ -68,11 +68,18 @@ the Blender framing and lets H3 animate directly from the photograph and
 dry recording. Try this if a short reply seems early or stiff. Leave the
 line out to let TakeFive choose.
 
-For a stationary object insert, `End frame: same` pins the opening
-photo to the last frame of the cut as well. This helps when a ring or
-letter creeps closer to the camera. The middle still comes from H3.
-Keep `End frame: free` for a handoff, a turn of the key or another
-action that should finish in a different position.
+For a stationary object insert, `End frame: same` guides the final frame
+with the opening photograph. With a locked camera and more than three
+seconds to fill, TakeFive also shows H3 the same photo about once a second.
+This helps keep a sealed letter closed. H3 still generates the action.
+Watch the whole shot for unexpected movement. A large change from the
+photograph triggers one more attempt. Use `End frame: free` for a handoff
+or a turn of the key that should end in a different position.
+
+To repeat an insert in another episode, keep the same prop ID, action,
+camera wording and opening seed. The [first](examples/second-slice/01.txt)
+and [second](examples/second-slice/02.txt) bakery scripts do this with
+`@invitation` while Mara says different words offscreen.
 
 A seed is a repeatable choice with the same inputs. Changing the
 camera, script, subject or model can change the result. The object ID
