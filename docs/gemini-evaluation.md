@@ -297,4 +297,40 @@ For The Night Clerk, leave the photographed bands and key guided.
 For the stationary comparison, copy the script and remove
 `Motion guide: Blender` from the twins beat. Set `End frame: same`
 in that beat. This uses the existing opening at the last frame in
-the cut, before any model padding.
+the cut, before any model padding. The script rehearsal produced the
+same opening plan and H3 shot key as the isolated render.
+
+### June at the keyboard
+
+The Guest typing tests kept the same photograph, dry performance,
+seed 7323 and 44-frame edit. Compare the four-step guided shot with
+`--quiet-guide` (stationary proxy mouth) or with `--guided-quality detail`
+(six steps). Only change one option at a time. These switches affect
+generation, never the soundtrack.
+
+| Variant | H3 prompt (s) | Mouth motion span | Correlation at zero | Peak offset (frames) |
+| --- | ---: | ---: | ---: | ---: |
+| Standard | 71.86 | 0.276 | 0.581 | −1 |
+| Quiet proxy | 101.74 | 0.276 | 0.569 | −1 |
+| Detail | 118.46 | 0.260 | 0.541 | −7 |
+
+The two four-step takes looked very similar. The six-step take gave
+June a deeper chin dip, with mouth movement further ahead of the
+recording by this measure. Keep the standard profile. The standard
+job shared a batch, so these times include different load overheads.
+The standalone quiet and detail runs used 2.515 and 3.252 Wh on the
+GPU board, including startup. The trials live in `work/upgrade-checks`
+under quiet-typing/b1b342adf838e8be and detail-typing/507a139f4a44e64a.
+The standard job is `work/story-motion/1b4fdb664ac1c69f`.
+
+### Append a new scene
+
+The [extended Last Train](../TakeFive/output/series/append-sample/e01/dcdc95a198d62136/exports/ff04997d976e9f77/episode.mp4)
+ends on the corrected clock. The first five clip hashes equal the
+original's. The sixth equals the insert in the revised edit. The
+extension kept 179 frames, blended 960 samples at the join, and ended
+on frame count 215 with no flagged cuts. The prop check recovered the
+two earlier envelope appearances from the saved opening references.
+All four lines survived, including the one that spans a cut. Minimum
+audio correlation was 0.990. Reusing the clock took 5.94 s of rendering
+and 4.14 s of export time. GPU board energy for that run was 0.008 Wh.
