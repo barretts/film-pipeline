@@ -33,6 +33,7 @@ Hold: 3.95
 End frame: same
 
 [beat:speaker]
+Camera: close
 Mara lowers her eyes toward a phone below the counter.
 Mara: You're on speaker, Alice.
 Cue: click
@@ -41,6 +42,7 @@ Hold: 2.5
 EXT. Street
 View Alice: Wall only. A rain-speckled dark green shop window with warm golden lights reflected in it. Early dawn.
 [beat:question]
+Camera: close
 Alice leans closer to the telephone below frame. A faint smile appears.
 Alice: Did he give you the story about my memory?
 Cue: rain
@@ -113,6 +115,7 @@ End frame: free
 
 INT. Bakery
 [beat:sister]
+Camera: close, gaze left
 Motion guide: Off
 Mara looks up sharply in disbelief. Her lips part slightly.
 Mara (beat, softly): Alice?

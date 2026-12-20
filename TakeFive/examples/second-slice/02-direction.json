@@ -23,8 +23,8 @@
     },
     "legacy_seeds": false,
     "skill": "8a504572a60fd0ff2b920313d5499d0583569913c0858b205b08358071782184",
-    "input": "e9169c3703efd5ffbdfeb768878b8192f76e79e833197180b092097a99a83d19",
-    "model": "saved",
+    "input": "1b9df9dea581dd6c0e7d9495441dbf185d1bd06b7c37162d708461ec11b7b4dc",
+    "model": "local/planner.gguf",
     "decisions": {
       "shot001": {
         "coverage": "angled",
@@ -63,22 +63,22 @@
         "reason": "Hold the written action and preserve screen direction."
       },
       "shot005": {
-        "coverage": "tight",
+        "coverage": "written",
         "response": "still",
-        "cue": "speech",
-        "pacing": "natural",
-        "end": "free",
-        "ending": "Mara lowers her eyes toward a phone below the counter.",
-        "reason": "Hold the written action and preserve screen direction."
-      },
-      "shot006": {
-        "coverage": "angled",
-        "response": "lean",
         "cue": "before",
         "pacing": "natural",
         "end": "free",
-        "ending": "Alice leans closer to the phone, her scarlet coat contrasting with the gray rain outside.",
-        "reason": "The angled view establishes Alice's proximity to the device while maintaining the street's atmospheric mood."
+        "ending": "Mara lowers her eyes toward a phone below the counter. Her lips part slightly.",
+        "reason": "Hold the written action and preserve screen direction."
+      },
+      "shot006": {
+        "coverage": "written",
+        "response": "still",
+        "cue": "before",
+        "pacing": "natural",
+        "end": "free",
+        "ending": "Alice leans closer to the telephone below frame. A faint smile appears.",
+        "reason": "Hold the written action and preserve screen direction."
       },
       "shot007": {
         "coverage": "tight",
@@ -180,13 +180,13 @@
         "reason": "The stillness allows Alice to fully absorb the weight of her sister's plea before speaking."
       },
       "shot018": {
-        "coverage": "angled",
-        "response": "lean",
+        "coverage": "written",
+        "response": "still",
         "cue": "before",
         "pacing": "written",
         "end": "written",
-        "ending": "Mara leans forward from the bakery window, her hands gripping the marble edge as she processes the news.",
-        "reason": "The angled view captures Mara's sharp disbelief while she leans into the moment of revelation."
+        "ending": "Mara looks up sharply in disbelief. Her lips part slightly.",
+        "reason": "Hold the written action and preserve screen direction."
       }
     },
     "dependencies": {
@@ -194,8 +194,8 @@
       "shot002": "abe547ed5ecd3e98d0ffdacdbcb56dc9e774d91b336983078523752494cc0703",
       "shot003": "4820c052b16104c9ad47b7f88e3a1fd078a809355052d0985c26d24c04e27ee3",
       "shot004": "8b6188acfe349468baf79e26c47802b4593373b43912be570665932537324fb8",
-      "shot005": "f17b572b9ff6f9e58e6e8a079a1fd998832d84d511725baf8cc746d65a771e1b",
-      "shot006": "71feb77c1902d96b45615e89b37c9573100ee8d10b1fa3878e200fc4486c95c1",
+      "shot005": "48677b0eafb40d82249b3effa945548c32dd4a50e6403bd56927434d8d1f4676",
+      "shot006": "7ac153ce608d93438f5ff2be0f3d05812ee786360942940778b15e3d45f6090e",
       "shot007": "b8fac549fc41a2c7fa37d70568ddc7a06a478a8c8d5d9ccae0647afdbcb6a0a5",
       "shot008": "97e6e90f4774296ddf07586d507d5323d66b94bb6233a1213e1e4bcfa6a44f74",
       "shot009": "9743ee66267288f78bea02b556aa6d0661f12bbd297427af05ee923e537d4c09",
@@ -207,7 +207,7 @@
       "shot015": "af9bb484aad27286a1f0f387243128e2ef8a6160b55e9ec03286686c335a152f",
       "shot016": "bddba940a90c03be236272966028601a04597a7e7edf965dd5d6b0843734d799",
       "shot017": "b3a1e42241723f0852766c3d04fc382bc1dad2b699dc548eadf65d7a09041637",
-      "shot018": "7b60d6f1f3f8def88efa4926d6317549c70a98d1eb6687765f07a7f41ab026f3"
+      "shot018": "679141bb14a6f24dd0d7a5b82ace79c9ccd45f26948b0fd87d4d387de3ac41a7"
     }
   }
 }
