@@ -57,6 +57,11 @@ def insert_mark(shot, room):
 def insert_support(shot, room, cast):
     """Support a detail shot with a lock or hand, inside its own cut."""
     pos = insert_mark(shot,room)
+    if shot.get("slide") and shot.get("objects"):
+        from prop_rig import insert_point
+        track = next((o for o in shot["objects"].values() if o["interaction"]=="slide"),None)
+        if track:
+            pos = insert_point(track,room,shot)
     root = stage.empty(shot["id"]+" / Insert")
     if shot["placement"]=="lock":
         stage.oval("Keyhole",(0,.054,.007),(.041,.034,.068),"A7834B",root)
@@ -84,6 +89,16 @@ def insert_support(shot, room, cast):
                 hand.location = (.065,-.221,0)
             else:
                 hand["slides_prop"] = True
+    elif shot.get("objects") and shot.get("hands"):
+        from prop_rig import pickup_hand, insert_point
+        track = next((o for n,o in shot["objects"].items() if n in shot["props"] and o["start"]!=o["end"]),None)
+        if track:
+            pos = insert_point(track,room,shot)
+            for i,name in enumerate(shot["hands"]):
+                if track["interaction"]!="handoff" and i:
+                    break
+                side = -1 if track["interaction"]=="handoff" and not i else 1
+                pickup_hand(root,shot["cuffs"][name],side,name)
     return root,pos
 
 
@@ -93,6 +108,7 @@ def build(name, spec, offset):
     outdoor = spec["kind"] in ("street","snow_exterior")
     snowy = spec["kind"] in ("radio_room","snow_exterior")
     door_x, work_x = 1.65*sign, -1.32*sign
+    furnished = bool(spec.get("furniture"))
     def box(label, pos, size, color, parent=root):
         return stage.box(name+" / "+label, pos, size, color, parent)
     def oval(label, pos, size, color):
@@ -139,19 +155,20 @@ def build(name, spec, offset):
             for i in range(9):
                 box("Velvet fold",(wx+side*(.22+i*.14),1.47-.05*(i%2),1.62),(.155,.10,3.22),
                     "144449" if i%2 else "226169")
-        bed = wx-sign*1.98
-        box("Walnut headboard",(bed,1.51,.8),(1.98,.14,1.60),"573521")
-        box("Bed frame",(bed,.26,.27),(1.91,2.38,.43),"71462E")
-        box("Linen",(bed,.26,.54),(1.92,2.37,.21),"F3EFE4")
-        box("Velvet runner",(bed,-.53,.65),(1.96,.54,.05),"2B6162")
-        for side in (-1,1):
-            oval("Pillow",(bed+side*.46,1.06,.69),(.43,.34,.13),"FFFAE6")
-            lx = bed+side*1.32
-            box("Bedside cabinet",(lx,1.18,.36),(.63,.55,.72),"7B4F30")
-            oval("Lamp stem",(lx,1.18,.98),(.074,.074,.31),"CE9247")
-            oval("Gold shade",(lx,1.18,1.33),(.24,.24,.22),"FFCE74")
-        box("Oak table",(wx,.45,.825),(.68,.59,.069),"946341")
-        box("Table stem",(wx,.45,.4),(.12,.12,.8),"61402B")
+        if not furnished:
+            bed = wx-sign*1.98
+            box("Walnut headboard",(bed,1.51,.8),(1.98,.14,1.60),"573521")
+            box("Bed frame",(bed,.26,.27),(1.91,2.38,.43),"71462E")
+            box("Linen",(bed,.26,.54),(1.92,2.37,.21),"F3EFE4")
+            box("Velvet runner",(bed,-.53,.65),(1.96,.54,.05),"2B6162")
+            for side in (-1,1):
+                oval("Pillow",(bed+side*.46,1.06,.69),(.43,.34,.13),"FFFAE6")
+                lx = bed+side*1.32
+                box("Bedside cabinet",(lx,1.18,.36),(.63,.55,.72),"7B4F30")
+                oval("Lamp stem",(lx,1.18,.98),(.074,.074,.31),"CE9247")
+                oval("Gold shade",(lx,1.18,1.33),(.24,.24,.22),"FFCE74")
+            box("Oak table",(wx,.45,.825),(.68,.59,.069),"946341")
+            box("Table stem",(wx,.45,.4),(.12,.12,.8),"61402B")
         box("Reverse paneling",(wx,-6.69,1.50),(5.45,.11,3),"624432")
         for x in (-.87,.87):
             oval("Reading lamp",(wx+x,-6.48,1.74),(.155,.12,.17),"FFDC87")
@@ -176,8 +193,9 @@ def build(name, spec, offset):
                 box("Stone top",(x,1.35,.86),(.62,.55,.06),"F0E6D3")
         box("Window",(wx,1.44,1.99),(1.33,.11,1.4),"92B6C6")
         box("Window bar",(wx,1.34,1.99),(.045,.07,1.4),"F9EAC7")
-        box("Kitchen island",(wx,.35,.40),(2.39,.54,.8),"326254")
-        box("Island top",(wx,.35,.828),(2.5,.68,.065),"EEE3CE")
+        if not furnished:
+            box("Kitchen island",(wx,.35,.40),(2.39,.54,.8),"326254")
+            box("Island top",(wx,.35,.828),(2.5,.68,.065),"EEE3CE")
         box("Reverse shelving",(wx,-6.61,1.66),(3.55,.24,1.86),"875837")
         for z in (1.14,1.67,2.20):
             box("Shelf",(wx,-6.43,z),(3.51,.28,.05),"C5915B")
@@ -207,15 +225,16 @@ def build(name, spec, offset):
             for x,z in ((.78,1.65),(1.13,1.53),(1.52,1.62)):
                 box("Notice",(x,-6.63,z),(.23,.015,.31),"D5CDAD")
             color = "576A73" if snowy else "8E694E"
-            box("Worktop",(wx,.36,.81),(1.72,.66,.095),color)
-            for x in (-.73,.73):
-                box("Desk support",(wx+x,.37,.39),(.10,.58,.78),"5B6363")
-            box("Desk apron",(wx,.085,.59),(1.59,.075,.35),color)
-        if reception:
+            if not furnished:
+                box("Worktop",(wx,.36,.81),(1.72,.66,.095),color)
+                for x in (-.73,.73):
+                    box("Desk support",(wx+x,.37,.39),(.10,.58,.78),"5B6363")
+                box("Desk apron",(wx,.085,.59),(1.59,.075,.35),color)
+        if reception and not furnished:
             box("Reception ledge",(wx,.23,.99),(4.8,.44,.07),"784429")
             box("Walnut fascia",(wx,.045,.54),(4.78,.08,.9),"693925")
             box("Brass trim",(wx,.002,.94),(4.78,.016,.032),"DAA651")
-        elif kit=="office":
+        elif kit=="office" and not furnished:
             box("Seat",(wx,.94,.43),(.43,.44,.07),"49575C")
             box("Seat back",(wx,1.13,.76),(.42,.075,.65),"49575C")
             for x in (-.16,.16):
@@ -227,10 +246,10 @@ def build(name, spec, offset):
             box("Radio display",(wx+.24,.197,1.00),(.28,.025,.095),"7DA598")
             stage.bar("Microphone stem",(wx-.37,.33,.85),(wx-.23,.25,1.35),.021,"3F4847",root)
             oval("Microphone",(wx-.22,.24,1.41),(.062,.056,.083),"384546")
-        elif kit=="office":
+        elif kit=="office" and not furnished:
             box("Desk blotter",(wx-.20,.33,.872),(.58,.39,.012),"3E5359")
             box("Documents",(wx+.34,.39,.887),(.31,.24,.035),"E1D8BB")
-    if kit=="counter" or (kit in ("street","neutral","corridor") and spec.get("support")):
+    if not furnished and (kit=="counter" or (kit in ("street","neutral","corridor") and spec.get("support"))):
         box("Plinth",(wx,.37,.41),(1.41,.54,.82),"80644E")
         box("Top",(wx,.37,.828),(1.55,.69,.065),"B5B7B5" if outdoor else "9C7354")
     marks = {"door":(door_x,1.04,0),"outside":(door_x,2.27,0),"visitor":(wx*.44,-.38,0),
@@ -239,6 +258,10 @@ def build(name, spec, offset):
     marks["staff_back"] = (wx,1.31,0)
     if reception:
         marks.update(far=(wx,-3.25,0),work=(wx,-.39,0),staff=(wx,.97,0))
+    if furnished:
+        marks.update(work=(wx,-.46,0),staff=(wx,1.02,0),visitor=(wx,-.46,0))
+        if kit=="bedroom":
+            marks.update(work=(wx,.04,0),staff=(wx-.54,.56,0))
     if outdoor:
         marks.update(door=(door_x,.80,0),outside=(door_x,.69,0))
     for key, xyz in marks.items():

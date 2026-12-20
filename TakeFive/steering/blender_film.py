@@ -13,6 +13,7 @@ sys.path[:0] = [str(HERE),str(HERE.parent)]
 from takefive import stage
 from blender_stage import apply_pose, build_rig, outputs
 from sets import build as build_set, build_prop, insert_mark, insert_support
+import prop_rig
 
 
 def unit(v):
@@ -162,6 +163,9 @@ def make_camera(shot, room, actors):
         sign_x = -1 if prop.x<=loc.x else 1
         pos = target+Vector((1.70*sign_x,.46,.12))
         lens = 42.
+    elif cam["view"]=="insert" and any(n in shot.get("objects",{}) for n in shot.get("props",{})):
+        pos,target = prop_rig.insert_camera(shot,room)
+        lens = 41.
     elif cam["view"]=="insert" and shot.get("props"):
         flat = shot["placement"] in ("table","palm")
         target = insert_mark(shot,room)+Vector((0,-.064,0) if flat else (0,0,-.061))
@@ -205,7 +209,8 @@ def bake(plan, dest):
     scene.render.resolution_percentage,scene.render.fps = 100,plan["fps"]
     rooms = {k:build_set(k,v,i*25.) for i,(k,v) in enumerate(plan["sets"].items())}
     rigs = {k:build_rig(k,v) for k,v in plan["cast"].items()}
-    props = {k:build_prop(k,v) for k,v in plan.get("props",{}).items()}
+    tracks = prop_rig.mount(plan,rooms)
+    props = {k:build_prop(k,v) for k,v in plan.get("props",{}).items() if k not in tracks}
     supports = {s["id"]:insert_support(s,rooms[s["set"]],plan["cast"]) for s in plan["shots"]
                 if s.get("props") and s["camera"]["view"]=="insert" and (s["placement"] in ("lock","palm") or s.get("hands"))}
     levels = json.loads((dest/"levels.json").read_text()) if (dest/"levels.json").is_file() else {}
@@ -296,6 +301,8 @@ def bake(plan, dest):
                     gestures[key["pose"]] = max(gestures.get(key["pose"],0.),strength)
                 if a["b"].get("typing"):
                     gestures["typing"] = t+1
+                if "prop_hand" in a["b"] and shot.get("objects"):
+                    gestures["grip"] = 1.
                 apply_pose(rig,point.copy(),heading,phase,gait,seated=a["seated"],gesture=gestures,
                            hand=a["b"].get("prop_hand","R"))
                 for attr in ("location","rotation_euler"):
@@ -312,6 +319,7 @@ def bake(plan, dest):
                 if t==shot["frames"]-1:
                     previous[(shot["set"],name)] = {"position":point.copy(),"heading":heading,"seated":a["seated"]}
                     distance[name] = phase
+            prop_rig.animate(tracks,shot,room,rigs,supports,f,t)
             for name,prop in props.items():
                 prop["story_prop"] = name
                 owner = shot.get("props",{}).get(name)
@@ -405,7 +413,7 @@ def measure_composition(scene, camera, shot, first):
                             "shoulders":[project(rig.matrix_world @ rig.pose.bones["upper_arm."+arm].head)
                                          for arm in ("L","R")]}
         objects = {o["story_prop"]:project(o.matrix_world.translation) for o in scene.objects
-                   if o.get("story_prop") in shot["props"]}
+                   if o.get("story_prop") in shot["props"] or o.get("story_prop") in shot.get("objects",{})}
         samples.append(dict(frame=t,people=people,objects=objects))
     return samples
 

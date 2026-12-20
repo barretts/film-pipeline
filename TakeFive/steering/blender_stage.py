@@ -150,6 +150,12 @@ def apply_pose(rig, position, heading, dist, gait, *, seated=False, gesture=None
     angles["upper_arm."+hand] -= .88*collar
     angles["forearm."+hand] -= 2.88*collar
     rotations = {n: Quaternion((0, 1, 0), a) for n, a in angles.items()}
+    if g.get("grip") and not collar:
+        # Bend the elbow and draw the wrist toward the chest in portrait coverage.
+        upper, fore = "upper_arm."+hand, "forearm."+hand
+        inward = 1 if hand=="R" else -1
+        rotations[upper] = Quaternion((0,0,1),inward*.22) @ Quaternion((0,1,0),-.68)
+        rotations[fore] = Quaternion((0,0,1),inward*.68) @ Quaternion((0,1,0),-2.60)
     if collar:
         # Draw the wrist inward from the shoulder to the collar.
         limb = "forearm."+hand

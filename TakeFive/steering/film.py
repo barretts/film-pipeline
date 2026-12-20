@@ -97,7 +97,8 @@ def build(plan, out, blend=None, *, soundtrack=None, preflight=False):
     validate(plan)
     blender = binary("blender")
     version = subprocess.check_output([blender,"--version"],text=True).splitlines()[0]
-    sources = [HERE/n for n in ("film.py","guide_bundle.py","sets.py","rooms.py","blender_film.py","blender_stage.py")] + [ROOT/"takefive"/"stage.py"]
+    sources = [HERE/n for n in ("film.py","guide_bundle.py","sets.py","rooms.py","blender_film.py","blender_stage.py","prop_rig.py")]
+    sources += [ROOT/"takefive"/n for n in ("stage.py","prop_library.py","placement.py")]
     levels = {}
     if soundtrack:
         from takefive.audio import read_wav

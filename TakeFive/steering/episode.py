@@ -21,6 +21,11 @@ def color(words, fallback):
     return COLORS[match[0].lower()] if match else fallback
 
 
+def skin_tone(appearance):
+    dark = re.search(r"\b(?:(?:deep brown|dark brown|dark|brown) skin|black (?:man|woman|person))\b",appearance,re.I)
+    return "855444" if dark else "DCA589"
+
+
 def camera_move(words, walking):
     if re.search(r"\b(?:static|fixed|locked|tripod|no camera movement|camera (?:stays )?still)\b",words,re.I):
         return "still"
@@ -52,6 +57,11 @@ def stage_plan(plan, timing, events):
             raise ValueError(f"Use different location names for interior and exterior views of {place}")
         sets.setdefault(place,dict(kind="street" if kit=="street" else "interior",kit=kit,description=location["appearance"],
                             door_side="left",door_color="brown",door_hex="70492E",door_id=place))
+        if location.get("furniture"):
+            sets[place]["furniture"] = location["furniture"]
+        objects = shot.get("objects",{})
+        carriers = {p["holder"]:p["hand"] for item in objects.values()
+                    for p in (item["start"],item["end"]) if p["holder"] in visible}
         lines = [{"id":line["id"],"speaker":line["speaker"],"mode":line["mode"],"text":line["text"],
                   "frame":line["at_sample"]//2000-start,"samples":line["samples"],
                   "start_sample":line["at_sample"]-start*2000} for line in events if line["shot"]==key]
@@ -66,6 +76,9 @@ def stage_plan(plan, timing, events):
         reception = kit=="reception"
         slide = bool(shot["props"] and placement=="table" and shot["camera"]=="insert"
                      and re.search(r"\bslides?\b.*\bacross\b",words,re.I))
+        changes = [item for item in objects.values() if item["start"]!=item["end"]]
+        if objects and changes:
+            slide = any(i["interaction"]=="slide" for i in changes)
         if shot["props"] and placement=="table" and not any(v in visible for v in shot["props"].values()):
             sets[place]["support"] = True
         actors = {}
@@ -74,10 +87,9 @@ def stage_plan(plan, timing, events):
             person = state["people"][name]
             appearance = person["appearance"]
             clothing = shot["wardrobe"].get(name) or shot.get("costumes",{}).get(name) or person["wardrobe"] or appearance
-            dark = re.search(r"\b(?:deep brown|dark brown|dark|brown) skin\b",appearance,re.I)
             hair = re.search(r"(\w+)(?:[- ]\w+)? (hair|bob|curls|braids)\b",appearance,re.I)
             cast.setdefault(name,dict(description=appearance,coat=color(clothing,"485776"),
-                skin="855444" if dark else "DCA589",hair=color(hair[0] if hair else "","432A21"),cap=None,
+                skin=skin_tone(appearance),hair=color(hair[0] if hair else "","432A21"),cap=None,
                 shaved=bool(re.search(r"\b(?:shaved head|bald)\b",appearance,re.I)),bob="bob" in appearance.lower(),
                 bare_hands="gloves" not in clothing.lower(),
                 pants="354052",boots="27222A",glasses="glasses" in appearance.lower(),bun="bun" in appearance.lower()))
@@ -123,7 +135,7 @@ def stage_plan(plan, timing, events):
                     pose["weight"] = .35
             if re.search(r"\b(?:turns|glances|looks) (?:toward|to|at|away|left|right)",clause,re.I):
                 poses.append({"frame":length//2,"pose":"look","weight":.6,"hold_frames":length//4})
-            if name in shot["props"].values() and not any(p["pose"]=="raise_hand" for p in poses):
+            if (name in carriers or name in shot["props"].values()) and not any(p["pose"]=="raise_hand" for p in poses):
                 at = min(12,length//4) if re.search(r"\b(?:lifts?|raises?)\b",clause,re.I) else 0
                 poses.append({"frame":at,"pose":"raise_hand","weight":.78,"hold_frames":length-1-at})
             for line in speech:
@@ -165,10 +177,10 @@ def stage_plan(plan, timing, events):
                     poses.append({"pose":pose,"frame":0,"weight":1.,"hold_frames":at})
                 else:
                     poses.append({"pose":pose,"frame":at,"weight":.8 if pose=="nod" else .31})
-            if name in shot["props"].values():
+            if name in carriers or name in shot["props"].values():
                 # Hold a prop on the camera side of the body. The opposite
                 # wrist can be completely outside a portrait reverse shot.
-                actors[name]["prop_hand"] = "L" if order.index(name)%2 else "R"
+                actors[name]["prop_hand"] = carriers.get(name,"L" if order.index(name)%2 else "R")
         view = shot["camera"]
         move = camera_move(shot.get("lens") or words,moving)
         focus = moving or (visible[0] if visible else "work" if view=="insert" else "room")
@@ -196,7 +208,11 @@ def stage_plan(plan, timing, events):
             camera["partner"] = partner
             camera["axis"] = 1
         hands = names_in(words,state["people"])[:2] if slide else []
-        cuffs = {n:dict(skin="855444" if re.search(r"\b(?:dark|brown) skin\b",state["people"][n]["appearance"],re.I) else "DCA589",
+        if changes and view=="insert":
+            hands = list(dict.fromkeys(n for item in changes for n in
+                         (item["actor"],item["recipient"],item["start"]["holder"],item["end"]["holder"])
+                         if n in state["people"]))[:2]
+        cuffs = {n:dict(skin=skin_tone(state["people"][n]["appearance"]),
                         coat=color(shot.get("costumes",{}).get(n) or state["people"][n]["wardrobe"],"485776")) for n in hands}
         shots.append({"id":key,"script":words,"set":place,"frames":length,"camera":camera,
                       "beat_id":shot.get("beat_id",key),"seed_id":shot.get("seed_id",shot.get("beat_id",key)),
@@ -204,17 +220,21 @@ def stage_plan(plan, timing, events):
                       "actors":actors,"dialogue":lines,"props":shot["props"],"placement":placement,
                       "slide":slide,
                       "hands":hands,"cuffs":cuffs,
-                      "use_guide":bool(shot.get("performance") or moving or move!="still" or slide or any(a.get("typing") for a in actors.values()))})
+                      "use_guide":bool(shot.get("performance") or moving or move!="still" or slide or changes or any(a.get("typing") for a in actors.values()))})
+        if objects:
+            shots[-1]["objects"] = objects
+            shots[-1]["overhead"] = "overhead" in shot.get("lens","").lower()
     result = {"version":1,"title":plan["title"],"fps":24,"width":216,"height":384,
               "cast":cast,"sets":sets,"shots":shots,"props":{
-                  n:{**spec,"shade":color(spec["appearance"],"D3AC58")} for n,spec in state["props"].items()}}
+                  n:{**{k:v for k,v in spec.items() if k not in ("physical","owner")},
+                     "shade":color(spec["appearance"],"D3AC58")} for n,spec in state["props"].items()}}
     validate(result)
     return result
 
 
 def version():
     sources = [Path(__file__).with_name(n) for n in ("episode.py","blocking.py","film.py","blender_film.py",
-                                                      "blender_stage.py","sets.py","rooms.py","guide_bundle.py")]
+                                                      "blender_stage.py","sets.py","rooms.py","guide_bundle.py","prop_rig.py","furniture.py")]
     return digest([checksum(p) for p in [*sources,ROOT/"takefive"/"stage.py"]])
 
 
@@ -239,11 +259,20 @@ def apply_cuts(plan, edited):
 def revise(auto, edited):
     if edited is None:
         return auto
+    edited["props"] = auto["props"]
+    for name,room in auto["sets"].items():
+        if room.get("furniture"):
+            edited["sets"][name]["furniture"] = room["furniture"]
     for original,shot in zip(auto["shots"],edited["shots"],strict=True):
         if shot["frames"]!=original["frames"]:
             raise ValueError(f"{shot['id']} needs at least {original['frames']} frames for its recording")
         shot["dialogue"] = original["dialogue"]
         shot["props"] = original["props"]
+        if "objects" in original:
+            for field in ("objects","overhead","cuffs","hands","slide"):
+                shot[field] = original[field]
+        else:
+            shot.pop("objects",None)
         if digest(shot["actors"])==shot.get("source_actors"):
             # Preserve an automatic cue's relation to the cut or the speech
             # when users edit length alone, even across a dialogue bridge.

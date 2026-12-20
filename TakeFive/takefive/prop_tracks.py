@@ -65,6 +65,35 @@ def automatic(name, key, source, place, state, physical, dest, warnings):
         raise original
 
 
+def endpoints(plan, notes, locked):
+    """Photograph both sides of a physical move, including during a rules-only edit."""
+    for shot in plan["shots"]:
+        name = shot["id"]
+        if name in locked or shot["camera"]!="insert" or shot["visible"]:
+            continue
+        moving = [(k,o) for k,o in shot.get("objects",{}).items()
+                  if k in shot["props"] and o["start"]!=o["end"]]
+        if not moving:
+            continue
+        lines = []
+        for key, obj in moving:
+            pose = obj["end"]
+            label = catalog().get(pose["asset"])["name"]
+            if pose["holder"]:
+                lines.append(f"{pose['holder']}'s hand holds the {label} just above the surface by its grip.")
+            elif obj["interaction"]=="slide":
+                lines.append(f"The {label} rests at the near edge. The pushing fingers have withdrawn.")
+            else:
+                lines.append(f"The {label} rests on the {pose['support'].replace('_',' ')}.")
+        if not notes:
+            notes.update({s["id"]:dict(ending=s["action"],override="free") for s in plan["shots"]})
+        shot.pop("end_frame_note",None)
+        notes[name].pop("override",None)
+        notes[name]["ending"] = " ".join(lines)+" Only the detail is in view. No faces."
+        if "direction" in shot:
+            shot["direction"] = notes[name]
+
+
 def stage_objects(plan,args=None):
     furnish(plan)
     state = plan["state"]

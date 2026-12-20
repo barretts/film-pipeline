@@ -45,7 +45,9 @@ def framing_error(shot, samples):
     for sample in samples:
         if set(shot.get("props",{}))-sample["objects"].keys():
             return "missing prop in the camera projection"
-        for point in sample["objects"].values():
+        for name,point in sample["objects"].items():
+            if name not in shot.get("props",{}):
+                continue
             if not (.02<point[0]<.98 and .02<point[1]<.98 and point[2]>0):
                 return "prop outside the frame"
         if not camera.get("coverage"):
