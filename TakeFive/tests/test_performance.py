@@ -60,6 +60,36 @@ print(json.dumps([summary(speech,late),summary(speech,normal),
         for report in (active,short,aligned):
             self.assertNotIn("speech_warning",report)
 
+    @unittest.skipUnless((ROOT/"runtime/sync/python.exe").exists(), "Requires local OpenCV review runtime")
+    def test_native_review_distinguishes_a_bright_mouth_patch_from_teeth(self):
+        code = """
+import json,sys,numpy as np
+sys.path.insert(0,sys.argv[1])
+from review_sync import bright_mouth, summary
+frame = np.full((60,100,3),255,np.uint8)
+ring = np.array([[20,20],[52,20],[52,39],[20,39]],np.int32)
+frame[20:40,20:53] = 30
+frame[20:24,20:53] = 245
+teeth = bright_mouth(frame,ring,40)
+frame[23:37,21:48] = 245
+glare = bright_mouth(frame,ring,40)
+outside = bright_mouth(frame,ring-30,40)
+small = bright_mouth(frame,ring,80)
+speech = np.tile([0.,.08,.22,.15],12)
+lips = speech*1.5+.09
+def check(indices,signal=speech):
+    return summary(signal,lips,[i in indices for i in range(len(lips))])
+print(json.dumps([teeth,glare,outside,small,check([11,12,13]),check([11,12,14]),
+                  check([11,12,13],speech*0)]))
+"""
+        out = subprocess.check_output([ROOT/"runtime/sync/python.exe","-I","-B","-c",code,ROOT/"generation"])
+        teeth,glare,outside,small,flash,gap,silent = json.loads(out)
+        self.assertEqual([teeth,glare,outside,small],[False,True,False,False])
+        self.assertEqual(flash["mouth_flash_frame"],11)
+        self.assertIn("bright",flash["speech_warning"])
+        for report in (gap,silent):
+            self.assertNotIn("speech_warning",report)
+
     def test_native_retry_replaces_only_the_frozen_mouth_and_preserves_both_receipts(self):
         import make_film
         with tempfile.TemporaryDirectory() as directory:

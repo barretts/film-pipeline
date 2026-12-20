@@ -21,17 +21,41 @@ def signal(path):
     return np.sqrt(np.mean(samples.reshape(-1,2000)**2,axis=1))
 
 
-def aperture(frame, mesh, faces=None):
+INNER_LIP = (78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95)
+
+
+def bright_mouth(frame,ring,span):
+    """A white patch filling an open mouth can pass every timing check."""
+    x,y,w,h = cv2.boundingRect(ring)
+    if x<0 or y<0 or w<6 or h<4 or x+w>frame.shape[1] or y+h>frame.shape[0]:
+        return False
+    mask = np.zeros((h,w),np.uint8)
+    cv2.fillPoly(mask,[ring-(x,y)],1)
+    inside = frame[y:y+h,x:x+w][mask!=0]
+    # Require both a large fraction of the opening and substantial area
+    # relative to the mouth width. A thin row of teeth can be pure white.
+    white = np.count_nonzero(inside.min(axis=1)>219)
+    return bool(white>max(.4*len(inside),.12*span*span))
+
+
+def aperture(frame, mesh, faces=None, highlights=None):
     found = mesh.process(cv2.cvtColor(frame,cv2.COLOR_BGR2RGB)).multi_face_landmarks
     if faces is not None:
         faces.append(len(found or ()))
+    if highlights is not None:
+        highlights.append(False)
     if not found or len(found)!=1:
         return np.nan
     landmarks = found[0].landmark
     h,w = frame.shape[:2]
     def distance(a,b):
         return np.hypot((landmarks[a].x-landmarks[b].x)*w,(landmarks[a].y-landmarks[b].y)*h)
-    return distance(13,14)/max(1,distance(61,291))
+    span = max(1,distance(61,291))
+    opening = distance(13,14)/span
+    if highlights is not None and span>=16 and opening>.32:
+        ring = np.rint([(landmarks[i].x*w,landmarks[i].y*h) for i in INNER_LIP]).astype(np.int32)
+        highlights[-1] = bright_mouth(frame,ring,span)
+    return opening
 
 
 def stage_report(project):
@@ -70,7 +94,7 @@ def stage_report(project):
     return report
 
 
-def summary(audio,lips):
+def summary(audio,lips,highlights=None):
     valid = np.isfinite(lips)
     active = audio>.018
     data = {"frames":len(audio),"single_face":int(valid.sum()),"voiced":int(active.sum())}
@@ -90,6 +114,14 @@ def summary(audio,lips):
             data["speech_span"] = round(float(high-low),3)
             if high-low < .07:
                 data["speech_warning"] = "little mouth movement during speech"
+    if highlights is not None and active.any():
+        # A momentary glint can be legitimate. Three consecutive frames
+        # cover 125 ms on the edit clock and warrant a second native take.
+        for i in range(len(highlights)-2):
+            if all(highlights[i:i+3]):
+                data["mouth_flash_frame"] = i
+                data.setdefault("speech_warning","bright patch inside the open mouth")
+                break
     if valid.sum()<24 or active.sum()<8 or np.nanstd(lips)<.005:
         return data
 
@@ -127,13 +159,13 @@ def review(project, video, names):
         for name in names:
             rms = signal(project/(name+"-camera.wav"))
             with mp.solutions.face_mesh.FaceMesh(max_num_faces=2,min_detection_confidence=.45) as mesh:
-                lips,faces = [],[]
+                lips,faces,highlights = [],[],[]
                 for _ in rms:
                     ok,frame = cap.read()
                     if not ok:
                         raise ValueError(f"Missing frames in {name}")
-                    lips.append(aperture(frame,mesh,faces))
-            report[name] = summary(rms,np.array(lips))
+                    lips.append(aperture(frame,mesh,faces,highlights))
+            report[name] = summary(rms,np.array(lips),highlights)
             report[name]["multiple_faces"] = faces.count(2)
             report[name]["any_face"] = len(faces)-faces.count(0)
             print(name,json.dumps(report[name]),flush=True)
