@@ -156,6 +156,15 @@ class EpisodeBlockingTests(unittest.TestCase):
         self.assertEqual((d["actors"],d["dialogue"],d["placement"],d["camera"]["focus"]),({},[],"lock","door"))
         self.assertEqual(stage["props"]["key"]["shade"],"B92432")
 
+    def test_camera_can_place_the_key_in_the_door_without_confusing_tripod_lock(self):
+        cut = self.plan["shots"][-1]
+        cut.update(action="The red fob on the key trembles in the walnut door.",lens="fixed on the brass lock")
+        door = self.direct()["shots"][-1]
+        self.assertEqual((door["placement"],door["camera"]["focus"]),("lock","door"))
+        for lens in ("locked tripod, overhead","camera lock"):
+            cut.update(action="The key rests on the table.",lens=lens)
+            self.assertEqual(self.direct()["shots"][-1]["placement"],"table")
+
     def test_handoff_uses_the_wrist_facing_each_reverse_camera(self):
         self.plan["shots"][1].update(props={"key":"Leon"},action="Leon holds the key.")
         stage = self.direct()

@@ -36,8 +36,8 @@ End frame: free
 
 INT. Corridor
 [beat:steps]
-Camera: insert, fixed on the brass lock
-The red leather fob on the brass @key trembles in the walnut door.
+Camera: insert, tight on the brass lock, still
+The brass @key hangs from the lock in the walnut door. The scarlet diamond fob sways.
 Cue: footsteps
 Hold: 2.1
 End frame: free

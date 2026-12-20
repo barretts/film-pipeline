@@ -56,7 +56,11 @@ def stage_plan(plan, timing, events):
                   "frame":line["at_sample"]//2000-start,"samples":line["samples"],
                   "start_sample":line["at_sample"]-start*2000} for line in events if line["shot"]==key]
         words = shot.get("stage_direction") or shot["action"]
-        placement = ("lock" if re.search(r"\b(?:lock|keyhole)\b",words,re.I) else
+        # A writer can name the keyhole in the camera note. Never interpret
+        # "camera lock" or "locked tripod" as a physical door.
+        door_insert = shot["camera"]=="insert" and re.search(
+            r"\b(?:keyhole|(?:the|brass|door|metal|silver|rusty) lock)\b",shot.get("lens") or "",re.I)
+        placement = ("lock" if door_insert or re.search(r"\b(?:lock|keyhole)\b",words,re.I) else
                      "palm" if re.search(r"\bpalm\b(?![ -]down)",words,re.I) else
                      "hanging" if re.search(r"\b(?:hangs?|swings?|sways?)\b",words,re.I) else "table")
         reception = kit=="reception"

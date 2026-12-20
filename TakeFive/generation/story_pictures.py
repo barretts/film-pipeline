@@ -29,11 +29,15 @@ def tripod_direction(shot):
     camera_lock = re.search(
         r"\b(?:no camera movement|camera (?:is|stays|remains) (?:still|fixed|stationary|locked|static))\b",
         direction)
-    if not camera_lock and not re.search(r"\b(locked|static|still camera|camera still|fixed camera|and still|tripod)\b",lens):
-        return ""
     people = shot["visible"]
-    # The stronger portrait hold targets the recurring zoom into a face.
-    # An insert or wide scene can opt in explicitly with "tripod".
+    insert = shot.get("camera")=="insert" and not people and not shot.get("classic")
+    hold = insert and re.search(r"(?:^|,\s*)(?:fixed(?: on| overhead)?\b(?! focus)|still(?:,|$))",lens)
+    if not camera_lock and not hold and not re.search(r"\b(locked|static|still camera|camera still|fixed camera|and still|tripod)\b",lens):
+        return ""
+    if insert:
+        return ("Locked tripod camera. Static shot, camera locked off, no camera movement. "
+                "Keep the same lens, field of view, scale and background throughout. "
+                "Only the specified action moves within the frame.")
     if len(people)!=1 and "tripod" not in lens:
         return ""
     movement = ("Keep the head and torso at the original distance from the lens. Allow blinking, natural "
@@ -379,13 +383,21 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
                   f"{shot['action']} {performance} Natural subtle breathing, blinking, no cuts, no writing. {style}")
         anchors = [0]
         if lock := tripod_direction(shot):
-            prompt += "\n"+lock
+            if shot["camera"]=="insert" and not shot["visible"] and not shot.get("classic"):
+                # A prop close-up needs the written motion, not an actor's breathing and blinking.
+                materials = style.replace("true skin texture, expressive eyes, ","")
+                prompt = (f"One continuous {framing}. {lock} {occupants} {refs} "
+                          f"In {shot['place']}, {setting}. {shot['action']} No cuts, no writing. {materials}")
+            else:
+                prompt += "\n"+lock
             if len(shot["visible"])==1:
                 # Reassert the composition within the cut (not H3's padding).
                 # The dry performance still runs on the original speech clock.
                 anchors.append(round((timing["lengths"][i]-1)*2/3))
         motion["shots"][key] = {"cast":cast,"seed":take_seed,
                                 "photo_frames":anchors,"prompt":prompt}
+        if lock and shot["camera"]=="insert" and not shot["visible"]:
+            motion["shots"][key]["locked_camera"] = True
     for key,identity in identities.items():
         if key!=identity:
             motion["shots"][key]["seed_id"] = identity

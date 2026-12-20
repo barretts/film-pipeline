@@ -103,6 +103,31 @@ class EpisodeTests(unittest.TestCase):
         for lens in ("slight dolly right","slow push in","rain reflected in her eyes",""):
             self.assertEqual(tripod_direction({"lens":lens,"visible":["June"]}),"")
 
+    def test_locked_prop_holds_framing_without_directing_a_face(self):
+        for lens in ("locked overhead","fixed overhead on oak","fixed on the lock","tight on a fob, still"):
+            self.assertIn("camera locked off",tripod_direction({"camera":"insert","visible":[],"lens":lens}))
+        for lens in ("fixed focus, slow push in","overhead","dolly right"):
+            self.assertFalse(tripod_direction({"camera":"insert","visible":[],"lens":lens}))
+        plan = screenplay("""Title: The phone
+Cast Ann (Kristin): Copper bob
+Location Theatre: A red carpet beside a glass door.
+Prop key: A single brass key on a red fob.
+Holder key: Theatre
+INT. Theatre
+Camera: insert, locked overhead
+The red fob on the brass @key trembles.
+Ann (off): Listen.
+Hold: 2.0
+""")
+        cast(plan,ROOT,{}, {})
+        _,motion,_ = episode_recipes(plan,{"starts":[0],"lengths":[48]},[],7,
+                                     "Warm light, true skin texture, expressive eyes, grain.",True)
+        cut = motion["shots"]["shot001"]
+        self.assertTrue(cut["locked_camera"])
+        self.assertIn("trembles",cut["prompt"])
+        self.assertNotRegex(cut["prompt"],r"eyes|breathing|blinking|mouth")
+        self.assertEqual(cut["photo_frames"],[0])
+
     def test_native_dialogue_keeps_voices_singles_and_deliberate_moves_separate(self):
         plan = screenplay("""Title: The message
 Cast Ann (Kristin): Copper bob
