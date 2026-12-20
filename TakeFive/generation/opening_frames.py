@@ -11,7 +11,7 @@ import time
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from local_engine import private_engine
-from realistic import accept, saved
+from realistic import accept, saved, content_graph, cached_asset
 from takefive.finishing import checksum
 from takefive.production import staging
 from takefive.script import digest, dump
@@ -57,10 +57,14 @@ def render(project, runtime, replacements=None):
                 width, height = shot.get("size", [recipe["width"], recipe["height"]])
                 graph, output = graph_for(name, shot, width, height)
                 sigs = {r:checksum(inputs/(r+".png")) for r in shot["references"]}
-                key = digest(graph, sigs)
+                key = digest("flux-content-v2",content_graph(graph,{k+".png":v for k,v in sigs.items()}))
                 cache = jobs/key[:18]
                 photo = looks/(name+".png")
-                take = saved(cache, "look", name)
+                take = cached_asset(cache, "look", name)
+                if not take:
+                    legacy = saved(jobs/digest(graph,sigs)[:18],"look",name)
+                    if legacy:
+                        take = accept(legacy,cache,"look",name,{})
                 started = None
                 receipt = receipts.get(name,{})
                 if not take and receipt.get("key")==key and photo.is_file() and checksum(photo)==receipt.get("sha256"):

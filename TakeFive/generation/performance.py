@@ -44,7 +44,7 @@ def restage(project,runtime,stills):
         portrait = ("Tight chest-up portrait. One actor fills most of the image. Show the entire face "
                     "nearly front-on. Both eyes and unobstructed lips in focus. Hands below the chest. ")
         alternate[name] = {**original,"prompt":portrait+original["prompt"],
-                           "seed":int(digest("portrait",original["seed"],name)[:8],16)}
+                             "seed":int(digest("portrait",original["seed"])[:8],16)}
         print("Trying a closer opening for",name,info["warning"],flush=True)
     if not alternate:
         return []

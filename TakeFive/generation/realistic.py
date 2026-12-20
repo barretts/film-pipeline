@@ -50,6 +50,31 @@ def check_models(models, full_hash, looks_only=False):
     return result
 
 
+def content_graph(graph, media):
+    """Hash input bytes at their graph ports. File labels only identify the current edit."""
+    result = {}
+    for key,node in graph.items():
+        inputs = node["inputs"].copy()
+        field = {"LoadAudio":"audio","LoadImage":"image","LoadVideo":"file"}.get(node["class_type"])
+        if field:
+            inputs[field] = media[inputs[field]]
+        if node["class_type"] in ("SaveImage","SaveVideo"):
+            inputs.pop("filename_prefix",None)
+        result[key] = {**node,"inputs":inputs}
+    return result
+
+
+def cached_asset(folder, kind, name):
+    """A content-addressed cache entry may have been saved under another shot number."""
+    candidate = saved(folder,kind,name)
+    if candidate:
+        return candidate
+    for receipt in (folder/"accepted"/kind).glob("*.json"):
+        if candidate := saved(folder,kind,receipt.stem):
+            return candidate
+    return None
+
+
 def saved(job, kind, name):
     out = job/"accepted"/kind/(name+(".png" if kind=="look" else ".mp4"))
     receipt = out.with_suffix(".json")

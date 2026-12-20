@@ -48,6 +48,7 @@ def options(cli):
     group.add_argument("--through",choices=["plan","guides","frames","film"],default="film",
                        help="Stop after planning, the voiced Blender cut, stills or final export")
     group.add_argument("--blocking",type=Path,help="Use an edited blocking.json for shot lengths, actor marks and poses")
+    group.add_argument("--framing",type=Path,help="Apply take-specific crop, moving_region or reaction_lead edits")
     group.add_argument("--blend",type=Path,help="Use an edited stage.blend with matching camera cuts")
     group.add_argument("--sample",metavar="shot001",
                        help="Render one shot with the production sound. Do not publish a new episode.")
@@ -116,6 +117,12 @@ def compile_script(story, args, previous, offset=0):
     prose = prose_input(story,prior)
     if prose is None:
         plan = screenplay(story,prior,offset=offset)
+        # Old saved direction includes the original ordinal-dependent default lens.
+        saved = read_json(args.reuse_direction).get("scene_direction",{}) if getattr(args,"reuse_direction",None) else {}
+        if not saved or (saved.get("version",1)>1 and not saved.get("legacy_seeds")):
+            for shot in plan["shots"]:
+                if not shot.get("camera_lock") and any(l["mode"]=="onscreen" for l in shot["lines"]):
+                    shot["camera"] = "medium" if int(digest(shot["beat_id"])[:4],16)%3==1 else "close"
     else:
         story,prior = prose
         context = None if not prior else {k:prior[k] for k in ("people","places","history","props")}
@@ -135,6 +142,39 @@ def compile_script(story, args, previous, offset=0):
     reverse_views(plan,args.seed,WORK/"story-plans",use_planner=prose is not None)
     sources = cast(plan,args.library,assigned,voices,previous)
     return plan,sources
+
+
+def bind_shots(plan,args):
+    """Translate beat names once. Keep numeric names for existing files and editors."""
+    aliases = {s["beat_id"]:s["id"] for s in plan["shots"]}
+    def resolve(label):
+        return aliases.get(label.removeprefix("beat:"),label)
+    for field in ("retake","restage","guide","recording"):
+        resolved = []
+        for key,value in pairs(getattr(args,field,[])).items():
+            if field=="recording" and (m:=re.fullmatch(r"(.+)(-l\d+)",key)):
+                key = resolve(m[1])+m[2]
+            else:
+                key = resolve(key)
+            resolved.append(key+"="+value)
+        setattr(args,field,resolved)
+    if args.sample:
+        args.sample = resolve(args.sample)
+    args.speech_handles = [resolve(k) for k in getattr(args,"speech_handles",[])]
+    framing = {}
+    if getattr(args,"framing",None):
+        import json
+        raw = json.loads(args.framing.read_text(encoding="utf-8-sig"))
+        if not isinstance(raw,dict):
+            raise ValueError("Framing needs an object keyed by shot or beat")
+        for key,row in raw.items():
+            shot = resolve(key)
+            if (shot not in aliases.values() or shot in framing or not isinstance(row,dict)
+                    or not re.fullmatch("[0-9a-f]{64}",str(row.get("for_take","")))
+                    or not set(row)<={"for_take","crop","moving_region","reaction_lead"}):
+                raise ValueError(f"Check framing and for_take SHA-256 for {key}")
+            framing[shot] = row
+    return framing
 
 
 def seeds(values, names):
@@ -192,6 +232,7 @@ def run(story, args):
         previous = current(folder.parent/f"e{args.episode-1:02}") if args.episode>1 else None
         base = None
     plan, sources = compile_script(story,args,previous,len(base[2]["shots"]) if base else 0)
+    framing = bind_shots(plan,args)
     if getattr(args,"reuse_unchanged",False) and not args.scene_director:
         raise ValueError("--reuse-unchanged requires --scene-director and --reuse-direction")
     if getattr(args,"scene_director",False):
@@ -205,6 +246,8 @@ def run(story, args):
         notes = saved_direction(plan,args.reuse_direction)
     else:
         notes = camera_notes(plan,args) if getattr(args,"director_model",None) else {}
+    for shot in plan["shots"]:
+        shot["seed_id"] = shot["id"] if plan.get("legacy_seeds") else shot["beat_id"]
     if notes:
         for shot in plan["shots"]:
             shot["direction"] = notes[shot["id"]]
@@ -247,7 +290,7 @@ def run(story, args):
     key = digest("episode-v1",story,plan,args.seed,style,args.preview,signature,retakes,restages,guide_hashes,
                  blocking.version(),edited,checksum(args.blend) if args.blend else None,sorted(forced),
                  base[0]["sha256"] if base else None,
-                 {k:checksum(path) for k,path in recordings.items()})
+                 {k:checksum(path) for k,path in recordings.items()},framing)
     project = folder/key[:16]
     project.mkdir(parents=True,exist_ok=True)
     print("Episode",project,flush=True)
@@ -355,7 +398,12 @@ def run(story, args):
             return sample(project,args.sample,takes[args.sample])
         if base:
             timing = prepend(base,project,previous)
-        cut = finish(project,project/"edits",takes,"TakeFive portrait episode / local H3")
+        for name,row in framing.items():
+            if row["for_take"]!=checksum(takes[name]):
+                raise ValueError(f"{name} changed. Check the selected take before applying framing.")
+        if framing:
+            dump(project/"framing.json",framing)
+        cut = finish(project,project/"edits",takes,"TakeFive portrait episode / local H3",framing=framing)
         shot_hashes = {p.stem:checksum(p) for p in (cut/"shots").glob("*.mp4")}
         if base:
             for old in base[2]["shots"]:

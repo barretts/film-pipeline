@@ -52,6 +52,26 @@ The local Qwen planner interprets the scene. It can infer ordinary objects. **Ta
 
 ## Longer scenes and precise directions
 
+Optional beat names keep selected shots easy to find after an insertion. Put
+`[beat:confession]` on its own line immediately before the action or dialogue.
+Use a different name for each beat. Untagged beats use the location, visible
+cast, action and words, so name repeated or frequently rewritten beats.
+You can still use shot numbers. For example, add `--retake confession=5002`
+or `--recording confession-l1=take.wav` to your episode command.
+
+For a crop without changing a performance, pass `--framing edits.json`.
+Use the selected video_sha256 from reuse.json as for_take. The crop values
+are left, top, width and height as fractions of the original picture.
+
+~~~json
+{"confession":{"for_take":"replace with the 64-character hash","crop":[0.05,0.05,0.9,0.9]}}
+~~~
+
+When reusing a saved scene director file after changes, include
+`--scene-director --reuse-direction path/to/director.json --reuse-unchanged`.
+Adjacent shots can be redirected if the interaction changes. Existing
+version 1 direction files retain their original seed order for exact replay.
+
 For a longer episode, keep the same paragraph format. Give each speaking shot one quoted turn. Tagged prose can also include silent actions in their own paragraphs. Over 16 shots the local planner works in batches of ten, with one cast and one continuous edit. An unstructured paragraph is limited to 16 shots. Check the timing in the Blender rehearsal. The planner often allows five seconds per turn, which can feel slow for a short reply.
 
 Use the [screenplay format](README.md#write-the-script) for multiple lines per shot, precise holds or dialogue over a cut. You can give that format and the [minute-long example](examples/spare-key/03.txt) to a writing model. In a screenplay, put `Holder room_key: Theo` on a separate line **before** the first shot where Theo has it. Keep the same ID in the action. The launcher handles both formats.

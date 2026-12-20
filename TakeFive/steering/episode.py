@@ -172,6 +172,7 @@ def stage_plan(plan, timing, events):
             camera["partner"] = partner
             camera["axis"] = 1
         shots.append({"id":key,"script":words,"set":place,"frames":length,"camera":camera,
+                      "beat_id":shot.get("beat_id",key),"seed_id":shot.get("seed_id",shot.get("beat_id",key)),
                       "source_frames":length,"source_actors":digest(actors),
                       "actors":actors,"dialogue":lines,"props":shot["props"],"placement":placement,
                       "slide":slide,
@@ -195,6 +196,8 @@ def apply_cuts(plan, edited):
     if [s["id"] for s in edited["shots"]] != [s["id"] for s in plan["shots"]]:
         raise ValueError("Blocking must match the script's shot IDs in order")
     for source,shot in zip(plan["shots"],edited["shots"],strict=True):
+        if shot.get("beat_id",source.get("beat_id"))!=source.get("beat_id"):
+            raise ValueError("Edited blocking belongs to different beats. Rebuild the rehearsal first.")
         expected = set(source["visible"])
         if source.get("coverage")=="shoulder" and not shot["camera"].get("fallback"):
             expected.add(source["partner"])

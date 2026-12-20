@@ -119,7 +119,7 @@ def choose_takes(project, runtime, direction, seed, only=None):
         alternate = deepcopy(direction)
         for name in flagged:
             take = alternate["shots"][name]
-            take["seed"] = seed_for(seed,"second-take",name)
+            take["seed"] = seed_for(seed,"second-take",take.get("seed_id",name))
             if attempts[name][0]["inspection"].get("dialogue",{}).get("speech_warning") and take.get("speech_retry"):
                 take["prompt"] = take["speech_retry"]
         altjob, altplan = h3.prepare(project,looks,alternate,jobs,machine)
@@ -223,7 +223,7 @@ def main():
     if (args.scene_director or args.bookends or args.director_model or args.vertical or args.series or args.extend or args.preview or args.social or args.score or args.sample
             or args.through!="film" or args.cast or args.save_actor
             or args.guide or args.blocking or args.blend or args.retake or args.restage or args.voice or args.recording
-            or args.episode!=1 or args.lip_sync!="auto"
+            or args.episode!=1 or args.lip_sync!="auto" or args.framing
             or is_screenplay(story)):
         args.out = args.out or ROOT/"output"/"series"
         print(episodes.run(story,args),flush=True)

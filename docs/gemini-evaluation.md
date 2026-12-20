@@ -50,6 +50,12 @@ bundles and the later generators describe different interfaces.
 
 ## Implementation order
 
+Beat names now survive renumbering through direction, image and motion
+seeds, guide comparison, edit reports and shot-specific controls. The FLUX
+and H3 cache compares actual input bytes per node and preserves legacy lookup.
+The existing eight-shot DeepSeek file still validates offline. The local
+benchmark now resolves its scratch directory before changing process folders.
+
 1. Beat identity, scene cast, dependency checks and take-bound framing.
 2. Dialogue pacing, timing handles, local voices and word cuts.
 3. Measure H3 scheduling, memory and quality profiles.

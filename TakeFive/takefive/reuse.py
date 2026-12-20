@@ -15,7 +15,8 @@ def dependencies(project):
     for layout in (project/"looks").glob("blocking_*.png"):
         references[layout.stem] = checksum(layout)
     for key,record in recipe["shots"].items():
-        references[key] = digest(record,[references[name] for name in record["references"]])
+        references[key] = digest({k:v for k,v in record.items() if k!="references"},
+                                 [references[name] for name in record["references"]])
     settings = {k:v for k,v in camera.items() if k not in ("cast_crops","shots")}
     result = {}
     for shot in plan["shots"]:
@@ -59,9 +60,19 @@ def compare(project, previous, base=None):
         if previous and (not (previous/"extension.json").is_file() or
                          read_json(previous/"extension.json")["film_sha256"] != base[0]["sha256"]):
             previous = None
-    rows = changes(dependencies(previous) if previous else {},dependencies(project))
+    before = dependencies(previous) if previous else {}
+    mapping = {}
+    if previous:
+        old = read_json(previous/"director.json").get("shots",[])
+        lookup = {s["beat_id"]:s["id"] for s in old if "beat_id" in s}
+        if lookup:
+            shots = read_json(project/"director.json")["shots"]
+            mapping = {s["id"]:lookup[s["beat_id"]] for s in shots if s.get("beat_id") in lookup}
+            renamed = {v:k for k,v in mapping.items()}
+            before = {renamed.get(k,"removed:"+k):v for k,v in before.items()}
+    rows = changes(before,dependencies(project))
     dump(project/"changes.json",{"compared_to":previous.name if previous else None,
-                                 "retained_shots":retained,"shots":rows})
+                                 "retained_shots":retained,"previous_names":mapping,"shots":rows})
     if previous:
         for name,row in rows.items():
             if row["action"]!="reuse":
@@ -79,9 +90,10 @@ def check_openings(project, previous):
     before = read_json(previous/"opening-takes.json")
     after = read_json(project/"opening-takes.json")
     for name,row in report["shots"].items():
-        if name not in before or name not in after or "opening picture" in row["why"]:
+        old = report.get("previous_names",{}).get(name,name)
+        if old not in before or name not in after or "opening picture" in row["why"]:
             continue
-        if before[name]["sha256"]!=after[name]["sha256"]:
+        if before[old]["sha256"]!=after[name]["sha256"]:
             row["action"] = "check render cache"
             row["why"].append("selected opening")
             print(name,"selected opening changed in preflight",flush=True)
@@ -120,14 +132,28 @@ def same_guide(first, second, frames):
     return delta.mean((1,2,3)).max()<.5 and (delta>15).mean((1,2,3)).max()<.001
 
 
+def guide_compatible(prior,stage,old,shot):
+    if any(prior.get(k)!=stage.get(k) for k in ("width","height","fps","clay_mouth_flap")):
+        return False
+    def comparable(item):
+        local = {k:v for k,v in item.items() if k not in ("id","beat_id","seed_id")}
+        local["dialogue"] = [{k:v for k,v in line.items() if k!="id"} for line in item["dialogue"]]
+        return local
+    if comparable(old)!=comparable(shot):
+        return False
+    for group,keys in (("sets",[shot["set"]]),("cast",[*shot["actors"],*shot.get("hands",[])]),
+                       ("props",shot["props"])):
+        if any(stage[group].get(k)!=prior[group].get(k) for k in keys):
+            return False
+    return True
+
+
 def stable_guides(previous,stage,generated,project):
     """Only reuse verified guides on unchanged shots with the same voice, cast and set."""
     if not previous or previous==project or not (previous/"blocking.json").exists():
         return {}
     prior = read_json(previous/"blocking.json")
-    if any(prior.get(k)!=stage.get(k) for k in ("sets","cast","props","width","height","fps")):
-        return {}
-    old = {s["id"]:s for s in prior["shots"]}
+    old = {s.get("beat_id",s["id"]):s for s in prior["shots"]}
     manifest = read_json(previous/"blocking"/"guides.json")["shots"]
     from pathlib import Path
     earlier = previous/"equivalent-guides.json"
@@ -135,18 +161,19 @@ def stable_guides(previous,stage,generated,project):
     chosen = {}
     for shot in stage["shots"]:
         name = shot["id"]
-        if name not in generated or shot!=old.get(name) or name not in manifest:
+        before = old.get(shot.get("beat_id",name) if prior["shots"][0].get("beat_id") else name)
+        if name not in generated or not before or not guide_compatible(prior,stage,before,shot):
             continue
-        ref = manifest[name]
+        source = before["id"]
+        ref = manifest[source]
         path = previous/"blocking"/ref["picture"]
         expected = ref["picture_sha256"]
-        if name in inherited:
-            prior_path = Path(inherited[name]["path"]).resolve()
+        if source in inherited:
+            prior_path = Path(inherited[source]["path"]).resolve()
             if prior_path.is_relative_to(previous.parent.resolve()) and prior_path.is_file():
-                path,expected = prior_path,inherited[name]["sha256"]
-        voice = name+"-camera.wav"
+                path,expected = prior_path,inherited[source]["sha256"]
         if (path.exists() and expected==checksum(path)
-                and checksum(previous/voice)==checksum(project/voice)
+                and checksum(previous/(source+"-camera.wav"))==checksum(project/(name+"-camera.wav"))
                 and expected!=checksum(generated[name])
                 and same_guide(path,generated[name],shot["frames"])):
             chosen[name] = path

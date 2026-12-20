@@ -7,6 +7,7 @@ from copy import deepcopy
 import re
 
 from .story_audio import VOICES
+from .script import digest
 
 PROP_ID = re.compile(r"(?<!\w)@([a-zA-Z0-9][a-zA-Z0-9_-]*)")
 
@@ -135,14 +136,20 @@ def screenplay(text, prior=None, *, offset=0):
     seconds = None
     ending = ""
     camera, cue = "", "none"
+    anchor = None
+    scene = 0
 
     def flush():
-        nonlocal directions, lines, seconds, camera, cue, ending
+        nonlocal directions, lines, seconds, camera, cue, ending, anchor
         if not directions and not lines:
             return
         idx = offset+len(scenes)
         shot = _beat(state, directions, lines, scenes[-1] if scenes else None, idx, seconds,camera,cue)
         shot["id"] = f"shot{idx+1:03}"
+        shot["scene"] = scene
+        if anchor:
+            shot["beat_id"],anchor = anchor,None
+        shot["costumes"] = {n:p["wardrobe"] for n,p in state["people"].items()}
         if camera:
             shot["camera_lock"] = True
         if ending:
@@ -159,9 +166,19 @@ def screenplay(text, prior=None, *, offset=0):
             continue
         if row.startswith("#"):
             continue
+        if row.lower().startswith("[beat:"):
+            match = re.fullmatch(r"\[beat:([a-z0-9][a-z0-9_-]{0,47})\]",row,re.I)
+            if not match or anchor:
+                raise ValueError(f"Line {number} needs one [beat:name] before an action or line")
+            flush()
+            anchor = match[1].lower()
+            if re.fullmatch("shot[0-9]+",anchor):
+                raise ValueError("Beat names cannot be numeric shot labels")
+            continue
         heading = re.fullmatch(r"(?:INT|EXT)\.\s+(.+)",row,re.I)
         if heading:
             flush()
+            scene += 1
             place = heading[1].strip()
             if place not in state["places"]:
                 _declare(state,"places",place,place)
@@ -251,6 +268,8 @@ def screenplay(text, prior=None, *, offset=0):
         if cut_before:
             lines[-1]["cut_before"] = cut_before
     flush()
+    if anchor:
+        raise ValueError(f"Unused beat {anchor}")
     if not scenes:
         raise ValueError("The screenplay needs dialogue or action")
     for shot in scenes:
@@ -265,6 +284,7 @@ def screenplay(text, prior=None, *, offset=0):
 
 
 def finalize(title, state, shots):
+    assign_beats(shots)
     aliases = state.get("pronunciations",{})
     words = "|".join(re.escape(w) for w in sorted(aliases,key=len,reverse=True))
     for shot in shots:
@@ -281,6 +301,37 @@ def finalize(title, state, shots):
                              "last_words":next((line["text"] for shot in reversed(shots)
                                                for line in reversed(shot["lines"])), "")})
     return {"title":title,"state":state,"shots":shots}
+
+
+def assign_beats(shots):
+    """Keep display numbers out of shot identity. Tag identical repeats explicitly."""
+    counts,used = {},set()
+    for shot in shots:
+        if "beat_id" not in shot:
+            lines = [(l["speaker"],l["text"],l["mode"]) for l in shot["lines"]]
+            base = digest(shot["place"],shot["visible"],shot["action"],lines)[:16]
+            counts[base] = counts.get(base,0)+1
+            shot["beat_id"] = f"auto.{base}.{counts[base]}"
+        key = shot["beat_id"]
+        if key in used:
+            raise ValueError(f"Duplicate beat {key}")
+        used.add(key)
+
+
+def active_cast(shots):
+    """Use the speaking and visible partners in this scene, in order of appearance."""
+    groups = []
+    last = None
+    for shot in shots:
+        key = shot.get("scene"),shot["place"]
+        if key!=last:
+            group = []
+            last = key
+        for role in [*shot["visible"],*(l["speaker"] for l in shot["lines"] if l["mode"]=="onscreen")]:
+            if role not in group:
+                group.append(role)
+        groups.append(group)
+    return groups
 
 
 def held_objects(state, src, recent, marked=False):

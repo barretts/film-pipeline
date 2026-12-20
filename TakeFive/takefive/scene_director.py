@@ -4,6 +4,7 @@ import json
 import re
 from .director import record, choice, TEXT
 from .script import digest, WORK
+from .screenplay import active_cast
 
 SKILL = Path(__file__).with_name("scene-direction.md")
 PERFORM = {
@@ -20,12 +21,13 @@ PACING = {"natural":"early","brisk":"tight","bridge":"across_cut","hold":"after_
 def specification(plan):
     shots = plan["shots"]
     cast = list(plan["state"]["people"])
+    groups = active_cast(shots)
     fields,beats,local = {},[],{}
     for i,s in enumerate(shots):
         key = s["id"]
         lines = s["lines"]
         solo = len(s["visible"])==1
-        pair = len(cast)==2
+        pair = len(groups[i])==2
         spoken = any(l["mode"]=="onscreen" for l in lines)
         fixed = s.get("camera_lock") or s["camera"]=="insert" or s.get("lens")
         coverage = ["written"]
@@ -44,7 +46,7 @@ def specification(plan):
         if spoken and lines[-1]["delivery"]=="early":
             pacing = ["natural","brisk","hold"]
             if (not any(l["delivery"]=="across_cut" for b in shots for l in b["lines"])
-                    and i+1<len(shots) and shots[i+1]["place"]==s["place"] and shots[i+1]["visible"] and lines[-1]["speaker"] not in shots[i+1]["visible"]):
+                    and i+1<len(shots) and groups[i+1] is groups[i] and shots[i+1]["visible"] and lines[-1]["speaker"] not in shots[i+1]["visible"]):
                 pacing.append("bridge")
         endings = ["written"] if s.get("end_frame_note") else ["free","pose"]
         if "release" in responses and not fixed:
@@ -58,9 +60,9 @@ def specification(plan):
         beat["duration"] = s.get("seconds")
         beat["lines"] = [{k:l[k] for k in ("id","speaker","text","mode","delivery","tone")} for l in lines]
         beats.append(beat)
-        returning = any(b["visible"]==s["visible"] and b["place"]==s["place"] for b in beats[:-1])
+        returning = any(b["visible"]==s["visible"] and groups[j] is groups[i] for j,b in enumerate(beats[:-1]))
         automatic = ("tight" if returning and "tight" in coverage else
-                     "shoulder" if "shoulder" in coverage and i%2 else coverage[0])
+                     "shoulder" if "shoulder" in coverage and not returning else coverage[0])
         local[key] = dict(coverage=automatic,
                           response="release" if "release" in responses else "still",cue="speech",
                           pacing=pacing[0],end=endings[0],ending=s["action"][:300],
@@ -85,33 +87,46 @@ def review(answer,schema):
     if sum(r["pacing"]=="bridge" for r in answer.values())>1:
         raise ValueError("Use at most one dialogue bridge")
 
-def beat_dependencies(plan,scene,schema):
+def beat_dependencies(plan,scene,schema,*,legacy=False):
     """Include neighboring staging and the latest physical state for returning actors."""
     state = plan["state"]
     keys,marks = {},{}
+    groups = active_cast(plan["shots"])
+    def stable(row):
+        return {k:v for k,v in row.items() if k!="id"}
+    def content(b):
+        return {**stable(b),"lines":[stable(l) for l in b["lines"]]}
     for i,(beat,shot) in enumerate(zip(scene["beats"],plan["shots"],strict=True)):
         key = beat["id"]
         roles = list(beat["visible"])
         if "shoulder" in schema["properties"][key]["properties"]["coverage"]["enum"]:
-            roles = scene["cast"]
+            roles = scene["cast"] if legacy else groups[i]
         cast = {n:state["people"][n]["appearance"] for n in roles}
         carried = {n:marks.get((beat["place"],n)) for n in roles}
         props = {n:state["props"][n]["appearance"] for n in beat["props"]}
         adjacent = [b for b in scene["beats"][max(0,i-1):i+2] if b["place"]==beat["place"]]
-        keys[key] = digest(beat,schema["properties"][key],scene["places"][beat["place"]],
-                           adjacent,cast,carried,props,shot["lines"])
+        if legacy:
+            keys[key] = digest(beat,schema["properties"][key],scene["places"][beat["place"]],
+                               adjacent,cast,carried,props,shot["lines"])
+        else:
+            near = [content(scene["beats"][j]) for j in range(max(0,i-1),min(i+2,len(groups))) if groups[i] is groups[j]]
+            wardrobes = {n:shot.get("costumes",{}).get(n,state["people"][n]["wardrobe"]) for n in roles}
+            keys[key] = digest(content(beat),schema["properties"][key],scene["places"][beat["place"]],
+                               near,cast,carried,props,wardrobes,[stable(l) for l in shot["lines"]])
         for n in beat["visible"]:
             marks[beat["place"],n] = digest(beat["action"],beat["wardrobe"],beat["props"],
                                              beat["end_frame_note"],beat["lens"])
     return keys
 
 
-def revise_saved(saved,keys,schema,local):
+def revise_saved(saved,keys,schema,local,identities=None):
     prior = saved.get("dependencies")
     if not prior:
         raise ValueError("Replay the original script once to save per-shot dependencies")
-    kept = {k for k in keys if prior.get(k)==keys[k] and k in saved["decisions"]}
-    answer = {k:saved["decisions"][k] if k in kept else local[k] for k in keys}
+    old = {beat:k for k,beat in saved.get("beats",{}).items()}
+    match = {k:old.get(identities[k]) if old and identities else k for k in keys}
+    kept = {k for k in keys if prior.get(match[k])==keys[k] and match[k] in saved["decisions"]}
+    answer = {k:saved["decisions"][match[k]] if k in kept else local[k] for k in keys}
     # A changed beat may have supplied the only shoulder angle in the old cut.
     eligible = [k for k in keys if "shoulder" in schema["properties"][k]["properties"]["coverage"]["enum"]]
     if len(eligible)>=3 and not any(r["coverage"]=="shoulder" for r in answer.values()):
@@ -126,20 +141,26 @@ def direct(plan,args):
     skill = SKILL.read_text(encoding="utf8")
     signature = digest(scene,schema)
     keys = beat_dependencies(plan,scene,schema)
+    identities = {s["id"]:s.get("beat_id",s["id"]) for s in plan["shots"]}
+    groups = active_cast(plan["shots"])
     revised = []
     model,receipt = "local",None
     if getattr(args,"reuse_unchanged",False) and not args.reuse_direction:
         raise ValueError("--reuse-unchanged requires --reuse-direction")
     if args.reuse_direction:
         saved = json.loads(args.reuse_direction.read_text(encoding="utf8"))["scene_direction"]
+        old = saved.get("version",1)==1
+        expected = beat_dependencies(plan,scene,schema,legacy=True) if old else keys
         if getattr(args,"reuse_unchanged",False):
-            answer,revised = revise_saved(saved,keys,schema,local)
+            answer,revised = revise_saved(saved,expected,schema,local,identities)
             print("Local revision of",", ".join(revised) or "no shots",flush=True)
         else:
-            if saved["input"]!=signature or saved.get("dependencies",keys)!=keys:
+            if saved["input"]!=signature or saved.get("dependencies",expected)!=expected:
                 raise ValueError("Scene changed. Use --reuse-unchanged or replan.")
             answer = saved["decisions"]
         model = "saved"
+        if old or saved.get("legacy_seeds"):
+            plan["legacy_seeds"] = True
     elif args.director_model:
         from steering.openrouter_client import CloudPlanner,OpenRouter
         model = args.director_model
@@ -159,10 +180,11 @@ def direct(plan,args):
     else:
         answer = local
     review(answer,schema)
-    plan["scene_direction"] = dict(version=1,skill=digest(skill),input=signature,model=model,
+    plan["scene_direction"] = dict(version=2,beats=identities,legacy_seeds=plan.get("legacy_seeds",False),
+                                   skill=digest(skill),input=signature,model=model,
                                    decisions=answer,receipt=receipt,dependencies=keys,revised=revised)
     notes = {}
-    for s in plan["shots"]:
+    for s,group in zip(plan["shots"],groups,strict=True):
         key = s["id"]
         row = answer[key]
         view = row["coverage"]
@@ -170,8 +192,8 @@ def direct(plan,args):
         if view!="written":
             s["camera"] = VIEWS[view]
             s["coverage"] = view
-            if len(scene["cast"])==2:
-                s["partner"] = next(n for n in scene["cast"] if n!=focus)
+            if len(group)==2:
+                s["partner"] = next(n for n in group if n!=focus)
             if view=="pair":
                 s["view"] = None
             s["countershot"] = False
@@ -181,7 +203,7 @@ def direct(plan,args):
                     line["delivery"] = PACING[row["pacing"]] if line is s["lines"][-1] else "tight"
         if view=="shoulder":
             person = plan["state"]["people"][s["partner"]]
-            s["foreground"] = person["wardrobe"] or person["appearance"]
+            s["foreground"] = s.get("costumes",{}).get(s["partner"],person["wardrobe"]) or person["appearance"]
         # A bridge cuts away while the actor is still speaking. Forcing a
         # resting pose here can create a second cut or suppress the last word.
         if (row["end"]=="free" or (row["end"]=="pose" and

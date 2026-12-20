@@ -62,6 +62,7 @@ class LocalEngine:
 def private_engine(machine, models, job, scratch, cpu=False, *, node_directory=None, extensions=()):
     engine = Path(machine["comfy_directory"]).resolve()
     python = Path(machine["python"]).resolve()
+    scratch = scratch.resolve()
     run = scratch/("engine-"+uuid.uuid4().hex)
     inputs, outputs = run/"input", run/"output"
     inputs.mkdir(parents=True)

@@ -158,7 +158,7 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None)
                             "-vf",f"select=eq(n\\,{last})","-frames:v","1",
                             str(project/"looks"/(ref+".png"))],check=True)
             end = "end_"+name
-            shots[end] = {"references":[name,ref],"seed":seed_for(recipe["seed"],"end",name),
+            shots[end] = {"references":[name,ref],"seed":seed_for(recipe["seed"],"end",shot.get("seed_id",name)),
                           "prompt":("Edit the live action photograph in image 1. Keep its people, faces, skin tones, "
                             "clothes, furniture, windows, lighting and architecture exactly the same. "
                             "Image 2 is a diagram of the final framing and pose. Match its positions and scale. "
@@ -180,6 +180,7 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
     state = plan["state"]
     people = state["people"]
     photos, assets = {}, set()
+    identities = {s["id"]:s.get("seed_id",s.get("beat_id",s["id"])) for s in plan["shots"]}
     w,h = (352,640) if preview else (576,1024)
     motion = {"camera_width":w,"camera_height":h,"steps":4,"sparsity":.75,"bridge_alpha":.15,
               "shift_video":6.0,"shift_audio":3.0,"cast_crops":{},"shots":{}}
@@ -188,7 +189,7 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
         if persistent:
             assets.add(key)
         if key not in state["references"]:
-            photos[key] = {"references":list(refs),"seed":seed_for(seed,"photo",key),
+            photos[key] = {"references":list(refs),"seed":seed_for(seed,"photo",identities.get(key,key)),
                            "prompt":f"{prompt} {style} No text, subtitles, graphic borders or watermarks."}
             if size:
                 photos[key]["size"] = size
@@ -326,7 +327,7 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
         end = start+timing["lengths"][i]*2000
         lines = [e for e in events if e["mode"]=="onscreen" and shot["visible"]==[e["speaker"]]
                  and start <= e["at_sample"] < end]
-        take_seed = (retakes or {}).get(key,seed_for(seed,"motion",key))
+        take_seed = (retakes or {}).get(key,seed_for(seed,"motion",identities[key]))
         handles = {}
         if shot.get("speech_handles"):
             if not dialogue_model or not lines:
@@ -359,6 +360,9 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
                 anchors.append(round((timing["lengths"][i]-1)*2/3))
         motion["shots"][key] = {"cast":cast,"seed":take_seed,
                                 "photo_frames":anchors,"prompt":prompt}
+    for key,identity in identities.items():
+        if key!=identity:
+            motion["shots"][key]["seed_id"] = identity
     return {"width":576,"height":1024,"shots":photos},motion,sorted(assets)
 
 

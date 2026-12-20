@@ -13,7 +13,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 from local_engine import private_engine
 from prepare import voice_stem
-from realistic import accept, saved
+from realistic import accept, saved, content_graph, cached_asset
 from setup_h3 import EXTENSIONS, FL2VA, FL2VA_SHA256, NODES, WEIGHTS, fl2va_receipt
 from takefive.finishing import checksum, finish
 from takefive.production import staging
@@ -197,9 +197,10 @@ def prepare(bundle, looks, direction, jobs, machine):
                 plan["weights"][FL2VA] = FL2VA_SHA256
                 weights = {key:value for key,value in plan["weights"].items()
                            if key == FL2VA or key.startswith(("text_encoders/", "vae/"))}
-            key = digest("h3-reference-v1", graph, media, weights, NODES, machine["tested_comfy_commit"])
+            legacy = digest("h3-reference-v1", graph, media, weights, NODES, machine["tested_comfy_commit"])
+            key = digest("h3-content-v2",content_graph(graph,media),weights,NODES,machine["tested_comfy_commit"])
             plan["shots"][name] = {"frames": frames, "guide_frames": length, "graph": graph,
-                                   "output": output, "media": media, "key": key}
+                                   "output": output, "media": media, "key": key, "legacy_key":legacy}
         job = jobs/digest(plan)[:16]
         if not job.is_dir():
             (stage/"runs").mkdir()
@@ -237,7 +238,12 @@ def render_takes(job, plan, models, nodes, selected, *, activity=None):
             activity[name] = {"source":"job","seconds":0}
         if saved(job, "picture", name):
             continue
-        previous = saved(cache/plan["shots"][name]["key"], "picture", name)
+        spec = plan["shots"][name]
+        previous = cached_asset(cache/spec["key"],"picture",name)
+        if not previous and "legacy_key" in spec:
+            legacy = saved(cache/spec["legacy_key"],"picture",name)
+            if legacy:
+                previous = accept(legacy,cache/spec["key"],"picture",name,plan)
         if previous:
             accept(previous, job, "picture", name, plan)
             if activity is not None:
