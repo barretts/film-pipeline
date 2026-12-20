@@ -217,7 +217,35 @@ def prop_sheet(paths, results, target):
     board.save(target,quality=94,subsampling=0)
 
 
+def watch_source(path):
+    """Find the exact delivery beside a Watch link even if another edit is now current."""
+    path = path.resolve()
+    if path.parent.parent.name.casefold()!="watch" or path.suffix.lower()!=".mp4":
+        return path
+    from .dailies import h, url
+    from .finishing import checksum
+    link = path.with_suffix(".html")
+    number = re.fullmatch(r"(\d{2,4})(?:-preview)?",path.stem)
+    if not (number and path.is_file() and link.is_file()):
+        raise ValueError("Choose a finished Watch movie with its matching HTML link, or the original episode.mp4")
+    home = path.parents[2]
+    output = ROOT/"output"/"series" if home==ROOT else home
+    folder = output/path.parent.name/("e"+number[1])
+    # Compare links to known local projects. Never follow a path supplied by the HTML.
+    page = link.read_text(encoding="utf8")
+    matches = [p for p in folder.glob("*") if re.fullmatch("[0-9a-f]{16}",p.name)
+               and (p/"run.json").is_file() and f'href="{h(url(path.parent,p/"review.html"))}"' in page]
+    if len(matches)!=1:
+        raise ValueError(f"Cannot identify the episode revision linked by {link}")
+    sha = checksum(path)
+    for receipt in sorted((matches[0]/"exports").glob("*/delivery.json")):
+        if read_json(receipt)["files"].get("episode.mp4")==sha:
+            return verified(receipt.parent/"episode.mp4",sha)
+    raise ValueError(f"The Watch copy does not match any export of {matches[0]}")
+
+
 def episode_folder(path):
+    path = watch_source(path)
     return path if path.is_dir() else path.parents[2] if path.name=="episode.mp4" else path.parent
 
 
@@ -294,6 +322,7 @@ def compare_edits(before, after):
 
 
 def review(path, include_costs=False, prop=None):
+    path = watch_source(path)
     if path.is_dir():
         path = path / "film.mp4"
     social = path.name == "episode.mp4"
@@ -334,7 +363,7 @@ def review(path, include_costs=False, prop=None):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("path", type=Path, nargs="+", help="Episode revision directory, film.mp4 or its exported episode.mp4")
+    cli.add_argument("path", type=Path, nargs="+", help="Watch movie, episode revision directory, film.mp4 or exported episode.mp4")
     cli.add_argument("--costs", action="store_true", help="Show selected job times and last run costs separately")
     cli.add_argument("--html",action="store_true",help="Regenerate each local review.html alongside the master")
     cli.add_argument("--watch-copy",type=Path,help="Refresh the review link beside an existing, matching Watch MP4")
@@ -348,7 +377,7 @@ if __name__ == "__main__":
         cli.error("Give at least two revisions in story or edit order")
     if args.watch_copy and len(args.path)!=1:
         cli.error("Give one movie for --watch-copy")
-    paths = [p.resolve() for p in args.path]
+    paths = [watch_source(p) for p in args.path]
     results = [review(p,args.costs,args.prop) for p in paths]
     if args.compare:
         for i in range(1,len(paths)):

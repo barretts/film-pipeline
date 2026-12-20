@@ -234,16 +234,14 @@ $revision = Join-Path $folder (Get-Content -Raw "$folder\current.json" | Convert
 
 For a new export from a completed edit, run `.\Make-Film.cmd $revision --score` or `.\Make-Film.cmd $revision --social`. This skips generation and keeps the series pointer unchanged.
 
-Use two **revision folders** or their exported movies in story order to
-verify a sequel. For instance, after making the first two Second Slice episodes
-you can check the cast, voices and room, then see the envelope in both edits.
+Use two Watch movies in story order to verify a sequel. Keep each HTML
+link beside its movie. The checker identifies the linked revision and
+matches both movie files against its export receipt. You can also use
+revision folders or the original exports. For the first two Second Slice
+episodes, check the cast, voices and room and see the envelope in both edits.
 
 ~~~powershell
-$pair = foreach ($number in 'e01','e02') {
-    $base = ".\output\series\second-slice\$number"
-    Join-Path $base (Get-Content -Raw "$base\current.json" | ConvertFrom-Json).version
-}
-.\runtime\inference-env\Scripts\python.exe -B -m takefive.review --compare --prop invitation --sheet .\invitation.jpg @pair
+.\runtime\inference-env\Scripts\python.exe -B -m takefive.review --compare --prop invitation --sheet .\invitation.jpg Watch/second-slice/01.mp4 Watch/second-slice/02.mp4
 ~~~
 
 The comparison lists reused and new images supplied to the opening frames.

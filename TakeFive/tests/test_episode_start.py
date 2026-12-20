@@ -76,6 +76,39 @@ class DropTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Two scripts"):
             start.scripts([self.scripts[0]]*2)
 
+    def test_watch_check_uses_linked_cut_and_verifies_both_movies(self):
+        from takefive.review import watch_source, episode_folder
+        folder = self.home/"my-hotel"/"e01"
+        watch = self.home/"Watch"/"my-hotel"/"01-preview.mp4"
+        watch.parent.mkdir(parents=True)
+        watch.write_bytes(b"same picture")
+        for char in ("a","b"):
+            project = folder/(char*16)
+            movie = project/"exports"/"score"/"episode.mp4"
+            movie.parent.mkdir(parents=True)
+            movie.write_bytes(watch.read_bytes())
+            dump(movie.parent/"delivery.json",{"files":{"episode.mp4":start.checksum(movie)}})
+            dump(project/"run.json",{})
+            (project/"review.html").write_text("review")
+            if char=="a":
+                first = movie
+                start.watch_link(project,movie,watch)
+        dump(folder/"current.json",{"version":"b"*16})
+        self.assertEqual(watch_source(watch),first.resolve())
+        self.assertEqual(episode_folder(watch),first.resolve().parents[2])
+        first.write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError,"changed reference"):
+            watch_source(watch)
+        watch.write_bytes(b"unrelated")
+        with self.assertRaisesRegex(ValueError,"does not match"):
+            watch_source(watch)
+        watch.with_suffix(".html").write_text('<a href="../../elsewhere/review.html">Look</a>')
+        with self.assertRaisesRegex(ValueError,"Cannot identify"):
+            watch_source(watch)
+        watch.with_suffix(".html").unlink()
+        with self.assertRaisesRegex(ValueError,"matching HTML"):
+            watch_source(watch)
+
     def test_production_keeps_a_verified_watch_copy_and_saves_the_cast(self):
         def render(text,args):
             self.assertTrue(args.defer_publication)
