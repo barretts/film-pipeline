@@ -199,6 +199,14 @@ def bind_shots(plan,args):
             raise ValueError("Use one --keep BEAT or --keep BEAT@REVISION per shot")
         args.keep_sources[name] = version
     args.keep = list(args.keep_sources)
+    # The same shot controls work on an Explorer drop. Explicit CLI trials
+    # take precedence and kept takes retain their own original inputs.
+    supplied = {k:pairs(getattr(args,k)) for k in ("guide","restage","retake")}
+    for shot in plan["shots"]:
+        name = shot["id"]
+        for option,value in shot.pop("production",{}).items():
+            if name not in args.keep_sources and name not in supplied[option]:
+                getattr(args,option).append(name+"="+value)
     args.refmod = [resolve(k) for k in getattr(args,"refmod",[])]
     framing = {}
     if getattr(args,"framing",None):

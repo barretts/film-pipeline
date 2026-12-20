@@ -22,6 +22,7 @@ Cal (tight): Where is she?
 Hold: 1.85
 
 [beat:outside]
+Motion guide: Blender
 Camera: insert, locked tripod overhead
 The cobalt blue @invitation rests on pale marble with its round gold wax seal still intact.
 Mara (off): Across the street. She's been there since we opened.
@@ -76,6 +77,7 @@ Cal (softly): You signed the papers at the hospital. The night your father died.
 Hold: 5.0
 
 [beat:consent]
+Motion guide: Blender
 Mara blinks, stunned.
 Mara: You said those were the forms [cut] to bring him home.
 Hold: 2.4

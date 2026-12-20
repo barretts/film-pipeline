@@ -164,7 +164,10 @@ def write(project, movie=None):
         seed = int(digest("review",name,take.get("seed"))[:8],16)
         notes = decisions.get(name,{})
         why = ", ".join(changes.get(name,{}).get("why",[]))
-        controls = (f'<p>Append one option to the same episode command. A restage changes the opening. A retake keeps it.</p>'
+        controls = (f'<p>In your original script, add or replace one line in this shot. '
+                    f'Change the motion to keep the photo, or change the opening to restage.</p>'
+                    f'<code>Motion seed: {seed}</code><code>Opening seed: {seed}</code>'
+                    f'<p>Or append one option to the episode command.</p>'
                     f'<code>--retake {h(label)}={seed}</code><code>--restage {h(label)}={seed}</code>')
         if name in retained:
             controls = '<p>This shot comes from the preceding edit. Revise it in the original scene.</p>'

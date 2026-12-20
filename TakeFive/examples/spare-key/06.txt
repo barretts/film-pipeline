@@ -15,6 +15,7 @@ Eli: He's under the bed. He's hiding.
 Hold: 3.0
 
 [beat:foot]
+Motion guide: Blender
 Camera: insert, locked overhead on oak
 The two tiny white hospital @bands still lie side by side on the oak nightstand. A pink stripe on one, a blue stripe on the other.
 June (off, softly): It's okay, sweetheart. It's Mommy.
@@ -36,6 +37,8 @@ End frame: free
 
 INT. Corridor
 [beat:steps]
+Motion guide: Blender
+Opening seed: 3520274338
 Camera: insert, tight on the brass lock, still
 The brass @key hangs from the lock in the walnut door. The scarlet diamond fob sways.
 Cue: footsteps

@@ -9,6 +9,7 @@ Size @key: 8 x 2 x 16 cm
 INT. Lobby
 View Rose: Wall only. Amber globe lamps and brass key hooks against the deep teal fluted reception wall, midnight.
 [beat:call]
+Motion seed: 7367
 Camera: medium, locked three-quarter view
 Rose stands alone behind the counter, speaking into a telephone just below frame. Her eyes dart to the empty lobby.
 End frame: free
@@ -17,6 +18,7 @@ Hold: 2.7
 
 INT. Suite
 [beat:recognition]
+Opening seed: 7251
 June freezes by the bedside, her chin rising a little.
 June (quietly): Rose? Where's my little boy?
 Hold: 2.7
@@ -28,6 +30,7 @@ Rose (radio): He's safe. I gave him a different name.
 Hold: 3.5
 
 [beat:twins]
+Motion guide: Blender
 Camera: insert, fixed overhead on oak
 Two white hospital @bands lie side by side on the oak nightstand, one pink stripe, one blue.
 June (off): You took both my babies.
@@ -46,6 +49,7 @@ Hold: 2.25
 
 INT. Corridor
 [beat:lock]
+Motion guide: Blender
 Camera: insert, tight on the brass lock, still
 The brass @key hangs from the lock in the walnut door. The scarlet diamond fob sways.
 Cue: click
@@ -54,6 +58,7 @@ Hold: 2.35
 
 INT. Lobby
 [beat:warning]
+Motion guide: Blender
 Rose lowers her chin and leans closer, desperate to be heard.
 Rose (slow): Whatever he tells you, [cut] don't let him in.
 Hold: 2.2

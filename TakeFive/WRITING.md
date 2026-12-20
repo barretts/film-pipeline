@@ -30,10 +30,40 @@ Press **W** at the end to watch, **R** to review individual shots, **E** to open
    `--keep confession` for the current take or copy the exact revision
    option from the review. A different line, recording, size or duration
    needs its own performance.
-5. If a good photograph moves badly, try `--retake confession=801`.
-   If the photograph itself is wrong, try `--restage confession=802`.
-   Use one choice per beat. A revised take can affect the next shot
-   if they share a pose or an ongoing line.
+5. If a good photograph moves badly, put `Motion seed: 801` in that
+   paragraph. If the opening photograph itself is wrong, use
+   `Opening seed: 802` instead. The review page suggests fresh numbers
+   for each shot. Edit your original text file and drop it again.
+   Changing a shared pose or an ongoing line can affect the next shot.
+
+### Keep a shot choice in the script
+
+Here is the returning key from [So Am I](examples/spare-key/06.txt).
+The camera description and action match the previous episode. The
+opening seed repeats the photographic setup. The sound can change.
+
+~~~text
+[beat:steps]
+Motion guide: Blender
+Opening seed: 3520274338
+Camera: insert, tight on the brass lock, still
+The brass @key hangs from the lock in the walnut door. The scarlet diamond fob sways.
+Cue: footsteps
+Hold: 2.1
+End frame: free
+~~~
+
+All three production notes are optional. `Motion guide: Blender` sends
+the rehearsal movement to H3 for that shot. Leave it out to let TakeFive
+choose. A seed is a repeatable choice with the same inputs. Changing the
+camera, script, subject or model can change the result. The object ID
+supplies the reference across appearances.
+
+To audition a different choice once, use `--retake steps=801` for motion
+or `--restage steps=802` for the opening. A command-line value overrides
+its matching script line. A pinned take keeps its own production choices.
+For an external guide, pass `--guide steps=path-to-a-portrait-video.mp4`
+at the command line. Screenplays can request the built-in Blender guide only.
 
 ## A brief for a writer
 

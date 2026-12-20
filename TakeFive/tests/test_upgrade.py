@@ -40,6 +40,23 @@ Bo: Are you sure?
 
 
 class UpgradeTests(unittest.TestCase):
+    def test_script_can_select_staging_and_takes_on_a_drop(self):
+        text = ("Cast Ann (Kristin): Red hair\nINT. Office\n[beat:door]\n"
+                "Opening seed: 3520274338\nMotion guide: Blender\nAnn: Wait.\n\n"
+                "[beat:answer]\nAnn turns back.\nMotion seed: 306\n")
+        plan = screenplay(text)
+        args = SimpleNamespace(sample=None)
+        episodes.bind_shots(plan,args)
+        self.assertEqual((args.restage,args.guide,args.retake),
+                         (["shot001=3520274338"],["shot001=blender"],["shot002=306"]))
+        self.assertTrue(all("production" not in s for s in plan["shots"]))
+        trial = SimpleNamespace(sample=None,restage=["door=17"],guide=["door=my.mp4"],keep=["answer"])
+        episodes.bind_shots(screenplay(text),trial)
+        self.assertEqual((trial.restage,trial.guide,trial.retake),(["shot001=17"],["shot001=my.mp4"],[]))
+        for value in ("Motion seed: 1","Opening seed: -1","Motion guide: arbitrary.mp4","Motion seed: 281474976710656"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                screenplay(text+value)
+
     def test_sequel_distinguishes_revisions_with_identical_story_state(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

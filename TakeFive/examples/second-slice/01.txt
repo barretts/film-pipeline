@@ -14,6 +14,7 @@ View Mara: Wall only. A rain-blue window framed by dark green kitchen cabinets. 
 View Cal: Wall only. Reverse angle. A softly focused honey oak rack of ivory mixing bowls and an amber pendant lamp, early morning.
 
 [beat:opening]
+Motion guide: Blender
 Mara stands on the right facing Cal across the island. Cal faces her from the left. Neither looks away.
 Cue: rain
 Hold: 2.3
@@ -31,6 +32,7 @@ Cal: It's six in the morning. Can we do this later?
 Hold: 3.9
 
 [beat:order]
+Motion guide: Blender
 Camera: insert, locked overhead
 A sealed cobalt blue @invitation rests flat on the pale marble. A round gold seal catches the morning light.
 Mara (off): Three tiers. Lemon sponge. Two hundred guests at Saint Jude's.
@@ -48,11 +50,13 @@ Cal (quietly): Send it back to the planner. Tell her we're booked.
 Hold: 4.1
 
 [beat:bride]
+Motion guide: Blender
 Mara leans across the island, her eyes fixed on him.
 Mara: The bride came in herself. She even left me an invitation.
 Hold: 4.3
 
 [beat:seal]
+Motion seed: 22518
 Cal looks down in alarm.
 Cal (quick): Did you open it?
 Hold: 1.95
