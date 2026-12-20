@@ -57,6 +57,19 @@ def check_object(o, record, catalogs):
     bm.free()
 
 
+def check_dock(handset,base):
+    contact = Vector(base["anchor_dock"])-Vector(handset["anchor_dock"])
+    require(abs(contact.z-base["surface_dock"][2])<1e-6, handset.name+" dock height")
+    def tree(o, offset):
+        return BVHTree.FromPolygons([v.co+offset for v in o.data.vertices],
+                                    [tuple(p.vertices) for p in o.data.polygons])
+    fixed = tree(base, Vector())
+    # Lifting a fraction clears the base. Lowering by the same amount must intersect it.
+    lift = Vector((0,0,.0001))
+    require(not fixed.overlap(tree(handset,contact+lift)), handset.name+" cradle collision")
+    require(fixed.overlap(tree(handset,contact-lift)), handset.name+" floating above cradle")
+
+
 def import_library(folder):
     data = json.loads((folder/"catalog.json").read_text(encoding="utf8"))
     records = {a["name"]:a for a in data["assets"]}
@@ -86,7 +99,11 @@ def import_library(folder):
     anchors = sum(len(r["anchors_cm"]) for r in records.values())
     print(f"Verified {len(records)} Blender assets, {len(catalogs)} catalogs, "
           f"{anchors} anchors and {surfaces} support surfaces.")
-    return {o["tf_id"]:o for o in dst.objects}
+    objects = {o["tf_id"]:o for o in dst.objects}
+    check_dock(objects["radio"],objects["radio_dock"])
+    check_dock(objects["handset"],objects["phone_base"])
+    print("Both handsets seat in their respective docks.")
+    return objects
 
 
 if __name__=="__main__":

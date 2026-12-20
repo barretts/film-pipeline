@@ -109,9 +109,11 @@ class Model:
         self.surfaces = {}
 
     @contextmanager
-    def at(self, xyz=(0,0,0), rotate=(0,0,0)):
+    def at(self, xyz=(0,0,0), rotate=(0,0,0), scale=None):
         old = self.pose
         self.pose = old @ Matrix.Translation(xyz) @ Euler(tuple(map(radians, rotate))).to_matrix().to_4x4()
+        if scale:
+            self.pose = self.pose @ Matrix.Diagonal((*scale,1))
         try:
             yield
         finally:
