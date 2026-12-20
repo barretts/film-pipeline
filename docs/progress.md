@@ -11,8 +11,14 @@ eight verified takes from two revisions. The first
 uses two new clips and eight cached clips. Both are 720 × 1280 phone
 exports of preview renders, with a continuous score and native speech.
 
-- Drop a script on Make-Episode.cmd and choose 4 to try local AI direction.
-  Press R to review the shots. Options 1–3 remain available.
+- Drop a script on Make-Episode.cmd and choose 4 for local AI direction.
+  Press R to review the shots or open the HTML file beside the MP4 in Watch.
+  The launcher verifies the export and viewing copy before the next episode
+  can pick up the revised story.
+- Write `Camera: shoulder over Cal` to position a foreground listener.
+  Keep the ending in ordinary language. See the [writing guide](../TakeFive/WRITING.md)
+  for a sample exchange and `--compare` in the [verification guide](../TakeFive/README.md#verify-or-resume)
+  for comparing two cuts or two episodes.
 - Keep an earlier take with `--keep beat@revision`. Edit the source script or
   change a seed for the rest. The review page includes the command for each
   beat. Never overwrite files in a finished revision.
