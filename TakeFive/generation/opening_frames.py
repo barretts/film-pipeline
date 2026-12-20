@@ -40,6 +40,8 @@ def render(project, runtime, replacements=None):
     looks.mkdir(exist_ok=True)
     manifest = project/"opening-takes.json"
     receipts = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else {}
+    pinned = project/"kept.json"
+    kept = json.loads(pinned.read_text(encoding="utf8"))["images"] if pinned.exists() else {}
     jobs = HERE.parent/"work"/"opening-frames"
     jobs.mkdir(parents=True, exist_ok=True)
     runs = jobs/"runs"
@@ -54,6 +56,16 @@ def render(project, runtime, replacements=None):
         with ExitStack() as session:
             engine = None
             for name, shot in recipe["shots"].items():
+                if name in kept:
+                    photo = looks/(name+".png")
+                    if checksum(photo)!=kept[name]["sha256"]:
+                        raise ValueError(f"Changed locked opening for {name}")
+                    receipts[name] = kept[name]
+                    if name in references:
+                        shutil.copyfile(photo,inputs/photo.name)
+                        if engine is not None:
+                            shutil.copyfile(photo,engine.inputs/photo.name)
+                    continue
                 width, height = shot.get("size", [recipe["width"], recipe["height"]])
                 graph, output = graph_for(name, shot, width, height)
                 sigs = {r:checksum(inputs/(r+".png")) for r in shot["references"]}

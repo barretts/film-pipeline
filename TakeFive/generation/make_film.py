@@ -102,7 +102,18 @@ def _choose_takes(project,runtime,direction,seed,only,sharing):
     machine = h3.read(HERE/"machine.json")
     job, plan = h3.prepare(project,looks,direction,jobs,machine)
     activity = {}
-    takes = h3.render_takes(job,plan,models,nodes,keys,activity=activity,**sharing)
+    pins = project/"kept.json"
+    kept = h3.read(pins)["takes"] if pins.is_file() else {}
+    pending = [name for name in keys if name not in kept]
+    takes = h3.render_takes(job,plan,models,nodes,pending,activity=activity,**sharing) if pending else {}
+    for name in keys:
+        if name not in kept:
+            continue
+        path = project/"kept"/(name+".mp4")
+        if checksum(path)!=kept[name]["sha256"]:
+            raise ValueError(f"Changed locked take for {name}")
+        takes[name] = path
+        activity[name] = {"source":"kept","seconds":0}
     attempts = {}
     selected = {}
     def assess(name, path, receipt, dialogue):
@@ -121,7 +132,9 @@ def _choose_takes(project,runtime,direction,seed,only,sharing):
     for name,path in takes.items():
         attempts[name] = [assess(name,path,plan,dialogue)]
         selected[name] = 0
-    flagged = [name for name in keys if any(rank(attempts[name][0]["inspection"]))]
+        if name in kept:
+            attempts[name][0].update({k:kept[name][k] for k in ("seed","graph_key")})
+    flagged = [name for name in pending if any(rank(attempts[name][0]["inspection"]))]
     plans = [job]
     if flagged:
         print("Automatic second takes after picture and dialogue checks:",", ".join(flagged),flush=True)

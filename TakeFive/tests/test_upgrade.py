@@ -40,6 +40,49 @@ Bo: Are you sure?
 
 
 class UpgradeTests(unittest.TestCase):
+    def test_keep_uses_named_beat_and_checks_content(self):
+        from takefive.reuse import keep_from
+        from takefive.finishing import checksum
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            film = screenplay(SCENE)
+            dump(folder/"director.json",film)
+            clip = folder/"kept"/"shot003.mp4"
+            clip.parent.mkdir()
+            clip.write_bytes(b"selected bytes")
+            receipt = dict(plans=["unused"],selected={"shot003":0},
+                           attempts={"shot003":[dict(sha256=checksum(clip),source="kept")]})
+            dump(folder/"take-selection.json",receipt)
+            moved = screenplay(SCENE.replace("INT. Club","INT. Club\nCamera: insert\nA bell.\n"))
+            self.assertEqual(keep_from(folder,moved,["shot004"])["shot004"]["clip"],clip.resolve())
+            for changed in ("Copper hair","Ask his wife."):
+                with self.assertRaisesRegex(ValueError,"changed"):
+                    keep_from(folder,screenplay(SCENE.replace(changed,"Something different.")),["shot003"])
+            clip.write_bytes(b"bad")
+            with self.assertRaisesRegex(ValueError,"Cannot verify"):
+                keep_from(folder,moved,["shot004"])
+            receipt["selected"]["shot003"] = -1
+            dump(folder/"take-selection.json",receipt)
+            with self.assertRaisesRegex(ValueError,"Missing selected"):
+                keep_from(folder,moved,["shot004"])
+
+    def test_keep_rejects_changed_audio_length_and_resolution(self):
+        from takefive.reuse import stage_kept
+        with tempfile.TemporaryDirectory() as tmp:
+            old = Path(tmp)
+            new = old/"new"
+            new.mkdir()
+            plan = dict(shots=[dict(id="shot001")])
+            dump(old/"scene.json",plan)
+            dump(old/"opening-takes.json",{})
+            dump(old/"render.json",dict(width=360,height=640,timing={"lengths":[24]}))
+            for root in (old,new):
+                (root/"shot001-camera.wav").write_bytes(root.name.encode())
+            for width,frames in ((576,24),(360,14),(360,24)):
+                dump(new/"render.json",dict(width=width,height=640))
+                with self.assertRaisesRegex(ValueError,"recording"):
+                    stage_kept(new,old,{"shot001":dict(old="shot001")},{"lengths":[frames]},plan)
+
     def test_local_model_can_only_write_changed_beats(self):
         from takefive.scene_director import specification
         args = SimpleNamespace(reuse_direction=None,director_model="local",seed=5)

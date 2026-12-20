@@ -36,9 +36,11 @@ def restage(project,runtime,stills):
     """One closer alternative for an untrackable single. Leave listeners untouched."""
     from opening_frames import render
     first = check_openings(project,runtime)
+    pins = project/"kept.json"
+    kept = read_json(pins)["takes"] if pins.is_file() else {}
     alternate = {}
     for name,info in first.items():
-        if not info["warning"]:
+        if not info["warning"] or name in kept:
             continue
         original = stills["shots"][name]
         portrait = ("Tight chest-up portrait. One actor fills most of the image. Show the entire face "

@@ -20,14 +20,10 @@ def url(project, path):
     return quote(Path(os.path.relpath(path,project)).as_posix(),safe="/.-_")
 
 
-def raw_take(selection, index, name, expected):
+def raw_take(selection, index, name, expected, project=None):
     """Do not link a stale or unrelated clip from an old receipt."""
-    if index>=len(selection.get("plans",[])):
-        return None
-    path = (Path(selection["plans"][index]).parent/"accepted"/"picture"/(name+".mp4")).resolve()
-    if path.is_relative_to((WORK/"story-motion").resolve()) and path.is_file() and checksum(path)==expected:
-        return path
-    return None
+    from .reuse import checked_take
+    return checked_take(selection,index,name,expected,project or Path.cwd())
 
 
 def evidence(inspection, shot):
@@ -131,7 +127,7 @@ def write(project, movie=None):
         if take:
             facts.insert(0,f'{take["source"]} · {take["seconds"]:.1f}s')
         for i,row in enumerate(rows):
-            path = raw_take(selection,i,name,row["sha256"])
+            path = raw_take(selection,i,name,row["sha256"],project)
             if path:
                 links.append(f'<a target="_blank" href="{url(project,path)}">Take {i+1}{" ✓" if i==chosen else ""}</a>')
         warning = " · ".join(warnings)

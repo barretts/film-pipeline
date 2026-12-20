@@ -4,6 +4,96 @@ from .finishing import checksum
 from .script import digest, dump
 
 
+def checked_take(selection, index, name, expected, project):
+    """Locate a recorded take without trusting arbitrary paths in old JSON."""
+    from pathlib import Path
+    from .script import WORK
+    if not isinstance(index,int) or index<0 or index>=len(selection.get("plans",[])):
+        return None
+    attempts = selection.get("attempts",{}).get(name,[])
+    if index<len(attempts) and attempts[index].get("source")=="kept":
+        path = (project/"kept"/(name+".mp4")).resolve()
+        root = project.resolve()
+    else:
+        path = (Path(selection["plans"][index]).parent/"accepted"/"picture"/(name+".mp4")).resolve()
+        root = (WORK/"story-motion").resolve()
+    if path.is_relative_to(root) and path.is_file() and checksum(path)==expected:
+        return path
+    return None
+
+
+def keep_from(previous, plan, names):
+    """An explicit keep can survive changes to the renderer, never an actor or line change."""
+    saved = read_json(previous/"director.json")
+    choices = read_json(previous/"take-selection.json")
+    before = {s.get("beat_id",s["id"]):s for s in saved["shots"]}
+    now = {s["id"]:s for s in plan["shots"]}
+    pins = {}
+    for name in names:
+        if name not in now:
+            raise ValueError(f"Unknown shot to keep: {name}")
+        shot = now[name]
+        old = before.get(shot.get("beat_id",name))
+        def identity(s,state):
+            roles = set(s["visible"])
+            if s.get("partner"):
+                roles.add(s["partner"])
+            scene = {k:s.get(k) for k in ("action","opening","visible","wardrobe","props","camera","lens","view",
+                     "cue","end_frame_note","partner","coverage","performance","foreground","direction","stage_direction")}
+            people = {n:state["people"][n].get("actor") or state["people"][n]["appearance"] for n in roles}
+            lines = [{k:v for k,v in line.items() if k!="id"} for line in s["lines"]]
+            props = {n:state["props"][n]["appearance"] for n in s["props"]}
+            return digest(scene,people,lines,props,s["place"],state["places"][s["place"]]["appearance"])
+        if not old or identity(old,saved["state"])!=identity(shot,plan["state"]):
+            raise ValueError(f"{name} changed. Remove --keep for this shot.")
+        source = old["id"]
+        index = choices.get("selected",{}).get(source)
+        attempts = choices.get("attempts",{}).get(source,[])
+        if type(index) is not int or not 0<=index<len(attempts):
+            raise ValueError(f"Missing selected take for {name}")
+        row = attempts[index]
+        clip = checked_take(choices,index,source,row.get("sha256"),previous)
+        if not clip:
+            raise ValueError(f"Cannot verify the selected take for {name}")
+        pins[name] = dict(clip=clip,old=source,row=row)
+    return pins
+
+
+def stage_kept(project, previous, pins, timing, plan):
+    import shutil
+    from .casting import verified
+    meta = read_json(previous/"opening-takes.json")
+    spec = read_json(previous/"render.json")
+    current = read_json(project/"render.json")
+    prior = read_json(previous/"scene.json")["shots"]
+    old_frames = {s["id"]:f for s,f in zip(prior,spec["timing"]["lengths"],strict=True)}
+    folder = project/"kept"
+    folder.mkdir(exist_ok=True)
+    copies,rows = {},{}
+    for shot,frames in zip(plan["shots"],timing["lengths"],strict=True):
+        name = shot["id"]
+        if name not in pins:
+            continue
+        pin = pins[name]
+        old = pin["old"]
+        if (any(spec[k]!=current[k] for k in ("width","height")) or old_frames[old]!=frames or
+                checksum(previous/(old+"-camera.wav"))!=checksum(project/(name+"-camera.wav"))):
+            raise ValueError(f"{name} changed duration, recording or resolution. Remove --keep.")
+        clip = folder/(name+".mp4")
+        shutil.copyfile(pin["clip"],clip)
+        verified(clip,pin["row"]["sha256"])
+        rows[name] = dict(pin["row"],source="kept",seconds=0)
+        for prefix in ("","end_"):
+            key = prefix+old
+            if key not in meta:
+                continue
+            record = dict(meta[key],seconds=0)
+            source = verified(previous/"looks"/(key+".png"),record["sha256"])
+            shutil.copyfile(source,project/"looks"/(prefix+name+".png"))
+            copies[prefix+name] = record
+    dump(project/"kept.json",dict(previous=previous.name,images=copies,takes=rows))
+
+
 def dependencies(project):
     plan = read_json(project/"director.json")
     camera = read_json(project/"motion.json")
@@ -72,6 +162,9 @@ def compare(project, previous, base=None):
             renamed = {v:k for k,v in mapping.items()}
             before = {renamed.get(k,"removed:"+k):v for k,v in before.items()}
     rows = changes(before,dependencies(project))
+    if (project/"kept.json").is_file():
+        for name in read_json(project/"kept.json")["takes"]:
+            rows[name] = {"action":"keep","why":["locked to a verified take"]}
     dump(project/"changes.json",{"compared_to":previous.name if previous else None,
                                  "retained_shots":retained,"previous_names":mapping,"shots":rows})
     if previous:
