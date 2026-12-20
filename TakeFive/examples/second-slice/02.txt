@@ -11,6 +11,7 @@ Cal: That's impossible. Alice doesn't even know your name.
 Hold: 3.95
 
 [beat:flour]
+Camera: shoulder over Cal, locked tripod
 Mara looks straight at him, a trace of a bitter smile.
 Mara: She knew I was wearing yellow. She knew you were here.
 Hold: 4.15

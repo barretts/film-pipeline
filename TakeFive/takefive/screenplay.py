@@ -97,8 +97,22 @@ def _beat(state, directions, lines, previous, index, seconds=None, camera_note="
     visible = [who for who in names_in(action,people) if who not in hidden]
     requested,_,lens = camera_note.partition(",")
     requested = requested.strip().lower()
+    referenced = prop_ids(action,state["props"]) or names_in(action,state["props"])
+    framing = {}
+    if over := re.fullmatch(r"shoulder\s+over\s+(.+)",requested):
+        listener = next((p for p in people if p.casefold()==over[1].strip().casefold()),None)
+        if not listener or not speakers or listener in speakers or listener in hidden:
+            raise ValueError("Camera: shoulder over NAME needs a known listener and a different on-camera speaker")
+        if referenced:
+            raise ValueError("Use a separate insert for a prop in an over-the-shoulder exchange")
+        # Only a visible mouth gets the speech guide. The listener contributes
+        # a separate body in Blender and a wardrobe reference in the opening.
+        person = people[listener]
+        requested = "medium"
+        framing = dict(over=listener,coverage="shoulder",partner=listener,
+                       foreground=person["wardrobe"] or person["appearance"])
     if requested and requested not in ("medium","close","wide","insert"):
-        raise ValueError("Camera needs close, medium, wide or insert, followed by optional direction")
+        raise ValueError("Camera needs close, medium, wide, insert or shoulder over NAME, then optional direction")
     if speakers and requested=="insert":
         raise ValueError("Mark dialogue over a detail insert with (off)")
     if speakers:
@@ -108,7 +122,6 @@ def _beat(state, directions, lines, previous, index, seconds=None, camera_note="
     elif lines and not visible and not requested:
         candidates = [who for who in people if who not in hidden]
         visible = candidates[:1]
-    referenced = prop_ids(action,state["props"]) or names_in(action,state["props"])
     action = without_ids(action)
     if speakers:
         camera = "close" if index%3 != 1 else "medium"
@@ -125,7 +138,7 @@ def _beat(state, directions, lines, previous, index, seconds=None, camera_note="
     return {"place":place, "action":action, "opening":action, "visible":visible, "camera":camera,
             "wardrobe":{p:people[p]["wardrobe"] for p in visible},
             "props":{p:state["props"][p]["owner"] for p in referenced},
-            "lines":lines, "seconds":seconds, "cue":cue,"lens":lens.strip(),"view":view}
+            "lines":lines, "seconds":seconds, "cue":cue,"lens":lens.strip(),"view":view,**framing}
 
 
 def screenplay(text, prior=None, *, offset=0):
@@ -348,6 +361,8 @@ def active_cast(shots):
         for role in [*shot["visible"],*(l["speaker"] for l in shot["lines"] if l["mode"]=="onscreen")]:
             if role not in group:
                 group.append(role)
+        if shot.get("over") and shot["over"] not in group:
+            group.append(shot["over"])
         groups.append(group)
     return groups
 

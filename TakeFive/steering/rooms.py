@@ -30,8 +30,10 @@ def kit_for(name, place, exterior=False):
     return "neutral"
 
 
-def scene_order(plan, roles):
+def scene_order(plan, roles, shot=None):
     """Only the two present actors determine left/right, even in a larger cast."""
+    if shot and shot.get("over"):
+        roles = [*shot["visible"],shot["over"]]
     return [n for n in plan["state"]["people"] if n in roles]
 
 

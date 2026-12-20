@@ -213,7 +213,7 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
               size=[512,512])
     groups = active_cast(plan["shots"])
     for i,shot in enumerate(plan["shots"]):
-        roles = scene_order(plan,groups[i])
+        roles = scene_order(plan,groups[i],shot)
         key = shot["id"]
         location = "set_"+tag(shot["place"])
         setting = state["places"][shot["place"]]["appearance"]

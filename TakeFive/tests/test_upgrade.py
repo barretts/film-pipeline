@@ -40,6 +40,42 @@ Bo: Are you sure?
 
 
 class UpgradeTests(unittest.TestCase):
+    def test_script_controls_foreground_listener_and_native_speech_with_three_cast(self):
+        from steering.episode import stage_plan
+        from takefive.casting import cast
+        from story_pictures import episode_recipes
+        text = ("Cast Al (Ryan): Shaved head\nCast Bo (Kristin): Copper hair\nCast Cy (Ryan): Grey hair\n"
+                "Wardrobe Cy: Blue shirt\nINT. Club\nBo sits quietly.\n\n"
+                "Camera: shoulder over Cy, locked tripod\nAl: Is this your ring?\n")
+        for directed in (False,True):
+            plan = screenplay(text)
+            cast(plan,ROOT,{}, {})
+            if directed:
+                direct(plan,SimpleNamespace(reuse_direction=None,director_model=None))
+            shot = plan["shots"][1]
+            self.assertEqual(shot["visible"],["Al"])
+            self.assertEqual((shot["coverage"],shot["foreground"]),("shoulder","Blue shirt"))
+            with tempfile.TemporaryDirectory() as tmp,patch("takefive.story_audio.performance",return_value=np.ones(RATE)*.12):
+                folder = Path(tmp)
+                clock,events = write_performances(plan["shots"],folder,folder/"cache",10)
+                self.assertTrue(read_wav(folder/"shot002-camera.wav")[0].any())
+            stage = stage_plan(plan,clock,events)["shots"][1]
+            self.assertEqual(set(stage["actors"]),{"Al","Cy"})
+            self.assertEqual(stage["actors"]["Al"]["face"],"Cy")
+            self.assertEqual(stage["actors"]["Cy"]["action"],"listen")
+            photos,motion,_ = episode_recipes(plan,clock,events,33,"film",dialogue_model="fl2va")
+            self.assertIn("Blue shirt",photos["shots"]["shot002"]["prompt"])
+            self.assertIn("only S1 speaks",motion["shots"]["shot002"]["prompt"])
+        for wrong in ("Al","Stranger"):
+            with self.assertRaisesRegex(ValueError,"known listener"):
+                screenplay(text.replace("over Cy","over "+wrong))
+
+    def test_reject_ambiguous_speech_instead_of_silently_omitting_the_guide(self):
+        plan = screenplay(SCENE)
+        plan["shots"][1]["visible"].append("Bo")
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaisesRegex(ValueError,"one speaking face"):
+            write_performances(plan["shots"],Path(tmp),Path(tmp)/"cache",1)
+
     def test_compare_edits_tracks_actual_picture_after_insertion(self):
         from takefive.review import compare_edits
         with tempfile.TemporaryDirectory() as tmp:

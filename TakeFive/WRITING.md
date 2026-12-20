@@ -120,6 +120,22 @@ cast, action and words, so name repeated or frequently rewritten beats.
 You can still use shot numbers. For example, add `--retake confession=5002`
 or `--recording confession-l1=take.wav` to your episode command.
 
+For a dialogue angle you want to keep, name the person nearest the camera.
+Try this after declaring Mara and Cal and entering the bakery.
+
+~~~text
+[beat:promise]
+Camera: shoulder over Cal, locked tripod
+Mara holds his gaze. Her smile fades.
+Mara: You promised me a wedding.
+~~~
+
+Cal faces away in the foreground. Only Mara receives a mouth animation
+and a dry speech track. For a view of both faces, write a separate silent
+action naming both people. Put a prop close-up in its own insert. Check
+the Blender cut for clearance. If the shoulder would block the speaker,
+TakeFive can switch to an angled single and show the reason in the review.
+
 For a crop without changing a performance, pass `--framing edits.json`.
 Use the selected video_sha256 from reuse.json as for_take. The crop values
 are left, top, width and height as fractions of the original picture.

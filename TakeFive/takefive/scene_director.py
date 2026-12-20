@@ -57,6 +57,8 @@ def specification(plan):
                              end=choice(endings),ending=TEXT,reason=TEXT)
         beat = {k:s.get(k) for k in ("id","place","visible","action","props","camera","lens","cue","end_frame_note")}
         beat["wardrobe"] = s["wardrobe"]
+        if s.get("over"):
+            beat.update(over=s["over"],foreground=s["foreground"])
         beat["duration"] = s.get("seconds")
         beat["lines"] = [{k:l[k] for k in ("id","speaker","text","mode","delivery","tone")} for l in lines]
         beats.append(beat)
@@ -99,6 +101,8 @@ def beat_dependencies(plan,scene,schema,*,legacy=False):
     for i,(beat,shot) in enumerate(zip(scene["beats"],plan["shots"],strict=True)):
         key = beat["id"]
         roles = list(beat["visible"])
+        if shot.get("over"):
+            roles.append(shot["over"])
         if "shoulder" in schema["properties"][key]["properties"]["coverage"]["enum"]:
             roles = scene["cast"] if legacy else groups[i]
         cast = {n:state["people"][n]["appearance"] for n in roles}

@@ -148,6 +148,8 @@ def _schedule(shots,output,cache,seed,recordings,synthesize,align_words):
         raise ValueError(f"Unknown recording IDs: {sorted(unknown)}")
     for shot in shots:
         for line in shot["lines"]:
+            if line["mode"]=="onscreen" and shot["visible"]!=[line["speaker"]]:
+                raise ValueError(f'{shot["id"]} needs one speaking face. Use Camera: shoulder over NAME for a listener.')
             key = line["id"]
             signal = (performance(line,cache,recordings.get(key),synthesize) if line["voice"] in local_voices.ENGLISH else
                       performance(dict(line,classic=shot.get("classic",False)),cache,recordings.get(key)))

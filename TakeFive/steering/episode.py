@@ -41,7 +41,7 @@ def stage_plan(plan, timing, events):
     groups = active_cast(plan["shots"])
     for shot,start,length,roles in zip(plan["shots"],timing["starts"],timing["lengths"],groups,strict=True):
         key,place,visible = shot["id"],shot["place"],shot["visible"]
-        order = scene_order(plan,roles)
+        order = scene_order(plan,roles,shot)
         coverage = shot.get("coverage")
         partner = shot.get("partner")
         if coverage=="shoulder":
