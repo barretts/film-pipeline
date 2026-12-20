@@ -50,9 +50,9 @@ Dean picks up @room_key and examines it.
 
 [beat:question]
 Camera: medium, steady
-Hold: 2.3
+Hold: 2.7
 Dean stares down at @room_key.
-Dean: Which room?
+Dean: What room did he pay for?
 
 [beat:cliffhanger]
 Camera: close, gentle push in

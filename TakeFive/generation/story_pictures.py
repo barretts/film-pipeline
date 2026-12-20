@@ -112,6 +112,13 @@ def filmed_surface(room, tracks):
     return SURFACES[room.get("kit","neutral")]
 
 
+def rear_approach(shot):
+    if (shot["camera"]["view"]=="wide" and shot["camera"]["move"]=="still" and
+            len(shot["actors"])==2 and not shot["props"] and not any(
+                o["start"]["holder"] for o in shot.get("objects",{}).values())):
+        return next((r for r,a in shot["actors"].items() if a["from"]=="far" and a["to"]=="work"),None)
+
+
 def grounded_frames(shot,stage,recipe,diagram,projections):
     """Preserve room orientation without turning tiny set dressing into giant foreground props."""
     room = stage["sets"][shot["set"]]
@@ -128,7 +135,7 @@ def grounded_frames(shot,stage,recipe,diagram,projections):
         # Close product plates in a distant shot caused floating, life-size objects.
         if room["kit"]=="reception" and len(roles)==2 and not shot["props"] and not any(
                 o["start"]["holder"] for o in shot.get("objects",{}).values()):
-            guest = next((r for r,a in shot["actors"].items() if a["from"]=="far" and a["to"]=="work"),None)
+            guest = rear_approach(shot)
             if guest:
                 index = roles.index(guest)+2
                 recipe["prompt"] = (f"REAR VIEW of the guest in image {index}, seen from behind. "
@@ -237,6 +244,16 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None,
                 fingers.append(f"A {skin} hand enters from the {edge} edge.")
             recipe["prompt"] += " "+" ".join(fingers)+" Show only hands and the object. No faces."
         grounded_frames(shot,stage,recipe,layouts[key],projections)
+        if motion and not shot["dialogue"] and rear_approach(shot):
+            # Asking H3 to show a frontal portrait as well as the back of this
+            # actor can summon a second guest halfway through the approach.
+            # Use the already cast photograph as the sole picture and keep the guide.
+            motion["shots"][name].update(cast=[],locked_camera=True,prompt=(
+                "Single locked wide shot. Exactly the two people in <Picture 1> throughout. "
+                "Rear view of the guest walking away from the camera until reaching the counter. "
+                "The guest's back remains toward us. Only the clerk behind the desk faces us. "
+                +shot["script"]+" Keep the desk, walls and camera completely still. "
+                "Empty foreground behind the guest. Continuous live action, no cut or zoom."))
         if notes:
             if (previous and previous["set"]==place and previous["camera"]==cam and
                     previous.get("objects")==shot.get("objects") and
@@ -282,8 +299,8 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None,
                 targets = [prop_photos.photo(n,stage["props"][n],obj["end"]) for n,obj in tracked.items()]
                 subjects = " ".join(f"Image {i} supplies the exact {prop_photos.description(stage['props'][n],obj['end'])}."
                                     for i,(n,obj) in enumerate(tracked.items(),2))
-                # Reconditioning on frame one here often reproduces the beginning of
-                # the action unchanged. Use the actual final pose plus its product view.
+                # Give the final pose and product priority. A separate opening
+                # reference supplies background colour without overriding the pose.
                 view = "Directly overhead." if shot.get("overhead") or shot.get("slide") else "Tight detail insert."
                 texture = filmed_surface(room,tracked)
                 grip = next((o["end"]["holder"] for o in tracked.values() if o["end"]["holder"]),None)
@@ -297,6 +314,12 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None,
                     prompt=(f"Recreate image 1 as a live action macro photograph. {view} Match its positions and scale. "
                             f"Warm amber lighting on a {texture} tabletop. No faces, writing or extra objects. "
                             +subjects+" "+hand+" "+ending))
+                if any(o["interaction"] in ("lift","place","handoff","change") for o in tracked.values()):
+                    shots[end]["references"].append(name)
+                    i = len(shots[end]["references"])
+                    shots[end]["prompt"] += (f" Image {i} supplies ONLY the setting. Keep its exact camera, "
+                        "soft background, colours, lighting and surface texture. The new action in image 1 "
+                        f"replaces the pose in image {i}.")
             motion["shots"][name]["end_frame"] = last
 
 
@@ -491,6 +514,19 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
                            "Resting on the surface, still untouched. Fingertips approach from the edge of frame.")
                 room = state["places"][shot["place"]]
                 setting = filmed_surface(room,shot["objects"])+" tabletop filling the frame, warm light, no faces."
+                if len(shot["props"])>1:
+                    # Bind the hand to the right product when a second item is a landmark.
+                    positions = []
+                    for j,n in enumerate(shot["props"],1):
+                        point = shot["objects"].get(n,{}).get("start")
+                        if not point:
+                            continue
+                        where = ("held in one hand just above the surface" if point["holder"] else
+                                 f"resting on the {point['side']} of the surface, untouched")
+                        positions.append(f"The object in image {j} is {where}.")
+                    opening = " ".join(positions)
+                    if "overhead" in (shot.get("lens") or "").lower():
+                        setting = "Directly overhead. Only the tabletop is visible behind the objects. "+setting
             still(key,f"Cinematic macro close-up. {objects} {opening} {framing}. "
                   f"Match the entire object in each photograph, in exact detail. No faces. "
                   f"Defocused background in {shot['place']}. {setting}",cast,persistent=False)

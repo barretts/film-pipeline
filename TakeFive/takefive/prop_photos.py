@@ -18,7 +18,8 @@ STUDIO = ROOT/"steering"/"product_view.py"
 def reference(prop, pose):
     key = pose["asset"]
     spec = model(prop,key)
-    return "model_"+digest("product-view-1",key,spec["revision"],spec["scale"])[:18]
+    revision = pose.get("revision",spec["revision"])
+    return "model_"+digest("product-view-1",key,revision,spec["scale"])[:18]
 
 
 def photo(name, prop, pose):
@@ -31,6 +32,8 @@ def photo(name, prop, pose):
 def description(prop, pose):
     key = pose["asset"]
     title = catalog().get(key)["name"]
+    if key=="open_ring_box":
+        title += ", a raised lid revealing a single diamond engagement ring"
     if len(family(key)) == 1:
         return f"{title}. {prop['appearance']}"
     # Preserve colour and material while avoiding contradictions such as "closed, open".

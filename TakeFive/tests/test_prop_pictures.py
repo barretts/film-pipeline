@@ -55,9 +55,11 @@ The @promise rests on the nightstand.
         self.assertIn("ring_box",before)
         self.assertIn("open_ring_box",after)
         self.assertNotIn("closed",images[after]["prompt"])
+        self.assertIn("diamond engagement ring",images[after]["prompt"])
         self.assertEqual(images[before]["references"],[reference(prop,obj["start"])])
         self.assertEqual(images["shot001"]["references"],[before,"blocking_shot001"])
-        self.assertEqual(images["end_shot001"]["references"],["blocking_end_shot001",after])
+        self.assertEqual(images["end_shot001"]["references"],["blocking_end_shot001",after,"shot001"])
+        self.assertIn("Image 3 supplies ONLY the setting",images["end_shot001"]["prompt"])
         self.assertEqual(images["shot002"]["references"],[after,"blocking_shot002"])
         self.assertEqual(motion["shot001"]["end_frame"],71)
         self.assertEqual(motion["shot002"]["cast"],[after])
@@ -77,8 +79,37 @@ The @a sits near @b.
         name = photo("a",a,pose)
         self.assertNotEqual(name,photo("b",b,b["physical"]))
         self.assertEqual(name,photo("a",a,dict(pose,hand="L",holder="Dean")))
+        self.assertNotEqual(name,photo("a",a,dict(pose,revision="earlier-release")))
         self.assertNotEqual(name,photo("a",dict(a,appearance="A blue mug"),pose))
         self.assertNotEqual(name,photo("a",dict(a,size_cm=[10,10,20]),pose))
+
+    def test_two_item_insert_keeps_the_hand_on_the_carried_item(self):
+        _,_,images,_,_ = self.build("""Cast Sam (Ryan): A guest.
+Prop key: A brass hotel key
+Prop box: A green velvet ring case
+Place box: nightstand.top right
+INT. Suite
+Camera: insert, locked overhead
+Place key: nightstand.top left
+Sam sets @key beside @box.
+""")
+        start = images["shot001"]["prompt"]
+        self.assertIn("image 1 is held in one hand",start)
+        self.assertIn("image 2 is resting on the right",start)
+        self.assertIn("Directly overhead",start)
+
+    def test_arrival_does_not_ask_h3_to_reintroduce_a_frontal_guest(self):
+        _,stage,images,motion,_ = self.build("""Cast Rae (Kristin): A woman in teal.
+Cast Dean (Ryan): A man in brown.
+INT. Hotel lobby
+Camera: wide, locked tripod
+Dean walks up to the front desk. Rae waits behind the desk.
+""")
+        self.assertTrue(stage["shots"][0]["use_guide"])
+        self.assertEqual(len(images["shot001"]["references"]),3)
+        self.assertEqual(motion["shot001"]["cast"],[])
+        self.assertTrue(motion["shot001"]["locked_camera"])
+        self.assertIn("Rear view",motion["shot001"]["prompt"])
 
     def test_only_hero_props_block_the_camera_check(self):
         shot = dict(camera={"view":"insert"}, props={"key":"Desk"})
