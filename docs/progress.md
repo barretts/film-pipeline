@@ -4,13 +4,17 @@
 
 ## December 20, 2026 · Library staging
 
+**No Vacancy** · [A Late Arrival](../TakeFive/Watch/no-vacancy/01-preview.mp4)
+and [The Wrong Ring](../TakeFive/Watch/no-vacancy/02-preview.mp4) run 26.88
+and 25.75 seconds. The same [hotel key](../TakeFive/Watch/no-vacancy/key.jpg)
+passes from the front desk to the suite. The [ring case](../TakeFive/Watch/no-vacancy/ring.jpg)
+opens on camera. The script, local director and Blender now share the
+100-model library. The final fixes retained 5 of 8 and 7 of 8 shots.
+
 The [writing guide](../TakeFive/WRITING.md#give-a-prop-a-continuing-role)
-now covers selecting, placing and carrying objects from the 100-model library.
-[A Late Arrival](../TakeFive/Watch/no-vacancy/01-preview.mp4) passed review
-at 26.88 seconds. A revised lobby entrance, a matching background behind
-the key and a longer spoken question retained five of eight existing takes.
-The [sequel](../TakeFive/examples/no-vacancy/02.txt) starts in the suite
-with the same key in Dean's left hand. Its rehearsal is in progress.
+and [production report](prop-results.md) cover choices, commands, costs and
+remaining hand and set drift. Both exports passed review, along with
+209 tests, 29 studio checks and five Blender staging checks.
 
 ## December 20, 2026 · Local studio upgrade
 

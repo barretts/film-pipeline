@@ -1,5 +1,9 @@
 # TakeFive implementation diff
 
+**Follow-up, 20 December 2026.** The [library integration and film results](prop-results.md)
+cover the later work on real objects, shared surfaces, seating and transfers.
+The comparison below records the earlier baseline.
+
 **20 December 2026 · production baseline `1585453` → inspected revision `96e858f`**
 
 **The Blender upgrade is partial.** Eight room layouts work from a script. The bakery has a window, island and shelves. The hotel has a reception desk, bedroom and corridor. A mug, phone and bag all start as the same flat box. Specifying dimensions changes the size but leaves the shape rectangular. Two objects described as side by side can occupy the exact same spot.

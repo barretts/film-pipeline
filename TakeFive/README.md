@@ -24,7 +24,10 @@ to control a shot from the text. Run these from the TakeFive folder.
 ~~~
 
 In `Watch/no-vacancy`, open the matching HTML page to compare the
-Blender layout, product photos, actual takes and continuity.
+Blender layout, product photos, actual takes and continuity. The
+[production report](../docs/prop-results.md) links both movies, the
+[key](Watch/no-vacancy/key.jpg) and [ring case](Watch/no-vacancy/ring.jpg)
+comparisons, checks and measured costs.
 
 ### Local studio
 
