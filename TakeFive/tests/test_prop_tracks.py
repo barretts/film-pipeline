@@ -39,6 +39,21 @@ def compile_story(story, previous=None, args=None):
 
 
 class TrackTests(unittest.TestCase):
+    def test_holder_declarations_can_preassign_another_room(self):
+        plan = compile_story("""Location Suite: Bedroom
+Prop note: A sealed envelope
+Holder note: Suite
+INT. Corridor
+Sunlight crosses the doors.
+
+INT. Suite
+The @note lies on the nightstand.
+""")
+        first,second = plan["shots"]
+        self.assertNotIn("note",first.get("objects",{}))
+        self.assertEqual(second["objects"]["note"]["end"]["support"],"nightstand")
+        self.assertEqual(plan["state"]["props"]["note"]["owner"],"Suite")
+
     def test_room_and_holder_survive_cuts_and_continue_in_a_new_episode(self):
         first = compile_story(LOBBY)
         room = first["state"]["places"]["Hotel Lobby"]

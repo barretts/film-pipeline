@@ -59,6 +59,8 @@ def match_score(item, name, description):
     score = max(points(full), points(named) + (3 if " " in words(name) and points(named) else 0))
     if ident == "laptop_closed" and " closed " in full and " laptop " in full:
         score += 12
+    if ident=="hotel_key" and " key " in full and " fob " in full and " car " not in full:
+        score += 24
     tokens = set((full + named).split()) - GENERIC
     tags = tokens.intersection(item["tags"])
     parts = tokens.intersection(title.split())

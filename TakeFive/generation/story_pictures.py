@@ -104,6 +104,14 @@ def dialogue_direction(shot, labels, setting, style, lines, start, end, guided):
     return prompt, locked, prefix+focus+"\n"+spoken+tail+sound
 
 
+def filmed_surface(room, tracks):
+    # The guest ledge on the reception model is ivory above a fluted walnut front.
+    if room.get("furniture") and any(p.get("support")=="reception" and p.get("surface")=="ledge"
+            for obj in tracks.values() for p in (obj["start"],obj["end"])):
+        return "polished pale ivory stone"
+    return SURFACES[room.get("kit","neutral")]
+
+
 def grounded_frames(shot,stage,recipe,diagram,projections):
     """Preserve room orientation without turning tiny set dressing into giant foreground props."""
     room = stage["sets"][shot["set"]]
@@ -120,8 +128,14 @@ def grounded_frames(shot,stage,recipe,diagram,projections):
         # Close product plates in a distant shot caused floating, life-size objects.
         if room["kit"]=="reception" and len(roles)==2 and not shot["props"] and not any(
                 o["start"]["holder"] for o in shot.get("objects",{}).values()):
+            guest = next((r for r,a in shot["actors"].items() if a["from"]=="far" and a["to"]=="work"),None)
+            if guest:
+                index = roles.index(guest)+2
+                recipe["prompt"] = (f"REAR VIEW of the guest in image {index}, seen from behind. "
+                    "The back of the head and jacket face the viewer. The guest walks away from us toward the clerk. "
+                    "Only the clerk behind the desk faces the camera. "+recipe["prompt"])
             recipe["prompt"] += (" Clear polished floor. Both people's hands are empty. "
-                                 "A walnut counter with a narrow top. All small items rest on the counter.")
+                                 "A walnut counter with a narrow ivory top. All small items rest on the counter.")
         return
     if recipe.pop("custom_wall",False) or room["kit"]!="reception" or cam["focus"] not in people or cam.get("coverage")=="pair":
         return
@@ -135,6 +149,11 @@ def grounded_frames(shot,stage,recipe,diagram,projections):
             if behind else "Behind the guest the lobby recedes into blue glass entry doors with warm brass handles. "
                            "The guest faces the reception counter at the bottom of the frame.")
     refs = recipe["references"]
+    if behind and cam["view"]=="close":
+        wall = ("Close face portrait filling the frame. Immediately behind the subject is the teal wall "
+                "with neat brass hooks softly out of focus. The frame cuts off at the shoulders.")
+    elif behind and cam.get("coverage")=="angled":
+        wall += " The fluted walnut counter has a narrow polished pale ivory stone top."
     if not refs or refs[-1]!=diagram or len(refs)<3:
         return
     # The shoulder itself is already in the diagram. A second portrait can produce a third person.
@@ -207,7 +226,7 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None,
                 "of the people, the empty floor between them and the long horizontal counter across the back wall.")
         if shot.get("slide"):
             recipe["prompt"] = (f"Recreate image {index} as a realistic overhead photograph with the exact "
-                f"object from image 1. Entire frame is flat {SURFACES[room.get('kit','neutral')]}. "
+                f"object from image 1. Entire frame is flat {filmed_surface(room,tracked)}. "
                 +shot["script"]+" Macro cinematography, soft amber lighting, realistic anatomy.")
         if tracked and shot.get("hands"):
             fingers = []
@@ -266,7 +285,7 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None,
                 # Reconditioning on frame one here often reproduces the beginning of
                 # the action unchanged. Use the actual final pose plus its product view.
                 view = "Directly overhead." if shot.get("overhead") or shot.get("slide") else "Tight detail insert."
-                texture = SURFACES[room.get("kit","neutral")]
+                texture = filmed_surface(room,tracked)
                 grip = next((o["end"]["holder"] for o in tracked.values() if o["end"]["holder"]),None)
                 hand = ""
                 if grip in shot.get("cuffs",{}):
@@ -471,7 +490,7 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
                 opening = ("Held in one hand, just above the surface." if obj["start"]["holder"] else
                            "Resting on the surface, still untouched. Fingertips approach from the edge of frame.")
                 room = state["places"][shot["place"]]
-                setting = SURFACES[room["kit"]]+" tabletop filling the frame, warm light, no faces."
+                setting = filmed_surface(room,shot["objects"])+" tabletop filling the frame, warm light, no faces."
             still(key,f"Cinematic macro close-up. {objects} {opening} {framing}. "
                   f"Match the entire object in each photograph, in exact detail. No faces. "
                   f"Defocused background in {shot['place']}. {setting}",cast,persistent=False)

@@ -17,6 +17,7 @@ class LibraryTests(unittest.TestCase):
         db = catalog()
         for name, phrase, expected in (
             ("token", "brass hotel key with a red leather fob", "hotel_key"),
+            ("key", "A vintage brass key on a long scarlet diamond-shaped fob", "hotel_key"),
             ("room_key", "a brass key", "hotel_key"),
             ("beep", "front desk bell", "bell"), ("coffee", "a teal ceramic mug", "mug"),
             ("present", "A closed velvet ring case", "ring_box"),

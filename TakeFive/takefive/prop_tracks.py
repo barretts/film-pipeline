@@ -94,7 +94,28 @@ def endpoints(plan, notes, locked):
             shot["direction"] = notes[name]
 
 
+def room_notes(plan):
+    """A header may assign props to several locations before the first INT."""
+    for i,shot in enumerate(plan["shots"]):
+        pending = shot.get("prop_notes",{})
+        for name,cue in list(pending.items()):
+            host = cue.get("holder")
+            if host not in plan["state"]["places"] or host==shot["place"] or name in shot["props"]:
+                continue
+            # A subsequent writer instruction supersedes a preset for an unseen room.
+            for later in plan["shots"][i+1:]:
+                existing = later.get("prop_notes",{}).get(name,{})
+                if later["place"]==host or existing or name in later["props"]:
+                    if later["place"]==host:
+                        later.setdefault("prop_notes",{})[name] = {**cue,**existing}
+                    break
+            del pending[name]
+        if not pending:
+            shot.pop("prop_notes",None)
+
+
 def stage_objects(plan,args=None):
+    room_notes(plan)
     furnish(plan)
     state = plan["state"]
     props,people = state["props"],state["people"]
