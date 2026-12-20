@@ -139,6 +139,7 @@ def loudness(wav):
 
 def export(project, episode, *, overlay=True):
     """Master stereo audio independently of optional titles and captions."""
+    from .review import check_timestamps
     start = time.monotonic()
     receipt = read_json(project/"run.json")
     movie = verified(project/"film.mp4",receipt["sha256"])
@@ -157,6 +158,7 @@ def export(project, episode, *, overlay=True):
         if prior["key"]==key and all((folder/file).is_file() and checksum(folder/file)==sha
                                       for file,sha in prior["files"].items()):
             verify_film(delivery,media["frames"],width,height)
+            check_timestamps(delivery,media["frames"])
             print("Reused verified social export.",flush=True)
             return delivery
     with staging(folder) as temp:
@@ -173,13 +175,17 @@ def export(project, episode, *, overlay=True):
             text_artifacts(temp,cues,title,episode,media["seconds"])
             outputs.extend(["captions.ass","captions.srt"])
             vf += ",ass=captions.ass"
+        # The default 1 kHz movie clock truncates some 24 fps edits by 16
+        # samples. Keep the MP4 edit list and both tracks on exact ticks.
         subprocess.run([binary("ffmpeg"),"-v","error","-xerror","-nostdin","-i",movie.resolve(),
                         "-i","stereo.wav","-map","0:v:0","-map","1:a:0","-vf",vf,
                         "-af",loudness(temp/"stereo.wav"),"-ar","48000","-ac","2","-c:a","aac","-b:a","192k",
                         "-c:v","libx264","-pix_fmt","yuv420p","-crf","17","-preset","fast","-colorspace","bt709",
                         "-color_trc","bt709","-color_primaries","bt709","-movflags","+faststart",
+                        "-movie_timescale",str(RATE),"-video_track_timescale","24000",
                         "-metadata","title="+title,"episode.mp4"],check=True,cwd=temp)
         checked = verify_film(temp/"episode.mp4",media["frames"],width,height)
+        check_timestamps(temp/"episode.mp4",media["frames"])
         files = {file:checksum(temp/file) for file in outputs}
         dump(temp/"delivery.json",{"key":key,"episode":episode,"film":receipt["sha256"],"media":checked,
                                   "overlay":overlay,"titles":len(cues),"files":files,
