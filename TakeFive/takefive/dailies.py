@@ -113,7 +113,8 @@ def write(project, movie=None):
         beat = shot.get("beat_id","")
         label = name if not beat or beat.startswith("auto.") else beat
         details = [shot["place"],rooms.get(shot["place"],{}).get("kit",""),
-                   shot.get("coverage") or shot["camera"],motion.get(name,{}).get("model","ref2va")]
+                   shot.get("coverage") or shot["camera"],
+                   "previous edit" if name in retained else motion.get(name,{}).get("model","ref2va")]
         links = []
         covers = timeline.get(name,{}).get("projection")
         people = covers[1]["people"] if covers else {}

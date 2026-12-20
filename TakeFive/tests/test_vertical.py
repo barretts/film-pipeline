@@ -12,7 +12,7 @@ from takefive.extension import prefix, prepend
 from takefive.finishing import checksum, finish, sample, write_shot_list
 from takefive.casting import read_json
 from takefive.production import ffmpeg, verify_film
-from takefive.review import check_timestamps
+from takefive.review import check_timestamps, prop_cuts
 from takefive.script import binary, dump
 
 
@@ -98,7 +98,21 @@ class VerticalEditTests(unittest.TestCase):
                                     "media":{"width":90,"height":160,"frames":24},"edit_sha256":{"s1":old_hash}})
             with self.assertRaises(ValueError):
                 prefix(first,180,320)
+            refs = {"prop_key":"a"*64}
+            dump(first/"opening-takes.json",{"s1":{"sha256":checksum(first/"looks"/"s1.png"),
+                                                   "references":refs,"seconds":21.5}})
+            dump(second/"opening-takes.json",{"s2":{"seconds":12.5}})
             prepend(prefix(first,90,160),second,first)
+            self.assertEqual(list(read_json(second/"opening-takes.json")),["s2"])
+            scene = {"shots":[{"id":"s1","props":{"key":"Desk"},"place":"Lobby"},{"id":"s2"}]}
+            args = second,scene,read_json(second/"render.json")["timing"],{"references":refs},"key"
+            self.assertEqual(prop_cuts(*args)["cuts"][0]["shot"],"s1")
+            photo = second/"looks"/"s1.png"
+            image = photo.read_bytes()
+            photo.write_bytes(b"wrong")
+            with self.assertRaisesRegex(ValueError,"changed reference"):
+                prop_cuts(*args)
+            photo.write_bytes(image)
             extended = finish(second,second/"edits",{"s2":footage},"longer edit")
             self.assertEqual(checksum(extended/"shots"/"s1.mp4"), old_hash)
             self.assertEqual(read_json(second/"dialogue.json")[1]["at_sample"],48123)

@@ -59,6 +59,17 @@ def blend_room_tone(left, right, events):
     return left[:-2*n]+data[:2*n],data[2*n:]+right[2*n:],2*n
 
 
+def opening_records(project):
+    """Include prior photographed shots without charging them to the new shoot."""
+    retained = project/"extension.json"
+    old = read_json(retained).get("retained_openings",{}) if retained.is_file() else {}
+    current = project/"opening-takes.json"
+    new = read_json(current) if current.is_file() else {}
+    if old.keys() & new.keys():
+        raise ValueError("An extended shot conflicts with a retained opening")
+    return {**old,**new}
+
+
 def prepend(base, project, previous):
     """Only the new shots were staged and rendered. Restore the original edit before finishing."""
     receipt,cut,old,old_spec = base
@@ -73,10 +84,16 @@ def prepend(base, project, previous):
     timing["starts"] = before["starts"]+[frames+t for t in timing["starts"]]
     spec["shot_keys"] = old_spec["shot_keys"]
     (project/"shots").mkdir(exist_ok=True)
+    openings = opening_records(previous)
+    retained = {}
     for name in names:
         shutil.copyfile(cut/"shots"/(name+".mp4"),project/"shots"/(name+".mp4"))
         shutil.copyfile(cut/(name+"-camera.wav"),project/(name+"-camera.wav"))
-        shutil.copyfile(previous/"looks"/(name+".png"),project/"looks"/(name+".png"))
+        source = previous/"looks"/(name+".png")
+        if name in openings and openings[name].get("sha256"):
+            verified(source,openings[name]["sha256"])
+            retained[name] = {key:openings[name][key] for key in ("sha256","references") if key in openings[name]}
+        shutil.copyfile(source,project/"looks"/source.name)
     shutil.copytree(cut/"voices",project/"voices",dirs_exist_ok=True)
     events = read_json(previous/"dialogue.json")
     events.extend({**e,"at_sample":e["at_sample"]+frames*FRAME} for e in read_json(project/"dialogue.json"))
@@ -97,7 +114,7 @@ def prepend(base, project, previous):
     dump(project/"scene.json",scene)
     dump(project/"render.json",spec)
     dump(project/"dialogue.json",events)
-    dump(project/"extension.json",{"version":previous.name,"film_sha256":receipt["sha256"],
+    dump(project/"extension.json",{"version":previous.name,"film_sha256":receipt["sha256"],"retained_openings":retained,
                                     "retained_shots":names,"retained_frames":frames,"room_tone_blend_samples":blended})
     write_shot_list(project, all_names, timing["lengths"])
     return timing

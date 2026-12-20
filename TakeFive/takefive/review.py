@@ -10,7 +10,7 @@ import numpy as np
 
 from .audio import RATE, read_wav
 from .casting import read_json, verified
-from .extension import prefix
+from .extension import opening_records, prefix
 from .production import verify_film
 from .script import FPS, ROOT, WORK, binary, digest
 from .story_audio import FRAME, add_audio
@@ -170,7 +170,7 @@ def prop_cuts(project, scene, timing, state, prop):
     from .screenplay import tag
     key = "prop_"+tag(prop)
     expected = state["references"].get(key)
-    openings = read_json(project/"opening-takes.json")
+    openings = opening_records(project)
     cuts = []
     for shot, start, length in zip(scene["shots"],timing["starts"],timing["lengths"],strict=True):
         if prop not in shot.get("props",{}):
@@ -178,6 +178,8 @@ def prop_cuts(project, scene, timing, state, prop):
         name = shot["id"]
         if not expected or openings.get(name,{}).get("references",{}).get(key)!=expected:
             raise ValueError(f"{name} has no matching opening reference for {prop} in {project}")
+        if sha := openings[name].get("sha256"):
+            verified(project/"looks"/(name+".png"),sha)
         cuts.append({"shot":name,"holder":shot["props"][prop],"location":shot["place"],
                      "frame":start+min(FPS//2,length//2)})
     if not cuts:
@@ -271,7 +273,7 @@ def compare_edits(before, after):
     # A new reverse angle or outfit can legitimately require a new reference.
     references = None
     if (second/"opening-takes.json").is_file():
-        openings = read_json(second/"opening-takes.json")
+        openings = opening_records(second)
         reused,fresh = set(),set()
         for shot in b:
             for key,value in openings.get(shot["id"],{}).get("references",{}).items():
