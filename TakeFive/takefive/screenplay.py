@@ -169,6 +169,8 @@ def screenplay(text, prior=None, *, offset=0):
         if camera:
             shot["camera_lock"] = True
         if ending:
+            if ending.casefold()=="same" and (shot["camera"]!="insert" or shot["visible"]):
+                raise ValueError("End frame: same needs an object insert without visible actors")
             shot["end_frame_note"] = ending
             ending = ""
         if production:

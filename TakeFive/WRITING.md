@@ -59,6 +59,12 @@ the Blender framing and lets H3 animate directly from the photograph and
 dry recording. Try this if a short reply seems early or stiff. Leave the
 line out to let TakeFive choose.
 
+For a stationary object insert, `End frame: same` pins the opening
+photo to the last frame of the cut as well. This helps when a ring or
+letter creeps closer to the camera. The middle still comes from H3.
+Keep `End frame: free` for a handoff, a turn of the key or another
+action that should finish in a different position.
+
 A seed is a repeatable choice with the same inputs. Changing the
 camera, script, subject or model can change the result. The object ID
 supplies the reference across appearances.

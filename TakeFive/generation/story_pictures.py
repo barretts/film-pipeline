@@ -115,8 +115,8 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None)
         name,cam = shot["id"],shot["camera"]
         if not notes and cam["view"]=="insert" and not shot.get("slide"):
             continue
-        if (cam["view"]=="insert" and not shots[name]["references"] and not shot["actors"] and
-                not shot["props"] and notes[name].get("override","").strip().lower() in ("","free")):
+        if (notes and cam["view"]=="insert" and not shots[name]["references"] and not shot["actors"] and
+                not shot["props"] and notes[name].get("override","").strip().lower() in ("","free","same")):
             # The set has no proxy for an incidental detail like a wall clock.
             # A view of an empty table would replace the requested subject.
             previous = None
@@ -158,7 +158,7 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None)
                 shots[name] = shots.pop(name)
             # Free motion keeps the opening and Blender steering without a
             # second photograph that can induce an unintended mid-shot cut.
-            if notes[name].get("override","").strip().lower()=="free":
+            if notes[name].get("override","").strip().lower() in ("free","same"):
                 previous = None
                 continue
             previous = shot
@@ -411,7 +411,12 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
                 anchors.append(round((timing["lengths"][i]-1)*2/3))
         motion["shots"][key] = {"cast":cast,"seed":take_seed,
                                 "photo_frames":anchors,"prompt":prompt}
-        if lock and shot["camera"]=="insert" and not shot["visible"]:
+        if shot.get("end_frame_note","").casefold()=="same":
+            # Use the opening photo again on the last *edited* frame. A new
+            # photograph could change the object or its position on the set.
+            anchors.append(timing["lengths"][i]-1)
+            motion["shots"][key].update(hold_opening=True,locked_camera=True)
+        elif lock and shot["camera"]=="insert" and not shot["visible"]:
             motion["shots"][key]["locked_camera"] = True
     for key,identity in identities.items():
         if key!=identity:

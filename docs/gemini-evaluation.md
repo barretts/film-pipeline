@@ -229,3 +229,72 @@ suffixes to use the latest saved actors.
   its revision. Physical shot caches remain independent of that ID.
   An extended movie also keeps the opening references from retained
   shots so a prop check can span the join.
+
+The revised bakery preview exposed a second audio defect. Dynamic
+loudness normalization produced 3,060,000 samples but dated the last
+packet 50 ms late. The master lasted 63.75 s and the new track claimed
+63.80 s. I reproduced the same 2,400-sample excess with synthetic
+90-, 114- and 126-frame clips. Building timestamps from the resampled
+PCM count preserved all samples and both tracks now end at 63.75 s.
+The scored export checks the exact start and duration on every new
+encode and every cached replay.
+
+### Insert a shot without losing good performances
+
+In a separate copy of Last Train I added a station clock after the first
+shot. Both the first and second versions of the insert kept all five
+existing encoded clips identical. Four changed numbers. The original
+voice continued over the same reaction. Run the comparison locally.
+
+~~~powershell
+$python = '.\runtime\inference-env\Scripts\python.exe'
+& $python -B -m takefive.review --compare --costs --prop envelope output/series/edit-sample/e01/cc34b545714de89d/exports/676913ccdfcec8f4/episode.mp4 output/series/edit-sample/e01/28728fdb7c3a73aa/exports/d33f75b15a487306/episode.mp4
+~~~
+
+| Edit | New motion | Reused | Render stages (s) | Board Wh |
+| --- | ---: | ---: | ---: | ---: |
+| Five shots, 179 frames | 5 | 0 | 372.32 | 8.179 |
+| First insert, 215 frames | 1 | 5 | 140.33 | 1.422 |
+| Corrected insert, 215 frames | 1 | 5 | 143.14 | 1.346 |
+
+The first clock cut copied two strangers from the office image. A
+generic shot of the room and an empty table in Blender were poor
+references for this detail. The [revised edit](../TakeFive/Watch/edit-sample/01-preview.mp4)
+shows only the clock. Its face is darker than in the opening wide.
+For an object the audience must recognize, declare a prop and include
+its ID in each appearance. The recurring envelope used the same
+photograph in the wide and the insert.
+
+The 63.75 s bakery revision retained 15 of 18 clips. Four were held by
+revision and eleven came from the automatic cache. The new shots changed
+Cal's short question, his confession and the close-up explaining Alice's
+memory. The cut to Mara falls at 41.792 s, with “my wife again” heard
+at 41.82 s in the scored export. The earlier over-the-shoulder take
+introduced an unrelated blonde listener. The replacement single kept
+Cal alone in frame.
+
+### Getting a stationary insert
+
+The two bands on the oak nightstand are the same photograph at the
+start of each trial. The same motion seed, 55-frame cut, 56-frame H3
+grid and offscreen voice were used throughout.
+
+| Direction | Final apparent scale | Upper corner change, 90th percentile |
+| --- | ---: | ---: |
+| Original fixed overhead | 1.425 | 15.5 |
+| Explicit stationary camera prompt | 1.398 | 15.3 |
+| Stationary prompt plus Blender movement guide | 1.019 | 2.3 |
+| Stationary prompt with the opening repeated at frame 54 | 1.000 | 0.9 |
+
+The last trial took 105.45 s including startup and 1.398 Wh. All
+55 frames decoded, with a median grayscale frame change of 0.466
+and no detected freeze or jump. In a second comparison the key
+already had a motion guide. Clarifying the camera prompt took its
+measured scale from 1.395 to 0.992. These results describe the
+specific shots. A moving subject can distort this measurement.
+
+For The Night Clerk, leave the photographed bands and key guided.
+For the stationary comparison, copy the script and remove
+`Motion guide: Blender` from the twins beat. Set `End frame: same`
+in that beat. This uses the existing opening at the last frame in
+the cut, before any model padding.

@@ -139,6 +139,25 @@ End frame: free
             self.assertIn("station clock",prompt)
             self.assertNotRegex(prompt,"passengers|blinking|hair")
 
+    def test_matching_insert_reuses_opening_at_the_edit_end_before_h3_padding(self):
+        with self.assertRaisesRegex(ValueError,"object insert"):
+            screenplay("Cast May (Kristin): Black hair\nINT. Cafe\nMay: Hello.\nEnd frame: same")
+        self.plan = screenplay(SCRIPT+"End frame: same\n")
+        cast(self.plan,ROOT,{}, {})
+        stage = self.direct()
+        notes = {s["id"]:{"ending":"Stay."} for s in stage["shots"]}
+        notes["shot004"]["override"] = "same"
+        stills,motion,_ = episode_recipes(self.plan,self.timing,self.events,42,"film")
+        (self.folder/"blocking").mkdir(exist_ok=True)
+        dump(self.folder/"blocking"/"guides.json",{"shots":{k:{"picture":k+".mp4"} for k in notes}})
+        with patch("story_pictures.subprocess.run"):
+            match_blocking(self.folder,stage,stills,notes,motion)
+        held = motion["shots"]["shot004"]
+        self.assertTrue(held["hold_opening"])
+        self.assertEqual(held["photo_frames"],[0,self.timing["lengths"][-1]-1])
+        self.assertNotIn("end_shot004",stills["shots"])
+        self.assertNotIn("end_frame",held)
+
     def test_free_ending_keeps_opening_without_forcing_final_pose(self):
         stage = self.direct()
         notes = {s["id"]:{"ending":"Stay."} for s in stage["shots"]}
