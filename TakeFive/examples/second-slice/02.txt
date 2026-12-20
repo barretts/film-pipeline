@@ -22,7 +22,7 @@ Cal (tight): Where is she?
 Hold: 1.85
 
 [beat:outside]
-Camera: insert, locked overhead
+Camera: insert, locked tripod overhead
 The cobalt blue @invitation rests on pale marble with its round gold wax seal still intact.
 Mara (off): Across the street. She's been there since we opened.
 Hold: 3.95
@@ -83,7 +83,7 @@ Hold: 2.4
 [beat:guilt]
 Cal looks down, unable to answer. His mouth stays closed.
 Hold: 2.2
-End frame: free
+End frame: Cal's eyes are on the countertop, his jaw tight and his lips pressed together.
 
 EXT. Street
 [beat:receipt]

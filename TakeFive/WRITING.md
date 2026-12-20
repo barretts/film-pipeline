@@ -136,6 +136,16 @@ action naming both people. Put a prop close-up in its own insert. Check
 the Blender cut for clearance. If the shoulder would block the speaker,
 TakeFive can switch to an angled single and show the reason in the review.
 
+Write an ending in ordinary language, such as `End frame: Cal lowers his eyes.`
+TakeFive uses the opening photograph for identity and the last Blender frame
+for position. Leave out image numbers. Older scripts that explicitly name
+image 1 or image 2 supply their own complete prompt. Use `End frame: free`
+to let motion play out from the opening alone.
+
+Use `Camera: insert, locked tripod overhead` for a fixed view of a prop.
+The word `tripod` requests the stronger camera hold on inserts and wide
+shots. Motion can still vary. Review the actual clip before accepting it.
+
 For a crop without changing a performance, pass `--framing edits.json`.
 Use the selected video_sha256 from reuse.json as for_take. The crop values
 are left, top, width and height as fractions of the original picture.

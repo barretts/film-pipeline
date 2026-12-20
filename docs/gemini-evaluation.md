@@ -114,3 +114,80 @@ in the log and records the rules in director.json.
 7. Compare The Guest, continue The Spare Key, then produce two connected
    original episodes of at least 60 seconds each. Log commands, actual costs,
    visible issues and any unverified capabilities.
+
+## Hotel trial and production controls
+
+The [Guest pilot](../TakeFive/Watch/guest-studio/01-preview.mp4) tests an
+existing eight-shot script with the new local voices. It runs 19.50 seconds.
+This diagnostic is separate from the two short episodes. The
+[shot review](../TakeFive/Watch/guest-studio/01-preview.html) links to both
+the voiced edit and individual source clips.
+
+Start in TakeFive. The first command uses local rules for coverage. The
+second tries a new typing performance and a new opening. The last chooses
+the original walk and the second typing take. These last two revision
+IDs belong to this workstation. For a fresh reproduction, use the two
+IDs shown by the first two runs. Each ID depends on the script, settings,
+source and model inputs.
+
+~~~powershell
+$guest = @('examples/spare-key/01-directed.txt','--series','guest-studio','--preview','--scene-director','--voice','June=af_heart','--voice','Eli=am_michael','--speech-handles','all','--align-words','--engine','batch')
+.\Make-Episode.cmd @guest
+.\Make-Episode.cmd @guest --reuse-unchanged --keep shot004 --keep shot006 --keep shot008 --retake shot003=7323 --restage shot001=7843
+.\Make-Episode.cmd @guest --reuse-unchanged --keep shot001@ce0875d561544be8 --keep shot003@8edad0a188a0d788 --keep shot004 --keep shot006 --keep shot008
+~~~
+
+| Guest revision | New clips | Render stages (s) | Elapsed (s) | Export (s) | Peak MiB | Board Wh |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ce0875d561544be8 | 8 | 828.58 | 889.11 | 5.53 | 15907 | 24.488 |
+| 8edad0a188a0d788 | 2 | 281.15 | 570.57 | 5.86 | 15894 | 6.714 |
+| 744fa33bc7214cda | 0 | 13.55 | 154.08 | 5.54 | 705 | 0.031 |
+
+The second walk distorted the desk. The new typing take improved the
+estimated speech lag from −7 to −1 frame. Comparing the finished edits
+verified seven identical picture clips. The last run used five pinned
+takes and three cache hits. An offline transcription recovered the nine
+lines and put “my hand” at 8.82 s. The cut is at 8.833 s. In the phone
+export the six speaking shots peaked between −3 and −1 frames relative
+to the speech envelope. The key moves from the green cuff toward Eli.
+Look for variable fingers and small changes at the edge of the desk.
+
+### Optional identity conditioning
+
+TakeFive checks 11 files of the installed MiniMaxH3Mod 0.2.6 against
+known digests. Its private runtime has a separate copy of those files. Ume stays separate.
+For one guided single the workflow extracts a temporary identity adapter
+from the actor reference, applies it before audio sync and saves no adapter.
+It requires an explicit `--refmod` beat. Compare the local Eli sample
+against the same performance, seed, guide and opening without that switch.
+
+~~~powershell
+.\Make-Film.cmd examples/spare-key/01-directed.txt --series guest-studio --episode 1 --seed 4101 --preview --scene-director --voice June=af_heart --voice Eli=am_michael --speech-handles all --align-words --guide shot004=blender --sample shot004 --refmod shot004
+~~~
+
+The adapter trial took 157.56 s including startup, 131.40 s for the
+prompt, 3.666 Wh and 15878 MiB peak. Visual differences were small. At
+zero lag the mouth correlation changed from 0.326 to 0.262. Peak lag
+moved from −1 to −2 frames. Keep this optional. The test establishes
+local compatibility on this shot. It gives no evidence of a general
+identity improvement.
+
+### Direction and publishing
+
+- `Camera: shoulder over Tess, locked tripod` keeps Tess in the foreground
+  and Ben as the sole speaking face. A voiced five-shot Blender trial kept
+  the two marks through both reverse angles. Automated coverage and written
+  shoulders both use the same physical listener and dry recording.
+- An extension blends up to 960 samples of room tone at 48 kHz. A join test
+  on the 05 and 06 mixes kept all 2,552,000 samples and all 19 lines
+  byte-identical inside their speech windows. The sample step at the join
+  fell from 78 to zero. A second test preserved another 25 lines. Missing
+  dialogue bounds, speech at the join and loud effects inhibit the blend.
+- The launcher checks the decoded export, actor versions, viewing copy and
+  review link before selecting the new revision for the sequel. A simulated
+  failed publish left the old story pointer intact. Offline Edge playback
+  from the Watch shortcut stopped the selected Night Clerk shot at 5.500 s
+  and the page fit a 390-pixel viewport.
+- Power figures cover the GPU board during measured stages. Elapsed time
+  includes waiting behind other work on the card. Export time is separate.
+  No remote text or media requests were made in this upgrade.

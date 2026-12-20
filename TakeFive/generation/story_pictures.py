@@ -159,19 +159,23 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None)
                             "-vf",f"select=eq(n\\,{last})","-frames:v","1",
                             str(project/"looks"/(ref+".png"))],check=True)
             end = "end_"+name
+            override = notes[name].get("override")
+            ending = override or notes[name]["ending"]
             shots[end] = {"references":[name,ref],"seed":seed_for(recipe["seed"],"end",shot.get("seed_id",name)),
                           "prompt":("Edit the live action photograph in image 1. Keep its people, faces, skin tones, "
                             "clothes, furniture, windows, lighting and architecture exactly the same. "
                             "Image 2 is a diagram of the final framing and pose. Match its positions and scale. "
-                            "Maintain photographic realism. "+notes[name]["ending"])}
-            if notes[name].get("override"):
-                shots[end]["prompt"] = notes[name]["override"]
+                            "Maintain photographic realism. "+ending)}
+            # Legacy scripts that already address FLUX inputs are complete prompts.
+            # A plain-language ending changes only the requested action.
+            if override and re.search(r"\bimage\s+[12]\b",override,re.I):
+                shots[end]["prompt"] = override
             if shot.get("slide"):
                 # The object must leave the first photo's grip. Prioritize the
                 # new spatial layout and keep a clean identity view of the prop.
                 shots[end]["references"] = [ref,*recipe["references"][:-1]]
                 shots[end]["prompt"] = ("Recreate image 1 as a real film still. Match its object and hand "
-                    "positions precisely. Image 2 supplies the object design. "+notes[name].get("override",notes[name]["ending"]))
+                    "positions precisely. Image 2 supplies the object design. "+ending)
             motion["shots"][name]["end_frame"] = last
 
 

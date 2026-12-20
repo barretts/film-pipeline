@@ -92,6 +92,9 @@ class EpisodeBlockingTests(unittest.TestCase):
     def test_camera_bookends_use_last_edit_frame_and_the_generated_opening(self):
         stage = self.direct()
         notes = {s["id"]:{"ending":"Stay in the room."} for s in stage["shots"]}
+        first,second = list(notes)[:2]
+        notes[first]["override"] = "Both actors stand still at the counter."
+        notes[second]["override"] = "Retain image 1. Match image 2 for framing."
         stills,motion,_ = episode_recipes(self.plan,self.timing,self.events,42,"film")
         (self.folder/"blocking").mkdir(exist_ok=True)
         dump(self.folder/"blocking"/"guides.json",
@@ -99,6 +102,12 @@ class EpisodeBlockingTests(unittest.TestCase):
         with patch("story_pictures.subprocess.run") as extract:
             match_blocking(self.folder,stage,stills,notes,motion)
         self.assertEqual(extract.call_count,2*len(notes))
+        final = stills["shots"]["end_"+first]["prompt"]
+        self.assertIn("image 1",final)
+        self.assertIn("Image 2",final)
+        self.assertIn(notes[first]["override"],final)
+        self.assertNotIn("Stay in the room.",final)
+        self.assertEqual(stills["shots"]["end_"+second]["prompt"],notes[second]["override"])
         for i,s in enumerate(stage["shots"]):
             name = s["id"]
             last = s["frames"]-1
