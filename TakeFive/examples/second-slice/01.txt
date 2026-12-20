@@ -38,7 +38,7 @@ Camera: insert, locked overhead
 A sealed cobalt blue @invitation rests flat on the pale marble. A round gold seal catches the morning light.
 Mara (off): Three tiers. Lemon sponge. Two hundred guests at Saint Jude's.
 Hold: 4.8
-End frame: free
+End frame: same
 
 [beat:saturday]
 Motion guide: Off

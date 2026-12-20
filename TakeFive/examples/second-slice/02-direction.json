@@ -23,8 +23,8 @@
     },
     "legacy_seeds": false,
     "skill": "8a504572a60fd0ff2b920313d5499d0583569913c0858b205b08358071782184",
-    "input": "4c92050aa0692b3a600246baac547c1a97c12ebf1fb7423a4cd9ab939be345a8",
-    "model": "local/Qwen3.5-4B-UD-Q5_K_XL.gguf",
+    "input": "ebb9f5a2cdf079b00fc17a8cf32edd18aa1d7fa35c89ee97f1e048a2e04d43c7",
+    "model": "saved",
     "decisions": {
       "shot001": {
         "coverage": "angled",
@@ -56,11 +56,11 @@
       "shot004": {
         "coverage": "written",
         "response": "still",
-        "cue": "before",
+        "cue": "speech",
         "pacing": "written",
         "end": "written",
-        "ending": "The invitation rests perfectly centered on the marble, its gold seal gleaming under the pendant light.",
-        "reason": "The overhead shot captures the static object as the silent anchor between the two characters."
+        "ending": "The cobalt blue invitation rests on pale marble with its round gold wax seal still intact.",
+        "reason": "Hold the written action and preserve screen direction."
       },
       "shot005": {
         "coverage": "tight",
@@ -193,7 +193,7 @@
       "shot001": "65fd5386e2baf7da82da8367483d3fdbb80e5401edb41d101f59731aeeca38c4",
       "shot002": "abe547ed5ecd3e98d0ffdacdbcb56dc9e774d91b336983078523752494cc0703",
       "shot003": "9970800458e5cd23ff9344aa4dc1e734a90b9ea663121494556e2619a2036eaf",
-      "shot004": "a2aec9e1370cc9363d244e5bf960b5e21d36405b9eba49a23c1c08e1381cb1fd",
+      "shot004": "c911c23ac439aa146b9000d46489dcdab7bb9eb0882f6566bfc60effea86afeb",
       "shot005": "d47f2ebc5a9c6a1306cb54fe240a8730f037d04836fdc3e3993834c6a25778de",
       "shot006": "71feb77c1902d96b45615e89b37c9573100ee8d10b1fa3878e200fc4486c95c1",
       "shot007": "b8fac549fc41a2c7fa37d70568ddc7a06a478a8c8d5d9ccae0647afdbcb6a0a5",

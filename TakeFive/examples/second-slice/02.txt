@@ -24,11 +24,12 @@ Hold: 1.85
 
 [beat:outside]
 Motion guide: Blender
+Opening seed: 1373583912
 Camera: insert, locked tripod overhead
 The cobalt blue @invitation rests on pale marble with its round gold wax seal still intact.
 Mara (off): Across the street. She's been there since we opened.
 Hold: 3.95
-End frame: free
+End frame: same
 
 [beat:speaker]
 Mara lowers her eyes toward a phone below the counter.

@@ -421,3 +421,21 @@ between two close-ups. The still plan uses the envelope reference and
 the camera diagram. The motion plan names only the envelope. The six
 actor portraits match the saved actors and all four WAV files match the
 first rehearsal. No new H3 footage was generated for this test.
+
+### Keep the actors when fixing an insert
+
+The first production render of the invitation in Saturday at Four
+enlarged the envelope to 2.183 times its opening size. Switching the
+insert's ending from `free` to `same` initially changed direction on 003
+and 005 as well. In the premiere that gave Cal an unrequested foreground
+listener. This endpoint choice on an empty insert now changes only its
+own direction. Changing the action, prop or adjacent dialogue still
+invalidates affected neighbors.
+
+The revised 18-shot rehearsal retained 17 motion specifications, all
+opening images and the complete voice mix. The only change for H3 was
+the second anchor at frame 114. The second episode also retains all 17
+voice recordings. It uses the first episode's opening seed for the
+envelope, with an anchor at frame 94. One Blender guide encoded
+differently after rebuilding the scene. Comparing its 158 decoded frames
+passed the same equivalence check used for reusing completed guides.

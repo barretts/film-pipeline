@@ -98,6 +98,15 @@ def beat_dependencies(plan,scene,schema,*,legacy=False):
         return {k:v for k,v in row.items() if k!="id"}
     def content(b):
         return {**stable(b),"lines":[stable(l) for l in b["lines"]]}
+    def neighbor(b):
+        value = content(b)
+        # Repeating the opening photo of an actor-free insert only changes
+        # that render. Keep the existing neighbor key for a free endpoint.
+        # The shot itself still records its exact ending in content(beat).
+        if (b["camera"]=="insert" and not b["visible"] and
+                (b.get("end_frame_note") or "").casefold()=="same"):
+            value["end_frame_note"] = "free"
+        return value
     for i,(beat,shot) in enumerate(zip(scene["beats"],plan["shots"],strict=True)):
         key = beat["id"]
         roles = list(beat["visible"])
@@ -113,7 +122,7 @@ def beat_dependencies(plan,scene,schema,*,legacy=False):
             keys[key] = digest(beat,schema["properties"][key],scene["places"][beat["place"]],
                                adjacent,cast,carried,props,shot["lines"])
         else:
-            near = [content(scene["beats"][j]) for j in range(max(0,i-1),min(i+2,len(groups))) if groups[i] is groups[j]]
+            near = [neighbor(scene["beats"][j]) for j in range(max(0,i-1),min(i+2,len(groups))) if groups[i] is groups[j]]
             wardrobes = {n:shot.get("costumes",{}).get(n,state["people"][n]["wardrobe"]) for n in roles}
             keys[key] = digest(content(beat),schema["properties"][key],scene["places"][beat["place"]],
                                near,cast,carried,props,wardrobes,[stable(l) for l in shot["lines"]])

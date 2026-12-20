@@ -23,7 +23,7 @@
     },
     "legacy_seeds": false,
     "skill": "8a504572a60fd0ff2b920313d5499d0583569913c0858b205b08358071782184",
-    "input": "cb6ffde7efd6502427fb5f4466aba33e925f16e7080c38190c57e62f0dabd7b8",
+    "input": "2c1556ad11840d3668e136fb57252171c73d01fe8a311b1463b075bff3b38fb3",
     "model": "saved",
     "decisions": {
       "shot001": {
@@ -56,11 +56,11 @@
       "shot004": {
         "coverage": "written",
         "response": "still",
-        "cue": "before",
+        "cue": "speech",
         "pacing": "written",
         "end": "written",
-        "ending": "The cobalt blue invitation lies flat on the marble, the gold seal catching the morning light.",
-        "reason": "The written action preserves the visual focus on the invitation as the central object of the conflict."
+        "ending": "A sealed cobalt blue invitation rests flat on the pale marble. A round gold seal catches the morning light.",
+        "reason": "Hold the written action and preserve screen direction."
       },
       "shot005": {
         "coverage": "tight",
@@ -193,7 +193,7 @@
       "shot001": "6694ae769b06916420d9b9d120f89b1d6d9485fcd398857c39d29e17569fd006",
       "shot002": "c1233391edf7241a98106b7da069902351c9b9303f3c89bdb2faa968bbb98491",
       "shot003": "b8de03cb88cf77d59063b81a0b4afaefa251a5031f53dd84aaccade9910d59c1",
-      "shot004": "d10c4acd30e514901fa79b7c38265433ac41bb2f0d22085a7390e50b5d268140",
+      "shot004": "868621fc10d71f61f54613545d26c79f69b6b84e520d7f4352cd17e0f9a178f3",
       "shot005": "e32e0b4d32205c0a9f49967e639d764befc889b0f38f48829868bbabe501da38",
       "shot006": "cc1eff1950d28d30550c08729ee7e95873c7bf2fd47fcbd99709fbd7c05c6698",
       "shot007": "74c7f69fa432963719431cf39ad4f9cd542e22e234f449a69a7309fd96e2a063",

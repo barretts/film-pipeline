@@ -389,6 +389,32 @@ class UpgradeTests(unittest.TestCase):
         self.assertLess(rank(zoom),rank(dict(clean,frozen=True)))
         self.assertFalse(any(defects(zoom)))
 
+    def test_anchoring_a_prop_changes_only_its_direction_but_a_new_action_reaches_neighbors(self):
+        from takefive.scene_director import specification, beat_dependencies
+        script = """Cast Mara (Kristin): Short curls
+Cast Cal (Ryan): Black hair
+Location Bakery: A counter
+Prop invitation: Blue envelope
+INT. Bakery
+Cal: What order?
+
+Camera: insert, locked tripod
+The @invitation lies flat on the counter.
+Mara (off): Yours.
+End frame: free
+
+Mara: I saw it.
+"""
+        def keys(text):
+            plan = screenplay(text)
+            scene,schema,_ = specification(plan)
+            return beat_dependencies(plan,scene,schema)
+        before = keys(script)
+        anchor = keys(script.replace("frame: free","frame: same"))
+        moved = keys(script.replace("lies flat","slides"))
+        self.assertEqual([k for k in before if before[k]!=anchor[k]],["shot002"])
+        self.assertTrue(all(before[k]!=moved[k] for k in before))
+
     def test_locked_listener_keeps_coverage_when_the_preceding_confession_changes(self):
         from takefive.scene_director import revise_saved
         old = dict(coverage="angled")
