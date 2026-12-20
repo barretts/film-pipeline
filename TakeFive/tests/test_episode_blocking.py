@@ -210,6 +210,21 @@ End frame: free
         stage = episode.stage_plan(self.plan,self.timing,self.events)
         return episode.revise(stage,edits)
 
+    def test_solo_gaze_selects_the_matching_blender_side_and_photo(self):
+        for direction,sign in (("left",1),("right",-1)):
+            with self.subTest(direction=direction):
+                self.plan = screenplay(
+                    "Cast Nora (Kristin): Copper bob\nINT. Bakery\n"
+                    "View Nora: Wall only. A blue window.\n"
+                    f"Camera: close, locked tripod, gaze {direction}\nNora: Why?")
+                cast(self.plan,ROOT,{}, {})
+                stage = self.direct()
+                camera = stage["shots"][0]["camera"]
+                self.assertGreater(camera["side"]*sign,0)
+                self.assertEqual(camera["move"],"still")
+                photos,_,_ = episode_recipes(self.plan,self.timing,self.events,4101,"film")
+                self.assertIn(f"looking slightly {direction} of lens",photos["shots"]["shot001"]["prompt"])
+
     def test_track_static_reverse_prop_cutaway_and_bridge(self):
         stage = self.direct()
         self.assertEqual([s["frames"] for s in stage["shots"]],self.timing["lengths"])

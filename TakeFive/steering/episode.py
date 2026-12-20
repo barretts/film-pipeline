@@ -184,6 +184,13 @@ def stage_plan(plan, timing, events):
                 camera["side"] = angle
             if reception and actors[focus]["face"]=="carry":
                 camera["side"] = -angle
+            # A single actor facing front has no partner to supply the reverse.
+            # Match the portrait's written eyeline without moving the actor.
+            if (len(order)==1 and not coverage and view in ("close","medium")
+                    and not moving and actors[focus]["face"]=="front"):
+                gaze = re.search(r"\bgaze (left|right)\b",shot.get("lens") or "",re.I)
+                if gaze:
+                    camera["side"] = angle if gaze[1].lower()=="left" else -angle
         if coverage:
             camera["coverage"] = coverage
             camera["partner"] = partner
