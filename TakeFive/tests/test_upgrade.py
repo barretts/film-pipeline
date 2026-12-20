@@ -40,6 +40,20 @@ Bo: Are you sure?
 
 
 class UpgradeTests(unittest.TestCase):
+    def test_sequel_distinguishes_revisions_with_identical_story_state(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            args = SimpleNamespace(cast=[],voice=[],seed=4102,library=root)
+            plans = []
+            for name in ("abc","def"):
+                previous = root/name
+                previous.mkdir()
+                dump(previous/"continuity.json",screenplay(SCENE)["state"])
+                plan,_ = episodes.compile_script("INT. Club\nAl: What did she say?",args,previous)
+                plans.append(plan)
+            self.assertEqual([p.pop("continued_from") for p in plans],["abc","def"])
+            self.assertEqual(plans[0],plans[1])
+
     def test_checked_in_bakery_direction_is_replayable_with_no_model_or_cache(self):
         folder = ROOT/"examples"/"second-slice"
         args = SimpleNamespace(reuse_direction=folder/"01-direction.json",director_model=None,seed=4101,

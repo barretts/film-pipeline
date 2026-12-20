@@ -166,6 +166,11 @@ def compile_script(story, args, previous, offset=0):
     reverse_views(plan,args.seed,WORK/"story-plans",use_planner=prose is not None)
     sources = cast(plan,args.library,assigned,voices,previous)
     assign_views(plan,sources,getattr(args,"turnaround",[]),pairs(getattr(args,"actor_view",[])))
+    if previous:
+        # A selective retake can change the preceding edit while leaving its
+        # continuity state identical. Keep the lineage in the episode key,
+        # outside the individual picture, motion and voice cache keys.
+        plan["continued_from"] = previous.name
     return plan,sources
 
 
