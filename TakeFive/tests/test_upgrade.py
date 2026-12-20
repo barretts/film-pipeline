@@ -68,6 +68,22 @@ class UpgradeTests(unittest.TestCase):
         self.assertEqual(by_beat["same"]["lines"][0]["cut_before"],"my wife again.")
         self.assertEqual(by_beat["order"]["props"],{"invitation":"Bakery"})
         self.assertEqual(by_beat["memory"]["lens"],"locked tripod, gaze right")
+        with tempfile.TemporaryDirectory() as directory, patch(
+                "takefive.director.ask",side_effect=AssertionError("Offline sequel requested")):
+            prior = Path(directory)
+            dump(prior/"continuity.json",first["state"])
+            args.seed,args.reuse_direction = 4102,folder/"02-direction.json"
+            second,_ = episodes.compile_script((folder/"02.txt").read_text(encoding="utf8"),args,prior)
+            direct(second,args)
+        self.assertEqual(second["scene_direction"]["revised"],[])
+        sequel = {s["beat_id"]:s for s in second["shots"]}
+        self.assertEqual(len(sequel),18)
+        self.assertEqual(sequel["flour"]["partner"],"Cal")
+        self.assertEqual(sequel["outside"]["props"],by_beat["order"]["props"])
+        self.assertEqual(sequel["consent"]["lines"][0]["cut_before"],"to bring him home.")
+        self.assertEqual(sequel["guilt"]["visible"],["Cal"])
+        for role in ("Mara","Cal"):
+            self.assertEqual(first["state"]["people"][role]["voice"],second["state"]["people"][role]["voice"])
 
     def test_extension_smooths_only_quiet_unvoiced_edges_and_keeps_exact_clock(self):
         from takefive.extension import blend_room_tone
