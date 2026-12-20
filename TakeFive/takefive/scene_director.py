@@ -136,6 +136,65 @@ def revise_saved(saved,keys,schema,local,identities=None):
     return answer,[k for k in keys if k not in kept]
 
 
+def local_direction(scene,schema,answer,targets,skill,seed):
+    """Direct finite windows. Each call can replace only the selected beats."""
+    from copy import deepcopy
+    from .director import ask
+    result = dict(answer)
+    index = {s["id"]:i for i,s in enumerate(scene["beats"])}
+    for start in range(0,len(targets),8):
+        calls = targets[start:start+8]
+        request = record(**{name:deepcopy(schema["properties"][name]) for name in calls})
+        # Reserve the one necessary reverse before generation. Do not rely on
+        # a small model counting options across the whole scene in its head.
+        choices = {name:spec["properties"] for name,spec in request["properties"].items()}
+        eligible = [name for name,spec in schema["properties"].items()
+                    if "shoulder" in spec["properties"]["coverage"]["enum"]]
+        outside = [r for k,r in result.items() if k not in calls]
+        if len(eligible)>=3 and not any(r["coverage"]=="shoulder" for r in outside):
+            reverse = next((k for k in eligible if k in calls and result[k]["coverage"]=="shoulder"),
+                           next((k for k in eligible if k in calls),None))
+            if reverse:
+                choices[reverse]["coverage"] = choice(["shoulder"])
+        # Keep a single eligible bridge, preferring a silent reaction.
+        bridges = [k for k,opt in choices.items() if "bridge" in opt["pacing"]["enum"]]
+        if bridges and not any(r["pacing"]=="bridge" for r in outside):
+            bridges.remove(next((k for k in bridges if not scene["beats"][index[k]+1]["lines"]),bridges[0]))
+        for key in bridges:
+            choices[key]["pacing"]["enum"].remove("bridge")
+        # Show each changed shot and one neighbor on either side, even for disjoint edits.
+        context = sorted({i for name in calls for i in (index[name]-1,index[name],index[name]+1)
+                          if 0<=i<len(index)})
+        neighbors = []
+        for i in context:
+            beat = scene["beats"][i]
+            key = beat["id"]
+            if key in calls:
+                options = {field:r["enum"] for field,r in request["properties"][key]["properties"].items() if "enum" in r}
+                neighbors.append({**beat,"choices":options})
+            else:
+                neighbors.append(dict(id=key,action=beat["action"],place=beat["place"],fixed=result[key]))
+        places = {b["place"]:scene["places"][b["place"]]["appearance"] for b in neighbors}
+        payload = dict(direct_only=calls,places=places,beats=neighbors)
+        prompt = (skill+"\nReturn only the requested IDs, in order. Fixed neighbors are context only. "
+                  "Every reason needs at least five words, even for a locked camera. "
+                  "Choose free for speaking roles whenever available. Describe every pose ending in at least five words.")
+        def validate(fragment):
+            from steering.openrouter_client import check_shape
+            check_shape(fragment,request)
+            for name,row in fragment.items():
+                if row["end"]=="pose" and len(row["ending"].split())<3:
+                    # Use the documented physical response if the model neglected the last pose.
+                    row["ending"] = PERFORM[row["response"]]
+                if len(row["reason"].split())<3:
+                    row["reason"] = "Local coverage choice. "+PERFORM[row["response"]]
+            review({**result,**fragment},schema)
+        fragment = ask(prompt,json.dumps(payload,ensure_ascii=False,separators=(",",":")),request,seed+start,
+                       WORK/"local-scene-notes",max(550,len(calls)*190),validate)
+        result.update(fragment)
+    return result
+
+
 def direct(plan,args):
     scene,schema,local = specification(plan)
     skill = SKILL.read_text(encoding="utf8")
@@ -161,7 +220,7 @@ def direct(plan,args):
         model = "saved"
         if old or saved.get("legacy_seeds"):
             plan["legacy_seeds"] = True
-    elif args.director_model:
+    elif args.director_model and args.director_model!="local":
         from steering.openrouter_client import CloudPlanner,OpenRouter
         model = args.director_model
         director = CloudPlanner(OpenRouter(args.director_key_file),model)
@@ -179,6 +238,21 @@ def direct(plan,args):
         print("Direction receipt",receipt["id"],receipt["usage"].get("cost"),flush=True)
     else:
         answer = local
+    if args.director_model=="local":
+        from .director import local_model, LAYERS
+        if args.reuse_direction and not getattr(args,"reuse_unchanged",False):
+            raise ValueError("Choose saved direction alone or add --reuse-unchanged for local revisions")
+        targets = revised if args.reuse_direction else list(keys)
+        if targets:
+            try:
+                answer = local_direction(scene,schema,answer,targets,skill,args.seed)
+                model = "local/"+local_model().name
+                receipt = dict(provider="local",layers=LAYERS.get(),beats=targets,usage={"cost":0})
+            except ValueError as exc:
+                if "could not compile the story after three attempts" not in str(exc):
+                    raise
+                print("Local model did not return valid direction. Keeping verified coverage rules.",flush=True)
+                model = "rules after local validation failure"
     review(answer,schema)
     plan["scene_direction"] = dict(version=2,beats=identities,legacy_seeds=plan.get("legacy_seeds",False),
                                    skill=digest(skill),input=signature,model=model,

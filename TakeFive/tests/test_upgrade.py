@@ -11,7 +11,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"generation"))
 import episodes
-from realistic import content_graph
+from media_cache import content_graph
 from takefive.screenplay import screenplay
 from takefive.scene_director import direct
 from takefive.script import dump
@@ -40,6 +40,39 @@ Bo: Are you sure?
 
 
 class UpgradeTests(unittest.TestCase):
+    def test_local_model_can_only_write_changed_beats(self):
+        from takefive.scene_director import specification
+        args = SimpleNamespace(reuse_direction=None,director_model="local",seed=5)
+        first = screenplay(SCENE)
+        rules = specification(first)[2]
+        visited = []
+        def ask(skill,user,schema,seed,cache,tokens,validate):
+            keys = list(schema["properties"])
+            visited.append(keys)
+            answer = {k:dict(rules[k],reason="Motivated by the visitor.") for k in keys}
+            validate(answer)
+            return answer
+        with tempfile.TemporaryDirectory() as temp,patch("takefive.director.ask",side_effect=ask):
+            direct(first,args)
+            self.assertEqual(len(visited[0]),len(first["shots"]))
+            args.reuse_direction = Path(temp)/"director.json"
+            dump(args.reuse_direction,first)
+            args.reuse_unchanged = True
+            direct(screenplay(SCENE),args)
+            self.assertEqual(len(visited),1)
+            changed = screenplay(SCENE.replace("Cy walks inside.","Cy waits upstairs."))
+            direct(changed,args)
+            self.assertEqual(visited[-1],["shot001"])
+            self.assertEqual(changed["scene_direction"]["decisions"]["shot003"],first["scene_direction"]["decisions"]["shot003"])
+
+    def test_gpu_planner_setting_is_scoped(self):
+        from takefive.director import LAYERS,acceleration
+        with acceleration(99):
+            self.assertEqual(LAYERS.get(),99)
+        self.assertEqual(LAYERS.get(),0)
+        with self.assertRaises(ValueError),acceleration(-1):
+            self.fail()
+
     def test_local_review_escapes_script_and_never_links_a_different_take(self):
         from takefive.dailies import write,raw_take
         from takefive.finishing import checksum

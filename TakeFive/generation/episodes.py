@@ -31,8 +31,9 @@ def options(cli):
     group.add_argument("--quiet-guide",action="store_true",help="Keep proxy lips at rest in Blender steering")
     group.add_argument("--bookends",action="store_true",
                        help="Use both Blender camera endpoints for each shot, including local-only runs")
-    group.add_argument("--director-model",choices=["deepseek/deepseek-v4-flash-0731","qwen/qwen3.8-flash"],
-                       help="Send screenplay text only to OpenRouter for camera and end pose direction")
+    group.add_argument("--director-model",choices=["local","deepseek/deepseek-v4-flash-0731","qwen/qwen3.8-flash"],
+                       help="Use local Qwen, or a budgeted OpenRouter model for text direction")
+    group.add_argument("--gpu-layers",type=int,default=0,help="Layers to offload in a GPU-enabled llama-completion build")
     group.add_argument("--scene-director",action="store_true",help="Plan acting, coverage and pacing from screenplay beats")
     group.add_argument("--director-budget",type=float,default=0.,help="Cumulative USD limit for scene direction including prior camera receipts")
     group.add_argument("--sample-lora",type=Path,help="Compare one local H3 .safetensors adapter on --sample only")
@@ -227,8 +228,16 @@ def saved_direction(plan, path):
     return {s["id"]:{k:s["direction"][k] for k in ("ending","lens")} for s in previous}
 
 
-def run(story, args):
-    from directed_video import episode_guides
+def run(story,args):
+    from takefive.director import acceleration
+    with acceleration(getattr(args,"gpu_layers",0)):
+        return produce(story,args)
+
+
+def produce(story, args):
+    from contextlib import nullcontext
+    from takefive.director import LAYERS
+    from episode_guides import episode_guides
     from make_film import choose_takes, exclusive, inputs_signature
     started = time.monotonic()
     runtime = ROOT/"runtime"
@@ -240,7 +249,18 @@ def run(story, args):
     else:
         previous = current(folder.parent/f"e{args.episode-1:02}") if args.episode>1 else None
         base = None
-    plan, sources = compile_script(story,args,previous,len(base[2]["shots"]) if base else 0)
+    if getattr(args,"director_model",None)=="local":
+        args.scene_director = True
+    if getattr(args,"reuse_unchanged",False) and not args.reuse_direction:
+        args.reuse_direction = current(folder)/"director.json"
+    def planning_slot():
+        if not LAYERS.get():
+            return nullcontext()
+        queue = WORK/"story-gpu"
+        queue.mkdir(parents=True,exist_ok=True)
+        return exclusive(queue)
+    with planning_slot():
+        plan, sources = compile_script(story,args,previous,len(base[2]["shots"]) if base else 0)
     framing = bind_shots(plan,args)
     plan["engine"] = getattr(args,"engine",None) or ("batch" if args.preview and not getattr(args,"classic_timing",False) else "safe")
     plan["align_words"] = getattr(args,"align_words",False)
@@ -249,9 +269,10 @@ def run(story, args):
         raise ValueError("--reuse-unchanged requires --scene-director and --reuse-direction")
     if getattr(args,"scene_director",False):
         from takefive.scene_director import direct
-        if args.reuse_direction and args.director_model:
+        if args.reuse_direction and args.director_model and args.director_model!="local":
             raise ValueError("Choose saved direction or a model")
-        notes = direct(plan,args)
+        with planning_slot():
+            notes = direct(plan,args)
     elif getattr(args,"reuse_direction",None):
         if getattr(args,"director_model",None):
             raise ValueError("Choose either --reuse-direction or --director-model")
@@ -311,7 +332,7 @@ def run(story, args):
     review_faces = bool(sync) or (runtime/"sync"/"python.exe").is_file()
     signature = digest(inputs_signature(runtime),checksum(Path(__file__)),checksum(Path(performance.__file__)),sync,
                        dialogue_model, [checksum(p) for p in (performance.REVIEW,performance.REVIEW.with_name("review_camera.py"))] if review_faces else None,
-                       checksum(Path(__file__).with_name("directed_video.py")),
+                       checksum(Path(__file__).with_name("episode_guides.py")),
                        [checksum(ROOT/"takefive"/file) for file in ("screenplay.py","casting.py","extension.py","voices.py","alignment.py")])
     key = digest("episode-v1",story,plan,args.seed,style,args.preview,signature,retakes,restages,guide_hashes,
                  blocking.version(),edited,checksum(args.blend) if args.blend else None,sorted(forced),

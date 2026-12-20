@@ -1,4 +1,6 @@
-"""Turn a story into cast, locations, and a shot list with the bundled CPU language model."""
+"""Turn a story into cast, locations, and a shot list with a local language model."""
+from contextlib import contextmanager
+from contextvars import ContextVar
 import json
 import os
 from pathlib import Path
@@ -9,6 +11,24 @@ from itertools import combinations
 from .script import ROOT, binary, digest, dump, file_stamp
 from .production import staging
 from .screenplay import PROP_ID, prop_ids
+
+
+LAYERS = ContextVar("takefive_gpu_layers",default=0)
+
+
+@contextmanager
+def acceleration(layers):
+    if not 0<=layers<=999:
+        raise ValueError("Choose 0 to 999 layers for the local planner")
+    token = LAYERS.set(layers)
+    try:
+        yield
+    finally:
+        LAYERS.reset(token)
+
+
+def local_model():
+    return Path(os.environ.get("TAKEFIVE_MODEL", ROOT/"runtime"/"planner.gguf"))
 
 
 def record(**fields):
@@ -56,9 +76,12 @@ def clean(value):
 
 
 def ask(system, user, schema, seed, directory, tokens, check):
-    model = Path(os.environ.get("TAKEFIVE_MODEL", ROOT/"runtime"/"planner.gguf"))
+    model = local_model()
     exe = binary("llama-completion")
-    key = digest("director-v1",system,user,schema,seed,file_stamp(model),file_stamp(exe))
+    layers = LAYERS.get()
+    stop_thinking = "qwen3" in model.name.casefold()
+    config = [layers,stop_thinking] if layers or stop_thinking else []
+    key = digest("director-v1",system,user,schema,seed,file_stamp(model),file_stamp(exe),*config)
     directory.mkdir(parents=True,exist_ok=True)
     target = directory/(key+".json")
     if target.exists():
@@ -70,8 +93,10 @@ def ask(system, user, schema, seed, directory, tokens, check):
         dump(scratch/"schema.json",schema)
         for attempt in range(3):
             prompt = f"<|im_start|>system\n{system}<|im_end|>\n<|im_start|>user\n{message}<|im_end|>\n<|im_start|>assistant\n"
+            if stop_thinking:
+                prompt += "<think>\n\n</think>\n\n"
             (scratch/"prompt.txt").write_text(prompt,encoding="utf-8")
-            result = subprocess.run([exe,"-m",str(model),"-ngl","0","-t","6","-c","8192","-n",str(tokens),
+            result = subprocess.run([exe,"-m",str(model),"-ngl",str(layers),"-t","6","-c","8192","-n",str(tokens),
                                      "--temp","0","--seed",str(seed),"-no-cnv","--no-display-prompt","--no-warmup",
                                      "-jf",str(scratch/"schema.json"),"-f",str(scratch/"prompt.txt")],
                                     capture_output=True,timeout=900)
