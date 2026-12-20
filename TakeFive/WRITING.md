@@ -113,3 +113,28 @@ For a longer episode, keep the same paragraph format. Give each speaking shot on
 Use the [screenplay format](README.md#write-the-script) for multiple lines per shot, precise holds or dialogue over a cut. You can give that format and the [minute-long example](examples/spare-key/03.txt) to a writing model. In a screenplay, put `Holder room_key: Theo` on a separate line **before** the first shot where Theo has it. Keep the same ID in the action. The launcher handles both formats.
 
 If a run stops, read the named shot and reason in the window. Fix a typo or simplify that shot in the text, then rerun the same file. The last good movie stays available. [Advanced controls](README.md#choose-what-to-render) let you keep a particular performance, replace one recording or change a single camera.
+
+## Return to the same room
+
+Give each room one name. Reuse it on the scene heading and in sequels.
+TakeFive picks a Blender layout from the location. For more control, specify
+one of `bedroom`, `corridor`, `reception`, `kitchen`, `office`, `counter`,
+`street` or `neutral`. An optional size sets the prop's physical width,
+depth and height in the Blender rehearsal. The final video can vary.
+
+~~~text
+Location Loft: A bakery kitchen with green cupboards and a marble island.
+Kit Loft: kitchen
+Prop note: A cream envelope with a red seal.
+Size @note: 16 x 1 x 10 cm
+Holder note: Loft
+
+INT. Loft
+Camera: insert, locked overhead
+The @note lies under the pendant light.
+~~~
+
+Use `--speech-handles all` to give H3 extra frames to start and finish
+speaking. The editor removes those frames, keeping the scheduled pauses.
+Preview jobs now group takes by model. Use `--engine safe` to release
+weights between prompts on a machine short of memory.

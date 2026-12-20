@@ -4,7 +4,8 @@ import subprocess
 import json
 
 from takefive.script import binary, digest
-from takefive.screenplay import tag
+from takefive.screenplay import active_cast, tag
+from steering.rooms import SURFACES, scene_order
 
 
 CAMERAS = {"close":"eye-level close-up","medium":"medium shot","wide":"wide establishing shot",
@@ -98,15 +99,14 @@ def dialogue_direction(shot, labels, setting, style, lines, start, end, guided):
 
 
 def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None):
-    """Use a single staged reference for each returning reception camera."""
+    """Register openings and requested endpoints to the same physical stage."""
     shots = stills["shots"]
     layouts = {}
     previous = None
     manifest = json.loads((project/"blocking"/"guides.json").read_text())["shots"]
     for shot in stage["shots"]:
         place = shot["set"]
-        if not notes and not re.search(r"\b(?:reception|front) desk\b",stage["sets"][place]["description"],re.I):
-            continue
+        room = stage["sets"][place]
         name,cam = shot["id"],shot["camera"]
         if not notes and cam["view"]=="insert" and not shot.get("slide"):
             continue
@@ -123,7 +123,7 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None)
         recipe["prompt"] = (f"Live action photograph. Image {index} is a staging diagram only. "
             "Use its camera angle, subject positions, scale and background layout. "
             "Replace every proxy with a real human and realistic materials. "+recipe["prompt"])
-        if cam["view"]=="wide" and len(shot["actors"])>1 and "front desk" in shot["script"].lower():
+        if cam["view"]=="wide" and len(shot["actors"])>1 and room.get("kit")=="reception":
             # The establishing plate has its own perspective. Replace it with
             # the actual shared set layout, keeping the cast image indices.
             recipe["references"] = [layouts[key],*recipe["references"][1:-1]]
@@ -133,7 +133,7 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None)
                 "of the people, the empty floor between them and the long horizontal counter across the back wall.")
         if shot.get("slide"):
             recipe["prompt"] = (f"Recreate image {index} as a realistic overhead photograph with the exact "
-                "object from image 1. Entire frame is flat walnut wood. "
+                f"object from image 1. Entire frame is flat {SURFACES[room.get('kit','neutral')]}. "
                 +shot["script"]+" Macro cinematography, soft amber lighting, realistic anatomy.")
         if notes:
             if (previous and previous["set"]==place and previous["camera"]==cam and
@@ -205,7 +205,9 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
     for prop,p in state["props"].items():
         still("prop_"+tag(prop),f"A single prop photograph, {p['appearance']}. Plain neutral backdrop.",
               size=[512,512])
+    groups = active_cast(plan["shots"])
     for i,shot in enumerate(plan["shots"]):
+        roles = scene_order(plan,groups[i])
         key = shot["id"]
         location = "set_"+tag(shot["place"])
         setting = state["places"][shot["place"]]["appearance"]
@@ -250,12 +252,14 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
             motion["cast_crops"][ref] = [0,0,1,1]
         framing = CAMERAS[shot["camera"]]
         if len(shot["visible"])==1:
-            side = list(people).index(shot["visible"][0])%2
+            side = roles.index(shot["visible"][0])%2
             gaze = "right" if side==0 else "left"
+            if len(roles)==2 and shot.get("direction") and not shot.get("classic"):
+                gaze = "left" if side==0 else "right"
+            if explicit := re.search(r"\bgaze (left|right)\b",(shot.get("lens") or "").lower()):
+                gaze = explicit[1]
             framing += (f", one person in a vertical composition, looking slightly to camera {gaze}, "
                         "both eyes and lips clear, space above head, natural three-quarter view")
-            if "gaze left" in (shot.get("lens") or "").lower():
-                gaze = "left"
             if shot.get("coverage"):
                 gaze = "left" if side==0 else "right"
                 framing = f"{CAMERAS[shot['camera']]}, candid three-quarter view, looking screen {gaze} at the other actor beyond camera, away from lens"
@@ -270,11 +274,11 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
         descriptions = " ".join(f"Image {j+2}: {label}." for j,label in enumerate(labels))
         if shot.get("coverage")=="pair":
             # The camera stays on the same side of the axis as the singles.
-            order = sorted(range(2),key=lambda j:list(people).index(shot["visible"][j]))
+            order = sorted(range(2),key=lambda j:roles.index(shot["visible"][j]))
             right,left = order
             refs = [location,cast[left],cast[right],*cast[2:]]
             props = " ".join(f"Image {i+4} supplies {label}." for i,label in enumerate(labels[2:]))
-            still(key,f"Two people in profile facing each other across a table. "
+            still(key,f"Two people in profile facing each other. "
                   f"On the LEFT facing right is image 2, {labels[left]}. "
                   f"On the RIGHT facing left is image 3, {labels[right]}. "
                   f"{props} {shot['opening']} Image 1 gives the room and light. "
@@ -284,7 +288,7 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
             listener = people[shot["partner"]]
             shoulder = listener["portrait"]
             outfit = shot["foreground"]
-            if listener["wardrobe"]:
+            if shot.get("costumes",{}).get(shot["partner"],listener["wardrobe"]):
                 shoulder = still(f"look_{tag(shot['partner'])}_{digest(outfit)[:10]}",
                     f"Dress the person in image 1 in this exact outfit: {outfit}. Preserve the face, "
                     f"age and hair of image 1 exactly. {listener['appearance']}. One waist-up photograph, "
@@ -311,7 +315,7 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
             photos[key]["seed"] = seed_for(seed,"coverage",digest(location,cast,shot["camera"]))
         elif shot["camera"]=="insert" and not shot["visible"] and cast:
             if re.search(r"\bslides?\b.*\bacross\b",shot["action"],re.I):
-                setting = "Directly overhead. The countertop fills every edge. One key lies flat on the wood between two hands."
+                setting = "Directly overhead. The tabletop fills every edge. The object lies flat between two hands."
             elif "overhead" in (shot.get("lens") or "").lower():
                 setting = "Top-down flat lay, only the object and tabletop fill the entire frame. Empty edges."
             objects = " ".join(f"Image {j+1}: {label}." for j,label in enumerate(labels))

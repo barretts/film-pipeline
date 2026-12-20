@@ -67,6 +67,8 @@ def setup_actors(shot, room, previous, distance):
             target = result[face]["path"][-1]
         elif (shot["set"],face) in previous and face!=name:
             target = previous[(shot["set"],face)]["position"]
+        elif a["b"].get("other_mark") and face not in ("front","carry","left","right","door","work"):
+            target = marks[a["b"]["other_mark"]]
         elif face=="work" and a["b"]["action"]=="lean" and "microphone" in room["props"]:
             target = room["props"]["microphone"]
         elif face in ("door","work"):
@@ -391,7 +393,14 @@ def measure_composition(scene, camera, shot, first):
         for name in shot["actors"]:
             rig = bpy.data.objects[name]
             head = rig.pose.bones["head"]
-            people[name] = {"face":project(rig.matrix_world @ ((head.head+head.tail)*.5)),
+            # Measure from the animated head basis, including its turns toward a partner.
+            origin = rig.matrix_world @ ((head.head+head.tail)*.5)
+            forward = (rig.matrix_world @ head.matrix @ head.bone.matrix_local.inverted()).to_3x3() @ Vector((1,0,0))
+            sight = camera.matrix_world.translation-origin
+            yaw = math.atan2(sight.y,sight.x)-math.atan2(forward.y,forward.x)
+            people[name] = {"face":project(origin),"look":project(origin+forward*.25),
+                            "yaw_deg":round(math.degrees(math.atan2(math.sin(yaw),math.cos(yaw))),2),
+                            "mark":[round(c,3) for c in rig.matrix_world.translation],
                             "top":project(rig.matrix_world @ head.tail),
                             "shoulders":[project(rig.matrix_world @ rig.pose.bones["upper_arm."+arm].head)
                                          for arm in ("L","R")]}
@@ -402,7 +411,7 @@ def measure_composition(scene, camera, shot, first):
 
 
 def main():
-    planfile, destination, mode = sys.argv[sys.argv.index("--")+1:]
+    planfile, destination, mode, *flags = sys.argv[sys.argv.index("--")+1:]
     plan,dest = json.loads(Path(planfile).read_text(encoding="utf-8")),Path(destination).resolve()
     scene = bake(plan,dest) if mode=="build" else bpy.context.scene
     if scene.render.engine!="CYCLES" or scene.cycles.device!="CPU" or scene.render.compositor_device!="CPU":
@@ -416,9 +425,17 @@ def main():
             raise ValueError(f"{s['id']}: the plan places the cut on frame {first}, the scene has it on {cut.frame}")
         timeline[s["id"]] = {"start":first,"end":first+s["frames"]-1,"actors":list(s["actors"]),
                              "camera":cut.camera.name,"set":s["set"],"script":s["script"]}
-        if s["camera"].get("coverage") or s.get("slide"):
+        if "dialogue" in s or s["camera"].get("coverage") or s.get("slide"):
             timeline[s["id"]]["projection"] = measure_composition(scene,cut.camera,s,first)
         first += s["frames"]
+    if "preflight" in flags:
+        from rooms import framing_error
+        for shot in plan["shots"]:
+            cam = shot["camera"]
+            if (cam.get("coverage") or (shot.get("props") and cam["view"]=="insert")) and framing_error(
+                    shot,timeline[shot["id"]]["projection"]):
+                (dest/"preflight.json").write_text(json.dumps(timeline),encoding="utf8")
+                return
     scene.frame_set(0)
     if scene.frame_end!=first-1:
         raise ValueError("The scene and plan must cover the same number of frames")

@@ -93,11 +93,11 @@ def audit(dest, plan):
     return report
 
 
-def build(plan, out, blend=None, *, soundtrack=None):
+def build(plan, out, blend=None, *, soundtrack=None, preflight=False):
     validate(plan)
     blender = binary("blender")
     version = subprocess.check_output([blender,"--version"],text=True).splitlines()[0]
-    sources = [HERE/n for n in ("film.py","guide_bundle.py","sets.py","blender_film.py","blender_stage.py")] + [ROOT/"takefive"/"stage.py"]
+    sources = [HERE/n for n in ("film.py","guide_bundle.py","sets.py","rooms.py","blender_film.py","blender_stage.py")] + [ROOT/"takefive"/"stage.py"]
     levels = {}
     if soundtrack:
         from takefive.audio import read_wav
@@ -132,12 +132,16 @@ def build(plan, out, blend=None, *, soundtrack=None):
             cmd.append(str(tmp/"stage.blend"))
         cmd.extend(["--python-exit-code","1","--python",str(HERE/"blender_film.py"),
                     "--",str(tmp/"plan.json"),str(tmp),"existing" if blend else "build"])
+        if preflight:
+            cmd.append("preflight")
         log = tmp/"blender.log"
         with log.open("wb") as stream:
             result = subprocess.run(cmd,cwd=userdir,env=env,stdout=stream,stderr=subprocess.STDOUT)
         if result.returncode:
             shutil.copyfile(log,out/"last-blender-error.log")
             raise RuntimeError(log.read_text(encoding="utf-8",errors="replace")[-3000:])
+        if preflight and (tmp/"preflight.json").exists():
+            return None,{"projection":json.loads((tmp/"preflight.json").read_text(encoding="utf8"))}
         encode(tmp/"clay",tmp/"draft.mp4",plan)
         encode(tmp/"depth",tmp/"depth.mp4",plan)
         report = audit(tmp,plan)

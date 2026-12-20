@@ -25,7 +25,7 @@ from takefive.story_audio import write_performances
 def options(cli):
     group = cli.add_argument_group("Vertical episodes")
     group.add_argument("--align-words",action="store_true",help="Time word cuts and caption phrases with local Whisper")
-    group.add_argument("--engine",choices=["safe","batch"],default="safe",help="Group H3 jobs and retain models with batch")
+    group.add_argument("--engine",choices=["safe","batch"],help="Group H3 jobs with batch (preview default), or release between shots with safe")
     group.add_argument("--guided-quality",choices=["standard","detail"],default="standard",help="Six-step guided dialogue experiment")
     group.add_argument("--classic-timing",action="store_true",help="Replay original Piper pacing and ordinal seeds")
     group.add_argument("--quiet-guide",action="store_true",help="Keep proxy lips at rest in Blender steering")
@@ -37,7 +37,7 @@ def options(cli):
     group.add_argument("--director-budget",type=float,default=0.,help="Cumulative USD limit for scene direction including prior camera receipts")
     group.add_argument("--sample-lora",type=Path,help="Compare one local H3 .safetensors adapter on --sample only")
     group.add_argument("--speech-handles",action="append",default=[],metavar="SHOT",
-                       help="Render extra head and tail around native dialogue and trim to the edit")
+                       help="Render extra animation around native dialogue and trim to the edit. Use a shot, beat or all.")
     group.add_argument("--reuse-unchanged",action="store_true",help="Keep matching saved decisions and replan affected beats locally")
     group.add_argument("--reuse-direction",type=Path,help="Keep lenses and pose notes from a previous director.json with matching cuts")
     group.add_argument("--director-key-file",type=Path,help="OpenRouter key or env file")
@@ -209,7 +209,8 @@ def camera_notes(plan,args):
               "background landmarks, clothing, skin tones and eyelines, only the camera changes sides. "
               "Use only visible people. Inserts show hands and object only. No dialogue or camera instructions in ending.")
     text = json.dumps({"shots":beats,"locations":{k:v["appearance"] for k,v in plan["state"]["places"].items()}})
-    result = director.ask(prompt,text,record(**fields),args.seed,WORK/"camera-notes",2048,check)
+    result = director.ask(prompt,text,record(**fields),args.seed,WORK/"camera-notes",2048,check,
+                          budget=getattr(args,"director_budget",0.))
     print("Camera plan usage",director.receipts[-1]["usage"].get("cost"),flush=True)
     return result
 
@@ -238,7 +239,7 @@ def run(story, args):
         base = None
     plan, sources = compile_script(story,args,previous,len(base[2]["shots"]) if base else 0)
     framing = bind_shots(plan,args)
-    plan["engine"] = getattr(args,"engine","safe")
+    plan["engine"] = getattr(args,"engine",None) or ("batch" if args.preview and not getattr(args,"classic_timing",False) else "safe")
     plan["align_words"] = getattr(args,"align_words",False)
     plan["guided_quality"] = getattr(args,"guided_quality","standard")
     if getattr(args,"reuse_unchanged",False) and not args.scene_director:
@@ -285,6 +286,11 @@ def run(story, args):
             raise ValueError("--sample-lora needs a single --sample shot")
         plan["sample_lora"] = h3.stage_adapter(runtime/"h3-models",args.sample,args.sample_lora)
     for name in getattr(args,"speech_handles",[]):
+        if name=="all":
+            for shot in plan["shots"]:
+                if any(line["mode"]=="onscreen" for line in shot["lines"]):
+                    shot["speech_handles"] = True
+            continue
         if name not in names:
             raise ValueError(f"Unknown speech shot {name}")
         plan["shots"][names.index(name)]["speech_handles"] = True
@@ -357,8 +363,10 @@ def run(story, args):
             print("Building the voiced Blender edit on CPU.",flush=True)
             generated = blocking.render(project,stage,args.blend)
             if not args.blend and not edited and (folder/"current.json").exists():
-                equivalents = reuse.stable_guides(current(folder),stage,generated,project)
-                generated.update(equivalents)
+                manifest = read_json(project/"blocking"/"guides.json")["shots"]
+                pictures = {k:project/"blocking"/v["picture"] for k,v in manifest.items()}
+                equivalents = reuse.stable_guides(current(folder),stage,pictures,project)
+                generated = {k:equivalents.get(k,v) for k,v in generated.items()}
             for source,staged in zip(plan["shots"],stage["shots"],strict=True):
                 if staged["camera"].get("fallback"):
                     source["coverage"] = "angled"

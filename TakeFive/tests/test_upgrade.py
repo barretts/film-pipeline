@@ -40,6 +40,46 @@ Bo: Are you sure?
 
 
 class UpgradeTests(unittest.TestCase):
+    def test_rooms_and_physical_scale_survive_continuation(self):
+        from steering.episode import stage_plan
+        scene = screenplay("Location Room: Old hotel\nKit Room: bedroom\nProp case: A suitcase\nSize @case: 34 x 9.5 x 50 cm\nINT. Room\nThe @case lies flat.")
+        next_plan = screenplay("INT. Room\nThe @case lies flat.\n\nEXT. Market\nEmpty street.",scene["state"])
+        stage = stage_plan(next_plan,{"starts":[0,48],"lengths":[48,48]},[])
+        self.assertEqual(stage["sets"]["Room"]["kit"],"bedroom")
+        self.assertEqual(stage["sets"]["Market"]["kind"],"street")
+        self.assertEqual(stage["props"]["case"]["size_cm"],[34,9.5,50])
+        for bad in ("Kit Room: kitchen","Kit Missing: office","Size case: 22x0x9 cm","Size case: 2 x 3 x 4 cm"):
+            with self.assertRaises(ValueError):
+                screenplay(bad+"\nINT. Room\nThat.",scene["state"])
+
+    def test_third_actor_uses_free_mark_and_script_cuff(self):
+        from steering.episode import stage_plan
+        from takefive.casting import cast
+        from story_pictures import episode_recipes,match_blocking
+        script = ("Cast Al (Ryan): Bald\nCast Cy (Ryan): Grey hair\nCast Bo (Kristin): Brown skin\n"
+                  "Location Suite: Hotel bedroom\nWardrobe Bo: Cobalt dress\nProp note: A folded note\n"
+                  "INT. Suite\nAl: Hi.\n\nBo: Listen.\n\nCamera: insert\nBo slides @note across to Al.\n\n"
+                  "EXT. Platform\nCy waits.")
+        plan = screenplay(script)
+        cast(plan,ROOT,{}, {})
+        direct(plan,SimpleNamespace(reuse_direction=None,director_model=None))
+        timing = {"starts":[0,48,96,144],"lengths":[48]*4}
+        stage = stage_plan(plan,timing,[])
+        a,b,c,d = stage["shots"]
+        self.assertEqual((a["actors"]["Al"]["from"],a["actors"]["Bo"]["from"]),("staff","work"))
+        self.assertEqual(b["actors"]["Bo"]["from"],"carry")
+        self.assertEqual(stage["sets"]["Suite"]["kit"],"bedroom")
+        self.assertEqual(stage["sets"]["Platform"]["kit"],"street")
+        self.assertEqual(c["cuffs"]["Bo"],dict(coat="235DB5",skin="855444"))
+        photos,motion,_ = episode_recipes(plan,timing,[],33,"film")
+        with tempfile.TemporaryDirectory() as tmp,patch("story_pictures.subprocess.run"):
+            path = Path(tmp)
+            (path/"blocking").mkdir()
+            dump(path/"blocking"/"guides.json",{"shots":{s["id"]:{"picture":"g"} for s in plan["shots"]}})
+            match_blocking(path,stage,photos)
+            self.assertIn("flat oak",photos["shots"]["shot003"]["prompt"])
+            self.assertIn("blocking_shot004",photos["shots"]["shot004"]["references"])
+
     def test_word_alignment_falls_back_on_invalid_alias_or_endpoints(self):
         from takefive.alignment import boundary
         line = dict(text="You held my hand.",cut_before="my hand.")

@@ -45,7 +45,7 @@ def prose_input(text, prior):
 def is_screenplay(text, prior=None):
     """A continuation may begin with just a line from a returning character."""
     markers = (r"^\s*(?:(?:INT|EXT)\.\s+|(?:Title|Camera|Hold|Cue)\s*:|"
-               r"(?:Cast|Wardrobe|Location|Prop|Holder|Voice|View|Pronounce)\s+[^:\n]+:)")
+               r"(?:Cast|Wardrobe|Location|Kit|Prop|Size|Holder|Voice|View|Pronounce)\s+[^:\n]+:)")
     if re.search(markers, text, re.I | re.M):
         return True
     return any(re.search(r"^\s*" + re.escape(role) + r"\s*(?:\([^()\n]+\))?\s*:", text, re.M)
@@ -213,17 +213,32 @@ def screenplay(text, prior=None, *, offset=0):
             if cue not in ("none","knock","door","footsteps","rain","wind","static","bell","click","typing"):
                 raise ValueError(f"Line {number} has unknown sound cue {value}")
             continue
-        declaration = re.fullmatch(r"(Cast|Wardrobe|Location|Prop|Holder|Voice|View|Pronounce)\s+(.+)", label, re.I)
+        declaration = re.fullmatch(r"(Cast|Wardrobe|Location|Kit|Prop|Size|Holder|Voice|View|Pronounce)\s+(.+)", label, re.I)
         if declaration:
             flush()
             kind, name = declaration[1].lower(), declaration[2].strip()
-            if kind in ("prop","holder"):
+            if kind in ("prop","holder","size"):
                 name = name.removeprefix("@")
             if kind == "cast":
                 person = re.fullmatch(r"(.+?)\s*\((\w+)\)",name)
                 if not person or person[2] not in VOICES:
                     raise ValueError(f"Line {number} needs Cast Name ({' or '.join(VOICES)})")
                 _declare(state,"people",person[1],value,person[2])
+            elif kind=="kit":
+                from steering.rooms import SURFACES
+                kit = value.lower()
+                place = state["places"].get(name)
+                if not place or kit not in SURFACES:
+                    raise ValueError(f"Line {number} needs an existing location and one of {', '.join(SURFACES)}")
+                if place.setdefault("kit",kit)!=kit:
+                    raise ValueError(f"Use a new location for a different layout of {name}")
+            elif kind=="size":
+                match = re.fullmatch(r"(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*cm",value,re.I)
+                size = [float(x) for x in match.groups()] if match else []
+                if name not in state["props"] or not size or not all(.1<=n<=200 for n in size):
+                    raise ValueError(f"Line {number} needs a declared prop and width x depth x height in cm (0.1 to 200)")
+                if state["props"][name].setdefault("size_cm",size)!=size:
+                    raise ValueError(f"Use a new prop ID for a different size of {name}")
             elif kind == "pronounce":
                 state.setdefault("pronunciations",{})[name] = value
             elif kind == "view":

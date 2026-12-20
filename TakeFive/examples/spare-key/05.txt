@@ -1,0 +1,70 @@
+Title: The Spare Key - The Night Clerk
+Cast Rose (bf_emma): A woman of forty with medium olive skin, hazel eyes, strong cheekbones and long black hair in a low bun.
+Wardrobe Rose: A midnight blue wool coat with a high collar and tiny pearl earrings.
+Kit Lobby: reception
+Kit Suite: bedroom
+Kit Corridor: corridor
+Size @key: 8 x 2 x 16 cm
+
+INT. Lobby
+View Rose: Wall only. Amber globe lamps and brass key hooks against the deep teal fluted reception wall, midnight.
+[beat:call]
+Camera: medium, locked three-quarter view
+Rose stands alone behind the counter, speaking into a telephone just below frame. Her eyes dart to the empty lobby.
+End frame: free
+Rose (low): June. Get away from that door.
+Hold: 2.7
+
+INT. Suite
+[beat:recognition]
+June freezes by the bedside, her chin rising a little.
+June (quietly): Rose? Where's my little boy?
+Hold: 2.7
+
+[beat:answer]
+Eli listens, horrified, looking toward the bedroom door. His lips stay closed.
+Camera: close, locked tripod
+Rose (radio): He's safe. I gave him a different name.
+Hold: 3.5
+
+[beat:twins]
+Camera: insert, fixed overhead on oak
+Two white hospital @bands lie side by side on the oak nightstand, one pink stripe, one blue.
+June (off): You took both my babies.
+Hold: 2.3
+
+[beat:taken]
+Eli turns his eyes to June. His jaw tightens.
+Eli (quietly): My father said he buried them.
+Hold: 2.9
+
+[beat:door]
+June looks sharply up at the sound.
+Cue: knock
+June (beat): Someone's outside.
+Hold: 2.25
+
+INT. Corridor
+[beat:lock]
+Camera: insert, tight on the brass lock, still
+The brass @key hangs from the lock in the walnut door. The scarlet diamond fob sways.
+Cue: click
+Rose (radio): That's your son.
+Hold: 2.35
+
+INT. Lobby
+[beat:warning]
+Rose lowers her chin and leans closer, desperate to be heard.
+Rose (slow): Whatever he tells you, [cut] don't let him in.
+Hold: 2.2
+
+INT. Suite
+[beat:late]
+June listens to the voice. Her eyes shift toward the unseen door.
+Camera: close, locked eye level
+Hold: 1.95
+
+[beat:open]
+Eli looks back at June, his face draining of color.
+Eli (beat, quietly): June. I already did.
+Hold: 2.75
