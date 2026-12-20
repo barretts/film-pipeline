@@ -48,6 +48,8 @@ def intent(shot, name, people):
         tail = re.split(r"[.;!?]", text[noun.end():])[0]
         action = next((mode for mode, pattern in ACTIONS.items()
                        if re.match(r"\s+(?:" + pattern + r")\b", tail, re.I)), "keep")
+        if re.search(r"\bturns? (?:the |his |her |their )?$",clause,re.I) and re.match(r"\s+over\b",tail,re.I):
+            action = "change"
     recipient = next((p for p in names_in(text, people) if p != giver), "")
     if action == "handoff" and not recipient:
         action = "keep"
@@ -111,8 +113,15 @@ def choices(plan):
                     states = states[-1:]
                 elif re.search(r"\b(?:shuts?|closes?)\b",words,re.I):
                     states = states[:1]
-                elif re.search(r"\b(?:flips?|turns? over)\b",words,re.I):
-                    states = [states[0] if fixed==states[-1] else states[-1]]
+                elif re.search(r"\b(?:flips?|turns?\b[^.;!?]*\bover)\b",words,re.I):
+                    # Respect a face-down starting model even on its first mention.
+                    states = [states[0] if hits[0]==states[-1] else states[-1]]
+                    if not fixed:
+                        hits = hits[:1]
+            # Batches are built before inference. Carry every unambiguous
+            # transition forward, including across the six-decision boundary.
+            if len(states)==1 and states[0]!="same":
+                assigned[name] = states[0]
             shapes = hits if name not in known or "asset" in notes else ["same"]
             known.add(name)
             schema = record(asset=choice(shapes), surface=choice(surfaces), side=choice(sides),

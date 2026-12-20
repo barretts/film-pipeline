@@ -70,6 +70,18 @@ The @book closes.
         self.assertEqual([s["objects"]["book"]["end"]["asset"] for s in plan["shots"]],
                          ["open_journal","journal"])
 
+    def test_repeated_flips_follow_current_face_across_batches_and_episodes(self):
+        for first in ("Asset mobile: phone_down\n",""):
+            plan = compile_story("Cast Ben (Ryan): Short hair\nProp mobile: A face down phone\n"+
+                                 first+"INT. Office\n"+ "\n\n".join(
+                                     ["Ben flips @mobile.", "Ben turns the @mobile over."]*3+
+                                     ["Ben turns over @mobile."]))
+            moves = [s["objects"]["mobile"] for s in plan["shots"]]
+            self.assertEqual(moves[0]["start"]["asset"],"phone_down")
+            self.assertEqual([m["end"]["asset"] for m in moves],["phone_up","phone_down"]*3+["phone_up"])
+            sequel = compile_story("INT. Office\nBen flips @mobile.",plan["state"])
+            self.assertEqual(sequel["state"]["props"]["mobile"]["physical"]["asset"],"phone_down")
+
     def test_holder_declarations_can_preassign_another_room(self):
         plan = compile_story("""Location Suite: Bedroom
 Prop note: A sealed envelope
