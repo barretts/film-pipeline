@@ -145,9 +145,15 @@ def _choose_takes(project,runtime,direction,seed,only,sharing):
         inspection["review"] = concerns(inspection)
         recipe = receipt["direction"]["shots"][name]
         return {"seed":recipe["seed"],"graph_key":shot["key"],"model":recipe.get("model","ref2va"),
-                "locked_camera":bool(recipe.get("locked_camera")),
+                "locked_camera":bool(recipe.get("locked_camera") or "Locked tripod camera." in recipe.get("prompt","")),
                 "sha256":checksum(path),"inspection":inspection,**activity[name]}
-    dialogue = check_dialogue_takes(project,runtime,direction,takes)
+    # A pinned take may have been recovered from a photograph. Review
+    # its actual camera without changing the recipe for any other take.
+    review = deepcopy(direction) if kept else direction
+    for name in kept.keys() & takes.keys():
+        if "locked_camera" in kept[name]:
+            review["shots"][name]["locked_camera"] = kept[name]["locked_camera"]
+    dialogue = check_dialogue_takes(project,runtime,review,takes)
     for name,path in takes.items():
         attempts[name] = [assess(name,path,plan,dialogue)]
         selected[name] = 0

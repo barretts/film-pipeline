@@ -202,7 +202,7 @@ if __name__=="__main__":
                 cli.error(f"Unknown shot {path.stem}")
             result.update(review(args.project,path,[path.stem]))
             shot = motion[path.stem]
-            locked = shot.get("locked_camera") or "Locked tripod camera." in shot.get("prompt","")
+            locked = shot.get("locked_camera","Locked tripod camera." in shot.get("prompt",""))
             still = args.project/"looks"/(path.stem+".png") if shot.get("hold_opening") else None
             result[path.stem]["camera"] = measure(path,locked,still=still,limit=result[path.stem]["frames"])
     elif args.openings:

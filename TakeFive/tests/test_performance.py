@@ -128,6 +128,30 @@ print(json.dumps([teeth,glare,outside,small,check([11,12,13]),check([11,12,14]),
             self.assertEqual(guided["prompt"],"Guided dialogue")
             self.assertNotEqual(guided["seed"],84)
 
+    def test_keeping_a_recovered_take_preserves_its_camera_review(self):
+        import make_film
+        from takefive.finishing import checksum
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory)
+            (project/"kept").mkdir()
+            clip = project/"kept"/"shot001.mp4"
+            clip.write_bytes(b"approved photo-driven take")
+            pinned = dict(sha256=checksum(clip),model="fl2va",locked_camera=True,seed=13,graph_key="saved")
+            dump(project/"kept.json",dict(takes={"shot001":pinned}))
+            direction = dict(shots={"shot001":dict(seed=13,model="ref2va",locked_camera=False)})
+            plan = dict(direction=direction,shots={"shot001":dict(frames=48,key="draft")})
+            with patch.object(make_film.h3,"prepare",return_value=(project,plan)), \
+                    patch.object(make_film.h3,"render_takes") as render, \
+                    patch.object(make_film,"inspect",return_value=dict(black=False,frozen=False,possible_cuts=[])), \
+                    patch.object(performance,"check_dialogue_takes",return_value={}) as audit:
+                takes = make_film.choose_takes(project,project,direction,22)
+            render.assert_not_called()
+            self.assertEqual(takes,{"shot001":clip})
+            self.assertTrue(audit.call_args.args[2]["shots"]["shot001"]["locked_camera"])
+            self.assertFalse(direction["shots"]["shot001"]["locked_camera"])
+            record = read_json(project/"take-selection.json")["attempts"]["shot001"][0]
+            self.assertEqual({k:record[k] for k in pinned},pinned)
+
     def test_native_retry_replaces_only_the_frozen_mouth_and_preserves_both_receipts(self):
         import make_film
         with tempfile.TemporaryDirectory() as directory:

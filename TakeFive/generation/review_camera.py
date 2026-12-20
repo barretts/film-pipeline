@@ -117,10 +117,11 @@ if __name__ == "__main__":
             takes = json.loads(selection.read_text(encoding="utf-8")) if selection.is_file() else {}
             for clip in sorted((src/receipt["edit"]/"shots").glob("*.mp4")):
                 shot = shots.get(clip.stem,{})
-                locked = shot.get("locked_camera",False) or len(shot.get("photo_frames",[])) > 1
+                locked = shot.get("locked_camera","Locked tripod camera." in shot.get("prompt",""))
                 if clip.stem in takes.get("selected",{}):
                     take = takes["attempts"][clip.stem][takes["selected"][clip.stem]]
-                    locked = locked or take.get("locked_camera",False)
+                    locked = take.get("locked_camera",locked)
+                locked = locked or len(shot.get("photo_frames",[])) > 1
                 still = src/"looks"/(clip.stem+".png") if shot.get("hold_opening") else None
                 print(clip.stem, json.dumps(measure(clip,locked,still=still)), flush=True)
         else:
