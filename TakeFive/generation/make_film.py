@@ -14,7 +14,7 @@ ROOT = HERE.parent
 sys.path.insert(0,str(ROOT))
 import h3
 import opening_frames
-from inspect_take import defects, inspect
+from inspect_take import concerns, defects, inspect, rank
 from story_pictures import STYLE, recipes, seed_for
 from takefive.director import draft
 from takefive.finishing import checksum, finish
@@ -109,16 +109,19 @@ def _choose_takes(project,runtime,direction,seed,only,sharing):
         shot = receipt["shots"][name]
         inspection = inspect(path,shot["frames"])
         if name in dialogue:
-            inspection["dialogue"] = dialogue[name]
+            inspection["dialogue"] = {k:v for k,v in dialogue[name].items() if k!="camera"}
+            if "camera" in dialogue[name]:
+                inspection["camera"] = dialogue[name]["camera"]
             if reason := dialogue[name].get("speech_warning"):
                 print(name,reason,flush=True)
+        inspection["review"] = concerns(inspection)
         return {"seed":receipt["direction"]["shots"][name]["seed"],"graph_key":shot["key"],
                 "sha256":checksum(path),"inspection":inspection,**activity[name]}
     dialogue = check_dialogue_takes(project,runtime,direction,takes)
     for name,path in takes.items():
         attempts[name] = [assess(name,path,plan,dialogue)]
         selected[name] = 0
-    flagged = [name for name in keys if any(defects(attempts[name][0]["inspection"]))]
+    flagged = [name for name in keys if any(rank(attempts[name][0]["inspection"]))]
     plans = [job]
     if flagged:
         print("Automatic second takes after picture and dialogue checks:",", ".join(flagged),flush=True)
@@ -126,7 +129,8 @@ def _choose_takes(project,runtime,direction,seed,only,sharing):
         for name in flagged:
             take = alternate["shots"][name]
             take["seed"] = seed_for(seed,"second-take",take.get("seed_id",name))
-            if attempts[name][0]["inspection"].get("dialogue",{}).get("speech_warning") and take.get("speech_retry"):
+            check = attempts[name][0]["inspection"]
+            if (check.get("dialogue",{}).get("speech_warning") or "speech timing" in concerns(check)) and take.get("speech_retry"):
                 take["prompt"] = take["speech_retry"]
         altjob, altplan = h3.prepare(project,looks,alternate,jobs,machine)
         plans.append(altjob)
@@ -135,7 +139,7 @@ def _choose_takes(project,runtime,direction,seed,only,sharing):
         for name,path in retries.items():
             choice = assess(name,path,altplan,dialogue)
             attempts[name].append(choice)
-            if defects(choice["inspection"]) < defects(attempts[name][0]["inspection"]):
+            if rank(choice["inspection"]) < rank(attempts[name][0]["inspection"]):
                 takes[name], selected[name] = path, 1
     report = {"plans":[str(p/"plan.json") for p in plans],"attempts":attempts,"selected":selected,
               "flagged_after_selection":[n for n in keys if any(defects(attempts[n][selected[n]]["inspection"]))]}

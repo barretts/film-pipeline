@@ -242,6 +242,7 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("path", type=Path, nargs="+", help="Episode revision directory, film.mp4 or its exported episode.mp4")
     cli.add_argument("--costs", action="store_true", help="Show selected job times and last run costs separately")
+    cli.add_argument("--html",action="store_true",help="Regenerate each local review.html alongside the master")
     cli.add_argument("--prop",help="Verify this prop's opening references and report the relevant cuts")
     cli.add_argument("--sheet",type=Path,help="Compare a prop across the supplied edits in one PNG or JPEG")
     args = cli.parse_args()
@@ -249,6 +250,11 @@ if __name__ == "__main__":
         cli.error("Choose a prop for the sheet with --prop")
     paths = [p.resolve() for p in args.path]
     results = [review(p,args.costs,args.prop) for p in paths]
+    if args.html:
+        from .dailies import write
+        for p,result in zip(paths,results,strict=True):
+            project = p if p.is_dir() else p.parents[2] if p.name=="episode.mp4" else p.parent
+            result["review"] = str(write(project,None if p.is_dir() else p))
     if args.sheet:
         prop_sheet(paths,results,args.sheet)
     print(json.dumps(results[0] if len(results)==1 else results, indent=2))

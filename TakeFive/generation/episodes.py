@@ -104,6 +104,9 @@ def deliver(project, args):
         if args.social or args.score:
             from takefive.social import export
             path = export(project,args.episode,overlay=args.social)
+        if (project/"scene.json").exists():
+            from takefive.dailies import write
+            print("Review",write(project,path),flush=True)
         publish(project)
     return path
 
@@ -307,7 +310,7 @@ def run(story, args):
     dialogue_model = None if sync else ("fl2va" if h3.installed_fl2va(runtime/"h3-models") else "ref2va")
     review_faces = bool(sync) or (runtime/"sync"/"python.exe").is_file()
     signature = digest(inputs_signature(runtime),checksum(Path(__file__)),checksum(Path(performance.__file__)),sync,
-                       dialogue_model, checksum(performance.REVIEW) if review_faces else None,
+                       dialogue_model, [checksum(p) for p in (performance.REVIEW,performance.REVIEW.with_name("review_camera.py"))] if review_faces else None,
                        checksum(Path(__file__).with_name("directed_video.py")),
                        [checksum(ROOT/"takefive"/file) for file in ("screenplay.py","casting.py","extension.py","voices.py","alignment.py")])
     key = digest("episode-v1",story,plan,args.seed,style,args.preview,signature,retakes,restages,guide_hashes,
@@ -395,6 +398,8 @@ def run(story, args):
         if args.through=="plan":
             return project/"scene.json"
         if args.through=="guides":
+            from takefive.dailies import write
+            print("Review",write(project),flush=True)
             return project/"blocking"/"preview.mp4"
 
         queue = WORK/"story-gpu"
@@ -407,6 +412,8 @@ def run(story, args):
             reuse.check_openings(project,baseline)
             library_action(args,project)
             if review:
+                from takefive.dailies import write
+                print("Review",write(project),flush=True)
                 print("Check the opening faces for",", ".join(review),flush=True)
                 if args.through=="film" and (not args.sample or args.sample in review):
                     raise ValueError("Use a closer single or --restage for "+", ".join(review))
@@ -416,6 +423,8 @@ def run(story, args):
                 takes = choose_takes(project,runtime,direction,args.seed,only=args.sample)
             flagged = read_json(project/"take-selection.json")["flagged_after_selection"]
             if flagged:
+                from takefive.dailies import write
+                print("Review",write(project),flush=True)
                 raise ValueError("Review the two saved takes and change --retake or --restage for "+", ".join(flagged))
             with measure(project,"speech") as acting:
                 takes = performance.perform(project,takes,runtime,sync)

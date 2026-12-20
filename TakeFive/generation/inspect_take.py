@@ -30,3 +30,21 @@ def inspect(path, expected):
 def defects(assessment):
     return (int(assessment["black"]),int(assessment["frozen"]),len(assessment["possible_cuts"]),
             int(bool(assessment.get("dialogue",{}).get("speech_warning"))))
+
+
+def concerns(assessment):
+    """Conservative reasons to compare a second take. Neither proxy proves a bad performance."""
+    speech = assessment.get("dialogue",{})
+    camera = assessment.get("camera",{})
+    issues = []
+    if (speech.get("voiced",0)>=24 and abs(speech.get("mouth_lag_frames",0))>=5
+            and speech.get("peak",0)>.50 and speech.get("peak",0)-speech.get("zero_lag",0)>.25):
+        issues.append("speech timing")
+    if (camera.get("inspect") and camera.get("corner_delta_p90",0)>18 and
+            (camera.get("max",1)>1.12 or camera.get("min",1)<.88)):
+        issues.append("locked camera drift")
+    return issues
+
+
+def rank(assessment):
+    return (*defects(assessment),len(concerns(assessment)))

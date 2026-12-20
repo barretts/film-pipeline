@@ -40,6 +40,46 @@ Bo: Are you sure?
 
 
 class UpgradeTests(unittest.TestCase):
+    def test_local_review_escapes_script_and_never_links_a_different_take(self):
+        from takefive.dailies import write,raw_take
+        from takefive.finishing import checksum
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            plan = screenplay("Title: <script>bad()</script>\nCast May (Kristin): Black hair\nINT. Bar\n[beat:truth]\nMay: It's <mine>!")
+            dump(folder/"director.json",plan)
+            dump(folder/"scene.json",plan)
+            dump(folder/"render.json",{"timing":{"starts":[0],"lengths":[24],"frames":24}})
+            (folder/"film.mp4").write_bytes(b"stub")
+            page = write(folder).read_text(encoding="utf8")
+            self.assertNotIn("<script>bad()",page)
+            self.assertIn("&lt;mine&gt;",page)
+            self.assertIn("--retake truth=",page)
+            outside = folder/"accepted/picture/shot001.mp4"
+            outside.parent.mkdir(parents=True)
+            outside.write_bytes(b"take")
+            self.assertIsNone(raw_take({"plans":[str(folder/"plan.json")]},0,"shot001",checksum(outside)))
+
+    def test_review_reports_ambiguous_mouth_tracking_and_zoom(self):
+        from takefive.dailies import evidence
+        shot = dict(visible=["Eli"],lines=[{"mode":"onscreen"}])
+        facts,flags = evidence(dict(dialogue=dict(multiple_faces=12,mouth_lag_frames=-6,peak=.73),
+                                    camera=dict(inspect="movement in locked shot")),shot)
+        self.assertIn("check extra face",flags)
+        self.assertIn("movement in locked shot",flags)
+        self.assertIn("watch sync",flags)
+
+    def test_conservative_second_take_preserves_good_motion(self):
+        from inspect_take import concerns, defects, rank
+        clean = dict(black=False,frozen=False,possible_cuts=[])
+        uncertain = dict(clean,dialogue=dict(voiced=30,peak=.58,zero_lag=.54,mouth_lag_frames=-6))
+        self.assertEqual(concerns(uncertain),[])
+        lag = dict(clean,dialogue=dict(voiced=35,peak=.78,zero_lag=.05,mouth_lag_frames=6))
+        self.assertEqual(concerns(lag),["speech timing"])
+        zoom = dict(clean,camera={"max":1.23,"corner_delta_p90":25,"inspect":"movement"})
+        self.assertLess(rank(clean),rank(zoom))
+        self.assertLess(rank(zoom),rank(dict(clean,frozen=True)))
+        self.assertFalse(any(defects(zoom)))
+
     def test_rooms_and_physical_scale_survive_continuation(self):
         from steering.episode import stage_plan
         scene = screenplay("Location Room: Old hotel\nKit Room: bedroom\nProp case: A suitcase\nSize @case: 34 x 9.5 x 50 cm\nINT. Room\nThe @case lies flat.")

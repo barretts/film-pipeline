@@ -21,8 +21,10 @@ def signal(path):
     return np.sqrt(np.mean(samples.reshape(-1,2000)**2,axis=1))
 
 
-def aperture(frame, mesh):
+def aperture(frame, mesh, faces=None):
     found = mesh.process(cv2.cvtColor(frame,cv2.COLOR_BGR2RGB)).multi_face_landmarks
+    if faces is not None:
+        faces.append(len(found or ()))
     if not found or len(found)!=1:
         return np.nan
     landmarks = found[0].landmark
@@ -114,14 +116,16 @@ def review(project, video, names):
     try:
         for name in names:
             rms = signal(project/(name+"-camera.wav"))
-            with mp.solutions.face_mesh.FaceMesh(max_num_faces=1,min_detection_confidence=.45) as mesh:
-                lips = []
+            with mp.solutions.face_mesh.FaceMesh(max_num_faces=2,min_detection_confidence=.45) as mesh:
+                lips,faces = [],[]
                 for _ in rms:
                     ok,frame = cap.read()
                     if not ok:
                         raise ValueError(f"Missing frames in {name}")
-                    lips.append(aperture(frame,mesh))
+                    lips.append(aperture(frame,mesh,faces))
             report[name] = summary(rms,np.array(lips))
+            report[name]["multiple_faces"] = faces.count(2)
+            report[name]["any_face"] = len(faces)-faces.count(0)
             print(name,json.dumps(report[name]),flush=True)
     finally:
         cap.release()
@@ -144,11 +148,19 @@ if __name__=="__main__":
     if args.shot and args.shot not in names:
         cli.error("Unknown shot")
     if args.takes:
+        import sys
+        sys.path.insert(0,str(Path(__file__).resolve().parent))
+        from review_camera import measure
+        cv2.setNumThreads(2)
+        motion = json.loads((args.project/"motion.json").read_text(encoding="utf8"))["shots"]
         result = {}
         for path in args.takes:
             if path.stem not in names:
                 cli.error(f"Unknown shot {path.stem}")
             result.update(review(args.project,path,[path.stem]))
+            shot = motion[path.stem]
+            locked = shot.get("locked_camera") or "Locked tripod camera." in shot.get("prompt","")
+            result[path.stem]["camera"] = measure(path,locked)
     elif args.openings:
         result = stage_report(args.project)
         print(json.dumps(result),flush=True)

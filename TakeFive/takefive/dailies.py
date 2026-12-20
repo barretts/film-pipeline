@@ -1,0 +1,182 @@
+"""Render a local review page from the same receipts used by production."""
+from html import escape
+import os
+from pathlib import Path
+import re
+from string import Template
+from urllib.parse import quote
+
+from .casting import read_json
+from .finishing import checksum
+from .production import staging
+from .script import WORK, digest
+
+
+def h(value):
+    return escape(str(value),quote=True)
+
+
+def url(project, path):
+    return quote(Path(os.path.relpath(path,project)).as_posix(),safe="/.-_")
+
+
+def raw_take(selection, index, name, expected):
+    """Do not link a stale or unrelated clip from an old receipt."""
+    if index>=len(selection.get("plans",[])):
+        return None
+    path = (Path(selection["plans"][index]).parent/"accepted"/"picture"/(name+".mp4")).resolve()
+    if path.is_relative_to((WORK/"story-motion").resolve()) and path.is_file() and checksum(path)==expected:
+        return path
+    return None
+
+
+def evidence(inspection, shot):
+    speech = inspection.get("dialogue",{})
+    cam = inspection.get("camera",speech.get("camera",{}))
+    warnings = list(inspection.get("review",[]))
+    for kind in ("black","frozen","possible_cuts"):
+        if inspection.get(kind):
+            warnings.append(kind.replace("_"," "))
+    if speech.get("speech_warning"):
+        warnings.append(speech["speech_warning"])
+    if cam.get("inspect"):
+        warnings.append(cam["inspect"])
+    if speech.get("multiple_faces",0)>=4 and len(shot["visible"])==1:
+        warnings.append("check extra face")
+    if len(shot["visible"])==2 and "multiple_faces" in speech and not speech["multiple_faces"]:
+        warnings.append("check two-shot")
+    facts = []
+    if any(l["mode"]=="onscreen" for l in shot["lines"]):
+        if "speech_span" in speech:
+            facts.append(f'Mouth range {speech["speech_span"]:.2f}')
+        else:
+            facts.append("Mouth range unavailable")
+        if "mouth_lag_frames" in speech:
+            lag = speech["mouth_lag_frames"]
+            facts.append(f'Lag estimate {lag:+d}f · peak {speech["peak"]:.2f}')
+            if abs(lag)>3:
+                warnings.append("watch sync")
+    if "end" in cam:
+        facts.append(f'Scale {cam["end"]-1:+.1%} · corners {cam["corner_delta_p90"]:.1f}')
+    elif cam.get("warning"):
+        facts.append(cam["warning"])
+    return facts,list(dict.fromkeys(warnings))
+
+
+def write(project, movie=None):
+    project = Path(project).resolve()
+    def optional(name):
+        path = project/name
+        return read_json(path) if path.is_file() else {}
+    run = optional("run.json")
+    plan = read_json(project/"director.json")
+    shots = read_json(project/"scene.json")["shots"]
+    clock = read_json(project/"render.json")["timing"]
+    selection = optional("take-selection.json")
+    changes = optional("changes.json").get("shots",{})
+    timeline = optional("blocking/timeline.json")
+    guides = optional("blocking/guides.json").get("shots",{})
+    rooms = optional("blocking.json").get("sets",{})
+    decisions = plan.get("scene_direction",{}).get("decisions",{})
+    motion = optional("motion.json").get("shots",{})
+    openings = optional("visible-faces.json")
+    state = optional("continuity.json") or plan["state"]
+    events = {r["id"]:r for r in optional("dialogue.json")}
+    draft = project/"blocking/preview.mp4"
+    movie = Path(movie).resolve() if movie else project/"film.mp4"
+    if not movie.is_relative_to(project) or not movie.is_file():
+        movie = draft
+    if not movie.is_file():
+        raise ValueError("Build the Blender rehearsal before reviewing the cuts")
+    sections,nav = [],[]
+    attention = 0
+    for shot,start,length in zip(shots,clock["starts"],clock["lengths"],strict=True):
+        name = shot["id"]
+        if not re.fullmatch(r"shot\d+",name):
+            raise ValueError("Invalid shot in the episode review")
+        beat = shot.get("beat_id","")
+        label = name if not beat or beat.startswith("auto.") else beat
+        details = [shot["place"],rooms.get(shot["place"],{}).get("kit",""),
+                   shot.get("coverage") or shot["camera"],motion.get(name,{}).get("model","ref2va")]
+        covers = timeline.get(name,{}).get("projection")
+        people = covers[1]["people"] if covers else {}
+        details += [f'{n} {b["yaw_deg"]:+.0f}°' for n,b in people.items() if "yaw_deg" in b and n in shot["visible"]]
+        details += [f'@{key} → {holder or "unassigned"}' for key,holder in shot.get("props",{}).items()]
+        lines = []
+        for line in shot["lines"]:
+            row = events.get(line["id"],{})
+            suffix = ""
+            if "cut_sample" in row:
+                at = (row["at_sample"]+row["cut_sample"])/48000
+                suffix = f' · cut at {at:.2f}s · {row.get("cut_method","estimated")}'
+            voice = "voices/"+line["id"]+".wav"
+            lines.append(f'<p><a href="{quote(voice)}" target="_blank">{h(line["speaker"])}</a> '
+                         f'<small>{h(line["voice"])} · {h(line["mode"]+suffix)}</small><br>{h(line["text"])}</p>')
+        warnings,links,figures = [],[],[]
+        for tag,caption in ((name,"Opening"),("end_"+name,"End")):
+            if (project/"looks"/(tag+".png")).is_file():
+                figures.append(f'<a href="looks/{tag}.png" target="_blank"><img loading="lazy" src="looks/{tag}.png" alt="{caption} frame">{caption}</a>')
+        guide = guides.get(name,{}).get("picture")
+        if guide:
+            path = (project/"blocking"/guide).resolve()
+            if path.is_relative_to(project) and path.is_file():
+                links.append(f'<a target="_blank" href="{url(project,path)}">Blender</a>')
+        chosen = selection.get("selected",{}).get(name)
+        rows = selection.get("attempts",{}).get(name,[])
+        take = rows[chosen] if chosen is not None else {}
+        facts,flags = evidence(take.get("inspection",{}),shot)
+        warnings.extend(flags)
+        if warning := openings.get(name,{}).get("warning"):
+            warnings.append(warning)
+        if take:
+            facts.insert(0,f'{take["source"]} · {take["seconds"]:.1f}s')
+        for i,row in enumerate(rows):
+            path = raw_take(selection,i,name,row["sha256"])
+            if path:
+                links.append(f'<a target="_blank" href="{url(project,path)}">Take {i+1}{" ✓" if i==chosen else ""}</a>')
+        warning = " · ".join(warnings)
+        attention += bool(warning)
+        cls = ' class="flag"' if warning else ""
+        nav.append(f'<a href="#{name}"{cls}>{name[4:]}</a>')
+        seed = int(digest("review",name,take.get("seed"))[:8],16)
+        notes = decisions.get(name,{})
+        why = ", ".join(changes.get(name,{}).get("why",[]))
+        sections.append(f'''<article id="{name}"{cls}>
+<div class="head"><h2>{name[4:]} &nbsp; {h(label if label!=name else shot["place"])}</h2>
+<button data-start="{start/24:.6f}" data-end="{(start+length)/24:.6f}">Play {start/24:.2f}–{(start+length)/24:.2f}s</button></div>
+<small>{h(" · ".join(str(x) for x in details if x))}</small>
+<div class="row"><div class="pictures">{"".join(figures)}</div><div class="text">
+<strong>{h(warning)}</strong><p>{h(shot["action"])}</p>{"".join(lines)}
+<small>{h(" · ".join(facts))}</small><p class="links">{" ".join(links)}</p></div></div>
+<details><summary>Direction and revision controls</summary>
+<p>{h(notes.get("reason","Written blocking"))} {h(shot.get("fallback",""))}</p>
+<p>{h(why or "No recorded change")}</p>
+<p>Append one option to the same episode command. A restage changes the opening. A retake keeps it.</p>
+<code>--retake {h(label)}={seed}</code><code>--restage {h(label)}={seed}</code>
+<p>Selected take SHA-256 for framing</p><code>{h(take.get("sha256","Pending"))}</code></details></article>''')
+    cast = []
+    for role,person in state["people"].items():
+        tag = person.get("portrait","")
+        if re.fullmatch(r"[a-z0-9_-]+",tag) and (project/"looks"/(tag+".png")).is_file():
+            cast.append(f'<a target="_blank" href="looks/{tag}.png"><img src="looks/{tag}.png" alt="">'
+                        f'{h(role)}<br><small>{h(person["voice"])}</small></a>')
+    header = "Rehearsal" if movie==draft else "Episode"
+    cost = " · ".join(f"{run[k]} {label}" for k,label in (("seconds_to_render","s render"),("gpu_board_wh","Wh GPU"),
+                     ("peak_board_mib","MiB peak")) if run.get(k) is not None)
+    html = Template(Path(__file__).with_name("dailies.html").read_text(encoding="utf8")).substitute(
+        title=h(plan["title"]),version=h(project.name),summary=h(f'{len(shots)} shots · {clock["frames"]/24:.2f}s · {attention} to inspect'),
+        movie=url(project,movie),draft=url(project,draft),nav="".join(nav),shots="".join(sections),
+        actors="".join(cast),cost=h(cost),header=header)
+    target = project/"review.html"
+    with staging(project) as temp:
+        (temp/target.name).write_text(html,encoding="utf8")
+        os.replace(temp/target.name,target)
+    return target
+
+
+if __name__=="__main__":
+    import argparse
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("revision",type=Path)
+    args = cli.parse_args()
+    print(write(args.revision))

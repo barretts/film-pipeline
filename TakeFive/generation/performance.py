@@ -21,9 +21,9 @@ def check_openings(project, runtime):
 
 
 def check_dialogue_takes(project, runtime, direction, takes):
-    files = [path for name,path in takes.items() if direction["shots"][name].get("model") in ("ref2va","fl2va")]
+    files = [path for name,path in takes.items() if (project/(name+"-camera.wav")).exists()]
     python = runtime/"sync"/"python.exe"
-    if not files or not python.is_file():
+    if not files or not python.is_file() or not (project/"motion.json").is_file():
         return {}
     with staging(project) as folder:
         path = folder/"mouths.json"

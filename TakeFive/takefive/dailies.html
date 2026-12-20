@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>$title · TakeFive review</title>
+<style>
+*{box-sizing:border-box}body{background:#101819;color:#edf3ea;margin:auto;max-width:1240px;font:16px/1.5 system-ui,sans-serif}
+main{display:grid;grid-template-columns:minmax(280px,35%) 1fr;gap:2rem;padding:1.4rem}
+h1,h2,p{margin:.45rem 0}h1{font:normal 1.75rem/1.15 Georgia,serif}h2{font-size:1.12rem;font-weight:600}
+aside{position:sticky;top:1rem;align-self:start}video{display:block;max-height:55vh;aspect-ratio:9/16;width:100%;background:#070d0d;margin:.8rem 0}
+a{color:#92dfcc;text-decoration-thickness:1px;text-underline-offset:3px}button,summary{cursor:pointer}
+small{color:#afc5c1}summary{color:#91d4c6;font-size:.9rem}nav,.head,.row,.pictures,.cast,.links{display:flex;gap:.7rem;flex-wrap:wrap}
+.head{justify-content:space-between;align-items:center;margin-bottom:.25rem}
+.text{flex:1 1 230px;min-width:0}.pictures,.cast{align-items:flex-start}.pictures{flex-wrap:nowrap}
+.pictures a,.cast a{display:grid;font-size:.8rem;text-decoration:none}.pictures img{width:clamp(84px,10vw,142px);aspect-ratio:9/16;object-fit:contain;background:#0b1011}
+.cast img{width:68px;height:84px;object-fit:cover}.cast{margin:1rem 0}
+nav{gap:.42rem;margin:1rem 0}nav a,button{color:#c7f0e4;background:#243a39;border:1px solid #456965;border-radius:5px;padding:.35rem .66rem;font:inherit;font-size:.85rem;text-decoration:none}
+button:hover,nav a:hover{background:#38635e}article{background:#1b282a;margin-bottom:1rem;border-left:3px solid #344548;border-radius:5px;padding:1rem;scroll-margin:1rem}
+.flag{border-color:#edb166}strong,nav a.flag{color:#ffc385}article:target{outline:1px solid #74cab7}.row,details{margin-top:.8rem}
+code{display:block;overflow-wrap:anywhere;color:#ead8b4;user-select:all}.links{gap:1rem}em{font-style:normal;text-transform:uppercase;color:#e9bb76;letter-spacing:.14em;font-size:.75rem}
+@media(max-width:780px){main{display:block;padding:1rem}aside{position:static}video{max-height:52vh}.pictures img{width:108px}}
+</style>
+<main><aside><em>TakeFive / $header</em><h1>$title</h1><small>$summary</small>
+<video controls playsinline preload="metadata" src="$movie"></video>
+<button id="full">Play through</button> &nbsp; <a href="$draft" target="_blank">Rehearsal</a>
+ &nbsp; <a href="input.txt" target="_blank">Script</a>
+<nav aria-label="Shots">$nav</nav><small>$version<br>$cost</small></aside>
+<section><em>Returning cast and voices</em><div class="cast">$actors</div>
+<details><summary>Reading the checks</summary>
+<p>Play a shot with sound or click a speaker for the isolated recording. Blender and raw take links are silent. The check mark identifies the selected take.</p>
+<p>Lag compares mouth opening with voice energy at 24 frames per second. Positive values mean later mouth motion. An actor moving toward the camera can change the scale estimate. Check flagged shots by eye and ear. Compare faces, hands and objects with adjacent shots.</p></details>
+<p><small>Amber marks a cut to inspect. Angles describe the Blender head relative to the camera.</small></p>
+$shots</section></main>
+<script>
+const film=document.querySelector('video');
+let end=Infinity;
+document.querySelectorAll('button[data-start]').forEach(button=>button.onclick=()=>{
+  end=Number(button.dataset.end);
+  film.currentTime=Number(button.dataset.start);
+  if(innerWidth<=780)film.scrollIntoView({block:'center'});
+  film.play();
+});
+function follow(){
+  if(!film.paused && !film.seeking && film.currentTime>=end){film.pause();end=Infinity}
+  requestAnimationFrame(follow);
+}
+document.querySelector('#full').onclick=()=>{end=Infinity;film.play()};
+follow();
+</script></html>
