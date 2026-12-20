@@ -11,7 +11,7 @@ from . import score
 from .audio import RATE, read_wav
 from .casting import read_json, verified
 from .finishing import checksum
-from .production import staging, verify_film
+from .production import probe, staging, verify_film
 from .script import binary, digest, dump
 
 HEADER = """[Script Info]
@@ -147,6 +147,14 @@ def export(project, episode, *, overlay=True):
     events = read_json(project/"dialogue.json")
     title = read_json(project/"scene.json")["title"]
     width,height = (720,1280) if media["width"]<540 else (1080,1920)
+    def verify_delivery(path):
+        checked = verify_film(path,media["frames"],width,height)
+        check_timestamps(path,media["frames"])
+        track = next(s for s in probe(path)["streams"] if s["codec_type"]=="audio")
+        if (track["time_base"]!=f"1/{RATE}" or int(track["start_pts"])!=0 or
+                int(track["duration_ts"])!=media["frames"]*(RATE//24)):
+            raise ValueError("The stereo soundtrack must start and end on the exact picture timeline")
+        return checked
     inputs = [receipt["sha256"],checksum(project/"mix.wav"),events,title,episode,
               checksum(Path(__file__)),checksum(Path(score.__file__))]
     key = digest(*inputs,overlay)
@@ -157,8 +165,7 @@ def export(project, episode, *, overlay=True):
         prior = read_json(report)
         if prior["key"]==key and all((folder/file).is_file() and checksum(folder/file)==sha
                                       for file,sha in prior["files"].items()):
-            verify_film(delivery,media["frames"],width,height)
-            check_timestamps(delivery,media["frames"])
+            verify_delivery(delivery)
             print("Reused verified social export.",flush=True)
             return delivery
     with staging(folder) as temp:
@@ -177,15 +184,17 @@ def export(project, episode, *, overlay=True):
             vf += ",ass=captions.ass"
         # The default 1 kHz movie clock truncates some 24 fps edits by 16
         # samples. Keep the MP4 edit list and both tracks on exact ticks.
+        # Dynamic loudnorm can return every sample but date its last block
+        # 50 ms late. Derive timestamps from the resampled PCM count.
+        af = loudness(temp/"stereo.wav")+f",aresample={RATE},asetpts=N/SR/TB"
         subprocess.run([binary("ffmpeg"),"-v","error","-xerror","-nostdin","-i",movie.resolve(),
                         "-i","stereo.wav","-map","0:v:0","-map","1:a:0","-vf",vf,
-                        "-af",loudness(temp/"stereo.wav"),"-ar","48000","-ac","2","-c:a","aac","-b:a","192k",
+                        "-af",af,"-ar","48000","-ac","2","-c:a","aac","-b:a","192k",
                         "-c:v","libx264","-pix_fmt","yuv420p","-crf","17","-preset","fast","-colorspace","bt709",
                         "-color_trc","bt709","-color_primaries","bt709","-movflags","+faststart",
                         "-movie_timescale",str(RATE),"-video_track_timescale","24000",
                         "-metadata","title="+title,"episode.mp4"],check=True,cwd=temp)
-        checked = verify_film(temp/"episode.mp4",media["frames"],width,height)
-        check_timestamps(temp/"episode.mp4",media["frames"])
+        checked = verify_delivery(temp/"episode.mp4")
         files = {file:checksum(temp/file) for file in outputs}
         dump(temp/"delivery.json",{"key":key,"episode":episode,"film":receipt["sha256"],"media":checked,
                                   "overlay":overlay,"titles":len(cues),"files":files,

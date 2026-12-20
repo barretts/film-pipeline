@@ -14,6 +14,23 @@ from takefive.social import captions, export, timestamp
 
 
 class DeliveryTests(unittest.TestCase):
+    def test_dynamic_loudness_cannot_extend_the_audio_track_by_50ms(self):
+        with tempfile.TemporaryDirectory() as work:
+            project = Path(work)
+            movie = project/"film.mp4"
+            frames = 90
+            save_wav(project/"mix.wav",np.sin(np.arange(frames*2000)*.03)*.12)
+            ffmpeg("-f","lavfi","-i","color=size=90x160:rate=24","-i",project/"mix.wav",
+                   "-t",str(frames/24),"-c:v","libx264","-threads","1","-c:a","aac",
+                   "-movie_timescale","48000",movie)
+            dump(project/"run.json",{"sha256":checksum(movie),"media":verify_film(movie,frames,90,160)})
+            dump(project/"dialogue.json",[])
+            dump(project/"scene.json",{"title":"A long tail"})
+            with patch("takefive.social.loudness",return_value="loudnorm=I=-16:TP=-1.5:LRA=9"):
+                delivered = export(project,1,overlay=False)
+            stream = next(s for s in probe(delivered)["streams"] if s["codec_type"]=="audio")
+            self.assertEqual((stream["start_pts"],stream["duration_ts"]),(0,frames*2000))
+
     def test_export_keeps_the_final_fractional_millisecond_on_both_tracks(self):
         from fractions import Fraction
         from takefive.review import check_timestamps
