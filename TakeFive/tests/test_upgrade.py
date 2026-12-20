@@ -344,6 +344,32 @@ class UpgradeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"--keep"):
                 bound(bad)
 
+    def test_director_trims_only_the_default_silent_prose_insert(self):
+        plan = screenplay("""Cast Lea (Kristin): Short curls
+Prop note: A sealed blue envelope
+INT. Kitchen
+Lea: This is yours.
+
+Camera: insert
+The @note lies flat on the counter.
+Hold: 5
+""")
+        def length(classic=False,**settings):
+            cut = deepcopy(plan)
+            insert = cut["shots"][1]
+            insert.update(settings)
+            direct(cut,SimpleNamespace(reuse_direction=None,director_model=None,classic_timing=classic))
+            return insert["seconds"]
+        self.assertEqual(length(),5)
+        self.assertEqual(length(planned_duration=True),2)
+        self.assertEqual(length(planned_duration=True,classic=True),5)
+        self.assertEqual(length(planned_duration=True,seconds=8),8)
+        self.assertEqual(length(planned_duration=True,cue="bell"),5)
+        self.assertEqual(length(planned_duration=True,action="A hand slides the note across the counter."),5)
+        self.assertEqual(length(planned_duration=True,stage_direction="The note lies still for five seconds."),5)
+        self.assertEqual(length(planned_duration=True,stage_direction="The note lies still until a hand lifts it."),5)
+        self.assertEqual(length(planned_duration=True,lines=[dict(plan["shots"][0]["lines"][0],mode="offscreen")]),5)
+
     def test_reframed_single_uses_the_same_wall_as_a_later_closeup(self):
         from takefive.director import reverse_views
         from story_pictures import episode_recipes

@@ -142,6 +142,11 @@ flat on the marble” in its own paragraph to keep faces out of the shot.
 A quoted line on an explicit insert plays offscreen. Use “in close-up” to
 keep the local director from widening an important reaction.
 
+The scene director gives a silent shot of one object at rest two seconds
+when the prose planner picks its shortest slot. With a screenplay,
+use `Hold: 5` to keep the picture up for at least five seconds. Dialogue
+that runs across a cut always gets enough time to finish.
+
 ## Longer scenes and precise directions
 
 Short lines now get a natural pause based on the recorded speech. Use

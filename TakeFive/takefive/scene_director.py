@@ -219,6 +219,17 @@ def local_direction(scene,schema,answer,targets,skill,seed):
     return result
 
 
+def short_insert(shot):
+    """Recognize a silent detail at rest in the prose planner's shortest slot."""
+    if (not shot.get("planned_duration") or shot["seconds"]!=5 or shot["camera"]!="insert"
+            or shot["visible"] or shot["lines"] or len(shot["props"])!=1 or shot["cue"]!="none"):
+        return False
+    action = shot.get("stage_direction") or shot["action"]
+    if re.search(r"\b(?:hands?|fingers?|holds?|lingers?|slow\w*|seconds?|then|until|slides?|moves?)\b",action,re.I):
+        return False
+    return bool(re.search(r"\b(?:lies?|lying|sits?|rests?|stationary|motionless|at rest)\b",action,re.I))
+
+
 def direct(plan,args):
     scene,schema,local = specification(plan)
     skill = SKILL.read_text(encoding="utf8")
@@ -303,6 +314,8 @@ def direct(plan,args):
                 if not s.get("view") and saved_view and focus not in room.get("views",{}):
                     s.update(view=saved_view["view"],countershot=saved_view["designed"])
                 s.setdefault("countershot",False)
+        if not getattr(args,"classic_timing",False) and short_insert(s):
+            s["seconds"] = 2
         if row["pacing"]!="written":
             for line in s["lines"]:
                 if line["delivery"]=="early":
