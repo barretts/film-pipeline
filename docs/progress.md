@@ -56,6 +56,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **E8 · Imported photos.** Checked a deliberately incompatible pair in `photo-trial/e01`. Forecast warned about the locked view in `ea44c2d9ed4e9942` before video. A pair taken from the same library shot cleared it in `63fc84ff9aaaa717` with both file hashes intact. The warning compares broad pixel changes and can also fire on a large lighting change. It never replaces the selected images. All 315 tests and the Studio JavaScript syntax check passed. Verification against the actual motion request follows separately.
 
+- **R4 · Keyboard.** Fixed the skip link losing the project on reload, kept focus through voice edits, named each Save and Revert action and loaded the line duration. A [keyboard pass](editable-production-results.md#editing-and-recovery) through a separate copy in Chrome found the intended line, changed and reverted the setting and reopened the project. Four Studio tests passed.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.

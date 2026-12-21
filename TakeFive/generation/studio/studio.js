@@ -90,10 +90,12 @@ async function library(){
 }
 function home(){
  player.pause();film=null;index=0;shotOnly=false
+ $('skip').hidden=true
  $('projects').value='';$('homeView').hidden=false;$('production').hidden=true
  history.replaceState(null,'',location.pathname)
 }
 on('home',e=>{e.preventDefault();home()})
+on('skip',e=>{e.preventDefault();$('desk').focus()})
 $('projects').onchange=handle(()=>openProject($('projects').value))
 on('reopen',async()=>{await library();if(film)await openProject(film.key,true)})
 async function openProject(key,preserve=false){
@@ -103,6 +105,7 @@ async function openProject(key,preserve=false){
  if(!preserve||film?.key!==item.key){index=0;section='Camera';$('find').value='';$('estimate').hidden=true}
  film=item;index=Math.min(index,film.shots.length-1)
  history.replaceState(null,'','#'+key)
+ $('skip').hidden=false
  $('projects').value=key
  $('production').hidden=false;$('homeView').hidden=true
  $('title').textContent=film.title
@@ -246,8 +249,15 @@ async function save(changes){
  film=await api('save',{...working(),changes})
  stageInfo()
  const pos=$('controls').scrollTop
+ const active=document.activeElement
+ const focus=$('controls').contains(active)&&active.closest('.row')?.querySelector('[data-field]')
  showControls()
  $('controls').scrollTop=pos
+ if(focus){
+  const entry=[...$('controls').querySelectorAll('[data-field]')].find(e=>
+   e.dataset.field===focus.dataset.field&&e.dataset.target===focus.dataset.target)
+  entry?.focus()
+ }
  message('Saved in '+film.key+'. Forecast to check what will change.')
 }
 function showEdits(){
@@ -336,7 +346,7 @@ function field(field,target,title,original='',choices=null,multiline=false,hint=
    try{
     const reply=await api('audition',{text,voice:entry.value})
     const audio=row.querySelector('audio')||el('audio')
-    audio.controls=true;audio.src=reply.audio;row.append(audio)
+    audio.controls=true;audio.setAttribute('aria-label','Voice audition for '+target);audio.src=reply.audio;row.append(audio)
     try{await audio.play()}catch(error){
      if(error.name==='NotAllowedError')message('Audition ready. Press Play below the voice selector.')
      else throw error
@@ -344,12 +354,19 @@ function field(field,target,title,original='',choices=null,multiline=false,hint=
    }finally{btn.disabled=false;btn.textContent='Audition'}
   }))
  }
+ for(const action of actions.querySelectorAll('button')){
+  action.setAttribute('aria-label',action.textContent+' '+title+' for '+target)
+ }
  return row
 }
 function pick(title,list,selected,update){
  const lab=el('label',title)
  const select=choose(list,selected)
- select.onchange=()=>{update(select.value);showControls()}
+ select.dataset.pick=title
+ select.onchange=()=>{
+  update(select.value);showControls()
+  Array.from($('controls').querySelectorAll('[data-pick]')).find(el=>el.dataset.pick===title)?.focus()
+ }
  lab.append(select)
  return lab
 }
@@ -404,7 +421,11 @@ function showControls(){
   if(!s.lines.length)add(el('p','This is a silent angle. Choose a spoken line in the shot list to change its performance.'))
   for(const l of s.lines){
    add(el('h3',l.speaker+' · '+(l.voice||l.source)))
-   if(l.audio){const a=el('audio');a.controls=true;a.src=l.audio;a.preload='none';add(a)}
+   if(l.audio){
+    const a=el('audio')
+    a.controls=true;a.preload='metadata';a.setAttribute('aria-label',l.speaker+' · '+l.text)
+    a.src=l.audio;add(a)
+   }
    add(field('line',l.id,'Words',l.text,null,true),
        field('line_voice',l.id,'Voice for this line',l.voice,catalog.voices),
        field('recording',l.id,'Use a recorded line'),

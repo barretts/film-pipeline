@@ -66,4 +66,4 @@ $py = '.\runtime\inference-env\Scripts\python.exe'
 & $py -B -m takefive.review --costs .\output\series\resume-trial\e01\d45678c054bc5ee3\film.mp4
 ~~~
 
-The browser test exercised the tabs, playback, voice preview, a saved edit, director advice and a 390 px viewport. A real writer and partner independently completing the exercise remains unverified.
+The local Chrome test exercised the tabs, playback, voice preview, a saved edit, director advice and a 390 px viewport. The first keyboard test found that skipping to the editor replaced the URL fragment with #desk and lost the project on reload. The repaired test used Tab and Enter to skip, open Voice, search for “pump four.”, select the matching shot, save and revert its voice and reload the same project. The [focused selector](../TakeFive/work/editable/studio-keyboard.png) has a visible outline. Chrome returned names for all 62 controls examined in this view. The voice preview measured 1.57 seconds. Independent use by the writer and partner and testing with screen readers remain unverified.
