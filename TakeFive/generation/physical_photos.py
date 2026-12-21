@@ -60,7 +60,21 @@ def departure(c,world,frame,place,picture,actor):
             picture["prompt"]+=f" Image {index} supplies the small object in the hand."
 
 
-def single(shot,frame,picture,actor,place,cast):
+def foreground(frame,clip,world):
+    """A counter cropped by the lower edge belongs in front of the actor, even in a close-up."""
+    from takefive.choreography import SURFACES
+    mark=clip["before"]["people"][clip["actor"]]
+    fixture=world["room"]["fixtures"].get(mark.get("station"),{})
+    if fixture.get("form") in SURFACES:
+        name=fixture["appearance"]
+        bounds=frame.get("walls",{}).get(name)
+        if bounds and bounds[2]<.12 and bounds[3]>.045 and bounds[1]-bounds[0]>.12:
+            return (f"Across the bottom edge in front of the actor is the same {name}. "
+                    "Match its finish, color and height in image 1. ")
+    return ""
+
+
+def single(shot,frame,picture,actor,place,cast,surface=""):
     """A listener named in the prose is quite often added to a reverse single by the photo model."""
     name = shot["physical"]["actor"]
     subject = frame["people"][name]
@@ -80,11 +94,11 @@ def single(shot,frame,picture,actor,place,cast):
     picture["references"] = [front,ref]
     picture["prompt"] = (
         f"One visible face, the actor from image 2. {actor['description']}. "
-        "Copy the real face, age, hairstyle, proportions and costume in image 2 precisely. "
+        "Copy the face, age, hairstyle, proportions, clothing, sleeves and collar in image 2 precisely. "
         "Recreate the camera and silhouette of the stand-in in image 1 as a realistic live action film still. "
         f"The subject is turned just slightly toward screen {direction}, both eyes and lips clearly visible. "
         f"Looking a little to the {direction} of the lens in conversation. {listener} "
-        f"Location: {place}. Behind the subject: {background(frame,place)}. Keep the low foreground surface in front of the actor. "
+        f"Location: {place}. {surface}Behind the subject: {background(frame,place)}. "
         "No background figures, crowds or passers-by. Preserve the visible walls. "
         "Soft practical illumination, cinematic 35mm color, shallow focus. No lettering or graphics.")
 
@@ -351,7 +365,7 @@ def dress(stage,stills,motion,projections):
             if shot["camera"].get("framing") in ("close","medium","shoulder") and c["metres"]<.1:
                 company = {k:dict(person,description=person["description"]+". Wearing "+shot.get("clothes",{}).get(k,""))
                            for k,person in stage["cast"].items()}
-                single(shot,frames[0],picture,actor,place,company)
+                single(shot,frames[0],picture,actor,place,company,foreground(frames[0],c,world))
                 continuity(shot,frames,picture,take,world)
             else:
                 picture["prompt"] = (f"On location in {place}. "+picture["prompt"]+

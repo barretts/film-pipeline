@@ -111,3 +111,13 @@ class VisualReview(unittest.TestCase):
         self.assertEqual(shot["physical"],{"contact":.48})
         with self.assertRaisesRegex(ValueError,"hidden"):
             episode.verify_framing(stage,timeline,True)
+
+    def test_small_foreground_uses_actual_furniture_and_disappears_outside_the_lens(self):
+        fixture=dict(form="counter",appearance="polished ivory counter")
+        world={"room":{"fixtures":{"bench":fixture}}}
+        c={"actor":"A","before":{"people":{"A":{"station":"bench"}}}}
+        frame={"walls":{"polished ivory counter":[0.,1.,0.,.18],"framed pictures":[.1,.54,.53,.8]}}
+        self.assertIn("polished ivory counter",physical_photos.foreground(frame,c,world))
+        self.assertEqual(physical_photos.background(frame,"studio"),"framed pictures at left")
+        del frame["walls"]["polished ivory counter"]
+        self.assertEqual(physical_photos.foreground(frame,c,world),"")

@@ -62,6 +62,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **G3 · Items beside the action.** Blender now checks actual visibility for inserts as well as faces. The payment view used to drop the design once another object was the subject. [Before, guide, after, scan](../TakeFive/work/editable/can-during-payment.jpg) shows a standing silver and teal can beside the reader in `24f31af1b60a7dbe`. The extra screen in the background remains unexplained by the guide. All nine shot pitches measured 5.14°–41.41°. Seven targeted tests and all 316 tests passed.
 
+- **G3 · Foreground.** A low counter in a close shot was disappearing from the description even though its top projected into frame. Dialogue now gets the visible fixture’s finish from the same room, with coverage limited by the projection. The [next rehearsal](../TakeFive/Projects/afterimage/e02/cut-01/rehearsal.mp4) retained the exact room, both marks, the envelope with Mara and six reference hashes. The camera sees the cream surface in five of the six speech views. All 317 tests passed. Actual photography remains a separate check.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.
