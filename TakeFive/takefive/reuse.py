@@ -140,6 +140,7 @@ def dependencies(project):
             "mix changes":[plan.get("editable_inputs",{}).get(field,{}).get(name)
                            for field in ("sfx","sfx_time")],
             "post crop":plan.get("editable_inputs",{}).get("crop",{}).get(name),
+            "cut shift":plan.get("editable_inputs",{}).get("cut_shift",{}).get(name),
             "guided quality":camera.get("guided_quality","standard") if direction.get("guide") and direction.get("model")=="ref2va" else None,
             "soundtrack":[checksum(project/"voices"/(line["id"]+".wav")) for line in shot["lines"]]
         }
@@ -153,7 +154,7 @@ def changes(before, after):
             result[name] = {"action":"new shot","why":["new shot"]}
             continue
         changed = [field for field,value in shot.items() if value!=before[name].get(field)]
-        picture = set(changed)-{"soundtrack","location","wardrobe","framing","prop","mix changes","post crop"}
+        picture = set(changed)-{"soundtrack","location","wardrobe","framing","prop","mix changes","post crop","cut shift"}
         action = "check render cache" if picture else "edit only" if changed else "reuse"
         result[name] = {"action":action,"why":changed}
     for name in before.keys()-after.keys():

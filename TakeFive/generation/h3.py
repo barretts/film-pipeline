@@ -228,6 +228,12 @@ def prepare(bundle, looks, direction, jobs, machine):
             key = digest("h3-content-v2",content_graph(graph,media),weights,providers,machine["tested_comfy_commit"])
             plan["shots"][name] = {"frames": frames, "guide_frames": length, "graph": graph,
                                    "output": output, "media": media, "key": key, "legacy_key":legacy}
+            # Saving the same batch before the trim doesn't change the content key or invalidate old takes.
+            if "edit_frames" in shot:
+                from takefive.handles import capture
+                extra=capture(graph,name)
+                if extra:
+                    plan["shots"][name]["capture"]=extra
         job = jobs/digest(plan)[:16]
         if not job.is_dir():
             (stage/"runs").mkdir()
@@ -325,12 +331,20 @@ def render_takes(job, plan, models, nodes, selected, *, activity=None,session=No
                 from takefive.allowance import job as budgeted
                 width=plan["direction"].get("camera_width",360)
                 estimate=round((18+.95*shot["guide_frames"])*(width/360)**1.7)
+                targets={shot["output"]: ("picture", name)}
+                capture=shot.get("capture")
+                if capture:
+                    targets[capture["output"]]=("full",name)
                 with budgeted("motion",name,estimate):
-                    result = engine.run(shot["graph"], {shot["output"]: ("picture", name)})[("picture", name)]
+                    pictures=engine.run(shot["graph"],targets)
+                    result=pictures[("picture",name)]
                 seconds = round(time.monotonic()-started,2)
                 if activity is not None:
                     activity[name] = {"source":"generated","seconds":seconds}
                 take = accept(result, cache/shot["key"], "picture", name, plan)
+                if capture:
+                    from takefive.handles import remember
+                    remember(take,pictures[("full",name)],capture)
                 dump(cache/shot["key"]/"cost.json", {"seconds":seconds, "frames":shot["guide_frames"]})
                 print("Saved", accept(take, job, "picture", name, plan), flush=True)
     takes = {name: saved(job, "picture", name) for name in selected}

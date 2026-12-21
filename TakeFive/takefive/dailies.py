@@ -165,6 +165,8 @@ def write(project, movie=None, *, selectors=None):
     target = review_path(project,movie)
     if not movie.is_relative_to(project) or not movie.is_file():
         movie = draft
+    if movie!=draft and (project/"cut-timing.json").exists():
+        clock=read_json(project/"cut-timing.json")
     if not movie.is_file():
         raise ValueError("Build the Blender rehearsal before reviewing the cuts")
     sections,nav = [],[]

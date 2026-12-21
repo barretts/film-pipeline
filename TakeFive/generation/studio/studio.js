@@ -367,7 +367,7 @@ function showControls(){
        field('recording',l.id,'Use a recorded line'),
        field('delivery',l.id,'Delivery',l.delivery,['early','tight','after_beat']),
        field('pause',l.id,'Pause before speech in seconds',l.pause??0))
-   if(index<film.shots.length-1)add(field('cut_before',l.id,'Cut to the next angle before these final words',l.across_cut||'',null,false,'Copy the exact tail of the line, including punctuation. Choose an angle where the listener stays silent.'))
+   if(index<film.shots.length-1)add(field('cut_before',l.id,'Cut to the next angle before these final words',l.cut_before||'',null,false,'Copy the exact final words with punctuation, or type off. The listener stays silent until their reply.'))
   }
   add(el('h3','Practical sound'),el('p',s.effects.map(e=>e.cue+' at '+(e.at_sample/48000).toFixed(2)+' s').join(', ')),
       local('sound','Effect',s.effects[0]?.cue||s.cue,catalog.cues),local('sfx','Replacement WAV'),
@@ -443,6 +443,12 @@ function showControls(){
   if(film.previous_cuts.length)add(local('keep','Use take from a finished film',film.published,film.previous_cuts.map(c=>[c.id,c.id===film.published?'Current · '+c.id:c.id]),false,'A kept take must agree with the sound and edit length.'))
   if(s.take)add(el('p','Chosen take · '+s.take.slice(0,16)))
  }else if(section==='Edit'){
+  if(index<film.shots.length-1){
+   const head=film.shots[index+1].handles?.head,tail=s.handles?.tail
+   const range=head!=null&&tail!=null?('Available from −'+head+' to +'+tail+' frames. '):'Forecast checks retained frames. '
+   add(local('cut_shift','Move the cut after this shot · frames',0,null,false,
+    range+'Negative shows the next angle earlier. Positive holds this one longer. Audio stays in place.'))
+  }
   add(local('hold','Shot duration in seconds',(s.frames/24).toFixed(3)),local('crop','Crop · left, top, width, height','0,0,1,1',null,false,'Fractions of a finished frame. This remains attached to the selected take.'),
       field('music','film','Background music'),field('gain','music','Music level',1),
       field('gain','effects','Effects level',1),field('gain','speech','Dialogue level',1))

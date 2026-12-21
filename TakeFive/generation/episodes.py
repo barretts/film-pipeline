@@ -511,7 +511,7 @@ def produce(story, args):
                             "prop_library.py","placement.py","prop_tracks.py","prop_direction.py","prop_photos.py")])
     if saved:
         signature = digest(signature,checksum(Path(project_edits.__file__)),checksum(saved/"director.json"),
-                           checksum(ROOT/"takefive/stage_edits.py"))
+                           checksum(ROOT/"takefive/stage_edits.py"),checksum(ROOT/"takefive/handles.py"))
     if plan.get("production"):
         signature = digest(signature,[checksum(ROOT/file) for file in (
             "takefive/production_plan.py","takefive/choreography.py","takefive/workshop.py","steering/production_stage.py",
@@ -649,8 +649,12 @@ def produce(story, args):
         dump(project/"motion.json",direction)
         baseline = args.edit_reference if saved else current(folder) if (folder/"current.json").exists() else None
         reuse.compare(project,baseline if baseline!=project else None,base)
+        shifts=plan.get("editable_inputs",{}).get("cut_shift",{})
         if saved:
             project_edits.forecast(project,baseline)
+            if shifts:
+                from takefive import handles
+                handles.cuts(names,timing,shifts,handles.retained(baseline))
         print(f'{len(names)} shots, {len(events)} lines, {timing["frames"]/24:.2f} seconds',flush=True)
         if args.through=="plan":
             return project/"scene.json"
@@ -718,7 +722,15 @@ def produce(story, args):
                 raise ValueError(f"{name} changed. Check the selected take before applying framing.")
         if framing:
             dump(project/"framing.json",framing)
-        cut = finish(project,project/"edits",takes,"TakeFive portrait episode / local H3",framing=framing)
+        handles_by_name={}
+        if editable and not base:
+            from takefive import handles
+            handles_by_name=handles.material(takes,names,timing)
+            dump(project/"handles.json",handles_by_name)
+        cut = finish(project,project/"edits",takes,"TakeFive portrait episode / local H3",framing=framing,
+                     shifts=shifts,handles=handles_by_name)
+        if shifts:
+            dump(project/"cut-timing.json",read_json(cut/"render.json")["timing"])
         shot_hashes = {p.stem:checksum(p) for p in (cut/"shots").glob("*.mp4")}
         if base:
             for old in base[2]["shots"]:

@@ -31,7 +31,13 @@ Each **Save** stores that control in the current folder. Look under **Saved edit
 | Staging and objects | **Set** shifts furniture, changes a prop reference, scale or grip, and shows who had it before and after contact. Use **Camera** for gestures, path points and the moment of contact. |
 | An angle | **Camera** changes the view, lens and movement. Or choose **Open in Blender**, find the shot marker, edit the camera and save `stage.blend` in place. Back in Studio choose **Refresh**. The saved Blender stage is used on the next render. |
 | A generated face, pose or movement | **Picture** compares guide and photograph. Change an opening or ending instruction, supply a replacement PNG or try a new photo seed. **Motion** changes the performance or its seed independently. Choose a retained shot from a previous movie if it still fits. |
-| Sound, framing or timing | **Voice** includes sound cues and the precise spoken words at which to cut. **Edit** includes shot length, music, mix levels and a crop tied to a verified take. |
+| Sound, framing or timing | **Voice** includes effects and the precise spoken words at which to cut. **Edit** includes picture cut position, shot length, music, mix levels and a crop tied to a verified take. |
+
+### Let the audience see a reaction before the line ends
+
+In conversations the director can select an L-cut. The voice continues into a shot of the listener. The incoming actor stays quiet until their reply. In **Voice**, enter the exact final words including punctuation to choose a different moment. Type `off` to stay on the speaker for the whole line. Changing the spoken boundary can change both takes.
+
+For a smaller adjustment, use **Edit → Move the cut after this shot**. Enter a signed number of frames at 24 fps. Try `+4` to hold the current angle for one sixth of a second longer, or `-3` to show the next reaction earlier. That trims the two views against their recorded spare frames, also called handles. Sound, actions and total runtime stay on the same clock. Forecast reports an exact shortage when you need more footage. Older speech takes may have no spare frames. Use **Shot duration** when you want the performance itself to last longer.
 
 **Forecast** builds a voiced guide, checks dependencies and reports which full shots may need generation. Review the forecast before expensive work. It is an estimate. Cache hits and automatic checks can change the final cost. **Sample shot** renders the current shot and any missing photographs. **Render changes** publishes the stage you selected. The last completed film remains available while you work. Reopen a project after a failed run, read the log, correct the reported condition and repeat the same operation. Repeating a fresh script with identical settings can also resume verified inputs. If you hit the local inference limit, raise the total number of minutes before resuming.
 

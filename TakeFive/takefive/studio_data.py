@@ -84,6 +84,7 @@ def costs(rev):
 
 
 def history(folder,info,media):
+    from .handles import published_timing
     rows={}
     for row in (info.get("origin"),*info.get("history",[]),info.get("published")):
         if row is None:
@@ -92,7 +93,7 @@ def history(folder,info,media):
             rev=revision(folder,{"latest":row})
             if (rev/"run.json").is_file() and (rev/"film.mp4").is_file():
                 rows[rev.name]=dict(id=rev.name,movie=media(rev/"film.mp4"),
-                                    timing=read_json(rev/"render.json")["timing"])
+                                    timing=published_timing(rev))
         except (OSError,KeyError,ValueError):
             continue
     return list(rows.values())
@@ -110,6 +111,7 @@ def read(key,media):
     photos=optional(rev,"opening-frames",{}).get("shots",{})
     motion=optional(rev,"motion",{}).get("shots",{})
     selection=optional(rev,"take-selection",{})
+    handles=optional(rev,"handles",{})
     dialogue=optional(rev,"dialogue",[])
     effects=optional(rev,"effects",[])
     contacts={c["shot"]:c for c in optional(rev,"contacts",[])}
@@ -142,7 +144,7 @@ def read(key,media):
                           guideMovie=media(rev/"blocking"/"guides"/(name+".mp4")),
                           comparison=inspection.get("observed"),evidence=media(rev/"visual"/(name+".jpg")),
                           opening=opening,ending=ending,motion=take,seed=selected.get("seed"),
-                          take=selected.get("sha256"),attempts=len(attempts)))
+                          take=selected.get("sha256"),handles=handles.get(name,{}),attempts=len(attempts)))
     people={n:dict(p,picture=photo(p.get("portrait",""))) for n,p in plan["state"]["people"].items()}
     fixtures={name:dict(xy=f["xy"],form=f["form"],label=f.get("label"),size=f["size"])
               for name,f in production.get("room",{}).get("fixtures",{}).items()}

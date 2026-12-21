@@ -15,7 +15,7 @@ FILES = {"recording":(".wav",".mp3"), "portrait":(".png",), "opening":(".png",),
 ROLE = ("cast","voice","portrait","wardrobe","wardrobe_from","appearance")
 LINE = ("recording","line","delivery","line_voice","pause","cut_before")
 BEAT = ("motion_prompt","photo_prompt","ending_prompt","opening","ending","retake","restage",
-        "lens","hold","sfx","sfx_time","crop","keep","sound",*stage_edits.SHOTS)
+        "lens","hold","cut_shift","sfx","sfx_time","crop","keep","sound",*stage_edits.SHOTS)
 OTHER = ("music","gain",*stage_edits.PROPS,*stage_edits.FIXTURES)
 FIELDS = (*ROLE,*LINE,*BEAT,*OTHER)
 
@@ -60,6 +60,10 @@ def _value(field, value, folder, library):
         if not 0<=float(value)<=8:
             raise ValueError("Use 0 to 8 seconds for a pause before a line")
         return float(value)
+    if field=="cut_shift":
+        if not re.fullmatch(r"[+-]?\d{1,3}",value):
+            raise ValueError("Move the cut by a signed number of whole frames")
+        return int(value)
     if field=="sound" and value not in CUES:
         raise ValueError("Choose a cue from "+", ".join(CUES))
     if field in FILES:
@@ -159,8 +163,12 @@ def edit(folder,info,args,root=projects.PROJECTS):
                 k=line["id"]
                 if k in edits["cut_before"]:
                     tail=edits["cut_before"][k]
+                    if tail=="off":
+                        continue
+                    text=edits.get("line",{}).get(k,line["text"])
                     if (i+1==len(plan["shots"]) or line!=s["lines"][-1] or
-                            not edits.get("line",{}).get(k,line["text"]).endswith(tail)):
+                            line["speaker"] in plan["shots"][i+1]["visible"] or
+                            len(text)<=len(tail) or not text.endswith(tail) or not text[-len(tail)-1].isspace()):
                         raise ValueError("Cut on the exact final words of a line followed by a listener angle")
     return projects.save_edits(folder,info,edits,root=root) if edits!=info["edits"] else info
 
@@ -234,13 +242,18 @@ def plan_for(args):
                 line["voice"]=edits["line_voice"][ident]
             if ident in edits.get("pause",{}):
                 line["pause"]=edits["pause"][ident]
-            if ident in edits.get("cut_before",{}):
-                line.update(delivery="across_cut",cut_before=edits["cut_before"][ident])
+            cut=edits.get("cut_before",{}).get(ident)
+            if cut=="off":
+                line.pop("cut_before",None)
+                line["delivery"]="early"
+                shot["seconds"]=edits.get("hold",{}).get(key,shot.get("uncut_seconds",shot["seconds"]))
+            elif cut:
+                line.update(delivery="across_cut",cut_before=cut)
                 shot["seconds"]=.75
             if ident in edits.get("line",{}):
                 text = edits["line"][ident]
                 if line.get("cut_before") and not text.endswith(line["cut_before"]):
-                    raise ValueError("Keep the words after the saved reaction cut or direct the new line again.")
+                    raise ValueError("Change the reaction cut to the new final words or set it to off first.")
                 line["text"] = text
                 line.pop("spoken_text",None)
             if ident in edits.get("delivery",{}):

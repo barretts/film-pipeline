@@ -57,7 +57,7 @@ def track(path, samples):
     return signal
 
 
-def check_dialogue(project, scene, timing, decoded):
+def check_dialogue(project, scene, timing, decoded, *, stems=None):
     """Check the guide routing and find missing or displaced speech in the decoded mix."""
     events = read_json(project / "dialogue.json")
     lines = [(s["id"], line) for s in scene["shots"] for line in s["lines"]]
@@ -99,7 +99,7 @@ def check_dialogue(project, scene, timing, decoded):
                 bridges.append(event["id"])
             if event["mode"] == "onscreen" and shot["visible"] == [event["speaker"]]:
                 add_audio(expected, audio[event["id"]], at - start * FRAME)
-        guide = track(project / (shot["id"] + "-camera.wav"), len(expected))
+        guide = track((stems or project) / (shot["id"] + "-camera.wav"), len(expected))
         if not np.array_equal(guide, expected):
             raise ValueError(f"Incorrect visible speech on {shot['id']}")
         if np.any(guide):
@@ -369,7 +369,7 @@ def review(path, include_costs=False, prop=None):
     project = path.parents[2] if social else path.parent
     data = read_json(project / "run.json")
     media = data["media"]
-    _, _, scene, spec = extension.prefix(project, media["width"], media["height"])
+    _, cut, scene, spec = extension.prefix(project, media["width"], media["height"])
     verified(project / "input.txt", data["input_sha256"])
     state = read_json(project / "continuity.json")
     for key, sha in state["references"].items():
@@ -392,7 +392,7 @@ def review(path, include_costs=False, prop=None):
     checked = verify_film(path, timing["frames"], media["width"], media["height"])
     check_timestamps(path, timing["frames"])
     decoded, warnings = decode(path)
-    result = check_dialogue(project, scene, timing, decoded)
+    result = check_dialogue(project, scene, timing, decoded,stems=cut if "cut_shifts" in spec else None)
     if prop:
         result["prop"] = prop_cuts(project,scene,timing,state,prop)
     if include_costs:
