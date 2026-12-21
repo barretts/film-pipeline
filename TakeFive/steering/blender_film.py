@@ -526,6 +526,13 @@ def measure_composition(scene, camera, shot, first):
             frame["azimuth_deg"]=round(math.degrees(math.atan2(z.y,z.x)),2)
             frame["prop_heights"]={}
             for root in scene.objects:
+                lid=root.get("story_lid")
+                if lid in objects and root.parent:
+                    # Measure both ends of the base at hinge height even while the cover is
+                    # moving. This also follows a manually rotated prop or reverse camera.
+                    back=root.matrix_world.translation
+                    center=root.parent.matrix_world@Vector((0,0,root.location.z))
+                    frame.setdefault("hinges",{})[lid]=dict(back=project(back),front=project(2*center-back))
                 key=root.get("story_prop")
                 if key not in objects or "story_size" not in root:
                     continue

@@ -11,6 +11,33 @@ from steering import production_stage,episode
 
 
 class VisualReview(unittest.TestCase):
+    def test_cover_is_photographed_from_its_own_camera_in_both_directions(self):
+        prop=dict(appearance="green suede case",form="small_case",model=dict(size=[.066,.068,.052]))
+        clip=dict(op="open",item="Case",at="desk",actor="A",before=dict(holders={"Case":"desk"}))
+        frame=dict(hinges={"Case":dict(back=[.56,.54,.34],front=[.44,.46,.29])},
+                   people={"A":dict(shoulders=[[1.6,1.,1.],[1.2,.8,1.]])})
+        first,last={},{}
+        def dress():
+            return physical_photos.supported_cover("s",clip,prop,[frame,frame],first,last,"walnut","Short sleeves.")
+        motion=dress()
+        self.assertIn("enters from the upper right",motion)
+        self.assertIn("Short sleeves.",motion)
+        self.assertEqual(first["references"],["blocking_s"])
+        self.assertEqual(last["references"],["blocking_end_s"])
+        self.assertIn("fully closed",first["prompt"])
+        self.assertIn("wide open",last["prompt"])
+        self.assertIn("upper right edge",last["prompt"])
+        self.assertIn("6.6 by 6.8 cm",first["prompt"])
+        frame["hinges"]["Case"]["back"][0]=.34
+        clip["op"]="close"
+        self.assertIn("upper left edge",dress())
+        self.assertIn("wide open",first["prompt"])
+        self.assertIn("fully closed",last["prompt"])
+        clip["before"]["holders"]["Case"]="A"
+        first.clear()
+        self.assertEqual(dress(),"")
+        self.assertEqual(first,{})
+
     def test_a_carried_item_needs_consistent_visibility_before_naming_its_screen_side(self):
         def projected(x):
             return dict(people={"A":dict(face=[.5,.7,2.])},

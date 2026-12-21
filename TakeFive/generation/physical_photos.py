@@ -168,6 +168,42 @@ def cover_state(name,prop,opened):
     return f"The {name} is wide open, its hinged {cover} upright along its far edge. {reveal}"
 
 
+def hinge_view(frame,item):
+    """Describe the hinge relative to its own front edge as seen through this lens."""
+    axis=frame.get("hinges",{}).get(item)
+    if not axis or min(axis["back"][2],axis["front"][2])<=0:
+        return ""
+    dx,dy=(axis["back"][i]-axis["front"][i] for i in (0,1))
+    if abs(dx)<.025 or abs(dy)<.012:
+        return ""
+    x,y=("right","left") if dx>0 else ("left","right")
+    a,b=("upper","lower") if dy>0 else ("lower","upper")
+    return f"The front faces the {b} {y} corner. The hinge is on the {a} {x} edge. "
+
+
+def supported_cover(key,clip,prop,frames,picture,final,support,person):
+    """A static product shot can reverse the hinge and substitute a closed lid for an open one."""
+    item=clip["item"]
+    if clip["before"]["holders"][item]!=clip["at"]:
+        return ""
+    width,depth,height=prop["model"]["size"]
+    for image,frame,prefix,opened in ((picture,frames[0],"blocking_",clip["op"]=="close"),
+                                      (final,frames[-1],"blocking_end_",clip["op"]=="open")):
+        image["references"]=[prefix+key]
+        image["prompt"]=(
+            f"Live-action film photograph of one {prop['appearance']}. {cover_state(item,prop,opened)} "
+            f"{hinge_view(frame,item)}Keep exactly the camera, silhouette, scale and position in image 1. "
+            f"{angle_note(frame)} The base is {100*width:g} by {100*depth:g} cm, {100*height:g} cm tall "
+            f"when closed. Resting on {support}. Continuous bare surface to the lower edge. "
+            "Both hands entirely out of frame. Realistic textures and soft shadows. No lettering.")
+    shoulder=frames[0].get("people",{}).get(clip["actor"],{}).get("shoulders",[])
+    edge=""
+    if len(shoulder)==2 and shoulder[1][2]>0:
+        edge=" from the "+screen_position(shoulder[1])
+    return (hinge_view(frames[0],item)+f"One right hand enters{edge}, moves the cover and withdraws "
+            f"the same way. {person} The foreground stays clear. Only one hand in the shot. ")
+
+
 def continuity(shot,frames,picture,take,world):
     """Keep visible objects and the direction of attention across a cut to a speaking actor."""
     from takefive.acting import gaze_at_prop
@@ -244,7 +280,10 @@ def resting_prop(clip,frames,world,photos,picture,final):
 
 
 def position(frame,name):
-    point=frame["objects"].get(name)
+    return screen_position(frame["objects"].get(name))
+
+
+def screen_position(point):
     if not point or point[2]<=0:
         return ""
     x,y=point[:2]
@@ -567,6 +606,7 @@ def dress(stage,stills,motion,projections):
                     f"{end} Recreate the exact final pose in image 1 as a photograph from that same angle. "
                     f"One {prop['appearance']}. Image 2 supplies only the materials and finish. "
                     f"Keep the {support}, base size, orientation and perspective fixed. {form} No text.")
+                move=supported_cover(key,c,prop,frames,picture,final,support,hand)+move
             if c["op"]=="give":
                 item=c["item"]
                 final["references"]=["blocking_end_"+key,"prop_"+tag(item)]

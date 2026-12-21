@@ -88,6 +88,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **Camera instructions agree across workflows.** In both complete screenplay examples in the writing guide, `locked tripod, angled down from one side` produced a stationary Blender insert and a tilted, oblique motion prompt. The prose workflow already asks for offset, pitched views. An intentional top-down sketch still defines the floor plan.
 
+- **Hinge direction now follows the lens.** Lot Nine opened cleanly but the catalog image influenced the front edge and added a white cuff. Blender now measures the actual hinge and opposite edge in each camera, including edited angles. For a case on furniture each photo gets its own guide, the measured screen directions, size and empty foreground. A case held in a palm keeps its grip. The forecast changed just shot 1 of 5, projecting the rear at 57.2% across and the front at 41.6%. All 335 tests passed. Checking the rendered result separately.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.
