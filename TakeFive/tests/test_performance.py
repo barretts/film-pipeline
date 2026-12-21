@@ -335,6 +335,16 @@ print(json.dumps([teeth,glare,outside,small,check([11,12,13]),check([11,12,14]),
             self.assertIn("inspect",rows["native"])
             self.assertGreaterEqual(rows["doors"]["peak_frame"],8)
 
+    def test_inverted_early_speech_needs_a_strong_timing_signal(self):
+        from inspect_take import concerns
+        speech=dict(voiced=22,mouth_lag_frames=-6,peak=.497,zero_lag=-.357,
+                    quiet_median=.365,speech_median=.299,first_voiced=9)
+        self.assertEqual(concerns(dict(dialogue=speech)),["speech timing"])
+        for change in (dict(mouth_lag_frames=6),dict(mouth_lag_frames=-3),
+                       dict(peak=.25),dict(zero_lag=-.22),dict(quiet_median=.26),dict(voiced=12)):
+            with self.subTest(change=change):
+                self.assertEqual(concerns(dict(dialogue=dict(speech,**change))),[])
+
     def test_early_retake_uses_the_silent_lead_before_a_locked_line(self):
         import make_film
         speech=dict(frames=37,first_voiced=10,voiced=27,mouth_lag_frames=-5,peak=.34,zero_lag=-.35,

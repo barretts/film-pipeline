@@ -43,8 +43,11 @@ def concerns(assessment):
         peak,zero=speech.get("peak",0),speech.get("zero_lag",0)
         # A cut in mid-line may have no quiet tail. A large negative correlation
         # plus wider opening in silence is useful even without a strong later peak.
-        inverted=(zero<-.30 and peak-zero>.45 and
-                  speech.get("quiet_median",0)>speech.get("speech_median",0)+.10)
+        gap=speech.get("quiet_median",0)-speech.get("speech_median",0)
+        # A clear lead is also visible when a small change in aperture
+        # coincides with a large swing from negative to positive correlation.
+        leading=speech["mouth_lag_frames"]<0 and gap>0 and peak-zero>.70
+        inverted=zero<-.30 and ((peak-zero>.45 and gap>.10) or leading)
         if inverted or (peak>.50 and peak-zero>.25):
             issues.append("speech timing")
     if (camera.get("inspect") and camera.get("corner_delta_p90",0)>18 and

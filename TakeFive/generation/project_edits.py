@@ -386,7 +386,7 @@ def forecast(project, source):
             else:
                 first=attempts[0]
                 check=first.get("inspection",{})
-                if ((first.get("source")=="kept" or "first_voiced" not in check.get("dialogue",{}))
+                if ((len(attempts)==1 or "first_voiced" not in check.get("dialogue",{}))
                         and early_speech(motion.get(name,{}),check,forecast=True)):
                     row["action"]="check render cache"
                     row.setdefault("why",[]).append("recheck early speech against the recorded lead")

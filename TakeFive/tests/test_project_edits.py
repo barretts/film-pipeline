@@ -156,6 +156,15 @@ class EditTests(unittest.TestCase):
             forecast=edits.forecast(self.rev,self.rev)
             self.assertEqual(forecast["possible_motion"],expected)
             self.assertFalse(forecast["unverified_motion"])
+        # An older release could miss a cue altogether. A verified original
+        # and its existing alternate already cover that comparison.
+        attempt["source"]="generated"
+        with patch("takefive.reuse.checked_take",return_value=clip):
+            dump(self.rev/"take-selection.json",takes)
+            self.assertEqual(edits.forecast(self.rev,self.rev)["possible_motion"],[name])
+            takes["attempts"][name].append(attempt)
+            dump(self.rev/"take-selection.json",takes)
+            self.assertEqual(edits.forecast(self.rev,self.rev)["possible_motion"],[])
 
     def test_upgrade_checks_the_previous_eyeline_without_editing_its_report(self):
         import performance
