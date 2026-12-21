@@ -276,7 +276,7 @@ def batch_order(direction,names):
     return sorted(names,key=group)
 
 
-def render_takes(job, plan, models, nodes, selected, *, activity=None,session=None):
+def render_takes(job, plan, models, nodes, selected, *, activity=None,session=None,correcting=False):
     if read(models/"installed.json") != WEIGHTS:
         raise ValueError("Install the pinned H3 weights using generation/setup_h3.py first.")
     for rel, (_, expected) in NODES.items():
@@ -322,8 +322,7 @@ def render_takes(job, plan, models, nodes, selected, *, activity=None,session=No
         with ExitStack() as stack:
             pool = session if session is not None else stack.enter_context(RenderSession())
             enable = any(plan["direction"]["shots"][n].get("refmod") for n in missing)
-            engine = pool.acquire(machine,models,nodes,job,plan,refmod=enable)
-            print("Inference log", engine.log, flush=True)
+            engine = None
             for name in missing:
                 shot = plan["shots"][name]
                 started = time.monotonic()
@@ -334,7 +333,11 @@ def render_takes(job, plan, models, nodes, selected, *, activity=None,session=No
                 capture=shot.get("capture")
                 if capture:
                     targets[capture["output"]]=("full",name)
-                with budgeted("motion",name,estimate):
+                correction = ("motion",name) if correcting else None
+                with budgeted("motion",name,estimate,correction=correction):
+                    if engine is None:
+                        engine = pool.acquire(machine,models,nodes,job,plan,refmod=enable)
+                        print("Inference log", engine.log, flush=True)
                     print(f"Generating {name} with MiniMax H3, {shot['guide_frames']} frames", flush=True)
                     pictures=engine.run(shot["graph"],targets)
                     result=pictures[("picture",name)]

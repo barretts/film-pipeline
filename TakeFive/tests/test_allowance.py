@@ -1,11 +1,17 @@
 """A retry or interrupted local job must leave a recoverable receipt."""
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from takefive import allowance
 from takefive.casting import read_json
+from takefive.script import dump
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"generation"))
+import h3
+import opening_frames
 
 
 class Limits(unittest.TestCase):
@@ -54,3 +60,53 @@ class Limits(unittest.TestCase):
         for n in [-1,0,float("nan"),float("inf")]:
             with self.assertRaises(ValueError):
                 allowance.Allowance(self.root,n,1)
+
+    def test_rejected_time_estimate_does_not_claim_a_correction(self):
+        for key in ("a","b"):
+            with self.assertRaisesRegex(allowance.LimitReached,"gpu-minutes"), \
+                    allowance.job("motion",key,70,correction=("motion",key)):
+                self.fail()
+        with allowance.job("motion","b",10,correction=("motion","b")):
+            record=read_json(self.value.path)
+            self.assertEqual(record["corrections"],["motion/b"])
+            self.assertEqual(next(iter(record["jobs"].values()))["status"],"reserved")
+        self.assertEqual(len(self.value.rows),1)
+
+    def test_cached_motion_retry_runs_no_engine_even_without_an_allowance(self):
+        self.value.corrections=0
+        key="shot001"
+        plan={"runtime":{"python":"py","comfy_directory":"comfy"},
+              "direction":{"shots":{key:{}}},"shots":{key:{"key":"test","guide_frames":23,"output":"1"}}}
+        saved=self.root/"existing.mp4"
+        with patch.object(h3,"read",return_value=h3.WEIGHTS),patch.dict(h3.NODES,clear=True), \
+                patch.object(h3.RenderSession,"acquire") as acquire,patch.object(h3,"saved",return_value=saved) as get, \
+                patch.object(h3,"cached_asset",return_value=None):
+            def run():
+                return h3.render_takes(self.root,plan,self.root,self.root,[key],correcting=True)
+            self.assertEqual(run(),{key:saved})
+            get.return_value=None
+            with self.assertRaisesRegex(allowance.LimitReached,"motion/shot001"):
+                run()
+            acquire.assert_not_called()
+        self.assertEqual((self.value.rows,self.value.retries),({},set()))
+
+    def test_cached_opening_or_endpoint_uses_no_correction(self):
+        self.value.corrections=0
+        existing=self.root/"saved.png"
+        existing.write_bytes(b"cached")
+        shots={name:{"references":[]} for name in ("shot001","end_shot001")}
+        dump(self.root/"opening-frames.json",dict(width=360,height=640,shots=shots))
+        with patch.object(opening_frames,"HERE",self.root/"generation"), \
+                patch.object(opening_frames,"private_engine") as engine, \
+                patch.object(opening_frames,"graph_for",return_value=({},0)), \
+                patch.object(opening_frames,"cached_asset",return_value=existing) as cached:
+            opening_frames.render(self.root,self.root,replacements=shots)
+            cached.return_value=None
+            for name,label in (("shot001","photo/shot001"),("end_shot001","transfer/shot001")):
+                image=self.root/"looks"/(name+".png")
+                self.assertEqual(image.read_bytes(),b"cached")
+                image.write_bytes(b"no longer matches")
+                with self.assertRaisesRegex(allowance.LimitReached,label):
+                    opening_frames.render(self.root,self.root,replacements={name:shots[name]})
+            engine.assert_not_called()
+        self.assertEqual((self.value.rows,self.value.retries),({},set()))

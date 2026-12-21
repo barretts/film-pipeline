@@ -104,11 +104,14 @@ def render(project, runtime, replacements=None):
                 if not take and receipt.get("key")==key and photo.is_file() and checksum(photo)==receipt.get("sha256"):
                     take = photo
                 if not take:
-                    if engine is None:
-                        engine = session.enter_context(private_engine(machine,runtime/"generation-models",scratch,runs))
                     started = time.monotonic()
                     from takefive.allowance import job
-                    with job("photo",name,18):
+                    correction = None
+                    if replacements:
+                        correction = ("transfer",name[4:]) if name.startswith("end_") else ("photo",name)
+                    with job("photo",name,18,correction=correction):
+                        if engine is None:
+                            engine = session.enter_context(private_engine(machine,runtime/"generation-models",scratch,runs))
                         print("Generating photographic opening",name,flush=True)
                         result = engine.run(graph, {output:("look",name)})[("look",name)]
                     take = accept(result,cache,"look",name,{})

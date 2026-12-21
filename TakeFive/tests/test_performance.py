@@ -270,7 +270,8 @@ print(json.dumps([teeth,glare,outside,small,check([11,12,13]),check([11,12,14]),
                 self.assertEqual(recipe["shots"]["speaker"]["prompt"],"Speak first" if rendered else "Turn")
                 return project/str(len(rendered)),{"direction":recipe,
                     "shots":{k:{"key":str(v["seed"]),"frames":48} for k,v in recipe["shots"].items()}}
-            def render(job,plan,models,nodes,keys,*,activity):
+            def render(job,plan,models,nodes,keys,*,activity,correcting=False):
+                self.assertEqual(correcting,bool(rendered))
                 rendered.append(list(keys))
                 job.mkdir()
                 result = {}

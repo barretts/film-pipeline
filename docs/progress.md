@@ -11,7 +11,7 @@
 | Write and direct | [Pump Four](editable-production-results.md#prose-only) and [Something Borrowed](editable-production-results.md#new-locations-and-actions) went from prose to vertical video. Dialogue, prop handling and camera cuts are present. The [sketch version](../TakeFive/Watch/pump-four-store/01-preview.mp4) keeps the drink upright in her right hand. Check the door push, apparent size and backgrounds. |
 | Return to the same story | [Afterimage](editable-production-results.md#afterimage) has two connected shorts and a [63.54 s third movie](../TakeFive/Projects/afterimage/e03/cut-02/film.mp4) with 18 lines and two mid-line cuts. Episode 4 is in production. |
 | Change one shot | [Moving a payment camera](../TakeFive/Projects/terminal-alt/e01/cut-01/film.mp4) changed only shot 7. [Editing and recovery](editable-production-results.md#editing-and-recovery) covers voice, cuts, footage reuse and interrupted jobs. |
-| Verification | 358 tests passed. Local vision is advisory. Independent partner use and live paid direction still need separate evidence. |
+| Verification | 361 tests passed. Local vision is advisory. Independent partner use and live paid direction still need separate evidence. |
 
 [First-run guide](../TakeFive/STUDIO.md) · [Commands, films and costs](editable-production-results.md) · [Goal](editable-production-plan.md#objective) · [Acceptance checks](editable-production-checks.md)
 
@@ -149,6 +149,8 @@
 - **Control the size of thin props.** Measured positions and starting from a scaled Blender image brought a released envelope from 2.20× its staged width to 1.15× in the [photo comparison](../TakeFive/work/editable/guide-depth/choices.jpg). Its held corner still folded. The production route now uses that starting image for eligible pickup and release inserts and asks for a flat outline. A long local rehearsal stopped when a code change split two photo modules. They now load together. Episode 4 restarted from the script. 358 tests and 142 local links checked.
 
 - **Checked the selected first short, sound edit and recast pickup.** All 56 words in the 24.5 s Afterimage opener match the local transcription. The new bell kept every image and all audio outside its cue. June now takes the drink in her right hand in front of her body. The grip still comes early. [Films and edit evidence](editable-production-results.md#editing-and-recovery).
+
+- **Replaying a corrected shot.** In [Lot Nine](editable-production-results.md#new-locations-and-actions) only the hinge shot needed new footage. Rechecking an existing speaker and pose had consumed two additional correction slots. With both engines disabled, the revised budget check now reuses all five takes under a zero correction limit. [Replay evidence](editable-production-results.md#editing-and-recovery) includes nine store shots and a separate double render from Studio’s saved controls. GPU waits now name the shared GPU. All 361 tests passed.
 
 </details>
 

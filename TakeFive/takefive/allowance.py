@@ -55,22 +55,24 @@ class Allowance:
         os.replace(tmp,self.path)
         return record
 
-    def correction(self,kind,key):
+    def claim_correction(self,kind,key):
         code=kind+"/"+key
         if code not in self.retries and len(self.retries)>=self.corrections:
             raise LimitReached(f"Correction budget reached before {code}. Review the retained material or raise --max-corrections.")
         self.retries.add(code)
-        self.save()
 
     def checkpoint(self):
         if self.begin is not None and time.monotonic()-self.begin>=self.remaining:
             raise LimitReached(f"Local time allowance spent on {self.batch}. Reuse the saved work with a higher --gpu-minutes limit.")
 
     @contextmanager
-    def run(self,kind,key,reserve):
+    def run(self,kind,key,reserve,*,correction=None):
         """Estimate before submitting a job. Accounts for previous crashes by retaining their reservations."""
         if self.begin is not None:
             self.checkpoint()
+            if correction:
+                self.claim_correction(*correction)
+                self.save()
             yield
             return
         self.load()
@@ -78,6 +80,10 @@ class Allowance:
         if reserve>self.remaining:
             raise LimitReached(f"{kind} {key} needs an estimated {reserve:.0f} s. Only {max(0,self.remaining):.0f} s "
                              "remain. Verified work is retained. Raise --gpu-minutes to continue.")
+        # Only a real submission consumes a correction. Save its claim and time
+        # reservation together so a cache hit or a rejected estimate costs nothing.
+        if correction:
+            self.claim_correction(*correction)
         code = uuid4().hex
         row=self.rows[code]=dict(kind=kind,key=key,seconds=reserve,status="reserved")
         self.save()
@@ -119,19 +125,20 @@ def enable(args,story):
 
 
 @contextmanager
-def job(kind,key,estimate):
+def job(kind,key,estimate,*,correction=None):
     value=current()
     if value is None:
         yield
     else:
-        with value.run(kind,key,estimate):
+        with value.run(kind,key,estimate,correction=correction):
             yield
 
 
 def retry(kind,key):
     if value:=current():
         value.load()
-        value.correction(kind,key)
+        value.claim_correction(kind,key)
+        value.save()
 
 
 def checkpoint():

@@ -68,8 +68,6 @@ def restage(project,runtime,stills):
     for name,info in first.items():
         if not info["warning"] or name in kept or stills["shots"][name].get("import_sha256"):
             continue
-        from takefive.allowance import retry
-        retry("photo",name)
         original = stills["shots"][name]
         portrait = ("Tight chest-up view. One actor fills most of the image. Keep the camera slightly "
                     "tilted and off to the same side as the guide. A gentle three-quarter face turn, "
@@ -84,7 +82,7 @@ def restage(project,runtime,stills):
                       "Match the foreground pose, camera tilt and background positions in image 1. ")
         alternate[name] = {**original,"prompt":portrait+original["prompt"],
                              "seed":int(digest(variant,original["seed"])[:8],16)}
-        print("Trying a corrected opening for",name,info["warning"],flush=True)
+        print("Checking an alternate opening for",name,info["warning"],flush=True)
     if not alternate:
         return []
     manifest=project/"opening-takes.json"
