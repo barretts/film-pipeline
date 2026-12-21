@@ -28,6 +28,14 @@ The check verifies the raw guide files and compares each file hash with `motion.
 | `opening-frames.json`, `looks`, `opening-takes.json` | Planned reference inputs and actual opening or ending photos after frames |
 | `take-selection.json`, `reuse.json`, `run.json`, `review.html` | Actual selections, costs, cached work, delivery and review after a movie |
 
+## Follow the camera throughout a scene
+
+For new scripts use `Follow Blender: yes` once above the first scene. The header works with the drag-and-drop launcher. For older scripts and prose, use `--follow-blender` on the command line. It applies to this episode only. It enables scene direction, uses the physical staging diagram as the layout reference for people, and supplies the motion clip for every newly generated shot. An explicit command-line request overrides old per-shot `Motion guide: Off` lines. Remove conflicting per-shot Off lines when writing the header. External or disabled `--guide` overrides conflict with this mode. A `--keep` take keeps its original inputs.
+
+Read `blocking/timeline.json` → the shot's `projection` samples → `walls`. Each recognized set feature has left, right, bottom and top frame coordinates, clipped to 0–1. These are projected bounds before people or objects obscure them. Verify occlusion, actual eye contact, wall placement and screen direction visually. A locked camera holds the frame even when people cross it. A track follows the Blender path. The renderer still synthesizes the pixels.
+
+For a stationary camera with actors returning to the starting pose, the strict mode can reuse the opening image as an H3 anchor after the spoken line. This resists a model-generated zoom. Check `motion.json` → `photo_frames`. A walk, changing prop, camera move, changed final pose, manual stage or explicit ending needs its own treatment. Use `End frame: free` for a shot that must finish differently without an endpoint photo. It keeps the movement guide.
+
 ## Choose the director
 
 - `--scene-director` alone uses local rules for a screenplay. Leave chosen camera lines open for its coverage choices. The script can request Blender motion on both locked and automatic angles.
@@ -54,7 +62,7 @@ Use [TakeFive Review](../../takefive-review/SKILL.md) on the actual film. Preser
 
 - For a camera error edit the numbered script. For finer control save a copy of `blocking.json` and pass `--blocking path\cuts.json`. Preserve shot order, beat IDs, cast and sets. Edited lengths use 24 fps, 18 to 360 frames, and must fit the voice. For manual camera or actor animation, use a copy of `blocking/stage.blend` and `--blend path\stage.blend` with the same cuts. Rehearse and keep the override on every later command.
 - For a good opening and wrong motion use `--retake denial=801`. For a faulty photograph use `--restage denial=802`. Keep a chosen value as `Motion seed: 801` or `Opening seed: 802` in that beat. Preserve the rest of the script, model and timing. `--keep answer` or `--keep answer@<revision>` pins a compatible completed take. Do not pin and change the same beat.
-- For new speech use `--recording denial-l1=path\to\take.wav` and check the bridge again. Changing duration, spoken text or pose can affect neighboring shots. Use `--guide beat=blender` for a one-beat guide override. External `--guide beat=path.mp4` replaces the source and must be identified explicitly.
+- For new speech use `--recording denial-l1=path\to\take.wav` and check the bridge again. Changing duration, spoken text or pose can affect neighboring shots. Outside whole-episode camera mode, use `--guide beat=blender` for a one-beat guide override. External `--guide beat=path.mp4` replaces the source and must be identified explicitly.
 - Retry only after identifying a concrete correction. When a stage consistently cannot satisfy the shot, report the failed beat and reason with the evidence. Keep the usable work and clarify what still needs a new stage, model or creative decision.
 
 See [the production CLI](../../../../TakeFive/README.md#choose-what-to-render) and [speech guide](../../../../TakeFive/generation/SPEECH.md).

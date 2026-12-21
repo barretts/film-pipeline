@@ -33,7 +33,7 @@ def check(path, prior, library):
         speech = ", ".join(f"{l['speaker']} {l['mode']}" +
                            (f" -> {l['cut_before']}" if "cut_before" in l else "")
                            for l in shot["lines"])
-        guide = shot.get("production", {}).get("guide", "auto")
+        guide = "blender" if plan.get("follow_blender") else shot.get("production", {}).get("guide", "auto")
         print(f"  {shot['beat_id']} / {shot['place']} / {shot['camera']}{over} / "
               f"{speech or 'silent'} / guide {guide}")
         for name, item in shot.get("objects", {}).items():

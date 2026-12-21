@@ -17,7 +17,7 @@ Use [the two linked templates](../assets/last-caller/) and [a longer produced ex
 
 | Place in the text | What to write |
 | --- | --- |
-| Header | `Title: Last Caller - Wake Up`. For new roles use `Cast Tess (Kristin): ...` and `Wardrobe Tess: ...`. Separate enduring features from clothes. Use distinctive silhouettes or colors that read on a shoulder and cuff. |
+| Header | `Title: Last Caller - Wake Up`. For new roles use `Cast Tess (Kristin): ...` and `Wardrobe Tess: ...`. Keep the show name stable across folders. Separate enduring features from clothes. Use distinctive silhouettes or colors that read on a shoulder and cuff. |
 | Returning performers | In a sequel inherit the role. In a new story replace Cast with `Actor Tess: saved-id@version` copied from a real review. The optional version is 16 hex characters. `.\TakeFive\Make-Film.cmd --list-actors` lists saved IDs. Add a fresh wardrobe. |
 | Appearance and voice | `Portraits: all` or `Portraits: Tess, Cal` requests extra portrait angles when missing. Use Piper Kristin and Ryan for a lightweight rehearsal, or installed Kokoro voices such as `af_bella` and `am_fenrir`. Keep the voice with the role. `Pronounce Name: phonetic spelling` changes speech. |
 | Shared set | Declare `Location Lobby: ...` once, then `Kit Lobby: reception`. Start `INT. Lobby` or `EXT. Street`. Put `View Tess: Wall only. Brass hooks on green plaster.` and `View Cal: Wall only. Reverse angle toward blue glass doors.` **after** the heading. Describe walls visible from the camera behind each subject. |
@@ -26,7 +26,7 @@ Use [the two linked templates](../assets/last-caller/) and [a longer produced ex
 | Acting | Give an actor an observable action, a target and an end state. Put `Tess: I saw her upstairs.` on its own line without quotes. Another onscreen speaker starts a new shot. Put two visible people in a silent two-shot. Use `Tess (off): ...` over a visible listener or insert. |
 | Timing | `Hold: 2.5` is a minimum in seconds, allowed from 0.75 to 12. Speech can extend it. `(beat)` hesitates, `(tight)` reduces padding, `(slow)` or `(quick)` affects reading. Never combine tight with beat, bridge or `[cut]`. Split long speeches at a change of thought. |
 | Sound | Choose one `Cue:` per shot from `footsteps`, `typing`, `knock`, `door`, `bell`, `click`, `rain`, `wind`, `static` or `none`. Describe a down-glance and hidden hands for offscreen typing. Avoid introducing an unwanted visible keyboard. |
-| Production | Give the camera a size and optional move, then `Motion guide: Blender` on a separate line. Leave `Camera` open when relying on automatic coverage. Use [the director's examples](../../takefive-director/references/coverage.md) for bridges and reverses. |
+| Production | Use `Follow Blender: yes` once in the header. Give the camera a size and optional move. Leave `Camera` open when relying on automatic coverage. Use [the director's examples](../../takefive-director/references/coverage.md) for bridges and reverses. |
 
 Choose at most one major action per beat. A short test can be a two-shot, exchange, reaction, insert and sting. For a minute or more build several changes of advantage with a payoff between them. Do not fill time with repeated pauses. Measure after recording. Keep captions optional and outside the source dialogue.
 

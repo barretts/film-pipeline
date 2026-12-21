@@ -37,6 +37,8 @@ def options(cli):
                        help="Use local Qwen, or a budgeted OpenRouter model for text direction")
     group.add_argument("--gpu-layers",type=int,default=0,help="Layers to offload in a GPU-enabled llama-completion build")
     group.add_argument("--scene-director",action="store_true",help="Plan acting, coverage and pacing from screenplay beats")
+    group.add_argument("--follow-blender",action="store_true",
+                       help="Use Blender cameras, projected eyelines and motion guides for all new shots")
     group.add_argument("--director-budget",type=float,default=0.,help="Cumulative USD limit for scene direction including prior camera receipts")
     group.add_argument("--sample-lora",type=Path,help="Compare one local H3 .safetensors adapter on --sample only")
     group.add_argument("--keep",action="append",default=[],metavar="BEAT[@REVISION]",
@@ -212,6 +214,15 @@ def bind_shots(plan,args):
     # The same shot controls work on an Explorer drop. Explicit CLI trials
     # take precedence and kept takes retain their own original inputs.
     supplied = {k:pairs(getattr(args,k)) for k in ("guide","restage","retake")}
+    if plan.get("follow_blender") or getattr(args,"follow_blender",False):
+        if any(v!="blender" for v in supplied["guide"].values()):
+            raise ValueError("--follow-blender conflicts with an external or disabled --guide")
+        plan["follow_blender"] = True
+        for shot in plan["shots"]:
+            name = shot["id"]
+            if name not in args.keep_sources and name not in supplied["guide"]:
+                args.guide.append(name+"=blender")
+                supplied["guide"][name] = "blender"
     for shot in plan["shots"]:
         name = shot["id"]
         for option,value in shot.pop("production",{}).items():
@@ -346,6 +357,8 @@ def produce(story, args):
     with planning_slot():
         plan, sources = compile_script(story,args,previous,len(base[2]["shots"]) if base else 0)
     framing = bind_shots(plan,args)
+    if plan.get("follow_blender"):
+        args.scene_director = True
     written_ends = {s["id"] for s in plan["shots"] if "end_frame_note" in s}
     plan["engine"] = getattr(args,"engine",None) or ("batch" if args.preview and not getattr(args,"classic_timing",False) else "safe")
     plan["align_words"] = getattr(args,"align_words",False)
@@ -536,6 +549,17 @@ def produce(story, args):
             prop_photos.render(project,plan)
             match_blocking(project,stage,stills,notes,direction,equivalents,projections)
         episode_guides(project,direction,timing,guides,guide_hashes)
+        if plan.get("follow_blender") and args.through!="plan":
+            from story_pictures import follow_camera
+            for shot in stage["shots"]:
+                name = shot["id"]
+                if name in pins:
+                    continue
+                take = direction["shots"][name]
+                frames = projections.get(name,{}).get("projection",[])
+                if not take.get("guide") or len(frames)!=3 or take.get("model")=="fl2va":
+                    raise ValueError(f"{name} needs its Blender camera and motion guide before rendering")
+                follow_camera(shot,frames,take,allow_anchor=name not in written_ends and not args.blend and not edited)
         for name in args.refmod:
             role = plan["shots"][names.index(name)]["visible"][0]
             portrait = plan["state"]["people"][role]["portrait"]

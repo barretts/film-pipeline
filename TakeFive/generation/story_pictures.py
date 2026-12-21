@@ -249,6 +249,93 @@ def grounded_frames(shot,stage,recipe,diagram,projections):
     recipe["prompt"] = " ".join(messages)
 
 
+def camera_layout(shot,frames,labels):
+    """Use the first camera projection, never cast order, for a directed photograph."""
+    opening = frames[0]
+    people = opening["people"]
+    features = {"Window":"blue kitchen window","Cupboard":"green cupboards",
+                "Reverse shelving":"oak shelves of cream bowls","Teal key wall":"teal wall of brass key hooks",
+                "Glass entry":"blue glass entrance doors","Night window":"bedroom window",
+                "Daylight window":"daylight window","Reverse paneling":"walnut paneling"}
+    anchors = []
+    for key,(left,right,_,_) in opening.get("walls",{}).items():
+        if key in features and right-left>.02:
+            where = "at the left edge" if right<.45 else "at the right edge" if left>.55 else "across the background"
+            anchors.append(f"{features[key]} {where}")
+    wall = ", ".join(anchors) or shot.get("view") or ("the "+shot["place"]+" shown in the diagram")
+    prompt = ["Recreate image 1 as a live-action film photograph. Match its exact camera, framing, "
+              "figure sizes, positions and background geometry. Replace each stand-in with the specified person.",
+              "Background: "+wall.rstrip(".") + "."]
+    for i,role in enumerate(shot["visible"]):
+        body = people[role]
+        x = body["face"][0]
+        side = "left" if x<.47 else "right" if x>.53 else "center"
+        dx = body["look"][0]-x
+        if abs(body["yaw_deg"])>125:
+            facing = "Rear view, back of the head facing us."
+        elif shot["cue"]=="typing":
+            facing = "Eyes lowered to the work surface."
+        elif abs(dx)<.008:
+            facing = "Match the figure's head angle."
+        else:
+            facing = "Looking toward screen "+("left" if dx<0 else "right")+", away from the lens."
+        prompt.append(f"Image {i+2} is the person at {side}, {labels[i]} {facing}")
+    for i in range(len(shot["visible"]),len(labels)):
+        prompt.append(f"Image {i+2} supplies the small object in its staged position. {labels[i]}")
+    if shot.get("coverage")=="shoulder":
+        near = people[shot["partner"]]["face"][0]
+        edge = "left" if near<people[shot["visible"][0]]["face"][0] else "right"
+        prompt.append(f"One visible face. Keep the listener's blurred shoulder in the {edge} foreground, "
+                      f"back to us, wearing {shot['foreground']}. The subject looks toward that listener.")
+    elif len(shot["visible"])==2 and shot.get("coverage")=="pair":
+        left,right = sorted(people.values(),key=lambda b:b["face"][0])
+        if left["look"][0]>left["face"][0] and right["look"][0]<right["face"][0]:
+            prompt.append("Two people facing one another.")
+        if anchors and all("at the " in anchor for anchor in anchors):
+            prompt.append("Keep the center wall plain between them.")
+        prompt.append("Match the arm positions in image 1. Each visible hand connects to one arm.")
+    prompt.append(shot["opening"])
+    return " ".join(prompt),wall
+
+
+def returns_to_opening(shot,frames):
+    """Only reuse a portrait at the far end of a genuine return to the starting pose."""
+    if not shot.get("actors") or shot.get("props") or any(
+            obj["start"]!=obj["end"] for obj in shot.get("objects",{}).values()):
+        return False
+    for role,actor in shot["actors"].items():
+        if (actor["action"] not in {"listen","talk","listen_seated","talk_seated"}
+                or actor["from"]!=actor["to"] or actor.get("stand") or actor.get("typing")
+                or "smile" in actor or any(p["pose"] not in {"talk","nod","look"} for p in actor["poses"])):
+            return False
+        first,last = (f["people"][role] for f in (frames[0],frames[-1]))
+        if (first["mark"]!=last["mark"] or abs(first["yaw_deg"]-last["yaw_deg"])>3
+                or any(abs(a-b)>.015 for a,b in zip(first["face"],last["face"],strict=True))):
+            return False
+    return True
+
+
+def follow_camera(shot,frames,take,*,allow_anchor=True):
+    """Lock the camera separately from the performance, including the speech retry."""
+    cam = shot["camera"]
+    moving = cam["move"]!="still" or any(f.get("camera")!=frames[0].get("camera") for f in frames[1:])
+    note = ("Match the exact camera travel, perspective changes and pace of <Video 1>. " if moving else
+            "Locked tripod camera. No camera movement, zoom or reframing. Keep the framing and lens fixed. ")
+    note += "Match <Video 1> for body movement and timing. Keep the furniture and walls fixed in the room."
+    if cam.get("coverage")=="shoulder":
+        note += (" Keep the foreground shoulder at the same edge throughout. "
+                 "The speaker addresses the listener just past that shoulder, never the lens.")
+    take["locked_camera"] = not moving
+    if (allow_anchor and not moving and "end_frame" not in take and returns_to_opening(shot,frames)):
+        # Anchor after the final syllable, including the dry voice handles, before H3 grid padding.
+        # No intermediate photo while an actor is speaking or gesturing.
+        last = take.get("head",0)+shot["frames"]+take.get("tail",0)-1
+        take["photo_frames"] = [0,last]
+    for field in ("prompt","speech_retry"):
+        if field in take:
+            take[field] = note+"\n"+take[field]
+
+
 def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None,projections=None):
     """Register openings and requested endpoints to the same physical stage."""
     shots = stills["shots"]
@@ -279,12 +366,16 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None,
                             "-frames:v","1",str(project/"looks"/(ref+".png"))],check=True)
             layouts[key] = ref
         recipe = shots[name]
-        recipe["references"].append(layouts[key])
-        index = len(recipe["references"])
-        recipe["prompt"] = (f"Live action photograph. Image {index} is a staging diagram only. "
-            "Use its camera angle, subject positions, scale and background layout. "
-            "Replace every proxy with a real human and realistic materials. "+recipe["prompt"])
-        if cam["view"]=="wide" and len(shot["actors"])>1 and room.get("kit")=="reception":
+        projected = recipe.pop("projected_layout",False)
+        if projected:
+            recipe["references"][0] = layouts[key]
+        else:
+            recipe["references"].append(layouts[key])
+            index = len(recipe["references"])
+            recipe["prompt"] = (f"Live action photograph. Image {index} is a staging diagram only. "
+                "Use its camera angle, subject positions, scale and background layout. "
+                "Replace every proxy with a real human and realistic materials. "+recipe["prompt"])
+        if not projected and cam["view"]=="wide" and len(shot["actors"])>1 and room.get("kit")=="reception":
             # The establishing plate has its own perspective. Replace it with
             # the actual shared set layout, keeping the cast image indices.
             recipe["references"] = [layouts[key],*recipe["references"][1:-1]]
@@ -292,7 +383,7 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None,
                 "Image 1 supplies only the location and light.",
                 "Transform image 1 into a live action film photograph. Preserve the exact count and positions "
                 "of the people, the empty floor between them and the long horizontal counter across the back wall.")
-        if shot.get("slide"):
+        if shot.get("slide") and not projected:
             recipe["prompt"] = (f"Recreate image {index} as a realistic overhead photograph with the exact "
                 f"object from image 1. Entire frame is flat {filmed_surface(room,tracked)}. "
                 +shot["script"]+" Macro cinematography, soft amber lighting, realistic anatomy.")
@@ -317,7 +408,8 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None,
                 # Keep the product references in FLUX, then condition H3 on
                 # their shared photograph, the guide and the directed ending.
                 motion["shots"][name].update(cast=[],locked_camera=True,prompt=prompt)
-        grounded_frames(shot,stage,recipe,layouts[key],projections)
+        if not projected:
+            grounded_frames(shot,stage,recipe,layouts[key],projections)
         if motion and not shot["dialogue"] and rear_approach(shot):
             # Asking H3 to show a frontal portrait as well as the back of this
             # actor can summon a second guest halfway through the approach.
@@ -363,7 +455,7 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None,
             # A plain-language ending changes only the requested action.
             if override and re.search(r"\bimage\s+[12]\b",override,re.I):
                 shots[end]["prompt"] = override
-            if shot.get("slide"):
+            if shot.get("slide") and not projected:
                 # The object must leave the first photo's grip. Prioritize the
                 # new spatial layout and keep a clean identity view of the prop.
                 shots[end]["references"] = [ref,*recipe["references"][:-1]]
@@ -462,7 +554,9 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
         key = shot["id"]
         location = "set_"+tag(shot["place"])
         setting = state["places"][shot["place"]]["appearance"]
-        if shot.get("view"):
+        frames = (projections or {}).get(key,{}).get("projection",[])
+        projected = bool(plan.get("follow_blender") and frames and shot["visible"])
+        if shot.get("view") and not projected:
             view = shot["view"]
             key_view = f"{location}_view_{digest(view)[:10]}"
             if shot.get("countershot") or view.lower().startswith("wall only."):
@@ -484,7 +578,6 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
                                  [location])
                 setting = f"{setting} This angle faces {view}"
         cast, labels = [], []
-        frames = (projections or {}).get(key,{}).get("projection",[])
         marks = frames[0]["people"] if frames else {}
         for name in shot["visible"]:
             person = people[name]
@@ -541,7 +634,12 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
         detail = shot["camera"]=="insert" and not shot["visible"] and not shot.get("classic")
         materials = style.replace("true skin texture, expressive eyes, ","")
         descriptions = " ".join(f"Image {j+2}: {label}." for j,label in enumerate(labels))
-        if shot.get("coverage")=="pair":
+        if projected:
+            prompt,setting = camera_layout(shot,frames,labels)
+            still(key,prompt,[location,*cast],persistent=False)
+            photos[key]["projected_layout"] = True
+            framing = CAMERAS[shot["camera"]]+" from the staged camera"
+        elif shot.get("coverage")=="pair":
             # The camera stays on the same side of the axis as the singles.
             order = sorted(range(2),key=lambda j:roles.index(shot["visible"][j]))
             right,left = order
@@ -609,7 +707,7 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
             still(key,f"Film still. {framing}. {occupants} {shot['opening']} Image 1 supplies only the location "
                   f"and light. {setting} {descriptions} Match each person's exact face, hair and clothing. "
                   "One full-bleed frame, spontaneous dramatic moment, no montage.", [location,*cast],persistent=False)
-        if shot.get("view") and shot["view"] in state["places"][shot["place"]].get("views",{}).values():
+        if not projected and shot.get("view") and shot["view"] in state["places"][shot["place"]].get("views",{}).values():
             photos[key]["custom_wall"] = True
         refs = " ".join(f"<Picture {j+1}> shows {label}." for j,label in enumerate(labels))
         start = timing["starts"][i]*2000

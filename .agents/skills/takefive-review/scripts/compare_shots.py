@@ -102,13 +102,17 @@ def compare(args):
             sheet.paste(before[frame], (j*W, y))
             if movie:
                 sheet.paste(after[frame], ((5+j)*W+16, y))
-        for j, name in enumerate((key, "end_" + key)):
+        last_anchor = (motion[key].get("photo_frames") or [0])[-1]
+        anchored = last_anchor >= marks[-1] - marks[0] + motion[key].get("head", 0)
+        for j, name in enumerate((key, key if anchored else "end_" + key)):
             x = (3+j)*W+8
             sha = openings.get(name, {}).get("sha256")
             if sha:
                 photo = verified(project / "looks" / f"{name}.png", sha)
                 with Image.open(photo) as image:
                     sheet.paste(ImageOps.pad(image.convert("RGB"), (W, H)), (x, y))
+                if j and anchored:
+                    draw.text((x+8, y+H-20), "Opening reused", fill="white", stroke_width=2, stroke_fill="black")
             else:
                 draw.text((x+8, y+H//2), "No separate end photo" if j else "No verified photo", fill="white")
     args.out.parent.mkdir(parents=True, exist_ok=True)

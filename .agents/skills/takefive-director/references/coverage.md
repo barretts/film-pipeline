@@ -6,7 +6,7 @@ Decide what each actor wants the other to believe. Find the word or gesture that
 
 Map a room in world space. Imagine a line joining the actors and choose a side for the cameras. If Cal is on screen left looking right and Tess is on the right looking left, use those opposed looks on singles until the actors establish a different relationship. A turn toward the window changes the target. A person walking behind someone can cross the line. Show the crossing in a wider view or use a neutral angle to establish the next line. Never mirror a shot to fake a matching look.
 
-For each beat track **start → action → end** for people, hands and props. Check the next start against that end. A walk can continue across a cut at the same stride or finish before the reverse. An actor may shift weight, turn away, change seats, retreat or follow someone. Keep that movement visible or give enough offscreen time to account for it. A new camera can change someone’s projected size and position without moving them in the room.
+Put `Follow Blender: yes` in the header so the same projected camera guides new shots and any automated speech retry. For each beat track **start → action → end** for people, hands and props. Check the next start against that end. A walk can continue across a cut at the same stride or finish before the reverse. An actor may shift weight, turn away, change seats, retreat or follow someone. Keep that movement visible or give enough offscreen time to account for it. A new camera can change someone’s projected size and position without moving them in the room.
 
 ## Worked example
 
@@ -24,13 +24,11 @@ In [Last Caller](../../takefive-script/assets/last-caller/01.txt) the clerk init
 ~~~text
 [beat:denial]
 Camera: shoulder over Tess, locked tripod
-Motion guide: Blender
 Cal stops straightening his collar.
 Cal: I buried my sister [cut] seven years ago.
 
 [beat:doubt]
 Camera: close, locked tripod
-Motion guide: Blender
 Hold: 2.3
 Tess loses her smile and looks down.
 ~~~

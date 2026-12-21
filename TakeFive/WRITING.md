@@ -13,6 +13,43 @@ Save a plain UTF-8 text file as `01.txt` in a folder named for your show. Drag t
 
 Press **W** at the end to watch, **R** to review individual shots, **E** to open the editable project or Enter to close. Finish a quick or production movie before making its sequel. You can select several numbered scripts together for a movie run. The launcher sorts them. To revise a script, save your changes and run it again. TakeFive reuses matching shots and saves replaced movies under `Earlier`. If a story change affects later episodes, run those scripts again in order.
 
+## Make each camera follow Blender
+
+Put `Follow Blender: yes` once in the header of a new screenplay, above the first scene. Drag the script onto `Make-Episode.cmd` as usual. Try the [two-person example](../.agents/skills/takefive-script/assets/last-caller/01.txt). It starts with both people moving, cuts over each shoulder, and lets one sentence finish on the listener.
+
+~~~text
+Title: The Deposit
+Follow Blender: yes
+Cast Mara (Kristin): Dark curls tied back.
+Wardrobe Mara: A yellow chef jacket.
+Cast Cal (Ryan): Dark hair going silver.
+Wardrobe Cal: A navy shirt.
+Location Bakery: A marble island between a window wall and shelves of mixing bowls.
+Kit Bakery: kitchen
+
+INT. Bakery
+[beat:across]
+Mara faces Cal across the island. Cal looks at her.
+
+[beat:deposit]
+Camera: shoulder over Cal, locked tripod
+Mara holds his gaze.
+Mara: You paid the deposit?
+
+[beat:answer]
+Camera: shoulder over Mara, locked tripod
+Cal looks at her.
+Cal: Your sister did.
+~~~
+
+This turns on scene direction. For new actor shots TakeFive uses the Blender view as the first layout reference and works out who is on which side from the camera projection. It checks which built-in windows, shelves, cupboards, key wall or glass entry fall in that camera's view. It sends the rehearsal motion to H3, including on dialogue retries. People can walk, turn or sit. A tripod keeps the camera fixed while they move. Ask for a tracking shot or a push when you want the camera to move too.
+
+For an existing script, add `--follow-blender` to the command. This overrides earlier `Motion guide: Off` script notes for this run. For the header version remove any conflicting Off notes. Leave out external or disabled `--guide` overrides. Pinned `--keep` takes retain their original performance. Without the new mode the original per-shot choices remain available.
+
+With a stationary camera, TakeFive can reuse the opening photo at the end when Blender shows the actors returning to their starting pose. This helps keep the speaker and the listener's shoulder in the picture. Walking, turning to a different final angle, moving an object and tracking shots remain free to finish elsewhere. A written ending takes priority. Use `End frame: free` if a performance should finish in a different pose without a second photo.
+
+The guide constrains the shot. The model still generates hands, gaze, framing and surfaces. Pick a short rehearsal, then check the generated photos and the actual moving shot. The [shot comparison skill](../.agents/skills/takefive-review/SKILL.md) shows how to compare the correct revision at matching times. Correct the earliest stage where the room or performance diverged, keeping the other good shots.
+
 ## First cut to revision
 
 Each viewing copy has a matching HTML page. Open `01-blender.html` to

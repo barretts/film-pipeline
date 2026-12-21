@@ -93,6 +93,8 @@ with `--sample confession`. No optional node is loaded for ordinary renders.
 
 ### Keep one room across cuts
 
+Use `Follow Blender: yes` in the [screenplay header](WRITING.md#make-each-camera-follow-blender) for the whole episode or pass `--follow-blender` on the command line. It uses the measured Blender camera for actor layout and guides every newly rendered shot, including dialogue. The actor's movement and the camera's movement are independent.
+
 Write one location and describe two different walls. Give each actor a fixed side of the counter. Put everyone visible in the wide shot in one paragraph. Start a new paragraph for each reverse. See [the front desk script](examples/spare-key/01-front-desk.txt).
 
 ~~~text

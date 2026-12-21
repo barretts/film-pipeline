@@ -15,6 +15,8 @@ def check(project):
     timeline = read_json(blocking / "timeline.json")
     guides = read_json(blocking / "guides.json")["shots"]
     motion = read_json(project / "motion.json")["shots"]
+    receipt = project / "take-selection.json"
+    takes = read_json(receipt) if receipt.is_file() else {}
     cues = {s["id"]: s for s in read_json(project / "director.json")["shots"]}
     timing = read_json(project / "render.json")["timing"]
     print(project.resolve())
@@ -47,12 +49,37 @@ def check(project):
               f"{cam['move']} on {cam['focus']} / {route}")
         if cam.get("fallback"):
             issues.append(f"{beat} / camera fallback / {cam['fallback']}")
+        if key in takes.get("selected", {}):
+            chosen = takes["attempts"][key][takes["selected"][key]]
+            measured = chosen.get("inspection", {}).get("camera", {})
+            print(f"  selected {chosen.get('model')} / measured scale "
+                  f"{measured.get('min', '?')}..{measured.get('max', '?')}")
+            if chosen.get("locked_camera") and measured.get("inspect"):
+                issues.append(f"{beat} / selected take / {measured['inspect']}. Inspect actual footage.")
+            if guide and chosen.get("model") == "fl2va":
+                issues.append(f"{beat} / photo-led take selected despite the guide request")
         samples = line.get("projection", [])
         if len(samples) != 3:
             issues.append(f"{beat} / missing start, middle or end projection")
             continue
         if error := framing_error(shot, samples):
             issues.append(f"{beat} / {error}")
+        for index in (0,-1):
+            walls = samples[index].get("walls", {})
+            if walls and (index == 0 or walls != samples[0].get("walls")):
+                label = "start" if index == 0 else "end"
+                print(f"  {label} camera bounds", ", ".join(
+                    f"{wall} x={b[0]:.2f}..{b[1]:.2f}" for wall,b in walls.items()))
+        if cam.get("coverage") == "shoulder":
+            # A deliberate look away during a line is fine. Report a sustained mismatch for review.
+            toward = []
+            for sample in samples:
+                body = sample["people"][cam["focus"]]
+                near = sample["people"][cam["partner"]]
+                dx = body["look"][0] - body["face"][0]
+                toward.append(dx * (near["face"][0] - body["face"][0]) > 0)
+            if not any(toward):
+                issues.append(f"{beat} / projected look never points toward {cam['partner']}. Check intent.")
         for role in shot["actors"]:
             poses = [s["people"][role] for s in samples]
             a, b = poses[0]["mark"], poses[-1]["mark"]

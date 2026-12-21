@@ -8,7 +8,7 @@ description: Turn a TakeFive script into an editable Blender scene and voiced ve
 Start from the numbered source and its prior continuity. Read [staging and assets](references/staging.md) when choosing a kit, paths, supports, grips or object states. Read [the run guide](references/runs.md) for launcher options, editable overrides, stage outputs and recovery. Use [TakeFive Director](../takefive-director/SKILL.md) for the performance and camera plan.
 
 1. Keep one set per real room, with persistent furniture and opposing wall details. Block action in that space. People can move throughout. Every cut inherits where the last movement ended, including facing, seats and held items. Reframe with a Blender camera at the new angle. Preserve the actual path during a traveling shot.
-2. Work from the source text. For each new shot write `Motion guide: Blender`. An unmarked shot can use a staged photo alone. Inspect explicit exceptions in existing scenes. Choose a camera move separately from the actor's movement. Rehearse both together.
+2. Work from the source text. For new episodes write `Follow Blender: yes` once in the header. For existing work use `--follow-blender` when requested. Outside this mode `Motion guide: Blender` selects a clip on one shot, while an unmarked shot can use a staged photo alone. Inspect explicit exceptions in existing scenes. Choose a camera move separately from the actor's movement. Rehearse both together.
 3. Run the real launcher through guides. Use the same series, episode, seed and direction settings for later passes. A quick, local exercise from the repository root uses the supplied script and rules.
 
 ~~~powershell

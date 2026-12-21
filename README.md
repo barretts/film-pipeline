@@ -28,6 +28,8 @@ From PowerShell in `TakeFive`, rehearse the first episode with Blender. Replace 
 
 ## Use the project skills in Codex
 
+To keep the Blender camera and motion on every new shot, put `Follow Blender: yes` in the [script header](TakeFive/WRITING.md#make-each-camera-follow-blender) or pass `--follow-blender` for an existing script.
+
 Open this repository and ask for one stage or connect them in a single request. For example, `Use $takefive-script and $takefive-director to write a 30-second hotel confrontation. Have the guest approach the clerk, then cut to her reaction halfway through his denial. Use $takefive-blender and stop at the voiced rehearsal.`
 
 | Skill | What it handles |

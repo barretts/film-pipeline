@@ -39,7 +39,7 @@ def casting_notes(text):
         match = re.fullmatch(r"(?:Actor[ \t]+([^:]+)|Portraits)[ \t]*:(.*)",row,re.I)
         if not match:
             if row and not row.startswith("#") and not re.match(
-                    r"^(?:Title\s*:|(?:Cast|Wardrobe|Location|Kit|Prop|Asset|Place|State|Size|Holder|Voice|Pronounce)\s+[^:]+:)",row,re.I):
+                    r"^(?:(?:Title|Follow Blender)\s*:|(?:Cast|Wardrobe|Location|Kit|Prop|Asset|Place|State|Size|Holder|Voice|Pronounce)\s+[^:]+:)",row,re.I):
                 started = True
             continue
         if started:
@@ -80,7 +80,7 @@ def prose_input(text, prior):
 
 def is_screenplay(text, prior=None):
     """A continuation may begin with just a line from a returning character."""
-    markers = (r"^\s*(?:(?:INT|EXT)\.\s+|(?:Title|Camera|Hold|Cue|Portraits)\s*:|"
+    markers = (r"^\s*(?:(?:INT|EXT)\.\s+|(?:Title|Camera|Hold|Cue|Portraits|Follow Blender)\s*:|"
                r"(?:Cast|Actor|Wardrobe|Location|Kit|Prop|Asset|Place|State|Size|Holder|Voice|View|Pronounce)\s+[^:\n]+:)")
     if re.search(markers, text, re.I | re.M):
         return True
@@ -195,6 +195,7 @@ def screenplay(text, prior=None, *, offset=0, performers=None):
             state["people"][role].update(info)
     scenes = []
     title = ""
+    follow = False
     directions, lines = [], []
     seconds = None
     ending = ""
@@ -269,6 +270,11 @@ def screenplay(text, prior=None, *, offset=0, performers=None):
             raise ValueError(f"Line {number} is empty after {label}")
         if label.casefold()=="title":
             title = value
+            continue
+        if label.casefold()=="follow blender":
+            if follow or scene or scenes or directions or lines or value.casefold()!="yes":
+                raise ValueError(f"Line {number} needs one Follow Blender: yes in the header before the scene")
+            follow = True
             continue
         if label.casefold()=="hold":
             seconds = float(value)
@@ -397,7 +403,12 @@ def screenplay(text, prior=None, *, offset=0, performers=None):
             if line.get("cut_before") and (line is not shot["lines"][-1] or i+1==len(scenes)
                     or line["mode"]!="onscreen" or line["speaker"] in scenes[i+1]["visible"]):
                 raise ValueError(f"{line['id']} needs a following listener or insert for [cut]")
-    return finalize(title or "Untitled", state, scenes)
+    plan = finalize(title or "Untitled", state, scenes)
+    if follow:
+        if any(s.get("production",{}).get("guide")=="off" for s in scenes):
+            raise ValueError("Follow Blender: yes conflicts with Motion guide: Off")
+        plan["follow_blender"] = True
+    return plan
 
 
 def finalize(title, state, shots):

@@ -429,9 +429,34 @@ def bake(plan, dest):
     return scene
 
 
+def projected_walls(landmarks,project):
+    """Screen bounds of set features in the camera frustum, before actor occlusion."""
+    bounds = {}
+    for label,obj in landmarks:
+        corners = [project(obj.matrix_world @ Vector(p)) for p in obj.bound_box]
+        if min(c[2] for c in corners)<=0:
+            continue
+        xs,ys,_ = zip(*corners)
+        left,right = max(0,min(xs)),min(1,max(xs))
+        bottom,top = max(0,min(ys)),min(1,max(ys))
+        if right<=left or top<=bottom:
+            continue
+        old = bounds.get(label,[1,0,1,0])
+        bounds[label] = [min(old[0],left),max(old[1],right),min(old[2],bottom),max(old[3],top)]
+    return bounds
+
+
 def measure_composition(scene, camera, shot, first):
     """Project actual animated rig points, including the listener and moving props."""
     samples = []
+    prefix = shot["set"]+" / "
+    landmarks = []
+    for obj in scene.objects:
+        if obj.name.startswith(prefix) and not obj.hide_render:
+            label = obj.name[len(prefix):].split(".")[0]
+            if label in {"Window","Night window","Daylight window","Reverse shelving","Reverse paneling",
+                         "Teal key wall","Glass entry","Cupboard"}:
+                landmarks.append((label,obj))
     for t in (0,shot["frames"]//2,shot["frames"]-1):
         scene.frame_set(first+t)
         def project(point):
@@ -454,7 +479,8 @@ def measure_composition(scene, camera, shot, first):
                                          for arm in ("L","R")]}
         objects = {o["story_prop"]:project(o.matrix_world.translation) for o in scene.objects
                    if o.get("story_prop") in shot["props"] or o.get("story_prop") in shot.get("objects",{})}
-        samples.append(dict(frame=t,people=people,objects=objects))
+        samples.append(dict(frame=t,people=people,objects=objects,walls=projected_walls(landmarks,project),
+                            camera=[round(c,5) for row in camera.matrix_world for c in row]+[round(camera.data.lens,4)]))
     return samples
 
 
