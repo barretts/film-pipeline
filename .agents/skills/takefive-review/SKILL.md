@@ -1,0 +1,41 @@
+---
+name: takefive-review
+description: Inspect finished TakeFive episodes against their exact Blender guides and opening photos. Use for room drift, reversed movement, missing shoulders, prop continuity, lip sync, take selection, demo reels and selective retakes. Separates script, staging, generated still, video and edit failures.
+---
+
+# Locate the first mismatch
+
+Start with the specific movie the user watched and its paired HTML, or a saved revision. Preserve the original cut. A later rehearsal with the same episode number can differ. Use `takefive.review.watch_source` to locate the delivery associated with a Watch movie. For a question or review alone, diagnose and stop.
+
+## Compare the same frames
+
+Run in `TakeFive`. Replace paths and beat IDs with the user's. Choose a fresh PNG path under `work`. The first command checks the export, audio placement and receipts. The second reads the selected edit, validates its timeline against the revision's rehearsal, and puts uncropped start, middle and end frames beside the verified opening photo where available.
+
+~~~powershell
+$py = '.\runtime\inference-env\Scripts\python.exe'
+$movie = '.\Watch\second-slice\01.mp4'
+& $py -B -m takefive.review --costs $movie
+& $py -B ..\.agents\skills\takefive-review\scripts\compare_shots.py $movie opening cakes early confession --out .\work\review\bakery.png
+~~~
+
+Use `shot003` or stable beat IDs from `director.json`. The [sheet tool](scripts/compare_shots.py) refuses to overwrite, mix timelines or guess at missing extended footage. For an extension compare its original segments against their own revisions. Check the complete motion with sound as well. A sheet samples three frames per shot.
+
+| Check in this order | What to look for | Fix when authorized |
+| --- | --- | --- |
+| Script and direction | Intended movement, eye target, camera side, prop owner, ending | Repair the named beat in the script with [TakeFive Director](../takefive-director/SKILL.md). |
+| Blender | A jump in world position at the cut, occluded face, wrong wall, moving desk, wrong hand | Run [the camera check](../takefive-blender/scripts/check_camera.py) and fix [staging](../takefive-blender/SKILL.md). Preserve deliberate movement. |
+| Opening and any end photo | Landmark on the wrong wall, swapped people, changed object orientation, missing shoulder | Fix the view or pose in the script. A different still can use `Opening seed: 802` or `--restage beat=802`. |
+| H3 motion | Correct opening followed by a zoom, missing foreground, reversed prop or drifting character | Check `motion.json` for the guide request and `reuse.json` plus the selected take in HTML. Use `Motion guide: Blender` for the scene and try a targeted motion seed only when the setup is sound. |
+| Dialogue and edit | Dry recording versus final mix, initial and final mouth closures, listener moving their mouth, lost words, jumps or repeated frames | Check `dialogue.json`, the shot camera WAV and native speech handles. Across a cut the listener stays silent. Keep the intended pause and trim only through the supported workflow. |
+
+**Two known traps.** In Second Slice 01, compare the window in the Blender wide with the opening photo, then the foreground shoulder across `confession`. In No Vacancy 02, an opening ring box can finish in the right state with the hinge action flipped. Trace the hand, hinge, direction and landing throughout. For a showcase choose faithful examples such as a verified key slide or pickup. Omit a misleading comparison even if it looks attractive. Never mirror one side to manufacture agreement.
+
+## Check revisions and sequels
+
+~~~powershell
+& $py -B -m takefive.review --compare --prop room_key --sheet .\work\review\key.jpg .\Watch\no-vacancy\01-preview.mp4 .\Watch\no-vacancy\02-preview.mp4
+~~~
+
+Check the actual hand, cuff, screen direction, silhouette, supporting surface and next holder. Reference checks and audio correlation cannot prove visual fidelity. If no movie or playback is available, state exactly what was inspected.
+
+For an authorized change use the [production controls](../takefive-blender/references/runs.md) to sample the smallest affected beat. Preserve good takes, compare neighboring cuts and replay the result before accepting it. Report the movie and revision, beat and time, first failing stage, observed evidence, next correction and any unverified aspects. Separate existing receipt costs from new work.

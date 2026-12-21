@@ -1,0 +1,4 @@
+interface:
+  display_name: "TakeFive Director"
+  short_description: "Direct eyelines, shoulder reverses and mid-line reactions"
+  default_prompt: "Use $takefive-director to stage this conversation with opposing eyelines, an over-the-shoulder reverse and a motivated reaction cut."

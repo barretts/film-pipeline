@@ -1,0 +1,63 @@
+Title: Last Caller - Wake Up
+Cast Tess (Kristin): A woman in her forties with a blunt black bob and warm brown skin.
+Wardrobe Tess: A fitted emerald blazer with a single brass pin.
+Cast Cal (Ryan): A man in his thirties with tousled dark curls and a trimmed beard.
+Wardrobe Cal: An ivory raincoat over a navy sweater.
+Location Lobby: A broad seaside hotel lobby at dawn. A walnut reception desk faces the blue glass entrance across a marble floor. A brass key rack hangs on the green wall behind the desk.
+Kit Lobby: reception
+Prop token: A brass room key on a long red leather fob.
+Asset token: hotel_key
+Place token: reception.ledge center
+
+INT. Lobby
+View Tess: Wall only. Brass hooks on the green wall behind the clerk.
+View Cal: Wall only. Reverse angle toward blue glass entrance doors across the marble floor.
+[beat:arrival]
+Camera: wide, tracking two-shot
+Motion guide: Blender
+Cue: footsteps
+Hold: 4.1
+Cal walks up to the front desk. Tess takes one step forward behind the desk and smiles.
+
+[beat:message]
+Camera: shoulder over Cal, locked tripod
+Motion guide: Blender
+Tess meets his eyes, still smiling.
+Tess: Your sister asked for a wake-up call.
+
+[beat:denial]
+Camera: shoulder over Tess, locked tripod
+Motion guide: Blender
+Cal stops straightening his collar.
+Cal: I buried my sister [cut] seven years ago.
+
+[beat:doubt]
+Camera: close, locked tripod
+Motion guide: Blender
+Hold: 2.3
+Tess loses her smile and looks down.
+
+[beat:slide]
+Camera: insert, locked tripod overhead
+Motion guide: Blender
+Hold: 3
+Tess slides @token across the counter toward Cal.
+
+[beat:pickup]
+Camera: insert, locked tripod
+Motion guide: Blender
+Hold: 2.8
+Cal picks up @token.
+
+[beat:room]
+Camera: medium, locked tripod
+Motion guide: Blender
+Cal looks up from @token to the clerk.
+Cal: What room is she in?
+
+[beat:answer]
+Camera: close, slow push in
+Motion guide: Blender
+Hold: 2
+Tess meets his eyes.
+Tess (beat, softly): Yours.

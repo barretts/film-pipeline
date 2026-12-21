@@ -26,6 +26,19 @@ From PowerShell in `TakeFive`, rehearse the first episode with Blender. Replace 
 .\Make-Episode.cmd .\examples\spare-key\01.txt --through guides
 ~~~
 
+## Use the project skills in Codex
+
+Open this repository and ask for one stage or connect them in a single request. For example, `Use $takefive-script and $takefive-director to write a 30-second hotel confrontation. Have the guest approach the clerk, then cut to her reaction halfway through his denial. Use $takefive-blender and stop at the voiced rehearsal.`
+
+| Skill | What it handles |
+| --- | --- |
+| [`$takefive-script`](.agents/skills/takefive-script/SKILL.md) | Write numbered episodes, check dialogue and carry forward the cast, voices, clothes, room and props. |
+| [`$takefive-director`](.agents/skills/takefive-director/SKILL.md) | Block movement, opposing eyelines, over-the-shoulder angles and reaction cuts. |
+| [`$takefive-blender`](.agents/skills/takefive-blender/SKILL.md) | Stage one room, place objects, rehearse and check each actor's end position against the next cut. |
+| [`$takefive-review`](.agents/skills/takefive-review/SKILL.md) | Compare Blender, opening and ending photos, and finished footage by beat. Identify which shot and stage need attention. |
+
+Try [Last Caller](.agents/skills/takefive-script/assets/last-caller/01.txt) and [its continuation](.agents/skills/takefive-script/assets/last-caller/02.txt). The first script follows two moving actors to the counter, reverses over each shoulder and carries one line over a cut. The second starts with the same key in the guest's hand. The [rehearsal instructions](.agents/skills/takefive-blender/SKILL.md) use the local launcher and stop before video generation.
+
 ## Earlier productions
 
 **Green take approved on December 14, 2026.** Watch [James in green](TakeFive/films/signal-in-the-snow/crossing-first/takes/pinned-e0f9b2d7ba481ea2258b3714f641f01e/cross/guided-h3/video.mp4) beside the [red original](TakeFive/films/signal-in-the-snow/crossing-first/takes/429f483a7a304ae583c4844bb6a2124e/cross/guided-h3/video.mp4), or open the [matched frames](TakeFive/films/signal-in-the-snow/crossing-first/takes/pinned-e0f9b2d7ba481ea2258b3714f641f01e/cross/guided-h3/comparison.jpg).
