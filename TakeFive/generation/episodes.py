@@ -501,6 +501,7 @@ def produce(story, args):
         h3.check_refmod(runtime/"h3-nodes")
         plan["refmod"] = dict(shots=sorted(set(args.refmod)),files=h3.REFMOD_FILES)
     pins = {}
+    kept_voices = {}
     if args.keep:
         if set(args.keep) & (set(retakes)|set(restages)|set(requests)) or args.sample in args.keep:
             raise ValueError("A kept shot cannot also be a retake, restage, guide change or sample")
@@ -511,6 +512,7 @@ def produce(story, args):
         for source,names_to_keep in pin_groups.items():
             pins.update(reuse.keep_from(source,plan,names_to_keep))
         plan["kept"] = {name:pin["row"]["sha256"] for name,pin in pins.items()}
+        kept_voices = {k:path for pin in pins.values() for k,path in pin["voices"].items()}
     forced = {k for k,v in requests.items() if v=="blender"}
     disabled = {k for k,v in requests.items() if v=="off"}
     if disabled:
@@ -540,7 +542,8 @@ def produce(story, args):
     key = digest("episode-v1",story,plan,args.seed,style,args.preview,signature,retakes,restages,guide_hashes,
                  blocking.version(),edited,checksum(args.blend) if args.blend else None,sorted(forced),
                  base[0]["sha256"] if base else None,
-                 {k:checksum(path) for k,path in recordings.items()},framing)
+                 {k:checksum(path) for k,path in recordings.items()},
+                 {k:checksum(path) for k,path in kept_voices.items()},framing)
     project = folder/key[:16]
     args.render_folder = project
     project.mkdir(parents=True,exist_ok=True)
@@ -575,7 +578,8 @@ def produce(story, args):
             from takefive.scene_director import shot_list
             (project/"direction.md").write_text(shot_list(plan),encoding="utf8")
         timing,events = write_performances(plan["shots"],project,WORK/"story-voices",args.seed,recordings,
-                                           align_words=plan["align_words"],sounds=getattr(args,"sounds",None))
+                                           align_words=plan["align_words"],sounds=getattr(args,"sounds",None),
+                                           kept_voices=kept_voices)
         shots = [{**shot,"dialogue":[{"speaker":line["speaker"],"text":line["text"],
                    "source":"on_screen" if line["mode"]=="onscreen" else line["mode"]} for line in shot["lines"]]}
                  for shot in plan["shots"]]
@@ -784,6 +788,7 @@ def produce(story, args):
                 "performance_seconds":acting["seconds"],"lip_sync":"musetalk" if sync else "native",
                 "peak_board_mib":peak,
                 "shots":len(shot_hashes),"edit_sha256":shot_hashes,"edit":cut.relative_to(project).as_posix(),
+                "voice_sha256":{e["id"]:checksum(project/"voices"/(e["id"]+".wav")) for e in events},
                 "review_flags":watch,
                 "retakes":retakes,"restages":restages})
             os.replace(ready,movie)

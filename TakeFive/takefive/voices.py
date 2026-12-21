@@ -99,6 +99,10 @@ def server():
                 child.wait(timeout=15)
 
 
+def cache_path(cache,voice,spoken,speed):
+    return cache/(digest("kokoro-1",signature(),voice,spoken,speed)+".wav")
+
+
 @contextmanager
 def studio():
     """Start the voice process only for cache misses, and release it before video generation."""
@@ -107,8 +111,7 @@ def studio():
         def synthesize(voice,text,speed,cache):
             nonlocal speak
             text = kokoro_text(text)
-            key = digest("kokoro-1",signature(),voice,text,speed)
-            path = cache/(key+".wav")
+            path = cache_path(cache,voice,text,speed)
             if not path.is_file():
                 if speak is None:
                     speak = stack.enter_context(server())

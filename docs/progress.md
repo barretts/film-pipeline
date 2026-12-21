@@ -11,7 +11,7 @@
 | Write and direct | [Pump Four](editable-production-results.md#prose-only) and [Something Borrowed](editable-production-results.md#new-locations-and-actions) went from prose to vertical video. Dialogue, prop handling and camera cuts are present. The [sketch version](../TakeFive/Watch/pump-four-store/01-preview.mp4) keeps the drink upright in her right hand. Check the door push, apparent size and backgrounds. |
 | Return to the same story | [Afterimage](editable-production-results.md#afterimage) has [two](../TakeFive/Watch/afterimage/01-preview.mp4) [shorts](../TakeFive/Watch/afterimage/02-preview.mp4), a [63.54 s third film](../TakeFive/Projects/afterimage/e03/cut-02/film.mp4) and a [135.38 s fourth film](../TakeFive/Projects/afterimage/e04/cut-01/film.mp4). Follow the [red envelope](../TakeFive/Watch/afterimage/afterimage-parents.jpg) across all four. Check its size and the hands at each cut. |
 | Change one shot | [Moving a payment camera](../TakeFive/Projects/terminal-alt/e01/cut-01/film.mp4) changed only shot 7. [Editing and recovery](editable-production-results.md#editing-and-recovery) covers voice, cuts, footage reuse and interrupted jobs. |
-| Verification | 375 tests passed. Local vision is advisory. Independent partner use and live paid direction still need separate evidence. |
+| Verification | 376 tests passed. Local vision is advisory. Independent partner use and live paid direction still need separate evidence. |
 
 [First-run guide](../TakeFive/STUDIO.md) · [Commands, films and costs](editable-production-results.md) · [Goal](editable-production-plan.md#objective) · [Acceptance checks](editable-production-checks.md)
 
@@ -175,6 +175,8 @@
 - **G2–G5 · E7–E8.** [Delayed reach and picture edits](editable-production-results.md#editing-and-recovery). One extra opening pose at the start of a delayed reach moved the can lift to within two frames of the Blender transfer in the test take. A changed Blender guide or supplied ending takes precedence. A separate library edit replaced both photos of shot 1, preserving all four other clips, the soundtrack and the original folder. 373 tests passed before the speech retry change.
 
 - **G2 · G5.** Let H3 hold the opening pose into an existing quiet lead when the only warning is early speech. Keep the original seed and dry voice. [The Overdue Book](../TakeFive/Projects/overdue-check/e01/cut-02/film.mp4) selected the measured one-frame lead over the eight-frame lead. Forecast and actual edit both picked shot 2. Locked shots stay out. All 3,249 frames of [Afterimage 4](../TakeFive/Watch/afterimage/04-preview.mp4) passed delivery checks.
+
+- **G4–G5 · Locked voices.** A pronunciation upgrade had shifted two lines in a saved episode. Kept takes now retain the dry voice by beat and validate saved voice checksums. [Reopening episode 2](editable-production-results.md#afterimage) reproduced all 17 audio files and records, including the mix. [Episode 3](../TakeFive/Watch/afterimage/03-preview.mp4) now shows the envelope in shot 18. All 1,532 frames and the stereo export were checked.
 
 </details>
 

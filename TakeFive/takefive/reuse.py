@@ -44,6 +44,8 @@ def keep_from(previous, plan, names):
     """An explicit keep can survive changes to the renderer, never an actor or line change."""
     saved = read_json(previous/"director.json")
     choices = read_json(previous/"take-selection.json")
+    receipt = previous/"run.json"
+    hashes = read_json(receipt).get("voice_sha256",{}) if receipt.is_file() else {}
     before = {s.get("beat_id",s["id"]):s for s in saved["shots"]}
     now = {s["id"]:s for s in plan["shots"]}
     pins = {}
@@ -91,7 +93,18 @@ def keep_from(previous, plan, names):
         clip = checked_take(choices,index,source,row.get("sha256"),previous)
         if not clip:
             raise ValueError(f"Cannot verify the selected take for {name}")
-        pins[name] = dict(clip=clip,old=source,row=row,previous=previous)
+        # Identity already checked the line contents and speaker in order.
+        # A named beat can have a different shot and line number in this cut.
+        voices={}
+        for prior,current in zip(old["lines"],shot["lines"],strict=True):
+            key=prior["id"]
+            path=(previous/"voices"/(key+".wav")).resolve()
+            if (path.parent!=(previous/"voices").resolve() or not path.is_relative_to(previous.resolve())
+                    or key in hashes and (not path.is_file() or checksum(path)!=hashes[key])):
+                raise incompatible_keep(name,"saved recording")
+            if path.is_file():
+                voices[current["id"]]=path
+        pins[name] = dict(clip=clip,old=source,row=row,previous=previous,voices=voices)
     return pins
 
 

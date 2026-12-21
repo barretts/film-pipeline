@@ -303,7 +303,17 @@ class UpgradeTests(unittest.TestCase):
                            attempts={"shot003":[dict(sha256=checksum(clip),source="kept")]})
             dump(folder/"take-selection.json",receipt)
             moved = screenplay(SCENE.replace("INT. Club","INT. Club\nCamera: insert\nA bell.\n"))
-            self.assertEqual(keep_from(folder,moved,["shot004"])["shot004"]["clip"],clip.resolve())
+            (folder/"voices").mkdir()
+            voice=folder/"voices"/"shot003-l1.wav"
+            voice.write_bytes(b"original")
+            pin=keep_from(folder,moved,["shot004"])["shot004"]
+            self.assertEqual(pin["clip"],clip.resolve())
+            self.assertEqual(pin["voices"],{"shot004-l1":voice.resolve()})
+            dump(folder/"run.json",dict(voice_sha256={"shot003-l1":checksum(voice)}))
+            voice.write_bytes(b"unexpected")
+            with self.assertRaisesRegex(ValueError,"recording"):
+                keep_from(folder,moved,["shot004"])
+            voice.write_bytes(b"original")
             for changed in ("Copper hair","Ask his wife."):
                 with self.assertRaisesRegex(ValueError,"changed"):
                     keep_from(folder,screenplay(SCENE.replace(changed,"Something different.")),["shot003"])
@@ -701,6 +711,44 @@ Mara: I saw it.
                     self.assertEqual(len(samples),RATE)
             self.assertEqual(synth.call_count,2)
             self.assertLess(synth.call_args_list[0].args[2],synth.call_args_list[1].args[2])
+
+    def test_locked_line_keeps_its_dry_voice_when_the_synth_changes(self):
+        from takefive import voices
+        from takefive.script import digest
+        with tempfile.TemporaryDirectory() as tmp,patch.object(voices,"signature",return_value=["a"]), \
+                patch.object(voices,"server") as server:
+            root=Path(tmp)
+            cache=root/"cache"
+            original=root/"old"
+            new=root/"new"
+            cache.mkdir()
+            original.mkdir()
+            new.mkdir()
+            shot=screenplay(SCENE)["shots"][2]
+            line=shot["lines"][0]
+            line.update(text="I know.",voice="af_heart")
+            name=line["id"]
+            raw=cache/(digest("kokoro-1",["a"],line["voice"],line["text"],1.)+".wav")
+            save_wav(raw,.53*np.sin(np.arange(18000)*.06))
+            with patch.object(voices,"kokoro_text",side_effect=lambda value:value):
+                clock,events=write_performances([shot],original,cache,1)
+            keep={name:original/"voices"/(name+".wav")}
+            for cached in (True,False):
+                if not cached:
+                    raw.unlink()
+                result=write_performances([shot],new,cache,1,kept_voices=keep)
+                self.assertEqual(result,(clock,events))
+                for f in ("voices/"+name+".wav",shot["id"]+"-camera.wav"):
+                    self.assertEqual((original/f).read_bytes(),(new/f).read_bytes())
+                if cached:
+                    self.assertEqual((original/"mix.wav").read_bytes(),(new/"mix.wav").read_bytes())
+            server.assert_not_called()
+            # A newly supplied performance must reach the normal compatibility check.
+            replacement=root/"replacement.wav"
+            save_wav(replacement,.4*np.sin(np.arange(9200)*.08))
+            write_performances([shot],new,cache,1,{name:replacement},kept_voices=keep)
+            self.assertNotEqual((original/"voices"/(name+".wav")).read_bytes(),
+                                (new/"voices"/(name+".wav")).read_bytes())
 
     def test_kokoro_pronounces_sentence_initial_i_without_changing_the_script(self):
         from takefive import voices

@@ -55,6 +55,8 @@ For a replacement PNG, choose **Forecast**. A large change across most of a lock
 
 Each **Save** stores that control in the current folder. Look under **Saved edits** to revert an individual choice. Changes made to `source.txt` are read when you run the director again. Editing controls use the existing performance and set.
 
+To protect a good shot, open **Motion → Use take from a finished film**, select the version and save. The lock keeps the clip and its saved voice performance together. An updated pronunciation model can still change an unlocked line. Revert the lock under **Saved edits** before replacing a recording, changing the words, or moving the actor in that shot. Forecast again to see the effect. If you change just the sound effects, TakeFive can keep the picture and remix the sound.
+
 Choose **Describe an edit** on a shot to ask for a change in ordinary language. Try “Make the reaction warmer and hold it half a second longer.” The local model proposes specific changes for you to review. **Save proposed edits** changes the same controls as editing them by hand. You can close the proposal without saving. A fresh interpretation of the story still takes you to the director's folder choice.
 
 | To change | Where to go |

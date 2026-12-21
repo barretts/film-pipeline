@@ -2,6 +2,7 @@
 import math
 import shutil
 import subprocess
+import wave
 
 import numpy as np
 
@@ -134,12 +135,35 @@ def word_boundary(line,signal,cache,synthesize=None):
     return boundary
 
 
-def write_performances(shots, output, cache, seed, recordings=None, *, align_words=False, sounds=None):
+def retained_line(line,path,cache):
+    """Keep the exact finished voice, even if the synthesizer has changed."""
+    pcm,rate=read_wav(path)
+    if rate!=RATE or not len(pcm) or not pcm.any():
+        raise ValueError(f"Invalid saved voice for {line['id']}")
+    # save_wav quantizes by 32767, the normal decoder uses 32768.
+    stored=pcm*32768
+    if line["voice"] in local_voices.ENGLISH:
+        # Recover the pre-quantization samples for a byte-identical original
+        # mix when available. Never start a voice process for a locked take.
+        text=line.get("spoken_text",line["text"])
+        for spoken in dict.fromkeys((local_voices.kokoro_text(text),text)):
+            def cached(voice,_text,speed,cache):
+                return local_voices.cache_path(cache,voice,spoken,speed)
+            try:
+                samples=performance(line,cache,None,cached)
+            except (OSError,ValueError,EOFError,wave.Error):
+                continue
+            if np.array_equal(np.int16(samples*32767),stored):
+                return samples
+    return stored/32767
+
+
+def write_performances(shots, output, cache, seed, recordings=None, *, align_words=False, sounds=None, kept_voices=None):
     with local_voices.studio() as synthesize:
-        return _schedule(shots,output,cache,seed,recordings,synthesize,align_words,sounds)
+        return _schedule(shots,output,cache,seed,recordings,synthesize,align_words,sounds,kept_voices)
 
 
-def _schedule(shots,output,cache,seed,recordings,synthesize,align_words,sounds=None):
+def _schedule(shots,output,cache,seed,recordings,synthesize,align_words,sounds=None,kept_voices=None):
     """Use the same sample positions for dialogue, the editor and H3's dry stems."""
     recordings = recordings or {}
     cache.mkdir(parents=True,exist_ok=True)
@@ -154,8 +178,13 @@ def _schedule(shots,output,cache,seed,recordings,synthesize,align_words,sounds=N
             if line["mode"]=="onscreen" and shot["visible"]!=[line["speaker"]]:
                 raise ValueError(f'{shot["id"]} needs one speaking face. Use Camera: shoulder over NAME for a listener.')
             key = line["id"]
-            signal = (performance(line,cache,recordings.get(key),synthesize) if line["voice"] in local_voices.ENGLISH else
-                      performance(dict(line,classic=shot.get("classic",False)),cache,recordings.get(key)))
+            kept=(kept_voices or {}).get(key)
+            if kept is not None and (key not in recordings or recordings[key].resolve()==kept):
+                signal=retained_line(line,kept,cache)
+            elif line["voice"] in local_voices.ENGLISH:
+                signal=performance(line,cache,recordings.get(key),synthesize)
+            else:
+                signal=performance(dict(line,classic=shot.get("classic",False)),cache,recordings.get(key))
             save_wav(voices/(key+".wav"),signal)
             audio[key] = signal
     starts_by_line = {}
