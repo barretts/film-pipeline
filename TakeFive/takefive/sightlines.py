@@ -10,6 +10,71 @@ def grip_side(theta,person,item):
     return -1 if dx*cos(theta)+dy*sin(theta)<0 else 1
 
 
+def silhouette(spec,pose):
+    """Extrude the actual tabletop footprint. A rectangular bound overstates a cylinder's corners."""
+    w,d,h=spec["model"]["size"]
+    if spec["form"] in ("can","cylinder","bottle","cup"):
+        outline=[(w*.5*cos(radians(a)),d*.5*sin(radians(a))) for a in range(0,360,15)]
+    else:
+        outline=[(i*w*.5,j*d*.5) for i in (-1,1) for j in (-1,1)]
+    x,y,z=pose["xyz"]
+    c,s=cos(pose["yaw"]),sin(pose["yaw"])
+    return [(x+i*c-j*s,y+i*s+j*c,z+k) for i,j in outline for k in (0.,h)]
+
+
+def projected_gap(first,second,target,distance,axis,lens):
+    """Signed clearance between projected convex silhouettes, as a fraction of picture height."""
+    dx,dy,dz=axis
+    length=hypot(dx,dy)
+    c,s=dx/length,dy/length
+    pitch=dz/hypot(length,dz)
+    level=length/hypot(length,dz)
+    def project(corners):
+        result=[]
+        for px,py,pz in corners:
+            x,y,z=px-target[0],py-target[1],pz-target[2]
+            along=c*x+s*y
+            depth=distance-along*level-z*pitch
+            if depth<=.01:
+                return []
+            scale=lens/(36*depth)
+            result.append(((c*y-s*x)*scale,(z*level-along*pitch)*scale))
+        return result
+    left,right=project(first),project(second)
+    if not left or not right:
+        return -1.
+    # The normal of every projected edge is a potential separating axis.
+    # Five-degree steps conservatively underestimate free space between them.
+    best=-1.
+    for angle in range(0,360,5):
+        u,v=cos(radians(angle)),sin(radians(angle))
+        best=max(best,min(u*x+v*y for x,y in left)-max(u*x+v*y for x,y in right))
+    return best
+
+
+def contact_angle(world,clip,state,target,distance,lens,axis,side):
+    """Give a stationary contact surface clear space next to other goods, without moving them."""
+    obj=clip["target"]
+    items=state["items"]
+    if obj not in items or items[obj]["holder"]!=clip["at"]:
+        return axis
+    def shape(key):
+        return silhouette(world["objects"][key],items[key])
+    nearby=[shape(n) for n,p in items.items() if n not in (obj,clip["item"]) and
+            p["holder"]==clip["at"] and hypot(*(a-b for a,b in zip(p["xyz"],items[obj]["xyz"])))<.48]
+    if not nearby:
+        return axis
+    receiver=shape(obj)
+    def gap(view):
+        return min(projected_gap(p,receiver,target,distance,view,lens) for p in nearby)
+    if gap(axis)>=.010:
+        return axis
+    theta=world["room"]["fixtures"][clip["at"]]["yaw"]
+    def offset(front,up):
+        return (side*cos(theta)+front*sin(theta),side*sin(theta)-front*cos(theta),up)
+    return max([axis,offset(1.35,1.50),offset(.75,1.23),offset(-.82,1.03)],key=gap)
+
+
 def hand_pan(lens,distance,depth,lateral):
     """Aim a vertical medium single to include a held object without losing the face."""
     if depth<=0:

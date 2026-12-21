@@ -142,6 +142,9 @@ def camera_pose(shot,world,samples,t):
             # Look along the worktop from the end next to the operating hand.
             side = -1 if c["before"]["people"][name]["side"]=="behind" else 1
             axis = side*tangent+frontage*(.51 if high_angle else .28)+Vector((0,0,.99 if high_angle else .61))
+            if c["op"] in ("touch","press"):
+                from takefive.sightlines import contact_angle
+                axis=Vector(contact_angle(world,c,samples[0],target,distance,cam["lens"],axis,side))
         else:
             a = actor["yaw"]
             flank=.57 if high_angle else .38

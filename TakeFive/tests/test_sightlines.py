@@ -5,6 +5,35 @@ import unittest
 from takefive import sightlines
 
 
+class ContactCamera(unittest.TestCase):
+    def test_preserve_clear_angles_and_expose_counter_space_between_objects(self):
+        from takefive.workshop import blueprint
+        from math import atan2, degrees, hypot
+        objects={k:dict(form=f,model=blueprint(dict(form=f,color="blue")))
+                 for k,f in (("drink","cylinder"),("device","reader"))}
+        world=dict(room=dict(fixtures={"desk":dict(yaw=0.)}),objects=objects)
+        clip=dict(at="desk",target="device",item="card")
+        state=dict(items={k:dict(holder="desk",yaw=0.,xyz=[x,y,1.035])
+                          for k,x,y in [("drink",-.036,-.075),("device",.148,-.163)]})
+        original=deepcopy(state)
+        primary=(1.,-.28,.61)
+        alternate=(1.,-.51,.99)
+        aim=(.104,-.224,1.218)
+        def select(view):
+            return sightlines.contact_angle(world,clip,state,aim,.909,32,view,1)
+        def gap(view):
+            bounds=[sightlines.silhouette(objects[n],v) for n,v in state["items"].items()]
+            return 384*sightlines.projected_gap(*bounds,aim,.909,view,32)
+        self.assertLess(gap(primary),0.)
+        clear=select(primary)
+        self.assertGreater(gap(clear),8.)
+        self.assertTrue(20.<degrees(atan2(clear[2],hypot(*clear[:2])))<48.)
+        self.assertEqual(select(alternate),alternate)
+        self.assertEqual(state,original)
+        state["items"]["drink"]["holder"]="A"
+        self.assertEqual(select(primary),primary)
+
+
 class TravellingCamera(unittest.TestCase):
     def test_speaker_framing_includes_the_grip_on_either_side(self):
         self.assertEqual(sightlines.hand_pan(52,1.63,1.6,.1),0.)
