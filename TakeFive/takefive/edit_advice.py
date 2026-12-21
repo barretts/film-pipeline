@@ -14,7 +14,7 @@ def note(shot,following,current):
     views=["close","medium","shoulder"] if shot["lines"] else list(stage_edits.VIEWS)
     line=shot["lines"][0] if len(shot["lines"])==1 else {}
     if not shot.get("props"):
-        views=[v for v in views if v not in ("overhead","detail")]
+        views=[v for v in views if v not in ("high-angle","detail")]
     context=dict(selected=name,action=shot["action"],visible=shot.get("visible",[]),
                  duration_seconds=round(shot["frames"]/24,3),next_action=following["action"] if following else None,
                  speaker=line.get("speaker"),words=line.get("text"),options=fields,views=views,

@@ -96,6 +96,87 @@ def heading(frame,name):
     return "on the left" if point[0]<.4 else "on the right" if point[0]>.6 else "near center"
 
 
+def angle_note(frame):
+    tilt=frame.get("tilt_deg",0)
+    if abs(tilt)<1:
+        return "Three-quarter view from one side, lens slightly above the action."
+    return (f"Oblique three-quarter view from one side, camera tilted {'down' if tilt>0 else 'up'} "
+            f"about {abs(round(tilt))} degrees. Level horizon.")
+
+
+def upright(prop):
+    size=prop["model"]["size"]
+    return size[2]>1.2*max(size[:2]) and prop["use"]!="fixed"
+
+
+def scale_note(name,prop,frame):
+    """Use the projected size of the staged object even if its reference is a full-frame product shot."""
+    if not upright(prop):
+        return ""
+    w,d,h=prop["model"]["size"]
+    ratio=frame.get("prop_heights",{}).get(name)
+    size=f"{h*100:g} cm tall and {w*100:g} cm wide"
+    if .01<(ratio or 0)<1.0:
+        size+=f", only {max(1,round(100*ratio))}% of frame height"
+    note=f" The {name} is vertical with its top facing up, {size}."
+    if h<.22 and max(w,d)<.1:
+        note+=" It fits inside one hand, shorter than the length of an adult hand."
+    return note
+
+
+def stocked_view(frame,picture,layout,look,prop,item,person,setting,held):
+    # Use the surrounding rows as the reference for scale. An isolated product photo
+    # here can fill the entire frame or leave a second object at the source.
+    picture["references"]=[layout]+([look] if look else [])
+    identity=" Image 2 supplies the person's clothing and likeness only." if look else ""
+    mark=position(frame,item)
+    state=(f"The person now holds exactly one {item} in the right hand at {mark}. "
+           "A small gap is visible where it came from. The person is turning away."
+           if held else f"One {item} is still on the shelf at {mark}, lined up in its row. "
+                        "The person's hand is empty and has yet to reach it.")
+    picture["prompt"]=(
+        f"Natural live-action film still. {angle_note(frame)} Keep the exact composition and relative "
+        f"sizes in image 1, showing one person beside {setting}. {person}{identity} "
+        "Ordinary rows of small products, all the same size. The featured one is the same height and "
+        f"width as its neighbors. {prop['appearance']}. {state}{scale_note(item,prop,frame)} "
+        "Keep the shelving and person in the frame. No magnification, graphics or captions.")
+
+
+def continuity(shot,frames,picture,take,world):
+    """Keep visible objects and the direction of attention across a cut to a speaking actor."""
+    clip=shot["physical"]
+    actor=clip["actor"]
+    line=[]
+    if clip["op"]=="say" and len(clip["before"]["people"])==2:
+        eyes=[f["people"][actor] for f in frames]
+        facing=[p["look"][0]-p["face"][0] for p in eyes]
+        if min(facing)>.012 or max(facing)<-.012:
+            side="left" if facing[0]<0 else "right"
+            line.append(f"The listener stays just to screen {side} of the lens. Keep the speaker turned "
+                        f"slightly toward screen {side}. Natural blinks and small head movements.")
+    marks=frames[0].get("visible_props",{})
+    owners=clip["before"]["holders"]
+    for name,point in sorted(marks.items(),key=lambda v:owners[v[0]]!=actor):
+        prop=world["objects"][name]
+        owner=owners[name]
+        if prop["use"]=="carried" or owner in clip["before"]["people"] and owner!=actor:
+            continue
+        pose="in the actor's right hand" if owner==actor else "resting on the "+owner
+        where=position({"objects":marks},name)
+        seen=f"One {prop['appearance']} {pose} at the {where} of the image."
+        picture["prompt"]+=" "+seen
+        if .08<point[0]<.92 and .06<point[1]<.94 and len(picture["references"])<3:
+            picture["references"].append("prop_"+tag(name))
+            picture["prompt"]+=f" Image {len(picture['references'])} gives its design. Keep the scale from image 1."
+        if all(name in f.get("visible_props",{}) for f in frames):
+            line.append(f"The {prop['color']} {name} stays {pose}.")
+        break
+    if line:
+        for field in ("prompt","speech_retry"):
+            if field in take:
+                take[field]+=" "+" ".join(line)
+
+
 def position(frame,name):
     point=frame["objects"].get(name)
     if not point or point[2]<=0:
@@ -197,6 +278,8 @@ def direction(clip,objects):
 
 
 def dress(stage,stills,motion,projections):
+    from takefive.choreography import DISPLAYS
+    from takefive.script import digest
     world = stage["world"]
     photos = stills["shots"]
     for name,spec in world["objects"].items():
@@ -224,6 +307,7 @@ def dress(stage,stills,motion,projections):
                 company = {k:dict(person,description=person["description"]+". Wearing "+shot.get("clothes",{}).get(k,""))
                            for k,person in stage["cast"].items()}
                 single(shot,frames[0],picture,actor,place,company)
+                continuity(shot,frames,picture,take,world)
             else:
                 picture["prompt"] = (f"On location in {place}. "+picture["prompt"]+
                                      " Keep the pictured fixtures fixed. Natural materials. Match the reference clothes exactly.")
@@ -232,6 +316,11 @@ def dress(stage,stills,motion,projections):
                                       "outside the door, in exterior daylight with pavement behind.")
             elif c["op"]=="exit":
                 picture["prompt"] += " The camera is inside looking toward the outside. Show the actor from behind."
+            view_note=angle_note(frames[0])
+            if c["metres"]<=.1:
+                for field in ("prompt","speech_retry"):
+                    if field in take:
+                        take[field]+=" "+view_note
             if c["metres"]>.1:
                 take["cast"] = []
                 if c["op"] in ("carry","walk") and len(shot["actors"])<=2:
@@ -242,6 +331,7 @@ def dress(stage,stills,motion,projections):
                     look = world["objects"][subject]["appearance"]
                     picture["prompt"] = (f"One {subject} ({look}) is clearly visible in the actor's RIGHT hand "
                                          "at waist height. Keep it visible between the fingers. "+picture["prompt"])
+                    picture["prompt"]+=scale_note(subject,world["objects"][subject],frames[0])
                 take["prompt"] = (
                     "One continuous live-action camera take in the photographed room. "
                     f"Follow <Video 1> for the exact path, pace, body orientation and camera. {shot['script']} "
@@ -251,6 +341,9 @@ def dress(stage,stills,motion,projections):
                     take["prompt"] += f" Carry the one {subject}, {look}, firmly in the right hand throughout the walk."
                 if c.get("release"):
                     take["prompt"] += f" Set the {c['item']} down on the {c['at']} at the end."
+                take["prompt"]+=" "+view_note
+                if cargo and upright(world["objects"][subject]):
+                    take["prompt"]+=f" The small {subject} stays vertical throughout, top facing up."
                 if c["op"] in ("enter","exit"):
                     take["prompt"] += " Only the hinged glass door swings. The frame remains fixed."
                 destination=arrival(c,world,frames[-1],place)
@@ -276,23 +369,27 @@ def dress(stage,stills,motion,projections):
                             final["prompt"] += (f" Image {len(final['references'])} supplies the second actor "
                                                 f"at the {'left' if x<.5 else 'right'}, {stage['cast'][other]['description']}.")
                     if c.get("release"):
-                        final["prompt"] += f" The same {c['item']} now rests on the {c['at']}."
+                        final["prompt"] += (f" The same {c['item']} now rests on the {c['at']}. Both hands are "
+                                           "empty, relaxed near the body, clear of the equipment.")
+                    final["prompt"]+=" "+angle_note(frames[-1])
                     if cargo and len(final["references"])<4:
                         final["references"].append("prop_"+tag(subject))
                         final["prompt"] += f" Image {len(final['references'])} supplies the one {subject}, {look}."
+                        final["prompt"]+=scale_note(subject,world["objects"][subject],frames[-1])
                         if not c.get("release"):
                             final["prompt"]+=f" The person is still holding it in their right hand."
+            picture["prompt"]+=" "+view_note
             continue
         start,move,end = direction(c,world["objects"])
         entries = list(shot["props"])
         label = " ".join(f"Image {i+2} supplies the {n} {heading(frames[0],n)}, "
                          f"{world['objects'][n]['appearance']}." for i,n in enumerate(entries))
-        form = "Overhead top down" if shot["camera"]["framing"]=="overhead" else "Side angle"
+        form = angle_note(frames[0])
         hand = f"The hand belongs to {c['actor']}, {actor['description']}. Match skin tone and sleeve. "
         support = world["room"]["fixtures"].get(c["at"],{}).get("appearance",c["at"])
         picture["references"] = [layout,*["prop_"+tag(n) for n in entries]]
         picture["prompt"] = (
-            f"{form} live-action film macro. Recreate image 1 with real objects and natural skin, "
+            f"{form} Live-action film still. Recreate image 1 with real objects and natural skin, "
             f"keeping its exact viewpoint, scale and relative positions. {label} {start} {hand}"
             f"Show only the objects, forearm and hand in this crop. No heads or portraits. Background is the "
             f"{support}. Soft practical lighting, cinematic color, believable scale. No captions.")
@@ -325,14 +422,31 @@ def dress(stage,stills,motion,projections):
                        f"An unobstructed view of {subject} resting alone on the {support} at {dst}. "
                        "The entire surface around it is empty, with both hands clear and out of frame.")
                 final["prompt"]=(
-                    f"{form} close-up in a live action film. {state} Recreate the framing and background "
+                    f"{form} Live action film. {state} Recreate the framing and background "
                     "of image 1 with real materials, keeping exactly its camera and positions. Image 2 is the "
                     "product reference. Only one object of that design. Natural light. No faces, captions or diagrams.")
                 if src and dst and src!=dst:
                     move+=f" The {item} starts at {src} and travels to finish at {dst}."
                     final["prompt"]+=f" The previous spot at {src} is now bare."
+        for n in entries:
+            prop=world["objects"][n]
+            picture["prompt"]+=scale_note(n,prop,frames[0])
+            if final:
+                final["prompt"]+=scale_note(n,prop,frames[-1])
+            if upright(prop):
+                move+=f" The {n} stays vertical, top up, at its original small size. No tipping or rolling."
+        fixture=world["room"]["fixtures"].get(c["at"],{})
+        if c["op"]=="take" and fixture.get("form") in DISPLAYS:
+            look=f"look_{tag(c['actor'])}_{digest(clothes)[:10]}"
+            earlier=list(photos)[:list(photos).index(key)]
+            if look not in earlier:
+                look=next((r for r in earlier if r.startswith("look_"+tag(c["actor"])+"_")),None)
+            for endpoint,image,frame in ((False,picture,frames[0]),(True,final,frames[-1])):
+                if image:
+                    stocked_view(frame,image,("blocking_end_" if endpoint else "blocking_")+key,
+                                 look,world["objects"][c["item"]],c["item"],actor["description"],support,endpoint)
         # Isolated object photos condition FLUX. Asking H3 to place them again can duplicate them.
         take.update(cast=[],locked_camera=True,prompt=(
-            f"One unbroken live-action {form.lower()} close-up. Match <Video 1> motion and timing. "
+            f"One unbroken live-action film shot. {form} Match <Video 1> motion and timing. "
             f"Locked tripod camera, no zoom or cuts. Keep the real {support} fixed. {start} {move} {end} "
             "Natural articulated fingers and wrist. Track each object continuously. No new people or text."))

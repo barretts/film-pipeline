@@ -5,6 +5,8 @@ description: Inspect finished TakeFive episodes against their exact Blender guid
 
 # Locate the first mismatch
 
+For editable productions start with `Projects/<series>/eNN/cut-NN/film.mp4`. Follow the `published` entry of `TakeFive.json` to the exact renderer revision. Compare each cut's projected tilt and off-axis view with both generated endpoints and the moving footage. Flag any overhead or straight-on drift. Check object size relative to hands and surrounding products, upright or flat orientation, contact and ownership, including the next two shots. A repeated product in the shop must remain distinct from a duplicated object during transfer.
+
 Start with the specific movie the user watched and its paired HTML, or a saved revision. Preserve the original cut. A later rehearsal with the same episode number can differ. Use `takefive.review.watch_source` to locate the delivery associated with a Watch movie. For a question or review alone, diagnose and stop.
 
 ## Compare the same frames

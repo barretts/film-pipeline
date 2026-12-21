@@ -52,7 +52,7 @@ Use the supporting **story ID** for stacked props. Check footprint, edge clearan
 | `Tess opens @promise.` | Use the same case ID and inspect the hinge. `State promise: open_ring_box` sets the state explicitly. |
 | `Tess flips @mobile.` | Check the facing surface. A second flip restores the original orientation. |
 
-Use `Camera: insert, locked tripod overhead` or a clear side angle for contact. The physical action drives the transfer. Speech alone cannot transfer a prop. Verify `objects[id].start` and `end` in `blocking.json`, then inspect the fingers, cuff, support, orientation and destination in the images. Physical moves can request endpoint photographs automatically. `End frame: same` is for a static, face-free insert. For a specific pose, describe the visible end in plain words. `End frame: free` omits the ending photo. It does not cancel a requested motion guide.
+Use `Camera: insert, locked tripod` at a clear oblique angle for contact. In Studio try **detail** or **high-angle** to keep both the top and side visible. The physical action drives the transfer. Speech alone cannot transfer a prop. Verify `objects[id].start` and `end` in `blocking.json`, then inspect the fingers, cuff, support, orientation and destination in the images. Physical moves can request endpoint photographs automatically. `End frame: same` is for a static, face-free insert. For a specific pose, describe the visible end in plain words. `End frame: free` omits the ending photo. It does not cancel a requested motion guide.
 
 ## Add or change library content only when asked
 

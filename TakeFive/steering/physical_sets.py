@@ -252,6 +252,7 @@ def build(world):
         data = prop["model"]
         root = props[name] = empty("Prop • "+name)
         root["story_prop"] = name
+        root["story_size"] = list(data["size"])
         root["description"] = prop["appearance"]
         root["model_revision"] = data["revision"]
         if data["form"]=="flat_card":

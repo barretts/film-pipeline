@@ -22,6 +22,12 @@ Use **Room width** for the real width of the full drawing in metres. The plan ke
 - **Overlay PNG** exports a transparent illustration aligned with the original pixels. Keep it for discussion or as a layer in your drawing application. Use the original drawing or the saved JSON for direction.
 - [Pump Four example](examples/pump-four/store.layout.json) includes an estimated room with a diagonal counter. The writer's own image is kept out of version control.
 
+## Camera and object scale
+
+New productions shoot from one side with a little upward or downward tilt and a level horizon. For an object, **detail** is a lower three-quarter view. **High-angle** looks diagonally down so you can see both its top and its side. If a hand obscures the action, the automatic second angle also stays off-axis. Existing saved overhead choices convert to a high angle when rebuilding the stage. A hand-edited Blender camera remains yours.
+
+Compare the staged guide and photograph under **Picture** before spending time on an uncertain shot. Use the nearby hand and other items to check the object's scale. The camera report measures projection in Blender. The generated photograph can still change the pose, size or angle.
+
 ## Change the work you already have
 
 Each **Save** stores that control in the current folder. Look under **Saved edits** to revert an individual choice. Changes made to `source.txt` are read when you run the director again. Editing controls use the existing performance and set.

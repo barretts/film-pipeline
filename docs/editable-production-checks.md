@@ -105,7 +105,7 @@ Start from a verified film. Record selected-take hashes before each experiment. 
 | E2 · G3, G4 | Change an outfit from a specified point. | The change follows the intended interval across shots. Earlier clothing, role identity and other projects remain intact. |
 | E3 · G2, G4, G5 | Replace one spoken line with a longer recording. | The chosen recording plays once with its complete ending. Lip motion, sound bridge and required cut lengths adjust. No new full direction pass. |
 | E4 · G4, G5 | Replace an offscreen sound of equal duration. | The sound changes. No picture generation. The other effects keep their event positions. |
-| E5 · G3–G5 | Change only the NFC camera to an overhead view in Blender, save and reopen. | Card, reader and hand retain their motion. The new final shot shows that view. Other angles retain their selected takes if independent. |
+| E5 · G3–G5 | Change only the NFC camera to a higher, oblique view in Blender, save and reopen. | Card, reader and hand retain their motion. The new final shot shows that view. Other angles retain their selected takes if independent. |
 | E6 · G3–G5 | Move a shelf, then move it back. | Reach and affected background views are checked. Unrelated rooms stay unchanged. Restoring matching inputs reuses retained outputs. |
 | E7 · G3, G4 | Adjust a keyframe so an actor hesitates before a pickup. | The new timing is visible, the grip occurs at contact, sound follows the revised event and no cut resets the action. |
 | E8 · G4, G5 | Edit an opening photo prompt, choose a replacement image and try an alternate endpoint. | The selected photograph appears in the actual motion request. Only dependent footage changes. An inappropriate endpoint jump is flagged. |

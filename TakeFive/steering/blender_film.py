@@ -451,6 +451,37 @@ def projected_walls(landmarks,project):
     return bounds
 
 
+def visible_props(scene,camera,shot,project):
+    """Project the actual props in the speaker's shot, even when the action is dialogue."""
+    eye=camera.matrix_world.translation
+    graph=bpy.context.evaluated_depsgraph_get()
+    items={}
+    for root in scene.objects:
+        name=root.get("story_prop")
+        if not name or name not in shot["physical"]["before"]["holders"] or root.hide_render:
+            continue
+        sx,sy,sz=root.get("story_size",(.05,.05,.04))
+        samples=[root.matrix_world@Vector((sx*x,sy*y,sz*.55))
+                 for x,y in ((0,0),(-.4,-.4),(-.4,.4),(.4,.4),(.4,-.4))]
+        visible=[]
+        for point in samples:
+            x,y,z=project(point)
+            if z<=0 or not (0<x<1 and 0<y<1):
+                continue
+            ray=point-eye
+            hit,_,_,_,front,_=scene.ray_cast(graph,eye,ray.normalized(),distance=ray.length)
+            if hit and front and not front.hide_render:
+                parent=front
+                while parent and parent!=root:
+                    parent=parent.parent
+                if not parent:
+                    continue
+            visible.append([x,y,z])
+        if len(visible)>=2:
+            items[name]=[round(sum(k)/len(visible),4) for k in zip(*visible)]
+    return items
+
+
 def measure_composition(scene, camera, shot, first):
     """Project actual animated rig points, including the listener and moving props."""
     samples = []
@@ -488,6 +519,20 @@ def measure_composition(scene, camera, shot, first):
                    if o.get("story_prop") in shot["props"] or o.get("story_prop") in shot.get("objects",{})}
         frame = dict(frame=t,people=people,objects=objects,walls=projected_walls(landmarks,project),
                      camera=[round(c,5) for row in camera.matrix_world for c in row]+[round(camera.data.lens,4)])
+        if shot.get("physical"):
+            # Camera-local +Z points back toward the viewer. Positive pitch looks down.
+            z=camera.matrix_world.to_3x3().col[2].normalized()
+            frame["tilt_deg"]=round(math.degrees(math.atan2(z.z,math.hypot(z.x,z.y))),2)
+            frame["azimuth_deg"]=round(math.degrees(math.atan2(z.y,z.x)),2)
+            frame["prop_heights"]={}
+            for root in scene.objects:
+                key=root.get("story_prop")
+                if key not in objects or "story_size" not in root:
+                    continue
+                top=project(root.matrix_world@Vector((0,0,root["story_size"][2])))
+                frame["prop_heights"][key]=round(abs(top[1]-objects[key][1]),4)
+        if shot.get("physical") and shot["camera"]["view"]!="insert":
+            frame["visible_props"]=visible_props(scene,camera,shot,project)
         if shot.get("physical") and shot["camera"]["view"]=="insert":
             # An on-screen projection may still be hidden behind an actor's head or a fixture.
             frame["obstructions"] = {}

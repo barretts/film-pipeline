@@ -11,6 +11,35 @@ from steering import production_stage,episode
 
 
 class VisualReview(unittest.TestCase):
+    def test_contact_angles_offer_depth_and_never_flat_lay(self):
+        from takefive.production_plan import coverage
+        class Observer:
+            def ask(self,unit,prompt,request,schema,tokens):
+                self.request=request
+                self.prompt=prompt
+                return {}
+        o=Observer()
+        frame=dict(id="a",actor="J",op="take",action="Take a drink.",at="shelf",
+                   also=[],metres=0,minimum=2,before=dict(holders={}),after=dict(holders={}))
+        coverage(o,[frame],dict(people=[dict(name="J")],interior="store"),dict(fixtures={}))
+        self.assertEqual(o.request["intervals"][0]["available"],["detail","high-angle"])
+        self.assertIn("off-axis",o.prompt)
+
+    def test_stocked_pickup_keeps_a_physical_size_without_the_catalog_packshot(self):
+        can=dict(model=dict(size=[.075,.075,.13]),use="handheld",appearance="teal aluminium")
+        frame=dict(tilt_deg=18,objects={"Cola":[.18,.45,1.]},prop_heights={"Cola":.096})
+        for held in (False,True):
+            image=dict(references=["prop_cola"])
+            physical_photos.stocked_view(frame,image,"guide","look",can,"Cola","Short brown hair","shelf",held)
+            self.assertEqual(image["references"],["guide","look"])
+            self.assertIn("13 cm tall",image["prompt"])
+            self.assertIn("10% of frame height",image["prompt"])
+            self.assertIn("vertical",image["prompt"])
+            self.assertIn("18 degrees",image["prompt"])
+            self.assertIn("right hand" if held else "still on the shelf",image["prompt"])
+        card=dict(model=dict(size=[.085,.05,.003]),use="carried")
+        self.assertFalse(physical_photos.scale_note("Card",card,frame))
+
     def test_comparison_catches_unrelated_actor_and_leaves_face_warnings_intact(self):
         with tempfile.TemporaryDirectory() as root:
             p=Path(root)
@@ -52,7 +81,7 @@ class VisualReview(unittest.TestCase):
         timeline={"a":{"projection":[dict(objects={"key":[.5,.5,1.]},obstructions={"key":"K / Hair"})]*3}}
         stage=dict(shots=[shot])
         self.assertEqual(episode.verify_framing(stage,timeline,True),["a"])
-        self.assertEqual(shot["camera"]["framing"],"overhead")
+        self.assertEqual(shot["camera"]["framing"],"high-angle")
         self.assertEqual(shot["physical"],{"contact":.48})
         with self.assertRaisesRegex(ValueError,"hidden"):
             episode.verify_framing(stage,timeline,True)

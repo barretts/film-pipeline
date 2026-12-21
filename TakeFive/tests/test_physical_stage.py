@@ -36,6 +36,14 @@ def specimen():
 
 
 class ActionTest(unittest.TestCase):
+    def test_the_hand_can_cross_the_camera_axis_during_a_turn(self):
+        from takefive.sightlines import grip_side
+        theta=-.8648
+        actor=[.8102,.2723]
+        self.assertEqual(grip_side(theta,actor,[1.32,.473,1.035]),1)
+        self.assertEqual(grip_side(theta,actor,[.8126,.65,1.135]),-1)
+        self.assertEqual(grip_side(0,[0,0],[.3,-.4,1.2]),1)
+
     def test_departure_does_not_spin_to_an_arrival_pose(self):
         from math import sin,cos
         world,shots=specimen()

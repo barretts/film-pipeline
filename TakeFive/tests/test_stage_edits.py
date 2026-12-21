@@ -35,6 +35,9 @@ class StageEditTests(unittest.TestCase):
         interval=dict(actor="A",metres=0,op="touch",contact=.57)
         prior=deepcopy(interval)
         edits.reframe(shot,interval,"overhead",["A","B"])
+        self.assertEqual(shot["direction"]["framing"],"high-angle")
+        self.assertNotIn("overhead",edits.VIEWS)
+        self.assertIn("high-angle",edits.VIEWS)
         self.assertEqual((shot["visible"],shot["camera"]),([],"insert"))
         self.assertEqual(prior,interval)
         shot["lines"]=["hi"]

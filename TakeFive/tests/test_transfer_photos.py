@@ -11,6 +11,36 @@ from takefive.script import dump
 from takefive.casting import read_json
 
 
+class ContinuityTests(unittest.TestCase):
+    def sample(self,owner="Jo",visible=True,look=(.2,.23,.2),use="handheld"):
+        picture={"references":["blocking_1","face_jo"],"prompt":"A conversation."}
+        motion={"prompt":"Talk.","speech_retry":"Speak."}
+        state=dict(people={"Jo":{},"Si":{}},holders={"Letter":owner})
+        shot=dict(physical=dict(op="say",actor="Jo",before=state))
+        world=dict(objects=dict(Letter=dict(appearance="blue letter",color="blue",use=use)))
+        frames=[dict(people={"Jo":dict(face=[.5,.6,1],look=[x,.6,.95])},
+                     visible_props={"Letter":[.18,.21,.7]} if visible else {}) for x in look]
+        photos.continuity(shot,frames,picture,motion,world)
+        return picture,motion
+
+    def test_held_and_supported_objects_are_distinct(self):
+        picture,motion=self.sample()
+        self.assertEqual(picture["references"][-1],"prop_letter")
+        self.assertIn("lower left",picture["prompt"])
+        for line in motion.values():
+            self.assertIn("right hand",line)
+            self.assertIn("screen left",line)
+        picture,motion=self.sample(owner="shelf",look=(.6,.8,.8))
+        self.assertIn("on the shelf",picture["prompt"])
+        self.assertIn("screen right",motion["prompt"])
+
+    def test_no_unseen_items_or_fixed_direction_during_an_actual_turn(self):
+        for values in (dict(owner="Si"),dict(visible=False),dict(use="carried")):
+            picture,motion=self.sample(**values,look=(.8,.42,.39))
+            self.assertEqual(len(picture["references"]),2)
+            self.assertEqual(motion["prompt"],"Talk.")
+
+
 class ObjectTransferTests(unittest.TestCase):
     def setUp(self):
         folder=tempfile.TemporaryDirectory()

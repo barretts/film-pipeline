@@ -324,7 +324,7 @@ def verify_framing(stage, timeline, allow_fallback):
         if not error:
             continue
         if allow_fallback and shot.get("physical") and cam["view"]=="insert" and not cam.get("fallback"):
-            cam["framing"] = "overhead" if cam["framing"]=="detail" else "detail"
+            cam["framing"] = "high-angle" if cam["framing"]=="detail" else "detail"
             cam["fallback"] = error
             changed.append(shot["id"])
             continue

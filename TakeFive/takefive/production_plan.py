@@ -31,7 +31,10 @@ def coverage(producer,clips,cast,room):
     prompt = (
         "Direct a 9:16 film. Cover every numbered interval of ONE continuous performance. "
         "Choose from its allowed views. Wide establishes where people are, follow travels with the walker, "
-        "pair frames both people, detail and overhead show the acting hand, its owner and object contact, "
+        "pair frames both people. Detail shows contact from a low three-quarter angle. High-angle looks "
+        "diagonally down from one side with the object's height and supporting surface both visible. "
+        "Every view is off-axis and tilted slightly up or down with a level horizon. No flat lay, "
+        "bird's eye, perfectly frontal or symmetrical shots. "
         "shoulder isolates the actual speaker over the other person's shoulder, close and medium face that "
         "partner off-axis. Keep the dialogue axis. Never look into the camera. Vary reverse coverage. "
         "For each entry write an opening still showing the START state only, a concise physical performance "
@@ -49,7 +52,7 @@ def coverage(producer,clips,cast,room):
         for c in group:
             op = c["op"]
             if op in choreography.HAND_WORK:
-                views = ["detail","overhead"] if c["metres"]<.3 else ["medium","follow"]
+                views = ["detail","high-angle"] if c["metres"]<.3 else ["medium","follow"]
             elif op in choreography.PASSAGE or c["metres"]>.5:
                 views = ["wide","follow"]
             elif op=="say":
@@ -87,7 +90,7 @@ def shot(index,c,d,cast,state,spec):
     actor = c["actor"]
     others = [k for k in members if k!=actor]
     view = d["view"]
-    insert = view in ("overhead","detail")
+    insert = view in ("high-angle","detail")
     visible = [] if insert else members if view=="pair" else [actor]
     camera = ("insert" if insert else "wide" if view in ("wide","pair","follow") else
               "close" if view=="close" else "medium")

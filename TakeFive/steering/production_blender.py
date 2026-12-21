@@ -99,7 +99,8 @@ def camera_pose(shot,world,samples,t):
     view = cam["framing"]
     actor = samples[t]["people"][name]
     origin = Vector((*actor["xy"],1.48))
-    if view in ("detail","overhead"):
+    if view in ("detail","high-angle","overhead"):
+        high_angle=view!="detail"
         # Frame the whole swept contact volume. Moving an actor to fit the insert would break continuity.
         points = [Vector(samples[i]["items"][n]["xyz"]) for n in shot["props"]
                   for i in (0,round(c["contact"]*(len(samples)-1)),len(samples)-1)]
@@ -114,29 +115,27 @@ def camera_pose(shot,world,samples,t):
         theta = fixture.get("yaw",0.)
         tangent = Vector((cos(theta),sin(theta),0))
         frontage = Vector((sin(theta),-cos(theta),0))
-        if fixture.get("form") in acting.DISPLAYS and c["op"] in ("take","place"):
-            # Shoot into the open shelf bay from the working hand's side.
-            # A top-down view sees the shelf above it, and a reverse sees the torso.
-            if view=="overhead":
-                axis = tangent*.48+frontage*.84+Vector((0,0,.95))
+        if fixture.get("form") in (*acting.DISPLAYS,*acting.SURFACES) and c["op"] in ("take","place"):
+            from takefive.sightlines import grip_side
+            # The wrist can cross to the other end of the counter as the actor
+            # pivots out. Pick the side using the grip, not the initial shoulders.
+            grip = samples[-1 if c["op"]=="take" else 0]
+            side = grip_side(theta,grip["people"][name]["xy"],grip["items"][c["item"]]["xyz"])
+            if fixture["form"] in acting.DISPLAYS:
+                axis = (tangent*side*.75+frontage*.73+Vector((0,0,.49)) if high_angle
+                        else tangent*side+frontage*.39+Vector((0,0,.15)))
             else:
-                # Shoot from the side the hand swings toward, along the open bay.
-                # Otherwise a pivot at the end can put the torso in front of the item.
-                grip = samples[-1 if c["op"]=="take" else 0]
-                reach = Vector(grip["items"][c["item"]]["xyz"])-Vector((*grip["people"][name]["xy"],0))
-                side = -1 if tangent.dot(reach)<0 else 1
-                axis = tangent*side+frontage*.39+Vector((0,0,.15))
-        elif view=="overhead":
-            # Rotate the portrait sensor with the counter, putting the working axis
-            # along the long edge. A global camera azimuth can hide a moving grip.
-            axis = frontage*.08+Vector((0,0,1))
+                near=-1 if c["before"]["people"][name]["side"]=="behind" else 1
+                axis = (tangent*side+frontage*near*(.39 if high_angle else .23)
+                        +Vector((0,0,.92 if high_angle else .53)))
         elif c["op"] in ("aim","touch","press"):
             # Look along the worktop from the end next to the operating hand.
             side = -1 if c["before"]["people"][name]["side"]=="behind" else 1
-            axis = side*tangent+frontage*.08+Vector((0,0,.84))
+            axis = side*tangent+frontage*(.51 if high_angle else .28)+Vector((0,0,.99 if high_angle else .61))
         else:
             a = actor["yaw"]
-            axis = Vector((sin(a)*.88-cos(a)*.38,-cos(a)*.88-sin(a)*.38,.34))
+            flank=.57 if high_angle else .38
+            axis = Vector((sin(a)*.88-cos(a)*flank,-cos(a)*.88-sin(a)*flank,.94 if high_angle else .38))
         # Fit the whole sweep to a portrait frame, including the tool and its receiver.
         axis.normalize()
         right = Vector((-axis.y,axis.x,0)).normalized()
@@ -180,7 +179,7 @@ def camera_pose(shot,world,samples,t):
     if view in ("pair","wide"):
         target = (origin+partner)/2 if others else origin.copy()
         target.z=1.17
-        return target+across*3.53+Vector((0,0,.29)),target
+        return target+across*3.44+front*.72+Vector((0,0,.36)),target
     target = origin+Vector((0,0,.015 if view=="close" else -.05))
     if view=="shoulder":
         # Project the back shoulder just inside the portrait safe area. Match the

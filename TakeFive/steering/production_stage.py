@@ -35,6 +35,8 @@ def stage_plan(plan,timing,events):
         clip = clips[shot["interval"]]
         subject = clip["actor"]
         view = shot["direction"]["framing"]
+        if view=="overhead":
+            view="high-angle"
         dialogue = [row for row in events if row["shot"]==shot["id"]]
         actors = {}
         for role in cast:

@@ -284,7 +284,7 @@ Use this table for the preview and tests. It describes intended behavior on **or
 | Move a cut or reframe | Re-cut existing handles if they cover the new interval. Otherwise extend the affected sides. Check lip timing across the join. | Existing takes that still cover the action and keep the speaker assignment |
 | Retry or reopen with identical inputs | Verify retained files, return saved results and report any missing dependencies | No new model or generation calls on a verified replay |
 
-**Example.** You move the payment camera overhead, change Lina's voice and ask for warmer lighting in the photograph of the refrigerator. The forecast should show three reasons. The payment insert needs a new view. Her visible line needs new speech and corresponding facial movement. Its duration may move a cut. The refrigerator image and footage that actually consume it change. The entry and exit stay as shot if their effective inputs match. The actual comparison must confirm or explain every additional render.
+**Example.** You move the payment camera higher and to one side, change Lina's voice and ask for warmer lighting in the photograph of the refrigerator. The forecast should show three reasons. The payment insert needs a new view. Her visible line needs new speech and corresponding facial movement. Its duration may move a cut. The refrigerator image and footage that actually consume it change. The entry and exit stay as shot if their effective inputs match. The actual comparison must confirm or explain every additional render.
 
 ## Stopping Conditions
 

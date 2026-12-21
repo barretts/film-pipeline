@@ -325,10 +325,8 @@ def direct(plan,args):
             s["foreground"] = s.get("costumes",{}).get(s["partner"],person["wardrobe"]) or person["appearance"]
         ending = row["ending"]
         if not getattr(args,"classic_timing",False) and short_insert(s):
-            # Keep the object in the shot. Use the same physical endpoint
-            # as a writer's locked insert, with a top view for a flat lay.
-            flat = re.search(r"\b(?:lying|lies?|rests?) flat\b",s.get("stage_direction") or s["action"],re.I)
-            s.update(seconds=2,lens="locked overhead" if flat else "locked tripod",end_frame_note="same")
+            # A flat object still gets a diagonal view of the surface.
+            s.update(seconds=2,lens="locked tripod",end_frame_note="same")
             ending = "Keep the object and camera fixed on the opening photograph."
         elif (row["end"]=="free" or (row["end"]=="pose" and
                 any(line["delivery"]=="across_cut" for line in s["lines"]))):

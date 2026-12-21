@@ -5,6 +5,8 @@ description: Write, continue or revise TakeFive vertical drama from a premise, p
 
 # Write the episode
 
+For an editable production, start with the writer's ordinary prose and quoted dialogue. Let the local or explicitly selected text director infer the physical scene, props and cuts. Give the story to `TakeFive/Open-Studio.cmd` or `Make-Episode.cmd --editable`. A top-down drawing with a scale and notes is optional. Describe the point of an arrow in words. A sketch establishes relationships and leaves room for realistic depths. Keep intentional diagonals. Use `--continue-from` with the chosen finished folder for sequels. The numbered screenplay directions below also support the earlier structured path.
+
 1. Locate the active show and the user's requested stopping point. Preserve approved dialogue, beats and creative constraints. For a new show choose a unique slug and use `TakeFive/scripts/<slug>/01.txt` unless the user provided a source folder. Keep existing scripts where they are. Write plain UTF-8. Give a text-only response if requested.
 2. For a sequel, read the previous script and the [continuity checklist](references/writing.md). Track who knows the secret, what each person wants, where each person last moved, and who now has each object. Use the previous completed revision when available. Distinguish draft assumptions from published facts.
 3. Start with an interruption or a visible contradiction. Give the characters opposing immediate goals. Let a physical clue or a reaction change the meaning of the conversation. End on a decision or reveal that makes the next episode necessary. For 9:16, keep one important action legible at a time. Aim for 1–3 minutes unless a shorter test or another length is requested.

@@ -5,6 +5,8 @@ description: Direct a TakeFive scene from a screenplay. Use for people talking t
 
 # Direct people in the same room
 
+For a new TakeFive production, use an off-axis camera with a little vertical tilt in **every** view. Keep the horizon level. Avoid straight-on, symmetrical and overhead coverage. For contact, use a low three-quarter detail or an oblique high angle. Preserve the item's height and support. If the hand hides it, move the camera to another diagonal. Choose the side from the staged eyeline and keep it through the exchange. The director handles these choices when a writer supplies ordinary prose to Studio.
+
 Read the active script, any approved prior cut, and [the coverage guide](references/coverage.md). Preserve spoken text and plot unless the user requested a rewrite. If asked for advice only, describe the shots and stop.
 
 ## Build the scene around movement

@@ -364,7 +364,7 @@ Hold: 5
                 self.assertIn(" / same ",shot_list(cut))
                 self.assertIn("opening photograph",notes[insert["id"]]["ending"])
                 self.assertEqual(insert["end_frame_note"],"same")
-                self.assertEqual(insert["lens"],"locked overhead")
+                self.assertEqual(insert["lens"],"locked tripod")
                 episodes.cast(cut,ROOT,{}, {})
                 timing = dict(starts=[0,60],lengths=[60,48])
                 motion = episodes.episode_recipes(cut,timing,[],5,"drama")[1]["shots"][insert["id"]]

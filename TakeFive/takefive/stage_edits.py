@@ -10,7 +10,7 @@ FIXTURES = ("set_shift",)
 SHOTS = ("camera_view","camera_move","waypoint","contact","gesture")
 MOVES = ("still","track","push","left","right")
 GESTURES = ("nod","smile","glance down","shake head","still")
-VIEWS = ("overhead","detail","medium","close","shoulder","pair","wide","follow")
+VIEWS = ("high-angle","detail","medium","close","shoulder","pair","wide","follow")
 
 
 def setting(key,value):
@@ -87,9 +87,11 @@ def prop(model,props,name,edits):
 
 
 def reframe(shot,c,view,cast):
+    if view=="overhead":  # Existing saved edits use the old name.
+        view="high-angle"
     actor = c["actor"]
     others = [name for name in cast if name!=actor]
-    if view in ("detail","overhead") and (not shot["props"] or c["metres"]>.3):
+    if view in ("detail","high-angle") and (not shot["props"] or c["metres"]>.3):
         raise ValueError("Choose a stationary contact beat with an item for a close insert")
     if shot["lines"] and view not in ("close","medium","shoulder"):
         raise ValueError("Keep a single visible speaker for a dialogue camera")
@@ -99,7 +101,7 @@ def reframe(shot,c,view,cast):
         shot.pop(key,None)
     shot["direction"]["framing"]=view
     shot["camera"] = ("wide" if view in ("wide","follow","pair") else "close" if view=="close" else
-                      "insert" if view in ("detail","overhead") else "medium")
+                      "insert" if view in ("detail","high-angle") else "medium")
     shot["visible"] = [] if shot["camera"]=="insert" else list(cast) if view=="pair" else [actor]
     shot["wardrobe"] = {k:shot["costumes"][k] for k in shot["visible"]}
     if view=="shoulder":

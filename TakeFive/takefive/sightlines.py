@@ -4,6 +4,12 @@ from math import cos, sin, hypot, radians
 from .choreography import blocked, PASSAGE
 
 
+def grip_side(theta,person,item):
+    """Film from the open end of the fixture on the side of the actual extended arm."""
+    dx,dy=item[0]-person[0],item[1]-person[1]
+    return -1 if dx*cos(theta)+dy*sin(theta)<0 else 1
+
+
 def furniture(room):
     for key,f in room["fixtures"].items():
         if f["form"] in ("open","portal","window"):
