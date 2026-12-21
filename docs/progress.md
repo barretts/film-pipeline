@@ -10,6 +10,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **1 · Working folders.** Nine local tests covered creation, verified replay, isolated new folders, deliberate replacement, interruption before and between swaps, foreign files, saved imports, concurrent edits and predecessor protection. Imported The Deposit into `Projects/bakery-camera-check/e01/cut-01`. Reopening returned the exact original film without starting generation. A completed movie and editable Blender copy live in the working folder. The selected renderer revisions under `output` supply the original direction and take evidence.
 
+- **G2, G4 · Sound events.** Voice stems now exclude timed practicals. Each sound has an event ID and sample offset. Three focused tests cover timing, a replacement WAV with a second event in the same shot, and rejection of invalid events. The shop bell, scanner and confirmation sounds are selectable assets. They do not interpret story text.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.

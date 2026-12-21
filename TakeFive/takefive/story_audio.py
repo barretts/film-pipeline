@@ -12,6 +12,8 @@ from .script import FPS, binary, dump
 
 FRAME = RATE // FPS
 KNOCKS = (.45,.80,1.16)
+CUES = ("none","knock","door","footsteps","rain","wind","static","bell","click","typing",
+        "shopbell","scanner","approved")
 VOICES = {"Kristin":"en_US-kristin-medium","Ryan":"en_US-ryan-medium"}
 VOICES.update({name:"kokoro:"+name for name in local_voices.ENGLISH})
 
@@ -132,12 +134,12 @@ def word_boundary(line,signal,cache,synthesize=None):
     return boundary
 
 
-def write_performances(shots, output, cache, seed, recordings=None, *, align_words=False):
+def write_performances(shots, output, cache, seed, recordings=None, *, align_words=False, sounds=None):
     with local_voices.studio() as synthesize:
-        return _schedule(shots,output,cache,seed,recordings,synthesize,align_words)
+        return _schedule(shots,output,cache,seed,recordings,synthesize,align_words,sounds)
 
 
-def _schedule(shots,output,cache,seed,recordings,synthesize,align_words):
+def _schedule(shots,output,cache,seed,recordings,synthesize,align_words,sounds=None):
     """Use the same sample positions for dialogue, the editor and H3's dry stems."""
     recordings = recordings or {}
     cache.mkdir(parents=True,exist_ok=True)
@@ -223,8 +225,35 @@ def _schedule(shots,output,cache,seed,recordings,synthesize,align_words):
             low = np.convolve(signal,np.ones(6)/6,mode="same")
             signal = .5*np.tanh(3*(low-np.convolve(low,np.ones(92)/92,mode="same")))
         add_audio(mix,signal,event["at_sample"])
+    effects = []
     for shot,start,length in zip(shots,starts,lengths,strict=True):
-        practical(mix,shot,start*FRAME,length*FRAME,rng)
+        custom = (sounds or {}).get(shot["id"])
+        cues = shot.get("effects") or [{"cue":shot["cue"]}]
+        if custom:
+            cues = [dict(cues[0],cue="import"),*cues[1:]]
+        for n,cue in enumerate(cues):
+            if cue["cue"] not in CUES and not (custom and not n and cue["cue"]=="import"):
+                raise ValueError(f'{shot["id"]}: unknown sound {cue["cue"]}')
+            if cue["cue"]=="none":
+                continue
+            at = cue.get("at")
+            offset = round((length-1)*FRAME*at) if at is not None else None
+            if not n and "sfx_time" in shot:
+                offset = round(shot["sfx_time"]*RATE)
+            if offset is not None and not 0<=offset<length*FRAME:
+                raise ValueError(f'{shot["id"]}: place the sound inside this shot')
+            if cue["cue"]=="import":
+                wave,rate = read_wav(custom)
+                if not len(wave):
+                    raise ValueError(f'{shot["id"]}: empty sound file')
+                offset = offset or 0
+                add_audio(mix,resample(wave,rate),start*FRAME+offset)
+            else:
+                practical(mix,dict(shot,cue=cue["cue"]),start*FRAME,length*FRAME,rng,offset)
+            effects.append(dict(shot=shot["id"],cue=cue["cue"],event=cue.get("event"),
+                                at_sample=start*FRAME+offset if offset is not None else None))
+    dump(output/"effects.json",effects)
+    for shot,start,length in zip(shots,starts,lengths,strict=True):
         guide = np.zeros(length*FRAME)
         for event in events:
             if event["mode"]=="onscreen" and shot["visible"]==[event["speaker"]]:
@@ -235,13 +264,32 @@ def _schedule(shots,output,cache,seed,recordings,synthesize,align_words):
     return {"fps":FPS,"rate":RATE,"frames":first//FRAME,"lengths":lengths,"starts":starts},events
 
 
-def practical(track, shot, first, length, rng):
+def practical(track, shot, first, length, rng, offset=None):
     cue = shot["cue"]
     if cue == "none":
         return
+    if cue=="shopbell":
+        # Let the bell decay across a cut. The scene event determines the first strike.
+        at = (offset if offset is not None else .085*length)/RATE
+        t = np.arange(round(.95*RATE))/RATE
+        for delay, gain, pitch in ((0,.094,1.),(.137,.062,1.008),(.312,.028,.996)):
+            chime = sum(level*np.sin(math.tau*hz*pitch*t)*np.exp(-decay*t)
+                        for hz,level,decay in ((1280,1,5.8),(1943,.58,7.2),(3410,.30,10),(5065,.13,14)))
+            add_audio(track,chime*(1-np.exp(-1200*t)),first+round((at+delay)*RATE),gain)
+        return
+    if cue in ("scanner","approved"):
+        # The single scan and rising payment confirmation should read even on phone speakers.
+        tones = ((0,2380,.108),) if cue=="scanner" else ((0,988,.099),(.108,1480,.185))
+        at = offset if offset is not None else round((.49 if cue=="scanner" else .64)*length)
+        for delay,hz,seconds in tones:
+            t = np.arange(round(seconds*RATE))/RATE
+            env = np.clip(np.minimum(t/.005,(seconds-t)/.023),0,1)
+            wave = np.sin(math.tau*hz*t)+.14*np.sin(math.tau*2*hz*t)
+            add_audio(track,wave*env,first+at+round(delay*RATE),.092)
+        return
     if cue=="typing":
         # Each switch has a short downstroke and a lighter spring return.
-        at = .025
+        at = offset/RATE if offset is not None else .025
         while at+.12 < length/RATE-.16:
             pitch = rng.uniform(540,830)
             for offset,gain in ((0,.085),(.063,.036)):
@@ -252,6 +300,11 @@ def practical(track, shot, first, length, rng):
             at += rng.uniform(.105,.205)
         return
     if cue in ("rain","wind","static"):
+        if offset:
+            first += offset
+            length -= offset
+        if length<FRAME:
+            return
         noise = rng.normal(0,.07,length)
         window = {"rain":8,"wind":160,"static":3}[cue]
         sound = np.convolve(noise,np.ones(window)/math.sqrt(window),mode="same")*.36
@@ -266,7 +319,9 @@ def practical(track, shot, first, length, rng):
     hit = (np.sin(2*np.pi*hz*t)+.39*rng.normal(size=len(t)))*np.exp(-t*decay)*volume
     offsets = KNOCKS if cue=="knock" else (np.arange(.35,length/RATE-.20,.54)
                                                      if cue=="footsteps" else [.65])
-    if cue=="click":
+    if offset is not None:
+        offsets = np.arange(offset/RATE,length/RATE,.54) if cue=="footsteps" else [offset/RATE]
+    elif cue=="click":
         from .prop_library import MOVE_START, MOVE_END
         for name,movement in shot.get("objects",{}).items():
             if name in shot["props"] and movement["start"]!=movement["end"]:

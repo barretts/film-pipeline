@@ -6,7 +6,7 @@ automatically. Author directions are retained, never sent through a paraphraser.
 from copy import deepcopy
 import re
 
-from .story_audio import VOICES
+from .story_audio import CUES, VOICES
 from .script import digest
 from .prop_library import note
 
@@ -300,7 +300,7 @@ def screenplay(text, prior=None, *, offset=0, performers=None):
             continue
         if label.casefold()=="cue":
             cue = value.casefold()
-            if cue not in ("none","knock","door","footsteps","rain","wind","static","bell","click","typing"):
+            if cue not in CUES:
                 raise ValueError(f"Line {number} has unknown sound cue {value}")
             continue
         declaration = re.fullmatch(r"(Cast|Wardrobe|Location|Kit|Prop|Asset|Place|State|Size|Holder|Voice|View|Pronounce)\s+(.+)", label, re.I)
