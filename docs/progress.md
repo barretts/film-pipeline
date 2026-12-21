@@ -128,6 +128,8 @@
 
 - **Mid-line direction.** The first [Theo take](../TakeFive/work/editable/a3-turn-resolve.jpg) faced the correct side at both ends, yet moved toward the lens for 34 frames starting at frame 51. The [revised check](../TakeFive/work/editable/a3-held-first.json) caught that stretch alone in the first five takes. Apply a single guided retry to a sustained turn in a steady, unpinned shot with automatic direction. The head measurement is an estimate of attention. 347 tests passed.
 
+- **Dialogue angles.** Eight of the thirteen automatic photo retries in Afterimage 3 made the profile more pronounced. New close and medium singles now aim 24° and 30° off the conversation axis. I rebuilt the Blender motion at the beginning, middle and end of 31 singles across ten productions. All 93 projections kept their intended screen side, all marks stayed fixed and none lost framing. Measured head angles were 24.00–30.25° and pitch was 4.33–5.35°. The test uses the current actor eyelines. Merely changing the camera in two older Blender files left a forward-facing actor just 4.13° off axis.
+
 </details>
 
 ## December 20, 2026 · Editable production plan

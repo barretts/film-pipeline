@@ -204,7 +204,13 @@ def camera_pose(shot,world,samples,t):
         pos = partner+front*.73+across*lateral+Vector((0,0,.134))
         return pos,target+across*.045
     d = 1.15 if view=="close" else 1.63
-    pos = origin+(front*.76+across*.65).normalized()*d+Vector((0,0,.101))
+    axis = (front*.76+across*.65).normalized()
+    if c["op"]=="say" and view in ("close","medium"):
+        # Leave a clear off-axis eyeline and room for a small head turn. At 41
+        # degrees the photo model often hid the far cheek and compressed the lips.
+        angle = (24 if view=="close" else 30)*pi/180
+        axis = front*cos(angle)+across*sin(angle)
+    pos = origin+axis*d+Vector((0,0,.101))
     target+=across*.038
     if view=="medium" and c["op"]=="say":
         from takefive.sightlines import hand_pan
