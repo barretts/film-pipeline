@@ -5,11 +5,32 @@ from takefive.screenplay import tag
 def background(frame,place):
     visible = []
     for landmark,bounds in frame.get("walls",{}).items():
-        if len(bounds)!=4 or min(bounds[:2])>1 or max(bounds[:2])<0 or bounds[3]<.36:
+        if (len(bounds)!=4 or min(bounds[:2])>1 or max(bounds[:2])<0 or bounds[3]<.36
+                or bounds[3]-bounds[2]<.055 or bounds[1]-bounds[0]<.04):
             continue
         side = (bounds[0]+bounds[1])/2
         visible.append(landmark+(" at left" if side<.37 else " at right" if side>.63 else " in back"))
     return ", ".join(visible) if visible else f"the unadorned section of {place} shown in the guide"
+
+
+def arrival(c,world,frame,place):
+    """A still describes only the destination. Mentioning the journey here often reproduces the origin."""
+    mark=c["after"]["people"][c["actor"]]
+    fixture=world["room"]["fixtures"][mark["station"]]
+    target=fixture["appearance"]
+    pose=frame["people"][c["actor"]]
+    face,look=pose["face"],pose["look"]
+    if look[2]-face[2]>.17:
+        facing="Back of the person's head towards us, facing away from the camera."
+    elif face[2]-look[2]>.17:
+        facing="The person's face is visible from the front."
+    else:
+        facing="Side profile looking screen "+("left." if look[0]<face[0] else "right.")
+    if mark["side"]=="outside":
+        return ("Outdoor daylight, the actor entirely outside on the pavement beyond the open "+target+
+                ". The camera remains indoors looking out. "+facing)
+    return (f"Already well inside {place}, the person has reached the {target}. {facing} "
+            f"Fixed landmarks in this framing: {background(frame,place)}.")
 
 
 def single(shot,frame,picture,actor,place,cast):
@@ -131,14 +152,19 @@ def dress(stage,stills,motion,projections):
                     take["prompt"] += f" Set the {c['item']} down on the {c['at']} at the end."
                 if c["op"] in ("enter","exit"):
                     take["prompt"] += " Only the hinged glass door swings. The frame remains fixed."
+                destination=arrival(c,world,frames[-1],place)
+                take["prompt"]+=" End pose: "+destination
                 if final:
+                    # Lead with the new composition. A doorway in the source photograph can otherwise
+                    # reappear as an invented second doorway at the destination.
+                    ref="blocking_end_"+key
+                    identity=next((r for r in picture["references"] if r.startswith(("look_","face_"))),key)
+                    final["references"]=[ref,identity if c["op"] in ("enter","exit") else key]
                     final["prompt"] = (
-                        f"Photorealistic final view of one continuous walk at {place}. Image 1 supplies the real person, "
-                        "outfit, architecture and light. Image 2 supplies the DIFFERENT camera and position "
-                        "at the end of the movement. Match the viewpoint and composition of image 2 exactly. "
-                        +shot["script"]+" "+background(frames[-1],place)+" No duplicate people, lettering or diagrams.")
-                    if c["op"]=="exit":
-                        final["prompt"] += " The person is on the pavement outdoors, seen from behind."
+                        "Recreate image 1 as a live action film photograph. Match its camera, figures, pose and "
+                        "background geometry exactly. "+destination+
+                        f" Image 2 supplies ONLY the actor and clothing, {actor['description']}. "
+                        "Photographic light, real materials. No duplicate people, lettering or diagrams.")
                     for other,face in frames[-1]["people"].items():
                         x,y,z = face["face"]
                         if other==c["actor"] or z<=0 or not (.04<x<.96 and 0<y<1):
@@ -153,6 +179,8 @@ def dress(stage,stills,motion,projections):
                     if cargo and len(final["references"])<4:
                         final["references"].append("prop_"+tag(subject))
                         final["prompt"] += f" Image {len(final['references'])} supplies the one {subject}, {look}."
+                        if not c.get("release"):
+                            final["prompt"]+=f" The person is still holding it in their right hand."
             continue
         start,move,end = direction(c,world["objects"])
         entries = list(shot["props"])

@@ -1,7 +1,7 @@
 """Convert model decisions and a single physical rehearsal into normal portrait episodes."""
 from copy import deepcopy
 from . import choreography, voices
-from .production_director import Producer, company, narrative, design, source_units, record, choice, TEXT
+from .production_director import Producer, company, narrative, design, source_units, required, record, choice, TEXT
 from .screenplay import tag, initial_state
 from .script import WORK, digest
 from .story_audio import performance, RATE
@@ -126,6 +126,36 @@ def prior_context(prior):
                 history=prior["history"][-2:])
 
 
+def reconcile(producer,events,cast,context):
+    """Bind new descriptions to known set pieces before allocating new objects."""
+    stations,objects=required(events,[p["name"] for p in cast["people"]])
+    if stations=={"Room":[]}:
+        stations={}
+    fields={}
+    for kind,keys in (("fixtures",stations),("objects",objects)):
+        existing=context.get(kind,{})
+        if not existing:
+            continue
+        missing={name:choice([*existing,"new"]) for name in keys if name not in existing}
+        if missing:
+            fields[kind]=record(**missing)
+    if not fields:
+        return {}
+    prompt=("Match the new words in this scene to the same physical fixtures and props in the previous episode. "
+            "Choose an existing name even when it is described differently, e.g. an envelope and that letter. "
+            "Choose new only for a genuinely different thing. Keep distinct objects separate.")
+    inputs=dict(previous=context,events=[e for e in events if e["op"]!="say"])
+    matches=producer.ask("continuity",prompt,inputs,record(**fields),tokens=720)
+    for row in events:
+        for key,kind in (("at","fixtures"),("item","objects"),("target","objects")):
+            if key=="target" and row["op"]=="give":
+                continue
+            match=matches.get(kind,{}).get(row[key])
+            if match and match!="new":
+                row[key]=match
+    return matches
+
+
 def plan_production(story,producer,prior=None,performers=None,overrides=None,*,layout=None):
     """Production direction is complete before a fresh scene enters the existing renderer."""
     units = source_units(story)
@@ -144,20 +174,36 @@ def plan_production(story,producer,prior=None,performers=None,overrides=None,*,l
         role.update(identity=p["appearance"],wardrobe=p["wardrobe"],voice=p["voice"])
     place = state["places"].setdefault(location,dict(appearance=cast["interior"],views={}))
     cast["interior"] = place["appearance"]
-    events = narrative(producer,units,cast)
-    previous_set = place.get("floor")
-    spec = design(producer,units,cast,events,previous_set)
+    previous_set = place.get("floor") if not layout else None
+    same_moment = bool(previous_set and cast.get("time")=="continuous" and prior.get("place")==location)
+    marks = place.get("marks",{}) if same_moment else {}
+    context = {}
+    if prior:
+        context = dict(continuous=same_moment,marks=marks,
+                       fixtures={n:v["appearance"] for n,v in (previous_set or {}).get("fixtures",{}).items()},
+                       objects={n:[v["appearance"],v.get("owner")] for n,v in prior["props"].items()})
+    events = narrative(producer,units,cast,context)
+    matches = reconcile(producer,events,cast,context) if context else {}
+    spec = design(producer,units,cast,events,previous_set,marks)
     if previous_set:
         for name in set(spec["fixtures"])&set(previous_set["fixtures"]):
             row = previous_set["fixtures"][name]
             spec["fixtures"][name] = {k:row[k] for k in ("color","form","area","appearance")}
         spec["walls"] = previous_set["walls"]
+        previous_set = choreography.design_floor(spec,previous_set)
+    if same_moment:
+        for name,p in state["props"].items():
+            if name in spec["objects"] or not p.get("construction"):
+                continue
+            if p.get("owner") in spec["initial"] or (
+                    p.get("location")==location and p.get("owner") in previous_set["fixtures"]):
+                spec["objects"][name]=dict(deepcopy(p["construction"]),start=p["owner"])
     for name,value in spec["objects"].items():
         p = state["props"].setdefault(name,dict(appearance=value["appearance"],owner=value["start"]))
         if p.get("construction"):
             original = p["construction"]
             value.update({k:original[k] for k in ("form","model","asset","color","appearance")})
-            if p["owner"] in spec["initial"] or p["owner"] in spec["fixtures"]:
+            if same_moment and (p["owner"] in spec["initial"] or p["owner"] in previous_set["fixtures"]):
                 value["start"] = p["owner"]
         else:
             value["appearance"] = p["appearance"]
@@ -172,15 +218,18 @@ def plan_production(story,producer,prior=None,performers=None,overrides=None,*,l
     if not clips:
         raise ValueError("No playable events were found")
     place["floor"] = room
+    place["marks"] = deepcopy(clips[-1]["after"]["people"])
     profile(state["people"],clips)
     views = coverage(producer,clips,cast,room)
     shots = [shot(i,c,views[c["id"]],cast,state,spec) for i,c in enumerate(clips,1)]
     for k,owner in clips[-1]["after"]["holders"].items():
-        state["props"][k]["owner"] = owner
+        state["props"][k].update(owner=owner,location=location)
     state["history"].append(dict(title=cast["title"],place=location,end=cast["ending"],
                                  people=list(spec["initial"])))
     production = dict(source=units,cast=cast,set=spec,room=room,actions=events,intervals=clips,
                       coverage=views,evidence=producer.evidence(),source_hash=digest(story))
+    if context:
+        production["continuation"]=dict(same_moment=same_moment,matches=matches,marks=marks)
     if room.get("sketch"):
         production["layout"] = layout or room["sketch"]
     return dict(title=cast["title"],state=state,shots=shots,production=production,follow_blender=True)

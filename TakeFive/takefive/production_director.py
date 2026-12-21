@@ -192,6 +192,9 @@ def company(producer,units,continuity=None,roles=None):
     if quotes:
         schema["speakers"] = record(**{q:record(evidence=TEXT,name=TEXT) for q in quotes})
     schema["ending"] = TEXT
+    rooms = list((continuity or {}).get("places",{}))
+    if rooms:
+        schema.update(return_to=choice([*rooms,"new location"]),time=choice(["continuous","later"]))
     def check(result):
         names = unique_names(result["people"])
         if set(names) & set(transcript(units)):
@@ -216,8 +219,14 @@ def company(producer,units,continuity=None,roles=None):
         "nearby action or dialogue attribution that establishes the speaker, then give their exact cast name. "
         "Use 'not speech' only for written labels, titles or scare quotes. Ending is the last authored event only."
     )
+    if rooms:
+        prompt+=(" Choose return_to by the real place in the story even if the wording changes. "
+                 "Use continuous for a direct continuation of the preceding moment in that place. "
+                 "Use later for a time jump or change of scene. Reuse each returning actor's previous name.")
     cast = producer.ask("cast",prompt,dict(source=writing(units),previous=continuity or {},cast=roles or {}),
-                        record(**schema),check,2200)
+                        record(**schema),check,max(2200,730+60*len(quotes)))
+    if cast.get("return_to") in rooms:
+        cast["place"]=cast["return_to"]
     cast["attribution"] = cast.get("speakers",{})
     cast["speakers"] = {q:row["name"] for q,row in cast["attribution"].items()}
     return cast
@@ -266,11 +275,22 @@ def first_support(name,events):
         return None
 
 
-def design(producer,units,cast,events,previous=None):
+def design(producer,units,cast,events,previous=None,marks=None):
     from .workshop import blueprint,check_model
     from .prop_library import catalog
     people = [row["name"] for row in cast["people"]]
     stations,objects = required(events,people)
+    if stations=={"Room":[]} and previous:
+        options=[mark["station"] for mark in (marks or {}).values()
+                 if mark["station"] in previous["fixtures"]]
+        if not options:
+            options=[n for n,v in previous["fixtures"].items() if v["form"] in ("counter","desk","table","open")]
+        if options:
+            stations={n:[] for n in dict.fromkeys(options)}
+    if marks:
+        for name,mark in marks.items():
+            if name in people and mark["station"] in previous["fixtures"]:
+                stations.setdefault(mark["station"],[])
     fields = {}
     for name,ops in stations.items():
         forms = ["portal"] if set(ops)&{"enter","exit"} else (
@@ -297,6 +317,10 @@ def design(producer,units,cast,events,previous=None):
     context = dict(material=writing(units),actors=cast["people"],room=cast["interior"],prior=previous or {},
                    forms=FIXTURES,areas=AREAS,colors=COLORS,destinations=stations)
     result = producer.ask("layout",prompt,context,schema,check,1650)
+    if marks:
+        for name,mark in marks.items():
+            if name in people and mark["station"] in stations:
+                result["initial"][name]={k:mark[k] for k in ("station","side","facing") if k in mark}
     result["objects"] = {}
     if objects:
         offers = {}
@@ -337,7 +361,7 @@ ITEM_OPS = frozenset(("take","carry","place","give","aim","touch","press","open"
 TARGET_OPS = frozenset(("aim","touch"))
 
 
-def narrative(producer,units,cast):
+def narrative(producer,units,cast,continuity=None):
     """Plan physical causes first. A quote already has its own immutable source text and performer."""
     names = [row["name"] for row in cast["people"]]
     actor_names = choice(names)
@@ -405,6 +429,12 @@ def narrative(producer,units,cast):
                       actors=cast["people"],speakers=spoken,sources=[r["id"] for r in group],
                       last_actions=list(rows.values())[-2:])
         unit_prompt=prompt
+        if continuity:
+            inputs["previous"]=continuity
+            unit_prompt+=(" The previous set and props are available. Use the exact earlier names for the same "
+                          "fixtures and objects. Preserve their initial possession in a direct continuation. "
+                          "A person who already holds something need not pick it up again. "
+                          "Interpret statements of existing position as context, not new actions.")
         if len(silent)>10:
             unit_prompt+=(" This is a window of the story. last_actions were already performed. Never repeat them. "
                           "Dialogue attributions alone require no body action. If nothing moves here return an empty list.")

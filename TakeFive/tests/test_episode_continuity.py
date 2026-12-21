@@ -1,0 +1,116 @@
+"""Continue a performance through new words, a changed shot and a return to a dressed room."""
+from copy import deepcopy
+import unittest
+from unittest.mock import patch
+
+from generation.physical_photos import arrival, background
+from takefive import choreography as movement, production_plan as plan, workshop
+from takefive.screenplay import initial_state
+
+
+def fixture(form,area="center"):
+    return dict(form=form,color="brown",area=area,appearance="walnut "+form)
+
+
+class StageDirection:
+    def __init__(self,continuing=True):
+        self.continuing=continuing
+        self.calls=[]
+
+    def ask(self,unit,prompt,inputs,schema,check=None,tokens=None):
+        self.calls.append(unit)
+        if unit=="cast":
+            response=dict(title="Archive",place="The Reading Room",people=[
+                dict(name=n,role="Librarian",identity="ignored",voice="af_bella",wardrobe="black")
+                for n in ("Eva","Ned")],interior="empty",ending="a parcel lies on the desk",
+                return_to="Archive",time="continuous" if self.continuing else "later")
+        elif unit=="performance-1":
+            response=dict(actions=[dict(source="S1",actor="Eva",op="place",item="parcel",target="none",
+                                         at="table",action="She puts it down.",cue="none")])
+        elif unit=="continuity":
+            response=dict(fixtures={"table":"Desk"},objects={"parcel":"Box"})
+        elif unit=="layout":
+            response=dict(size="large",walls={},fixtures={"Desk":fixture("table")},
+                          initial={"Eva":dict(station="Desk",side="behind"),
+                                   "Ned":dict(station="Desk",side="front")})
+        elif unit=="props":
+            response=dict(Box=dict(start="Desk",appearance="blue tin",form="box",asset="build",color="blue",
+                                   use="handheld",response="none"))
+        elif unit=="coverage-1":
+            response={"s1-1":dict(view="detail",hold="1.8",lens="38",opening="Raised in hand.",
+                                  performance="A cautious touch.",ending="Released.")}
+        else:
+            raise AssertionError(unit)
+        if check:
+            check(response)
+        return response
+
+    def evidence(self):
+        return {}
+
+
+def previous():
+    state=initial_state()
+    floor=movement.design_floor(dict(size="medium",walls={"back":"Clock"},fixtures={"Desk":fixture("desk")}))
+    state["place"]="Archive"
+    state["places"]["Archive"]=dict(floor=floor,appearance="Clock, books",marks={
+        "Eva":dict(station="Desk",side="front",xy=[-.215,-.595]),
+        "Ned":dict(station="Desk",side="behind",xy=[.215,.595])})
+    for name in ("Eva","Ned"):
+        state["people"][name]=dict(appearance=name,wardrobe="green",role="reader",voice="af_heart")
+    for name,owner in (("Box","Eva"),("Clock","Desk")):
+        p=dict(appearance="red leather",color="red",form="box",asset="build",start=owner,
+               use="handheld",response="none")
+        p["model"]=workshop.blueprint(p)
+        state["props"][name]=dict(appearance=p["appearance"],owner=owner,location="Archive",construction=p)
+    return state
+
+
+class Continuity(unittest.TestCase):
+    @patch.object(plan,"profile")
+    def test_new_words_reuse_physical_set_people_and_prop(self,_):
+        original=previous()
+        before=deepcopy(original)
+        director=StageDirection()
+        result=plan.plan_production("Eva puts the parcel down on the table.",director,original)
+        self.assertEqual(original,before)
+        prod=result["production"]
+        self.assertEqual(prod["room"],original["places"]["Archive"]["floor"])
+        self.assertTrue(prod["continuation"]["same_moment"])
+        self.assertIn("continuity",director.calls)
+        self.assertEqual(prod["set"]["objects"]["Box"]["color"],"red")
+        first=prod["intervals"][0]
+        self.assertEqual(first["before"]["holders"],dict(Box="Eva",Clock="Desk"))
+        self.assertEqual(first["before"]["people"],original["places"]["Archive"]["marks"])
+        self.assertEqual(first["after"]["holders"]["Box"],"Desk")
+        self.assertEqual(result["state"]["props"]["Box"]["owner"],"Desk")
+        self.assertEqual(prod["cast"]["people"][0]["voice"],"af_heart")
+
+    @patch.object(plan,"profile")
+    def test_elapsed_time_allows_a_new_mark(self,_):
+        result=plan.plan_production("Eva puts the parcel down on the table.",StageDirection(False),previous())
+        prod=result["production"]
+        self.assertFalse(prod["continuation"]["same_moment"])
+        self.assertEqual(prod["intervals"][0]["before"]["people"]["Eva"]["side"],"behind")
+        self.assertEqual(list(prod["set"]["objects"]),["Box"])
+
+    def test_add_station_without_moving_existing_landmarks(self):
+        old=previous()["places"]["Archive"]["floor"]
+        new=movement.design_floor(dict(size="compact",fixtures={"Bookcase":fixture("display","left")}),old)
+        self.assertIn("Bookcase",new["fixtures"])
+        self.assertNotIn("Bookcase",old["fixtures"])
+        self.assertEqual(new["fixtures"]["Desk"],old["fixtures"]["Desk"])
+        self.assertEqual(new["width"],old["width"])
+
+    def test_arrival_is_the_destination_and_ignores_a_sliver_of_the_origin(self):
+        sample=dict(people=dict(Eva=dict(face=[.5,.7,2.3],look=[.47,.7,2.54])),
+                    walls={"glass door":[.82,1,.75,.78],"prints":[0,.8,.3,.7]})
+        c=dict(actor="Eva",after=dict(people=dict(Eva=dict(side="front",station="stand"))))
+        world=dict(room=dict(fixtures=dict(stand=fixture("display"))))
+        pose=arrival(c,world,sample,"studio")
+        self.assertIn("walnut display",pose)
+        self.assertIn("facing away",pose)
+        self.assertNotIn("glass door",pose)
+        self.assertIn("prints",background(sample,"studio"))
+        c["after"]["people"]["Eva"]["side"]="outside"
+        self.assertIn("outdoor",arrival(c,world,sample,"studio").lower())

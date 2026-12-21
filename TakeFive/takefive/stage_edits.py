@@ -129,7 +129,9 @@ def apply(plan,edits):
         if [q["id"] for q in clips]!=[q["id"] for q in production["intervals"]]:
             raise ValueError("Change the physical route without adding or deleting events")
         production["intervals"]=clips
-    plan["state"]["places"][production["cast"]["place"]]["floor"]=deepcopy(room)
+    place=plan["state"]["places"][production["cast"]["place"]]
+    place["floor"]=deepcopy(room)
+    place["marks"]=deepcopy(production["intervals"][-1]["after"]["people"])
     by_id={c["id"]:c for c in production["intervals"]}
     for shot in plan["shots"]:
         name=shot["id"]

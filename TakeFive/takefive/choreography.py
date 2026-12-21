@@ -19,10 +19,15 @@ def local(fixture,x=0.,y=0.,z=0.):
     return rounded((fixture["xy"][0]+x*cos(a)-y*sin(a),fixture["xy"][1]+x*sin(a)+y*cos(a),z))
 
 
-def design_floor(spec):
+def design_floor(spec,existing=None):
     """Solve reserved wall stretches before free-standing furniture. All yaw angles are in radians."""
-    wide,deep = {"compact":(5.45,4.9),"medium":(6.7,5.7),"large":(8.8,7.25)}[spec["size"]]
-    fixtures = {}
+    if existing:
+        room = deepcopy(existing)
+        wide,deep = room["width"],room["depth"]
+    else:
+        wide,deep = {"compact":(5.45,4.9),"medium":(6.7,5.7),"large":(8.8,7.25)}[spec["size"]]
+        room = dict(width=wide,depth=deep,height=2.88,fixtures={},walls=spec["walls"])
+    fixtures = room["fixtures"]
     def overlap(a,b):
         return all(abs(a["xy"][k]-b["xy"][k])<(a["size"][k]+b["size"][k])*.5+.48 for k in (0,1))
     def placed(label,f,options):
@@ -36,6 +41,8 @@ def design_floor(spec):
             return
         raise ValueError(f"No accessible footprint left for {label} in this room")
     for name,f in sorted(spec["fixtures"].items(),key=lambda row:row[1]["form"]!="portal"):
+        if name in fixtures:
+            continue
         form,area = f["form"],f["area"]
         side = -1 if "left" in area else 1 if "right" in area else 0
         depth = -1 if "near" in area else 1 if "far" in area or area=="back" else 0
@@ -56,7 +63,7 @@ def design_floor(spec):
             options = [(x,y,0,w,d,h,"floor") for x in dict.fromkeys((side*wide*.218,0,-wide*.21,wide*.21))
                        for y in dict.fromkeys((depth*deep*.098,0,deep*.18,-deep*.18))]
         placed(name,f,options)
-    return dict(width=wide,depth=deep,height=2.88,fixtures=fixtures,walls=spec["walls"])
+    return room
 
 
 def mark(f,side):

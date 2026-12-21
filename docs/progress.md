@@ -30,6 +30,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **7 · Local Studio** · [Open Studio](../TakeFive/Open-Studio.cmd) and [writer guide](../TakeFive/STUDIO.md). A browser test loaded the real PNG and story to a new production, opened the linked set, played a 25.08 s movie, auditioned 1.43 s of alternate speech and saved a voice, lens and motion direction on a separate copy. All eight editing sections, a forecast, explicit overwrite destination and a 390 px viewport checked. The older renderer correctly shows a possible recheck of all nine shots. Independent partner usability remains untested.
 
+- **Episode handoff** · On an immediate continuation, keep the final marks in the saved room, retain set dressing and held objects, and let the director resolve new descriptions against named props. A later scene can reset marks. On a walk, use the destination Blender view as image one and describe only the final position for that photograph. The earlier shot 1 repeated the door instead of showing the shelf. Four focused checks and the entire 285-test suite passed. Film verification in progress.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.
