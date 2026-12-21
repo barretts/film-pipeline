@@ -2,7 +2,13 @@
 
 **Project goal** — Write a story in your own words, get a watchable vertical first cut, then change any part of the same film. Use the [editable production plan](docs/editable-production-plan.md#objective) and [decision check](docs/editable-production-checks.md#decision-check) to guide new work. The instructions below describe the current tools.
 
-**Make a vertical episode** — Double-click [Make-Episode.cmd](TakeFive/Make-Episode.cmd) and choose a text script, or drop the file onto the launcher. Press Enter for a quick movie, 2 for a voiced Blender preview, or 3 for production. For local AI direction use 4 for a quick movie, 5 for a voiced rehearsal and 6 for production. In `TakeFive\Watch`, open the MP4 to watch or the matching HTML file to review and revise shots.
+**Make an editable film** — Open [TakeFive Studio](TakeFive/Open-Studio.cmd), choose **New story** and paste your script. You can add a rough floor sketch. **Direct this story** builds a cast, voices, a continuous Blender set and a vertical first cut. Use **Compare** to see the guide alongside the movie. Change the people, sound, blocking or camera in the same project, then use **Forecast** and **Render changes**. The [first-run guide](TakeFive/STUDIO.md) covers editing and episode continuity.
+
+[Watch Pump Four](TakeFive/Watch/pumps-at-sunset/01-preview.mp4) · [Story](TakeFive/examples/pump-four/01.txt) · [Room drawing and editor](TakeFive/Layouts/Pump-Four/layout.html) · [Trial results, costs and known issues](docs/editable-production-results.md)
+
+The watch links are local to the production PC. The text-only version of Pump Four uses its own generated room. The [layout version](TakeFive/Projects/pump-four-store/e01/cut-05/film.mp4) follows the supplied drawing. Check hands, prop scale and backgrounds before publishing.
+
+**Use the earlier episode launcher** — Double-click [Make-Episode.cmd](TakeFive/Make-Episode.cmd) and choose a text script, or drop the file onto the launcher. Press Enter for a quick movie, 2 for a voiced Blender preview, or 3 for production. For local AI direction use 4 for a quick movie, 5 for a voiced rehearsal and 6 for production. In `TakeFive\Watch`, open the MP4 to watch or the matching HTML file to review and revise shots.
 
 Start with the [writer's guide and copyable prompt](TakeFive/WRITING.md). Save scripts as `01.txt`, `02.txt` and so on in a folder named for your series. The next episode inherits the cast, voices, wardrobe, settings and props. A writer can name a recurring object once and use its ID, such as `@room_key`, in each shot that shows it.
 
