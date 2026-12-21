@@ -32,6 +32,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **Episode handoff** · On an immediate continuation, keep the final marks in the saved room, retain set dressing and held objects, and let the director resolve new descriptions against named props. A later scene can reset marks. On a walk, use the destination Blender view as image one and describe only the final position for that photograph. The earlier shot 1 repeated the door instead of showing the shelf. Four focused checks and the entire 285-test suite passed. Film verification in progress.
 
+- **Continuity in production** · The [first raw sketch movie](../TakeFive/Projects/pump-four-drawing/e01/cut-03/film.mp4) runs 25.08 s. It took 1,238 s and 30.872 GPU Wh. Local Whisper recovered both lines, the minimum AAC match was 0.9994 and measured mouth offsets were +1 and −2 frames. The camera correction reached a shelf instead of reproducing the entrance in the end photo. The scanner light and payment read clearly, but the two pickups are weak. Use the same destination-first reference order for prop transfers. Later action groups now see earlier operations, and first contact follows the last known set-down. A stationary reaction cannot introduce a phantom worktop.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.

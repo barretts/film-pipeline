@@ -1,7 +1,7 @@
 """Convert model decisions and a single physical rehearsal into normal portrait episodes."""
 from copy import deepcopy
 from . import choreography, voices
-from .production_director import Producer, company, narrative, design, source_units, required, record, choice, TEXT
+from .production_director import Producer, company, narrative, design, source_units, required, record, choice, TEXT, link_placements
 from .screenplay import tag, initial_state
 from .script import WORK, digest
 from .story_audio import performance, RATE
@@ -184,6 +184,7 @@ def plan_production(story,producer,prior=None,performers=None,overrides=None,*,l
                        objects={n:[v["appearance"],v.get("owner")] for n,v in prior["props"].items()})
     events = narrative(producer,units,cast,context)
     matches = reconcile(producer,events,cast,context) if context else {}
+    link_placements(events)
     spec = design(producer,units,cast,events,previous_set,marks)
     if previous_set:
         for name in set(spec["fixtures"])&set(previous_set["fixtures"]):

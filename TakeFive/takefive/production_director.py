@@ -251,6 +251,11 @@ def required(events,people):
             objects.setdefault(row["item"],[]).append([op,"item",row["id"]])
         if op in TARGET_OPS or (op=="press" and row["target"].lower()!="none"):
             objects.setdefault(row["target"],[]).append([op,"target",row["id"]])
+    # A gesture or glance doesn't move the actor. Its suggested setting can inform a dialogue-only
+    # scene, but mustn't allocate a second workstation beside a real destination.
+    active = {key:ops for key,ops in stations.items() if set(ops)-{"react","look","gesture"}}
+    if active:
+        stations = active
     if not stations:
         stations["Room"] = []
     duplicate = set(stations)&set(objects)
@@ -259,6 +264,22 @@ def required(events,people):
     if len(stations)>10 or len(objects)>18:
         raise ValueError("Divide the set into smaller scenes with at most 10 fixtures and 18 hero objects")
     return stations,objects
+
+
+def link_placements(events):
+    """A stationary prop stays where it was released even when its pickup is in another script window."""
+    surfaces={}
+    for row in events:
+        op,item=row["op"],row["item"]
+        if op=="place" and row["at"].lower()!="none":
+            surfaces[item]=row["at"]
+        elif op=="take":
+            support=surfaces.pop(item,None)
+            if support and support!=row["at"]:
+                row["proposed_at"]=row["at"]
+                row["at"]=support
+        elif op in ("carry","give"):
+            surfaces.pop(item,None)
 
 
 def first_support(name,events):
@@ -436,7 +457,12 @@ def narrative(producer,units,cast,continuity=None):
                           "A person who already holds something need not pick it up again. "
                           "Interpret statements of existing position as context, not new actions.")
         if len(silent)>10:
+            if i:
+                inputs["previous_operations"]=[
+                    [e["actor"],e["op"],e["item"],e["at"],e["target"]]
+                    for earlier in rows.values() for e in earlier if e["op"] in ITEM_OPS][-18:]
             unit_prompt+=(" This is a window of the story. last_actions were already performed. Never repeat them. "
+                          "Follow earlier operations [actor, op, item, station, target] for names and supports. "
                           "Dialogue attributions alone require no body action. If nothing moves here return an empty list.")
         shape = record(source=choice(list(inputs["sources"])),action=TEXT,actor=actor_names,
                        op=choice(OPS),at=TEXT,item=TEXT,target=TEXT,cue=choice(SOUNDS))

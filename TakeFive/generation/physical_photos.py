@@ -208,6 +208,22 @@ def dress(stage,stills,motion,projections):
                 f"{end} Preserve object shape, size, color, the actual surface, skin tone and camera. "
                 "No additional objects or hands, no text. Live action.")
             final["prompt"] += " ".join(f" Keep the {n} {world['objects'][n]['color']}." for n in entries)
+            if c["op"] in ("take","place"):
+                item=c["item"]
+                # A two-image edit anchored on the opening often leaves the object on its original
+                # support. Lead with the destination silhouette and give it an explicit screen side.
+                prop=world["objects"][item]
+                src,dst=heading(frames[0],item),heading(frames[-1],item)
+                subject=f"one {item}, {prop['appearance']}"
+                final["references"]=["blocking_end_"+key,"prop_"+tag(item),key]
+                final["prompt"]=(
+                    f"{form} live action film still. Recreate the camera and pose of image 1 precisely. "
+                    f"Show {subject} {dst}. {end} {hand} Image 2 supplies the design of that single object. "
+                    f"Image 3 supplies clothing, light and materials of the {support} only. "
+                    "Preserve natural scale, exactly one object of that design. No captions.")
+                if src and dst and src!=dst:
+                    move+=f" The {item} starts {src} and travels all the way across to finish {dst}."
+                    final["prompt"]+=f" The previous spot {src} is now bare."
         # Isolated object photos condition FLUX. Asking H3 to place them again can duplicate them.
         take.update(cast=[],locked_camera=True,prompt=(
             f"One unbroken live-action {form.lower()} close-up. Match <Video 1> motion and timing. "

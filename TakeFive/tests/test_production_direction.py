@@ -9,6 +9,12 @@ from takefive.production_plan import shot
 
 
 class ProductionTests(unittest.TestCase):
+    def test_reaction_does_not_allocate_unvisited_furniture(self):
+        glance=dict(op="look",actor="Fia",at="Far end",target="Ray",item="none",id="a")
+        move=dict(glance,op="walk",at="Table",id="b")
+        self.assertEqual(d.required([move,glance],["Fia","Ray"])[0],{"Table":["walk"]})
+        self.assertEqual(d.required([glance],["Fia","Ray"])[0],{"Far end":["look"]})
+
     def test_prior_support_is_implied_by_first_physical_operation(self):
         start=dict(actor="Ira",op="place",at="desk",item="letter",target="none")
         second=dict(start,actor="Lea",op="take")
@@ -16,6 +22,10 @@ class ProductionTests(unittest.TestCase):
         self.assertEqual(d.first_support("letter",[second]),"desk")
         read=dict(start,op="aim",item="lamp",target="letter")
         self.assertIsNone(d.first_support("letter",[read,second]))
+        take=dict(second,at="standing area")
+        d.link_placements([start,read,take])
+        self.assertEqual(take["at"],"desk")
+        self.assertEqual(take["proposed_at"],"standing area")
 
     def test_script_chunks_receive_nonoverlapping_silent_actions(self):
         class Capture:
