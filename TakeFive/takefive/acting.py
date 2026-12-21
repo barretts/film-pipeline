@@ -23,6 +23,8 @@ def offset(xy,yaw,x,y,z):
 
 
 def standing(mark,fixtures):
+    if "facing" in mark:
+        return mark["facing"]
     f = fixtures[mark["station"]]
     return f["yaw"]+(-pi/2 if mark["side"] in ("behind","outside") else 0 if mark["side"]=="beside" else pi/2)
 
@@ -34,7 +36,7 @@ def body(world,c,name,t):
     start,end = standing(a,marks),standing(b,marks)
     walking = c["actor"]==name and c["metres"]>.001
     if not walking:
-        return dict(xy=a["xy"],yaw=start,gait=0.,distance=0.)
+        return dict(xy=a["xy"],yaw=turn(start,end,ease(t,.62,1.)),gait=0.,distance=0.)
     # Ease just the first and last half stride to keep the foot speed credible.
     stop = .69 if c.get("release") else .96
     start_walk = .095 if c["op"]=="enter" else .067

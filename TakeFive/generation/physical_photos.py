@@ -5,11 +5,11 @@ from takefive.screenplay import tag
 def background(frame,place):
     visible = []
     for landmark,bounds in frame.get("walls",{}).items():
-        if len(bounds)!=4 or min(bounds[:2])>1 or max(bounds[:2])<0:
+        if len(bounds)!=4 or min(bounds[:2])>1 or max(bounds[:2])<0 or bounds[3]<.36:
             continue
         side = (bounds[0]+bounds[1])/2
         visible.append(landmark+(" at left" if side<.37 else " at right" if side>.63 else " in back"))
-    return (place+", "+", ".join(visible)) if visible else place+", the plain surfaces visible in the guide"
+    return ", ".join(visible) if visible else "the plain walls of the room in the guide"
 
 
 def single(shot,frame,picture,actor,place,cast):
@@ -36,7 +36,8 @@ def single(shot,frame,picture,actor,place,cast):
         "Recreate the camera and silhouette of the stand-in in image 1 as a realistic live action film still. "
         f"The subject is turned just slightly toward screen {direction}, both eyes and lips clearly visible. "
         f"Looking a little to the {direction} of the lens in conversation. {listener} "
-        f"Behind the subject: {background(frame,place)}. Preserve its exact walls. "
+        f"Behind the subject: {background(frame,place)}. Keep the low foreground surface in front of the actor. "
+        "No background figures, crowds or passers-by. Preserve the visible walls. "
         "Soft practical illumination, cinematic 35mm color, shallow focus. No lettering or graphics.")
 
 
@@ -108,11 +109,19 @@ def dress(stage,stills,motion,projections):
                 picture["prompt"] += " The camera is inside looking toward the outside. Show the actor from behind."
             if c["metres"]>.1:
                 take["cast"] = []
+                cargo = [n for n,holder in shot["props"].items() if holder==c["actor"]]
+                if cargo:
+                    subject = cargo[0]
+                    look = world["objects"][subject]["appearance"]
+                    picture["prompt"] = (f"A {subject} ({look}) is clearly visible in the actor's RIGHT hand "
+                                         "at waist height. Keep it visible between the fingers. "+picture["prompt"])
                 take["prompt"] = (
                     "One continuous live-action camera take in the photographed room. "
                     f"Follow <Video 1> for the exact path, pace, body orientation and camera. {shot['script']} "
                     "Keep the same face, hair and outfit. Feet plant firmly, natural weight transfer. "
                     "Stationary shelves, counter, floor and walls. No cuts or transitions.")
+                if cargo:
+                    take["prompt"] += f" Carry the one {subject}, {look}, firmly in the right hand throughout the walk."
                 if c.get("release"):
                     take["prompt"] += f" Set the {c['item']} down on the {c['at']} at the end."
                 if c["op"] in ("enter","exit"):
@@ -136,6 +145,9 @@ def dress(stage,stills,motion,projections):
                                                 f"at the {'left' if x<.5 else 'right'}, {stage['cast'][other]['description']}.")
                     if c.get("release"):
                         final["prompt"] += f" The same {c['item']} now rests on the {c['at']}."
+                    if cargo and len(final["references"])<4:
+                        final["references"].append("prop_"+tag(subject))
+                        final["prompt"] += f" Image {len(final['references'])} supplies the one {subject}, {look}."
             continue
         start,move,end = direction(c,world["objects"])
         entries = list(shot["props"])

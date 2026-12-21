@@ -56,6 +56,22 @@ class ActionTest(unittest.TestCase):
             shot["camera"] = dict(lens=70,framing="overhead")
         self.assertEqual(acting.check_contacts(world,shots),before)
 
+    def test_pivot_and_grip_are_shared_at_the_cut(self):
+        world,shots=specimen()
+        pickup,travel=(shots[i]["physical"] for i in (1,2))
+        middle=acting.sample(world,pickup,.49)
+        last=acting.sample(world,pickup,1.)
+        following=acting.sample(world,travel,0.)
+        self.assertNotAlmostEqual(middle["people"]["Iris"]["yaw"],last["people"]["Iris"]["yaw"])
+        self.assertAlmostEqual(last["people"]["Iris"]["yaw"],following["people"]["Iris"]["yaw"])
+        self.assertEqual(last["items"]["Bottle"],following["items"]["Bottle"])
+        for shot in (shots[0],shots[-1]):
+            for frame in range(51):
+                p=acting.sample(world,shot["physical"],frame/50)["people"]["Iris"]
+                if "L" in p["hands"]:
+                    shoulder=acting.offset(p["xy"],p["yaw"],0,.235,1.43)
+                    self.assertLessEqual(dist(p["hands"]["L"]["point"],shoulder),.72)
+
     def test_missing_or_displaced_placement_fails(self):
         world,shots = specimen()
         world["room"]["fixtures"]["Bench"]["xy"][0] += 1.25

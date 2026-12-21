@@ -156,6 +156,8 @@ def compile_script(story, args, previous, offset=0):
         assigned[role] = version
         performers[role] = {k:info[k] for k in ("appearance","voice")}
     if prose is None:
+        if getattr(args,"floor_plan",None):
+            raise ValueError("Attach a floor plan to a prose script with --editable. A marked screenplay already owns its staging.")
         plan = screenplay(story,prior,offset=offset,performers=performers)
         for role in requested:
             voices.setdefault(role,plan["state"]["people"][role]["voice"])
@@ -503,7 +505,8 @@ def produce(story, args):
     if plan.get("production"):
         signature = digest(signature,[checksum(ROOT/file) for file in (
             "takefive/production_plan.py","takefive/choreography.py","takefive/workshop.py","steering/production_stage.py",
-            "steering/production_blender.py","steering/physical_sets.py","takefive/acting.py","generation/physical_photos.py")])
+            "steering/production_blender.py","steering/physical_sets.py","takefive/acting.py","generation/physical_photos.py",
+            "generation/visual_review.py","takefive/floorplan.py","takefive/layout_view.py","takefive/layout.html")])
     key = digest("episode-v1",story,plan,args.seed,style,args.preview,signature,retakes,restages,guide_hashes,
                  blocking.version(),edited,checksum(args.blend) if args.blend else None,sorted(forced),
                  base[0]["sha256"] if base else None,
@@ -534,6 +537,10 @@ def produce(story, args):
         dump(project/"director.json",plan)
         if "production" in plan:
             dump(project/"production.json",plan["production"])
+            if plan["production"].get("layout"):
+                dump(project/"layout.json",plan["production"]["layout"])
+                from takefive.layout_view import write as write_layout
+                write_layout(project,plan["production"])
         if "scene_direction" in plan:
             from takefive.scene_director import shot_list
             (project/"direction.md").write_text(shot_list(plan),encoding="utf8")

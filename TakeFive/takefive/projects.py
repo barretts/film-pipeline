@@ -16,7 +16,8 @@ from .script import ROOT, digest, dump
 PROJECTS = ROOT/"Projects"
 INDEX = "TakeFive.json"
 FORMAT = "TakeFive production 1"
-FILES = {"input.txt":"source.txt", "blocking/stage.blend":"stage.blend",
+FILES = {"input.txt":"source.txt", "layout.json":"layout.json", "layout.html":"layout.html",
+         "blocking/stage.blend":"stage.blend",
          "blocking/preview.mp4":"rehearsal.mp4", "blocking/storyboard.jpg":"storyboard.jpg",
          "mix.wav":"mix.wav", "film.mp4":"film.mp4"}
 STAGES = ("plan","guides","frames","film")

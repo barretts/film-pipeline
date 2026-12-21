@@ -19,6 +19,10 @@ def options(cli):
     g.add_argument("--run-director", choices=("new","overwrite"),help="Fresh direction in a sibling folder or replace this production")
     g.add_argument("--render-changes", action="store_true",help="Render from this project's saved decisions")
     g.add_argument("--continue-from", type=Path, metavar="PROJECT",help="Choose a completed production as the preceding episode")
+    g.add_argument("--floor-plan",type=Path,metavar="FILE",
+                   help="Optional top-down sketch (PNG, JPEG, WebP or saved layout JSON) for prose")
+    g.add_argument("--floor-note",default="",metavar="TEXT",help="Explain a symbol or an important relationship on the sketch")
+    g.add_argument("--room-width",type=float,metavar="METRES",help="Approximate real width from left to right across the sketch")
 
 
 def describe(folder):
@@ -70,6 +74,8 @@ def _launch(args,source,old=None):
         args.preview = args.preview or info["settings"]["preview"]
         if args.director_model is None:
             args.director_model = info["settings"].get("director_model")
+        if not args.floor_plan and (folder/"layout.json").is_file():
+            args.floor_plan = folder/"layout.json"
     else:
         [(name,number,source)] = scripts([source],args.series,args.episode)
         previous = None
@@ -101,6 +107,10 @@ def _launch(args,source,old=None):
 
 
 def start(args):
+    if args.floor_plan and not (args.editable or args.run_director):
+        raise ValueError("Use --editable or a fresh director run to attach a new floor plan")
+    if (args.floor_note or args.room_width is not None) and not (args.floor_plan or args.run_director):
+        raise ValueError("Supply a --floor-plan with its note or scale")
     sources = list(args.episode_files or [])
     if args.story is not None:
         sources.append(args.story)

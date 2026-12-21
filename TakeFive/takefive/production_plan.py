@@ -126,7 +126,7 @@ def prior_context(prior):
                 history=prior["history"][-2:])
 
 
-def plan_production(story,producer,prior=None,performers=None,overrides=None):
+def plan_production(story,producer,prior=None,performers=None,overrides=None,*,layout=None):
     """Production direction is complete before a fresh scene enters the existing renderer."""
     units = source_units(story)
     cast = company(producer,units,prior_context(prior),performers)
@@ -162,6 +162,12 @@ def plan_production(story,producer,prior=None,performers=None,overrides=None):
         else:
             value["appearance"] = p["appearance"]
         p["construction"] = deepcopy(value)
+    if layout:
+        from . import floorplan
+        if "survey" in layout:
+            layout = floorplan.interpret(producer,layout,spec)
+        bindings = floorplan.bind(producer,spec,layout)
+        previous_set = floorplan.realize(layout,spec,bindings)
     room,clips = choreography.block(spec,events,previous_set)
     if not clips:
         raise ValueError("No playable events were found")
@@ -175,9 +181,16 @@ def plan_production(story,producer,prior=None,performers=None,overrides=None):
                                  people=list(spec["initial"])))
     production = dict(source=units,cast=cast,set=spec,room=room,actions=events,intervals=clips,
                       coverage=views,evidence=producer.evidence(),source_hash=digest(story))
+    if room.get("sketch"):
+        production["layout"] = layout or room["sketch"]
     return dict(title=cast["title"],state=state,shots=shots,production=production,follow_blender=True)
 
 
 def direct(story,args,prior,performers,voices):
+    from .floorplan import read_sketch
+    layout = None
+    if getattr(args,"floor_plan",None):
+        layout = read_sketch(args.floor_plan,args.floor_note,args.room_width)
+        args.layout = layout
     with Producer(args.director_model,args.director_budget,args.director_key_file,args.seed) as producer:
-        return plan_production(story,producer,prior,performers,voices)
+        return plan_production(story,producer,prior,performers,voices,layout=layout)

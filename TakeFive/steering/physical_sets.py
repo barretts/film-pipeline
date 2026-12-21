@@ -89,13 +89,48 @@ def stock(root,w,d,shade,h):
     box("Fascia",(0,0,2.044),(w,d,.13),shade,root)
 
 
+def shelving(root,w,d,h,shade,interactive,island):
+    """Scale simple stock to the measured shelf. Keep the real grab point clear."""
+    levels = [z for z in (.20,.49,.78,1.085,1.40,1.70,2.01) if z<h-.04]
+    columns = min(24,max(4,round(w/.118)))
+    colors = ("AE4347","254C6B","DFB948","448E73","BE653B","E2D2B3","364C49")
+    if not island:
+        box("Cooler back",(0,d*.42,h*.50),(w,.046,h),shade,root)
+    for s in (-1,1):
+        box("End panel",(s*(w-.038)/2,0,h/2),(.037,d,h),shade,root)
+        box("Shelf trim",(s*(w-.038)/2,-d/2,h/2),(.024,.021,h-.02),LIGHT,root)
+    for i,z in enumerate(levels):
+        box("Shelf deck",(0,0,z-.019),(w,d,.038),shade,root)
+        box("Price strip",(0,-d/2,z-.018),(w,.017,.022),LIGHT,root)
+        height = min(.20,h-z-.065)
+        if height<.06:
+            continue
+        for j in range(columns):
+            x = (.5+j-columns/2)*(w-.077)/columns
+            if interactive and i==3 and abs(x)<.18:
+                continue
+            color = colors[(i*2+j//2)%len(colors)]
+            for sign in ((-1,1) if island else (-1,)):
+                pos = (x,sign*(d/2-.108),z+height/2)
+                if interactive:
+                    cyl("Cold stock",pos,.039,height,color,root)
+                    cyl("Rim",(x,pos[1],z+height-.004),.04,.009,METAL,root)
+                else:
+                    box("Stock",pos,((w-.09)/columns*.86,.145,height),color,root)
+    box("Top panel",(0,0,h-.042),(w,d,.083),shade,root)
+
+
 def fixture(name,f,root):
     w,d,h = f["local_width"],f["local_depth"],f["size"][2]
     shade = COLORS[f["color"]]
     form = f["form"]
     if form=="portal":
         return doorway(root,name,f)
-    if form in DISPLAYS:
+    if f.get("label") and form in (*DISPLAYS,"island"):
+        shelving(root,w,d,h,shade,f.get("interactive",False),form=="island")
+    elif form=="partition":
+        box("Divider",(0,0,h/2),(w,d,h),shade,root)
+    elif form in DISPLAYS:
         stock(root,w,d,shade,h)
     elif form in SURFACES:
         box("Working surface",(0,0,h-.035),(w,d,.07),shade,root)
@@ -133,10 +168,10 @@ def build(world):
         for f in room["fixtures"].values():
             if f["form"]=="portal" and f["wall"]==label:
                 x,y = f["xy"]
-                doors.append((x if label=="back" else y if label=="left" else -y,f["local_width"],f["size"][2]))
+                doors.append(({"back":x,"front":-x,"left":y,"right":-y}[label],f["local_width"],f["size"][2]))
         walls[label] = wall(label,size,h,pos,yaw,doors,shade)
         walls[label]["description"] = room["walls"].get(label,"Plain interior wall")
-        if not doors:
+        if not doors and not room.get("sketch"):
             frame = box(label+" landmark",(.08,-.053,1.68),(1.17,.036,.74),
                         {"back":"768A70","left":"BD8653","right":"7EABC0","front":"90715F"}[label],walls[label])
             frame["landmark"] = walls[label]["description"]
@@ -150,6 +185,10 @@ def build(world):
         root["fixture"] = k
         root["description"] = f["appearance"]
         door = fixture(k,f,root)
+        if f.get("label"):
+            for piece in root.children:
+                if piece.name.startswith(("Working surface","End panel","Top panel","Frame header","Glass","Divider")):
+                    piece["landmark"] = f["label"]
         if door:
             doors[k] = door
     templates = prop_rig.append_assets({p["model"]["asset"] for p in world["objects"].values() if p["model"].get("asset")})

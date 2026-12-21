@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>%%TITLE%% · Set plan</title>
+<style>
+:root{color-scheme:light;--ink:#182e36;--accent:#ba442e;--wash:#ecf0ec}
+*{box-sizing:border-box} body{margin:0;background:#eff1eb;color:var(--ink);font:15px/1.4 "Segoe UI",Arial,sans-serif}
+main{width:min(1130px,100%);margin:auto;padding:28px 28px 24px}
+header,footer,nav,.field,.leg{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+header{margin:0 0 18px}
+h1{font-size:29px;letter-spacing:-.8px;line-height:1.25;margin:2px 0}
+small,.tag{font:bold 11px/1.4 Consolas,monospace;letter-spacing:1.6px;text-transform:uppercase;color:#4c6468}
+.tag{color:#ad402b}
+button,input,select{font:inherit;color:inherit;background:white;border:1px solid #c1cac8;border-radius:7px;padding:8px 13px}
+button{cursor:pointer;font-weight:600;font-size:14px}
+button:hover,button:focus-visible{border-color:var(--ink)}
+button[aria-pressed=true]{background:#d8e5df;border-color:#779e90}
+#save{background:var(--ink);color:white;border-color:var(--ink)}
+article{border:1px solid #c7ccc8;border-radius:12px;box-shadow:0 4px 12px #1a37260a;background:#fffefa;overflow:hidden}
+svg{display:block;width:100%;height:auto;touch-action:none;user-select:none}
+svg text{font:600 16px "Segoe UI",sans-serif;pointer-events:none}
+svg .tiny{font:700 12px Consolas,monospace;letter-spacing:1.5px}
+svg .route{font-weight:800;fill:white}
+svg g[data-i]{cursor:grab;outline:none} svg g[data-i]:hover .surface,svg g[data-i]:focus-visible .surface{stroke:#c54828;stroke-width:3}
+footer{padding:13px 20px;border-top:1px solid #e1e6e2;font-size:13px}
+.leg{gap:20px}.leg span{display:flex;align-items:center;gap:7px}.dot{background:#d44a2b;width:10px;height:10px;border-radius:50%}
+.line{border-top:2px dashed #c0472f;width:23px}.staff{background:#254d84}
+aside{margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:13px;flex-wrap:wrap;color:#496168;font-size:14px}
+#fields[hidden],#ghost[hidden]{display:none} #fields{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#label{width:160px} #spin{width:83px}
+@media(max-width:620px){main{padding:16px 8px}header{padding:0 4px}button{font-size:13px;padding:7px 9px}.leg{gap:11px}}
+@media print{body{background:white}header nav,aside{display:none}article{box-shadow:none}main{padding:0}}
+</style>
+<main>
+<header><div><div class="tag">TakeFive &nbsp; / &nbsp; Set plan</div><h1>%%TITLE%%</h1><small id="dim"></small></div>
+<nav><button id="ghost" aria-pressed="false">Show sketch</button><button id="walk" aria-pressed="true">Route</button>
+<button id="reset">Reset</button><button id="save">Save layout</button></nav></header>
+<article>
+<svg id="map" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Top down shooting plan"></svg>
+<footer><div class="leg"><span><i class="dot"></i><span id="subject">Route</span></span><span><i class="line"></i>Exit</span><span><i class="dot staff"></i>Position</span></div>
+<span id="length"></span></footer>
+</article>
+<aside><span id="tip">Drag a fixture or select it to change its label, facing or angle. Save the layout to use it with your script.</span>
+<div id="fields" hidden><input aria-label="Fixture name" id="label" maxlength="80"><select id="type" aria-label="Fixture type"></select>
+<label>Faces <select id="side" aria-label="Visitor side"></select></label><label>Angle <input type="number" id="spin" step="1" aria-label="Angle in degrees"></label><button id="done">Done</button></div></aside>
+</main>
+<script id="plan" type="application/json">%%STATE%%</script>
+<script>
+const $=id=>document.getElementById(id), D=JSON.parse($('plan').textContent), svg=$('map'), W=1100, H=W/D.layout.aspect
+const scale=W/D.layout.width_m, pos=([x,y])=>[W/2+x*scale,H/2-y*scale]
+let current=structuredClone(D.layout), selected=-1, drag=null, dirty=false, ghost=location.hash==='#sketch', showRoute=true
+const ns=svg.namespaceURI
+function add(tag,attrs={},parent=svg,value){
+  const el=document.createElementNS(ns,tag)
+  Object.keys(attrs).forEach(k=>el.setAttribute(k,attrs[k]))
+  if(value!=null) el.textContent=value
+  parent.appendChild(el)
+  return el
+}
+const rect=(x,y,width,height,fill,attrs={},par)=>add('rect',{x,y,width,height,fill,...attrs},par)
+const label=(x,y,text,fill,attrs={},par)=>add('text',{x,y,'text-anchor':'middle','dominant-baseline':'middle',fill,...attrs},par,text)
+const path=(d,stroke,width,attrs={},par)=>add('path',{d,stroke,'stroke-width':width,fill:'none','stroke-linecap':'round','stroke-linejoin':'round',...attrs},par)
+const line=(a,b,color,w,extra,par)=>path('M'+a.join(' ')+' L'+b.join(' '),color,w,extra,par)
+const center=line=>[(line[0]+line[2])*W/2000,(line[1]+line[3])*H/2000]
+function angle(l){return Math.atan2((l[3]-l[1])*H,(l[2]-l[0])*W)*180/Math.PI}
+const wrap=v=>((v%360)+360)%360
+const ink='#203d47', rust='#bf452a', staff='#254d84'
+function drawFeature(p,i,group){
+ const before=D.layout.features[i], f=D.fixtures[i], orig=center(before.line), now=center(p.line)
+ let [x,y]=f?pos(f.xy):orig
+ x+=now[0]-orig[0];y+=now[1]-orig[1]
+ let rotation=(f?-f.yaw*180/Math.PI:0)+angle(p.line)-angle(before.line)
+ const g=add('g',{'data-i':i,transform:'translate('+x+' '+y+')','aria-label':p.label,tabindex:0},group)
+ let w=(f?.local_width||.85)*scale,h=(f?.local_depth||.42)*scale
+ const fg=selected===i?rust:ink
+ if(p.type==='mark'||p.type==='sign'){
+   const sign=p.type==='sign',r=sign?0:14,col=sign?rust:staff
+   if(sign){
+     const direction={right:0,left:180,up:270,down:90}[p.side]
+     path('M-13 0 H17 M7 -9 L17 0 L7 9',col,3,{transform:'rotate('+direction+')'},g)
+   }else add('circle',{cx:0,cy:0,r,fill:col,stroke:'#fff','stroke-width':3},g)
+   const align=x>W*.84?'end':'start'
+   label(align==='end'?-21:21,0,p.label,selected===i?rust:col,{'text-anchor':align},g)
+   rect(-18,-17,39,34,'transparent',{},g)
+ }else{
+   g.setAttribute('transform',g.getAttribute('transform')+' rotate('+rotation+')')
+   const door=p.type==='entrance',surface=p.type==='counter',island=p.type==='island',glass=p.type==='window'
+   const fill=surface?'#edb88b':island?'#a6c6aa':glass?'#e0ecfc':'#c4dce1'
+   if(door){
+      rect(-w/2,-h/2-6,w,h+12,'#fffefa',{},g)
+      path('M'+(-w/2)+' 0 v'+w*.75,ink,3,{},g)
+      path('M'+(-w/2)+' '+w*.75+' a'+w*.75+' '+w*.75+' 0 0 0 '+w*.75+' '+(-w*.75),'#65928e',1.6,{'stroke-dasharray':'5 5'},g)
+   }else{
+      rect(-w/2,-h/2,w,h,fill,{rx:5,stroke:fg,'stroke-width':2,class:'surface'},g)
+      if(!surface){
+        for(let t=-w/2+17;t<w/2;t+=18)line([t,-h/2+4],[t,-h/2+10],ink,1,{opacity:.35},g)
+        if(island) line([-w/2+12,0],[w/2-12,0],ink,1,{opacity:.18},g)
+      }
+      line([-w/2+5,h/2-2],[w/2-5,h/2-2],fg,3,{opacity:.55},g)
+   }
+   const at=door?-24:0
+   const txt=label(0,at,p.label,fg,{transform:wrap(rotation)>95&&wrap(rotation)<265?'rotate(180 0 '+at+')':'','paint-order':'stroke',stroke:door?'#fffefa':fill,'stroke-width':5},g)
+   if(txt.getComputedTextLength()>w-14)txt.style.fontSize=Math.max(10,16*(w-14)/txt.getComputedTextLength())+'px'
+   if(selected===i)rect(-w/2-7,-h/2-7,w+14,h+14,'none',{rx:7,stroke:rust,'stroke-width':2,'stroke-dasharray':'5 4'},g)
+ }
+}
+function draw(){
+ svg.replaceChildren()
+ svg.setAttribute('viewBox',[-53,-57,W+106,H+103].join(' '))
+ const defs=add('defs')
+ const grid=add('pattern',{id:'grid',width:scale/2,height:scale/2,patternUnits:'userSpaceOnUse'},defs)
+ path('M0 0 H'+scale/2+' M0 0 V'+scale/2,'#dae4df',1,{},grid)
+ rect(0,0,W,H,'url(#grid)')
+ rect(0,0,W,H,'none',{stroke:ink,'stroke-width':5,rx:3})
+ const group=add('g',{opacity:ghost?.69:1})
+ current.features.forEach((p,i)=>drawFeature(p,i,group))
+ if(showRoute&&!dirty)routes()
+ if(ghost&&D.image)add('image',{x:0,y:0,width:W,height:H,href:D.image,opacity:.68,'pointer-events':'none'})
+ const half=W/2, y=H+22
+ line([half-scale/2,y],[half+scale/2,y],ink,2)
+ for(let i of [-1,0,1])line([half+i*scale/2,y-4],[half+i*scale/2,y+4],ink,1.5)
+ label(half+scale/2+24,y,'1 m',ink,{class:'tiny'})
+ $('walk').disabled=dirty||!D.routes.length
+ $('walk').setAttribute('aria-pressed',!!showRoute&&!dirty)
+ $('ghost').hidden=!D.image
+ $('ghost').textContent=ghost?'Hide sketch':'Show sketch'
+ $('ghost').setAttribute('aria-pressed',ghost)
+ $('length').textContent=dirty?'Rehearse to recalculate the route':'Grid spacing 0.5 m'
+}
+function routes(){
+ const stops=[], layer=add('g',{'pointer-events':'none'})
+ D.routes.forEach(r=>{
+   const pts=r.path.map(pos).map(([x,y])=>[Math.max(6,Math.min(W-6,x)),Math.max(6,Math.min(H-6,y))])
+   const out=r.op==='exit'
+   if(pts.length>1&&(out||r.op==='enter')){
+     const entry=out?pts.at(-1):pts[0], next=out?pts.at(-2):pts[1]
+     const shift=Math.abs(entry[0]-next[0])>Math.abs(entry[1]-next[1])?1:0
+     entry[shift]+=out?9:-9
+   }
+   const d='M'+pts.map(a=>a.join(' ')).join(' L')
+   path(d,'#fffefa',9,{},layer)
+   path(d,rust,3.5,{'stroke-dasharray':out?'8 7':'none'},layer)
+   let a=pts.at(-2),b=pts.at(-1)
+   let cx=a[0]*.50+b[0]*.50,cy=a[1]*.50+b[1]*.50
+   if(Math.hypot(a[0]-b[0],a[1]-b[1])>45)
+      path('M-7 -6 L3 0 L-7 6',rust,3.5,{transform:'translate('+cx+' '+cy+') rotate('+Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI+')'},layer)
+   if(!out)stops.push(b)
+ })
+ stops.forEach(([cx,cy],i)=>{
+   add('circle',{cx,cy,r:16,fill:rust,stroke:'white','stroke-width':3},layer)
+   label(cx,cy+1,String(i+1),'white',{class:'route'},layer)
+ })
+}
+function pick(i){
+ selected=i; $('fields').hidden=i<0
+ $('tip').textContent=i<0?'Drag a fixture or select it to change its label, facing or angle. Save the layout to use it with your script.':''
+ if(i>=0){const p=current.features[i];$('label').value=p.label;$('side').value=p.side;$('type').value=p.type
+    $('spin').value=Math.round(angle(p.line));$('spin').disabled=['island','mark','sign'].includes(p.type)}
+ draw()
+}
+function point(e){let p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return [p.x/W*1000,p.y/H*1000]}
+svg.onpointerdown=e=>{
+ const g=e.target.closest('[data-i]')
+ if(!g)return pick(-1)
+ const i=+g.dataset.i
+ pick(i);svg.setPointerCapture(e.pointerId)
+ drag={at:point(e),line:current.features[i].line}
+}
+svg.onpointermove=e=>{
+ if(!drag)return
+ const xy=point(e), del=xy.map((v,k)=>Math.max(-Math.min(drag.line[k],drag.line[k+2]),Math.min(1000-Math.max(drag.line[k],drag.line[k+2]),Math.round(v-drag.at[k]))))
+ if(!del[0]&&!del[1])return
+ current.features[selected].line=drag.line.map((v,i)=>v+del[i%2])
+ dirty=true;draw()
+}
+svg.onlostpointercapture=svg.onpointerup=svg.onpointercancel=()=>drag=null
+svg.onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.i!=null)pick(+e.target.dataset.i)}
+for(let k of ['entrance','display','island','counter','seat','mark','sign','wall','window'])$('type').add(new Option(k,k))
+for(let k of ['up','right','down','left'])$('side').add(new Option(k,k))
+for(let k of ['label','type','side'])$(k).onchange=()=>{let p=current.features[selected];p[k]=$(k).value.trim()||p[k];if(k!=='label')dirty=true;pick(selected)}
+$('spin').onchange=()=>{
+ const p=current.features[selected], l=p.line, c=center(l), a=(+$('spin').value)*Math.PI/180
+ const s=Math.hypot((l[0]-l[2])*W,(l[1]-l[3])*H)/2000
+ const next=[-1,1].flatMap(k=>[Math.round((c[0]+k*s*Math.cos(a))*1000/W),Math.round((c[1]+k*s*Math.sin(a))*1000/H)])
+ if(next.every(v=>v>=0&&v<=1000)){p.line=next;dirty=true}else $('tip').textContent='Move farther from the wall before rotating.'
+ draw()
+}
+$('ghost').onclick=()=>{ghost=!ghost;draw()}
+$('walk').onclick=()=>{showRoute=!showRoute;draw()}
+$('reset').onclick=()=>{current=structuredClone(D.layout);dirty=false;pick(-1)}
+$('done').onclick=()=>pick(-1)
+$('save').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}))
+ a.download='store.layout.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+$('subject').textContent=Array.from(new Set(D.routes.map(row=>row.actor))).join(' / ')||'Route'
+$('dim').textContent=current.width_m.toFixed(2)+' × '+(current.width_m/current.aspect).toFixed(2)+' m     /     overhead'
+draw()
+</script>
+</html>

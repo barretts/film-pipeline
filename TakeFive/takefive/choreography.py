@@ -79,12 +79,18 @@ def rectangles(room):
         if row["form"] in ("open","window","portal","seat"):
             continue
         x,y = row["xy"]
-        w,h = [dim/2+RADIUS for dim in row["size"][:2]]
-        yield (x-w,y-h,x+w,y+h)
+        w,h = [dim/2+RADIUS for dim in (row["local_width"],row["local_depth"])]
+        yield (x,y,w,h,row["yaw"])
 
 
 def blocked(a,b,rect):
-    """Segment clipping against furniture expanded by the moving body's radius."""
+    """Clip in the furniture's local coordinates. A diagonal counter leaves two walkable corners."""
+    if len(rect)==5:
+        x,y,w,h,angle = rect
+        co,si = cos(angle),sin(angle)
+        def transform(p):
+            return ((p[0]-x)*co+(p[1]-y)*si,(p[1]-y)*co-(p[0]-x)*si)
+        a,b,rect = transform(a),transform(b),(-w,-h,w,h)
     low,high = 0.,1.
     for axis in (0,1):
         d = b[axis]-a[axis]
@@ -104,9 +110,11 @@ def route(room,start,end):
         return [start]
     obstacles = list(rectangles(room))
     nodes = [start,end]
-    for x,y,r,t in obstacles:
-        for i in x-.055,r+.055:
-            for j in y-.055,t+.055:
+    for x,y,w,h,yaw in obstacles:
+        co,si = cos(yaw),sin(yaw)
+        for u in -w-.055,w+.055:
+            for v in -h-.055,h+.055:
+                i,j = x+co*u-si*v,y+si*u+co*v
                 if (abs(i)<room["width"]/2-.25 and abs(j)<room["depth"]/2-.25 and
                         not any(blocked((i,j),(i,j),box) for box in obstacles)):
                     nodes.append(rounded((i,j)))
@@ -250,4 +258,18 @@ def block(spec,events,room=None):
         walk = e["metres"]/1.22
         motion = .93 if op in PASSAGE else .95 if e.get("release") else 1.7 if op in HAND_WORK else .4
         e["minimum"] = round(max(1.35,walk+motion),2)
+    # Finish turning out from a pickup before cutting to the travelling angle.
+    # Both shots share the turn endpoint, so the held object doesn't teleport.
+    for take,walk in zip(clips,clips[1:]):
+        if (take["op"]=="take" and walk["op"] in ("walk","carry","exit")
+                and walk["metres"]>.6 and take["actor"]==walk["actor"] and take["metres"]<.01):
+            a,b = walk["path"][:2]
+            yaw = atan2(b[1]-a[1],b[0]-a[0])
+            target = take["after"]["people"][take["actor"]]
+            fixture = places[target["station"]]
+            initial = fixture["yaw"]+pi*.5
+            delta = atan2(sin(yaw-initial),cos(yaw-initial))
+            # One natural pivot within the tail of an insert. Complete larger turns during the walk.
+            aim = initial+max(-1.52,min(1.52,delta))
+            target["facing"] = walk["before"]["people"][walk["actor"]]["facing"] = aim
     return room,clips

@@ -137,7 +137,10 @@ def camera_pose(shot,world,samples,t):
         if side.x>0:
             side = -side
         target = Vector((*actor["xy"],1.14))
-        return target+side*2.38+delta.normalized()*.47+Vector((0,0,.27)),target
+        if c["item"] in samples[t]["items"]:
+            prop = Vector(samples[t]["items"][c["item"]]["xyz"])
+            target.xy = target.xy.lerp(prop.xy,.32)
+        return target+side*2.56+delta.normalized()*.59+Vector((0,0,.68)),target
     others = [v for k,v in samples[t]["people"].items() if k!=name]
     forward = Vector((cos(actor["yaw"]),sin(actor["yaw"]),0))
     partner = Vector((*others[0]["xy"],1.48)) if others else origin+forward*1.3

@@ -3,6 +3,7 @@ work/
 output/
 Watch/
 Projects/
+Layouts/
 __pycache__/
 *.pyc
 *.blend1
