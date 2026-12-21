@@ -384,6 +384,34 @@ def carrying_side(frames,subject,actor):
     return ""
 
 
+def exit_grip(key,clip,frames,subject,prop,final,take,destination):
+    """A headshot cannot describe which forearm is visible from behind. Reuse the filmed grip."""
+    actor=clip["actor"]
+    side=carrying_side(frames,subject,actor)
+    if not side or clip.get("door_hand")!="L" or clip.get("release") or len(final["references"])!=2:
+        return False
+    for frame in (frames[0],frames[-1]):
+        face=frame["people"][actor]
+        if face["look"][2]-face["face"][2]<.12:
+            return False
+    item=prop["appearance"]
+    final["references"]=["blocking_end_"+key,key]
+    final["prompt"]=(
+        f"Live action. A three-quarter rear view of the person walking away. {side.strip()} "
+        f"The right elbow, right wrist and right fingers visibly connect to the single {subject}, {item}. "
+        "Left arm empty at the opposite side. Recreate image 1 with exactly its pose and camera. "
+        f"{destination} Match the hair, clothing and the grip in image 2. Use only the doorway and "
+        "outdoor surroundings in image 1. Natural daylight. No captions or diagrams. "
+        +angle_note(frames[-1])+scale_note(subject,prop,frames[-1]))
+    moment=round(100*clip["contact"])
+    take["prompt"]=(
+        f"Continuous rear tracking view. {actor} walks away. The right arm stays bent at the same angle "
+        f"holding one {item}.{side} The free left arm reaches out, pushes the door at {moment}% of "
+        "the walk and swings back. The door starts closed and swings only on contact. "
+        "No change of hands. "+take["prompt"])
+    return True
+
+
 def dress(stage,stills,motion,projections):
     from takefive.choreography import DISPLAYS
     from takefive.script import digest
@@ -484,6 +512,10 @@ def dress(stage,stills,motion,projections):
                         final["prompt"] += (f" The same {c['item']} now rests on the {c['at']}. Both hands are "
                                            "empty, relaxed near the body, clear of the equipment.")
                     final["prompt"]+=" "+angle_note(frames[-1])
+                    if (cargo and c["op"]=="exit" and
+                            exit_grip(key,c,frames,subject,world["objects"][subject],final,take,destination)):
+                        picture["prompt"]+=" "+view_note
+                        continue
                     if cargo and len(final["references"])<4:
                         final["references"].append("prop_"+tag(subject))
                         final["prompt"] += f" Image {len(final['references'])} supplies the one {subject}, {look}."

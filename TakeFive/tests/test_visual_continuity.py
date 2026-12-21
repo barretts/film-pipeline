@@ -21,6 +21,22 @@ class VisualReview(unittest.TestCase):
         for end in [None,.52,.3]:
             self.assertEqual(hint([projected(.7),projected(end)],"box","A"),"")
 
+    def test_rear_exit_carries_the_actual_grip_instead_of_a_frontal_portrait(self):
+        clip=dict(actor="A",door_hand="L",contact=.64)
+        prop=dict(appearance="blue bottle",use="handheld",model=dict(size=[.06,.06,.16]))
+        frame=dict(people={"A":dict(face=[.5,.6,2.],look=[.5,.6,2.23])},visible_props={"bottle":[.7,.3,2.]})
+        take=dict(prompt="Leave the room.")
+        final=dict(references=["blocking_end_s","look_a"])
+        def attempt():
+            return physical_photos.exit_grip("s",clip,[frame,frame],"bottle",prop,final,take,"Outdoors.")
+        self.assertTrue(attempt())
+        self.assertEqual(final["references"],["blocking_end_s","s"])
+        self.assertIn("screen right",final["prompt"])
+        self.assertIn("left arm",take["prompt"])
+        self.assertIn("64%",take["prompt"])
+        frame["people"]["A"]["look"][2]=1.8
+        self.assertFalse(attempt())
+
     def test_contact_angles_offer_depth_and_never_flat_lay(self):
         from takefive.production_plan import coverage
         class Observer:

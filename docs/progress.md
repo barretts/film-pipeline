@@ -84,6 +84,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **Review the guide in sync.** Studio's [Compare view](../TakeFive/work/editable/compare-studio.png) plays the Blender rehearsal muted alongside the movie. Both reached frame 428 on Contact and matched times on pause after looping. A sampled moving frame differed by 0.24 frames in Chrome at 1450 px and 0.43 at 390 px. Switching to the rehearsal unloads the second video. A simulated three-frame cut shift hid the comparison. [Studio instructions](../TakeFive/STUDIO.md).
 
+- **Rear views can inherit a filmed grip.** A checkout walk looked right from the front but put the drink beside a disconnected arm on departure. Where the guide shows the right hand carrying and the left opening the door, the closing photograph now references the original grip and the new Blender pose. A more frontal shot keeps its portrait reference. Verified both choices in the 334-test suite. The new exit is under visual review.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.
