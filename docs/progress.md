@@ -9,7 +9,7 @@
 | Production check | Current evidence |
 |---|---|
 | Write and direct | [Pump Four](editable-production-results.md#prose-only) and [Something Borrowed](editable-production-results.md#new-locations-and-actions) went from prose to vertical video. Dialogue, prop handling and camera cuts are present. The [sketch version](../TakeFive/Watch/pump-four-store/01-preview.mp4) keeps the drink upright in her right hand. Check the door push, apparent size and backgrounds. |
-| Return to the same story | [Afterimage](editable-production-results.md#afterimage) has two connected shorts and a [63.54 s third movie](../TakeFive/Projects/afterimage/e03/cut-02/film.mp4) with 18 lines and two mid-line cuts. Episode 4 is in production. |
+| Return to the same story | [Afterimage](editable-production-results.md#afterimage) has [two](../TakeFive/Watch/afterimage/01-preview.mp4) [shorts](../TakeFive/Watch/afterimage/02-preview.mp4), a [63.54 s third film](../TakeFive/Projects/afterimage/e03/cut-02/film.mp4) and a [135.38 s fourth film](../TakeFive/Projects/afterimage/e04/cut-01/film.mp4). Follow the [red envelope](../TakeFive/Watch/afterimage/afterimage-parents.jpg) across all four. Check its size and the hands at each cut. |
 | Change one shot | [Moving a payment camera](../TakeFive/Projects/terminal-alt/e01/cut-01/film.mp4) changed only shot 7. [Editing and recovery](editable-production-results.md#editing-and-recovery) covers voice, cuts, footage reuse and interrupted jobs. |
 | Verification | 367 tests passed. Local vision is advisory. Independent partner use and live paid direction still need separate evidence. |
 
@@ -167,6 +167,8 @@
 - **Photographic framing.** [Three close-ups](../TakeFive/work/editable/portrait-hold-study.jpg) reproduced the same empty-hands mistake. Describing the visible crop kept both hands off screen in all three photographs. 20 focused tests passed. [The Filling Station](../TakeFive/Watch/last-stop-test/01-preview.mp4) is verified at 24.5 s after three forecast changes. The scanner, hand and carried can now match across the final inserts. The visible door push and camera drift remain review points.
 
 - **Keep the crop on a retry.** The second portrait request now respects deliberate upper-chest framing. 367 tests passed. All five [phone checks](editable-production-results.md#phone-copies) matched their local source edits. The seven rehearsal versions checked so far have [7,770 camera frames](../TakeFive/work/editable/phone-angles.json), all off-axis with zero roll.
+
+- **G1–G5 · R2, R3.** The fourth local [Afterimage movie](editable-production-results.md#afterimage) is 135.38 s, with 35 lines and three mid-sentence cuts. The 358 words match after number normalization. The three predecessor checks retained eight shared references each. A [second story](../TakeFive/work/editable/curtain-angle-5.jpg) verified that the portrait crop corrects an empty-handed reaction while reusing five of six shots. Earlier releases and the first movies remain available.
 
 </details>
 
