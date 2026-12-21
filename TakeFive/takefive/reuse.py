@@ -35,6 +35,11 @@ def checked_take(selection, index, name, expected, project):
     return None
 
 
+def incompatible_keep(name,reason):
+    return ValueError(f"{name} changed {reason}. Revert the edit or the kept take in Studio. "
+                      f"For a saved project use --forget-edit keep={name}. For a single run remove --keep.")
+
+
 def keep_from(previous, plan, names):
     """An explicit keep can survive changes to the renderer, never an actor or line change."""
     saved = read_json(previous/"director.json")
@@ -47,20 +52,36 @@ def keep_from(previous, plan, names):
             raise ValueError(f"Unknown shot to keep: {name}")
         shot = now[name]
         old = before.get(shot.get("beat_id",name))
-        def identity(s,state):
+        def identity(s,production):
+            state=production["state"]
             roles = set(s["visible"])
             if s.get("partner"):
                 roles.add(s["partner"])
+            if s.get("camera")=="insert" and s.get("interval"):
+                clip=next((c for c in production.get("production",{}).get("intervals",[])
+                           if c["id"]==s["interval"]),None)
+                if clip:
+                    roles.add(clip["actor"])
+                    if clip["op"]=="give":
+                        roles.add(clip["target"])
             scene = {k:s.get(k) for k in ("action","opening","visible","wardrobe","props","camera","lens","view",
                      "cue","end_frame_note","partner","coverage","performance","foreground","direction","stage_direction","seats","up")}
             people = {n:state["people"][n].get("actor") or state["people"][n]["appearance"] for n in roles}
+            costumes = {n:s.get("costumes",{}).get(n) for n in roles}
             lines = [{k:v for k,v in line.items() if k!="id"} for line in s["lines"]]
             props = {n:[state["props"][n].get(k) for k in ("appearance","size_cm","size_asset")]
                      for n in {*s["props"],*s.get("objects",{})}}
             room = state["places"][s["place"]]
-            return digest(scene,people,lines,props,s["place"],room["appearance"],room.get("furniture"),s.get("objects"))
-        if not old or identity(old,saved["state"])!=identity(shot,plan["state"]):
-            raise ValueError(f"{name} changed. Remove --keep for this shot.")
+            return {"dialogue or voice":digest(lines),"cast or wardrobe":digest(people,costumes),
+                    "objects":digest(props,s.get("objects")),
+                    "location":digest(s["place"],room["appearance"],room.get("furniture")),
+                    "action or framing":digest(scene)}
+        if not old:
+            raise incompatible_keep(name,"its source beat")
+        original,edited=identity(old,saved),identity(shot,plan)
+        for reason in original:
+            if original[reason]!=edited[reason]:
+                raise incompatible_keep(name,reason)
         source = old["id"]
         index = choices.get("selected",{}).get(source)
         attempts = choices.get("attempts",{}).get(source,[])
@@ -97,7 +118,7 @@ def stage_kept(project, pins, timing, plan):
         spec,old_frames,meta = sources[source]
         if (any(spec[k]!=current[k] for k in ("width","height")) or old_frames[old]!=frames or
                 checksum(source/(old+"-camera.wav"))!=checksum(project/(name+"-camera.wav"))):
-            raise ValueError(f"{name} changed duration, recording or resolution. Remove --keep.")
+            raise incompatible_keep(name,"duration, recording or resolution")
         clip = folder/(name+".mp4")
         shutil.copyfile(pin["clip"],clip)
         verified(clip,pin["row"]["sha256"])

@@ -315,6 +315,28 @@ class UpgradeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"Missing selected"):
                 keep_from(folder,moved,["shot004"])
 
+    def test_kept_hand_insert_depends_on_both_sleeves_and_their_actors(self):
+        from copy import deepcopy
+        from takefive.reuse import keep_from
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            state=dict(places={"Lounge":dict(appearance="Small room")},people={
+                "A":dict(appearance="Ada"),"B":dict(appearance="Bo")},props={})
+            saved=dict(state=state,shots=[dict(id="shot002",visible=[],camera="insert",interval="pass",
+                       costumes=dict(A="White",B="Red"),place="Lounge",lines=[],props={})],
+                       production=dict(intervals=[dict(id="pass",op="give",actor="A",target="B")]))
+            from takefive.script import dump
+            dump(root/"director.json",saved)
+            dump(root/"take-selection.json",{})
+            for field in ("costume","performer"):
+                edited=deepcopy(saved)
+                if field=="costume":
+                    edited["shots"][0]["costumes"]["B"]="Green"
+                else:
+                    edited["state"]["people"]["A"]["actor"]="new"
+                with self.assertRaisesRegex(ValueError,"cast or wardrobe.*forget-edit keep=shot002"):
+                    keep_from(root,edited,["shot002"])
+
     def test_keep_rejects_changed_audio_length_and_resolution(self):
         from takefive.reuse import stage_kept
         with tempfile.TemporaryDirectory() as tmp:
