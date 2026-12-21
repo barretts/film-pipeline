@@ -82,6 +82,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **Review the selected performance.** Studio and `takefive.review --costs` now retain camera and timing concerns from the selected performance when neither automatic attempt resolves them. [Browser check](../TakeFive/work/editable/afterimage-review-ui.png) verified direct navigation to the motion tab at frame 257 in Afterimage episode 2, then navigation back to a retained uncertain visual observation. 334 tests passed. Estimated lip offsets measure correlations and need a viewer's judgment.
 
+- **Review the guide in sync.** Studio's [Compare view](../TakeFive/work/editable/compare-studio.png) plays the Blender rehearsal muted alongside the movie. Both reached frame 428 on Contact and matched times on pause after looping. A sampled moving frame differed by 0.24 frames in Chrome at 1450 px and 0.43 at 390 px. Switching to the rehearsal unloads the second video. A simulated three-frame cut shift hid the comparison. [Studio instructions](../TakeFive/STUDIO.md).
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.

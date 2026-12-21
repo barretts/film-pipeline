@@ -44,9 +44,12 @@
     <section class="watch" aria-label="Review footage">
       <div class="band">
         <label class="grow"><span class="sr">Play a film or rehearsal</span><select id="source"></select></label>
+        <button hidden id="compareStage" aria-pressed="false" aria-controls="screen" title="Show the matching Blender rehearsal beside the film">Compare</button>
         <a id="download" download>Save MP4</a>
       </div>
       <div id="screen">
+        <div hidden id="compareLabels"><span>Blender</span><span>Film</span></div>
+        <video hidden muted playsinline id="stagePlayer" aria-label="Matching Blender rehearsal"></video>
         <video playsinline controls id="player" preload="metadata" aria-label="Production playback"></video>
         <div id="placeholder">Render the rehearsal to see the action with sound.</div>
       </div>

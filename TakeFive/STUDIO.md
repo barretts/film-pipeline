@@ -8,6 +8,10 @@ Double-click [Open-Studio.cmd](Open-Studio.cmd). It opens a private local page f
 2. If you have a rough drawing, expand **Optional floor sketch**. Pick a PNG, JPEG, WebP or a layout JSON you previously saved. A rough room width and a brief explanation of symbols help. For Pump Four the estimate is 7.6 metres across. The red arrow points toward the restroom.
 3. Leave **Local**, **Film** and **360 × 640** selected for an automatic first cut. **Direct this story** starts the run. You can also stop early at **Production plan**, **Voiced rehearsal** or **Photographs**. Use **Render changes** to continue from those decisions.
 4. Use the menu above the player to switch between the movie and the rehearsal. Search by character, line or action. Choose a shot and use **Play shot**, **Loop** or **Contact**. The time display uses minutes, seconds and a frame number at 24 frames per second. Review the whole movie with sound.
+
+On the latest film, **Compare** shows Blender on the left and the film on the right. The movie controls drive both views and only the movie plays sound. Choose **Contact** to pause both at the action cue. Compare is available when the rehearsal and finished movie share the same revision and cut times. A newer rehearsal or an edit that borrows extra frames across a cut remains available separately in the player menu.
+
+**Costs, director and checks** lists unresolved speech or camera concerns for the chosen takes first. Choose a note to jump to the shot. Timing estimates compare speech energy with mouth opening. Review the line before deciding to change it. Less certain model observations are grouped below the main checks.
 5. Use **Open folder** for the files and **Save MP4** for a copy of the selected movie. A production lives under `Projects/<series>/e01/cut-01`. The scripts, local models and history still depend on this TakeFive installation. Keep the referenced revisions in `output/series`.
 
 ## Draw once, dress the scene in Blender

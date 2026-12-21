@@ -66,7 +66,11 @@ main{max-width:1640px;margin:auto;padding:21px max(2.2vw,18px) 36px}
 .watch .band{font-size:13px;padding:10px 12px}
 .watch a{color:#ffd0ac}.watch select,.transport button{background:#28474c;color:white;border-color:#526d71;font-size:13px}
 #screen{display:grid;min-height:0;flex:1;background:#101f22;overflow:hidden}
-#player{height:100%;width:100%;max-height:100%;min-height:0;object-fit:contain}
+#player,#stagePlayer{height:100%;width:100%;max-height:100%;min-height:0;min-width:0;object-fit:contain}
+#compareStage{font-size:13px;padding:7px 9px;background:#28474c;color:white;border-color:#648186}
+#compareStage[aria-pressed=true]{color:#112a30;background:#ffb083;border-color:#ffb083}
+#screen.paired{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr);column-gap:3px}
+#compareLabels{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;text-align:center;font-size:13px;padding:8px 0 4px;color:#dcecec}
 #placeholder{padding:12%;margin:auto;color:#d2e3dc}
 .transport{justify-content:center;gap:6px;padding:11px 6px;flex-wrap:wrap}
 .transport button{padding:6px 10px}

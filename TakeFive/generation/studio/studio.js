@@ -1,6 +1,7 @@
 'use strict'
 const $=id=>document.getElementById(id)
 const player=$('player')
+const rehearsal=$('stagePlayer')
 let catalog,film,index=0,section='Camera',writing='create',shotOnly=false,stageTiming,seenJob=null,running=false
 const message=(text='',warn=false)=>{
  const where=$('notice')
@@ -89,6 +90,7 @@ async function library(){
  if(!catalog.projects.length)cards.append(button('Write your first story',()=>write('create'),'primary'))
 }
 function home(){
+ compareStage(false)
  player.pause();film=null;index=0;shotOnly=false
  $('skip').hidden=true
  $('projects').value='';$('homeView').hidden=false;$('production').hidden=true
@@ -139,12 +141,42 @@ function stageInfo(){
  $('stageInfo').textContent=notes.join('   ·   ')
  $('changes').textContent='Saved edits ('+Object.values(film.edits).reduce((n,v)=>n+Object.keys(v).length,0)+')'
 }
+function syncRehearsal(force=false){
+ if(rehearsal.hidden||!rehearsal.readyState||!player.readyState)return
+ const paused=player.paused||player.seeking||player.ended
+ if(paused)rehearsal.pause()
+ rehearsal.playbackRate=player.playbackRate
+ if(force||Math.abs(player.currentTime-rehearsal.currentTime)>1/24&&!rehearsal.seeking){
+  rehearsal.currentTime=player.currentTime
+ }
+ if(!paused&&rehearsal.paused)rehearsal.play().catch(e=>{
+  if(e.name!=='AbortError'&&!rehearsal.hidden)message('Rehearsal playback failed. '+e.message,true)
+ })
+}
+function compareStage(active){
+ $('compareStage').setAttribute('aria-pressed',String(active))
+ $('screen').classList.toggle('paired',active)
+ $('compareLabels').hidden=rehearsal.hidden=!active
+ if(active){
+  rehearsal.muted=true
+  rehearsal.src=film.rehearsal
+ }else if(rehearsal.hasAttribute('src')){
+  rehearsal.pause();rehearsal.removeAttribute('src');rehearsal.load()
+ }
+}
+on('compareStage',()=>compareStage(rehearsal.hidden))
+rehearsal.onloadedmetadata=()=>syncRehearsal(true)
+for(const event of ['pause','playing','seeking','seeked','ratechange'])player.addEventListener(event,()=>syncRehearsal(true))
 function selectSource(){
+ compareStage(false)
  const url=$('source').value
  shotOnly=false
  player.hidden=!url;$('placeholder').hidden=!!url;$('download').hidden=!url
  const target=url===film.movie?film.published:null
  stageTiming=film.previous_cuts.find(c=>c.movie===url||target&&c.id===target)?.timing??film.timing
+ // Rehearsals cannot show footage borrowed across a manually shifted cut.
+ $('compareStage').hidden=!(url&&url===film.movie&&film.latest===film.published&&film.rehearsal&&
+   stageTiming.frames===film.timing.frames&&stageTiming.starts.every((v,i)=>film.timing.starts[i]===v))
  $('length').textContent=time(stageTiming.frames)
  if(!url){player.removeAttribute('src');player.load();return}
  player.src=url
@@ -205,6 +237,7 @@ on('frame',()=>{
 })
 function follow(){
  if(!film||player.paused||player.hidden)return
+ syncRehearsal()
  const frame=player.currentTime*24
  if(shotOnly&&frame>=stageTiming.starts[index]+stageTiming.lengths[index]-.35){
   if($('loop').getAttribute('aria-pressed')==='true')player.currentTime=stageTiming.starts[index]/24
