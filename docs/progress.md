@@ -11,7 +11,7 @@
 | Write and direct | [Pump Four](editable-production-results.md#prose-only) and [Something Borrowed](editable-production-results.md#new-locations-and-actions) went from prose to vertical video. Dialogue, prop handling and camera cuts are present. The [sketch version](../TakeFive/Watch/pump-four-store/01-preview.mp4) keeps the drink upright in her right hand. Check the door push, apparent size and backgrounds. |
 | Return to the same story | [Afterimage](editable-production-results.md#afterimage) has two connected shorts and a [63.54 s third movie](../TakeFive/Projects/afterimage/e03/cut-02/film.mp4) with 18 lines and two mid-line cuts. Episode 4 is in production. |
 | Change one shot | [Moving a payment camera](../TakeFive/Projects/terminal-alt/e01/cut-01/film.mp4) changed only shot 7. [Editing and recovery](editable-production-results.md#editing-and-recovery) covers voice, cuts, footage reuse and interrupted jobs. |
-| Verification | 363 tests passed. Local vision is advisory. Independent partner use and live paid direction still need separate evidence. |
+| Verification | 364 tests passed. Local vision is advisory. Independent partner use and live paid direction still need separate evidence. |
 
 [First-run guide](../TakeFive/STUDIO.md) · [Commands, films and costs](editable-production-results.md) · [Goal](editable-production-plan.md#objective) · [Acceptance checks](editable-production-checks.md)
 
@@ -155,6 +155,8 @@
 - **Local direction and GPU queue.** Reusing a corrected local answer or an existing endpoint costs no correction slot. A CPU text pass blocked the GPU during Afterimage 4 even though no sketch was submitted. The [short rehearsal](../TakeFive/work/editable/queue-cpu-guides.log) now directs on the CPU alongside that job. Raster sketches still wait for local GPU vision where required. With a three-second allowance the new layout request stopped before inference. All 363 tests passed.
 
 - **Camera consistency across launchers.** The older reverse-view prompt asked for a level view aimed squarely at a wall. Newly planned reverse backgrounds now match the angled, slightly tilted actor shot. Saved and authored plates remain unchanged. The 29 episode tests passed. [Key continuity evidence](editable-production-results.md#new-locations-and-actions) identifies a remaining color and duplicate problem.
+
+- **Keep an in-flight review compatible.** A queued library edit loaded a newer local vision caller after an older allowance module was already running. Its stills were saved before the error. Load the two together and keep the original call for ordinary reviews. All 364 tests passed. [Pump Four and Lot Nine](editable-production-results.md#camera-angles-through-the-motion) now have synchronized comparison movies checked against the original frames and audio.
 
 </details>
 

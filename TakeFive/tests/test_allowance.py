@@ -110,6 +110,17 @@ class Limits(unittest.TestCase):
                     self.addCleanup(allowance.ACTIVE.reset,allowance.ACTIVE.set(empty))
             self.assertEqual((empty.rows,empty.retries),({},set()))
 
+    def test_queued_vision_job_can_finish_with_its_original_allowance(self):
+        from contextlib import nullcontext
+        from takefive.local_direction import LocalDirector
+        resource=Path(__file__)
+        model=LocalDirector(resource,resource,projector=resource,cpu=True)
+        def queued_job(kind,key,estimate):
+            self.assertEqual((kind,estimate),("vision",8))
+            return nullcontext()
+        with patch.object(allowance,"job",queued_job),patch.object(model,"_infer",return_value="ok"):
+            self.assertEqual(model.ask("","",{},3,4,self.root/"review.json"),"ok")
+
     def test_cached_motion_retry_runs_no_engine_even_without_an_allowance(self):
         self.value.corrections=0
         key="shot001"

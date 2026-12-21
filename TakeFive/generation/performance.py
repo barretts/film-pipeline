@@ -9,6 +9,7 @@ from takefive.casting import read_json
 from takefive.finishing import checksum
 from takefive.production import probe, staging
 from takefive.script import WORK, binary, digest, dump
+import visual_review
 
 WORKER = Path(__file__).with_name("sync_mouth.py")
 REVIEW = Path(__file__).with_name("review_sync.py")
@@ -58,8 +59,7 @@ def restage(project,runtime,stills):
     from opening_frames import render
     first = check_openings(project,runtime)
     if (project/"production.json").is_file():
-        from visual_review import check_cast
-        check_cast(project,stills,first,"opening")
+        visual_review.check_cast(project,stills,first,"opening")
         dump(project/"visible-faces.json",first)
     pins = project/"kept.json"
     pinned = read_json(pins) if pins.is_file() else {}
@@ -97,7 +97,7 @@ def restage(project,runtime,stills):
         render(project,runtime,replacements=alternate)
         second=check_openings(project,runtime)
         if (project/"production.json").is_file():
-            check_cast(project,stills,second,"selected")
+            visual_review.check_cast(project,stills,second,"selected")
         receipts=read_json(manifest)
         final=second.copy()
         for name in alternate:

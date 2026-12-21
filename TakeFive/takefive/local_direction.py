@@ -92,8 +92,10 @@ class LocalDirector:
         if path.is_file():
             return json.loads(path.read_text(encoding="utf8"))
         from .allowance import job
-        with job("vision" if self.projector else "director",path.parent.name+"-"+path.stem,8,
-                 correction=correction):
+        # A queued vision review may be attached to a renderer started before
+        # correction reservations were added. Regular jobs use their original call.
+        options = {"correction":correction} if correction else {}
+        with job("vision" if self.projector else "director",path.parent.name+"-"+path.stem,8,**options):
             return self._infer(system,user,schema,seed,tokens,path)
 
     def _infer(self,system,user,schema,seed,tokens,path):
