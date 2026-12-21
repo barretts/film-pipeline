@@ -1,0 +1,42 @@
+# Make and edit a film in TakeFive
+
+Double-click [Open-Studio.cmd](Open-Studio.cmd). It opens a private local page for this session. Leave the small launcher window open. Close the page and press Ctrl+C in the window when you are finished. Open the launcher again to find saved productions. To go directly to one, drop its folder or `TakeFive.json` onto Open-Studio.cmd.
+
+## First cut
+
+1. Choose **New story**. Give the series a name and paste your writing or load a text file. Put spoken words in quotation marks. Use a name where it might be unclear who speaks. Mention the distinctive color or shape of an important object once. The director works best with one continuous physical room per scene. Start with [a sample script](examples/pump-four/01.txt).
+2. If you have a rough drawing, expand **Optional floor sketch**. Pick a PNG, JPEG, WebP or a layout JSON you previously saved. A rough room width and a brief explanation of symbols help. For Pump Four the estimate is 7.6 metres across. The red arrow points toward the restroom.
+3. Leave **Local**, **Film** and **360 × 640** selected for an automatic first cut. **Direct this story** starts the run. You can also stop early at **Production plan**, **Voiced rehearsal** or **Photographs**. Use **Render changes** to continue from those decisions.
+4. Use the menu above the player to switch between the movie and the rehearsal. Search by character, line or action. Choose a shot and use **Play shot**, **Loop** or **Contact**. The time display uses minutes, seconds and a frame number at 24 frames per second. Review the whole movie with sound.
+5. Use **Open folder** for the files and **Save MP4** for a copy of the selected movie. A production lives under `Projects/<series>/e01/cut-01`. The scripts, local models and history still depend on this TakeFive installation. Keep the referenced revisions in `output/series`.
+
+## Draw once, dress the scene in Blender
+
+Draw from above with a single accessible edge for each wall display or counter. Draw a closed shape for a freestanding island. Leave a gap for the door. Use a circle for a position. Label the features, leave room for people, and explain symbols in words. The director estimates real depths, straightens wobbles and keeps deliberate angles. Scale and ambiguous objects are estimates. The original drawing stays on this computer.
+
+Choose **Set → Open the editable floor plan**. Compare with **Show sketch**. The filled route follows the character to numbered stops. The dashed path is the exit. Drag a fixture or tab to it and use the arrow keys. Shift moves farther. Press Enter to edit its label or orientation.
+
+- **Save layout** downloads reusable geometry. Attach that JSON to the next script or a fresh interpretation. If you change the furniture, the saved route is hidden until the next rehearsal.
+- **Overlay PNG** exports a transparent illustration aligned with the original pixels. Keep it for discussion or as a layer in your drawing application. Use the original drawing or the saved JSON for direction.
+- [Pump Four example](examples/pump-four/store.layout.json) includes an estimated room with a diagonal counter. The writer's own image is kept out of version control.
+
+## Change the work you already have
+
+Each **Save** stores that control in the current folder. Look under **Saved edits** to revert an individual choice. Changes made to `source.txt` are read when you run the director again. Editing controls use the existing performance and set.
+
+| To change | Where to go |
+| --- | --- |
+| A spoken line | **Voice** lets you rewrite the words, audition a voice, replace one line with a WAV or MP3 and adjust the pause. A supplied recording takes precedence. Revert it to hear synthesized speech. |
+| Cast or clothes | **Cast** lets you use a library actor, upload a portrait, change clothes for the whole role or start an outfit at this shot. Recasting preserves the current voice. Save a rendered performer for another story. |
+| Staging and objects | **Set** shifts furniture, changes a prop reference, scale or grip, and shows who had it before and after contact. Use **Camera** for gestures, path points and the moment of contact. |
+| An angle | **Camera** changes the view, lens and movement. Or choose **Open in Blender**, find the shot marker, edit the camera and save `stage.blend` in place. Back in Studio choose **Refresh**. The saved Blender stage is used on the next render. |
+| A generated face, pose or movement | **Picture** compares guide and photograph. Change an opening or ending instruction, supply a replacement PNG or try a new photo seed. **Motion** changes the performance or its seed independently. Choose a retained shot from a previous movie if it still fits. |
+| Sound, framing or timing | **Voice** includes sound cues and the precise spoken words at which to cut. **Edit** includes shot length, music, mix levels and a crop tied to a verified take. |
+
+**Forecast** builds a voiced guide, checks dependencies and reports which full shots may need generation. Review the forecast before expensive work. It is an estimate. Cache hits and automatic checks can change the final cost. **Sample shot** renders the current shot and any missing photographs. **Render changes** publishes the stage you selected. The last completed film remains available while you work. Reopen a project after a failed run, read the log, correct the reported condition and repeat the same operation. Repeating a fresh script with identical settings can also resume verified inputs. If you hit the local inference limit, raise the total number of minutes before resuming.
+
+## Keep a cut, replace a cut or continue the story
+
+**Run director again** is a new interpretation. **Make a new folder** keeps the previous cut and starts without its working edits. **Overwrite this folder** replaces that production after the new result succeeds. Check the displayed folder carefully. Keep your original recordings and drawings outside it. **Next episode** uses the selected folder's last finished movie and continuity records. Finish any changes you want carried forward first.
+
+The local director is the default. A remote director requires a model choice, a positive USD limit, a configured OpenRouter key and explicit approval in the form. Story text, descriptions and staging data including sketch labels can leave the computer for those requests. The drawing itself, actors' pictures, voices and footage stay local. **Costs, director and checks** shows available receipts. GPU board energy covers measured rendering stages. It excludes most CPU work and is not a whole-system electricity bill. A completed render still needs a viewing check.

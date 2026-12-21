@@ -1,5 +1,7 @@
 # Write an episode
 
+**For an editable production**, double-click [Open-Studio.cmd](Open-Studio.cmd), choose **New story** and paste the scene. [The Studio guide](STUDIO.md) covers an optional hand-drawn plan, cast, voice, Blender and shot controls. The file-drop launcher below remains available for older shows.
+
 Save a plain UTF-8 text file as `01.txt` in a folder named for your show. Drag the file onto [Make-Episode.cmd](Make-Episode.cmd) or double-click the launcher and choose the file. Use a new folder name for a new story. Keep sequels in the same folder, numbered `02.txt`, `03.txt` and so on.
 
 | Choose | What you get under `TakeFive\Watch\your-show` |

@@ -1,5 +1,7 @@
 # TakeFive
 
+[Open the local Studio](Open-Studio.cmd) to paste a script, add a sketch, direct an editable film or change a saved cut. [Studio walkthrough](STUDIO.md) · [Write an episode](WRITING.md)
+
 ## Produce a vertical series
 
 **From Explorer** — Drop numbered scripts onto [Make-Episode.cmd](Make-Episode.cmd). Choose **1** for a quick movie, **2** for the voiced Blender cut or **3** for full production. To use local AI direction choose **4**, **5** or **6** for the same three stages. Press **W** to watch, **R** to review individual shots or **E** to open the project. The [writing guide](WRITING.md) includes a copyable prompt and revision controls.

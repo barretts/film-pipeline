@@ -310,6 +310,10 @@ def accept(folder, info, source, key, *, root=PROJECTS):
             if dest=="stage.blend":
                 updated["stage_hash"] = checksum(temp/dest)
         if receipt:
+            if info.get("published") and info["published"]["path"]!=snapshot["path"]:
+                prior=info["published"]
+                history=[r for r in info.get("history",[]) if r["path"]!=prior["path"]]
+                updated["history"]=[*history,prior]
             updated["published"] = dict(snapshot,sha256=receipt["sha256"])
             film(temp,updated)
         dump(temp/INDEX,updated)
