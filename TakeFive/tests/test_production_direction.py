@@ -106,6 +106,23 @@ class ProductionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             workshop.check_model(dict(size=[1,0,1]))
 
+    def test_folded_paper_keeps_its_surface_color_and_edge_grip(self):
+        import math
+        for shade in ("red","blue","ivory"):
+            paper=workshop.blueprint(dict(form="envelope",asset="build",color=shade))
+            width,depth,height=paper["size"]
+            body,left,right=paper["parts"]
+            self.assertEqual(body["color"],workshop.COLORS[shade])
+            self.assertEqual(body["size"][:2],[width,depth])
+            self.assertTrue(width*.35<paper["anchors"]["grip"][0]<width/2)
+            self.assertEqual(paper["anchors"]["grip"][1],0.)
+            self.assertNotEqual(body["color"],left["color"])
+            for part in (left,right):
+                self.assertAlmostEqual(part["pos"][2]+part["size"][2]/2,height)
+                self.assertAlmostEqual(part["pos"][0]-math.cos(part["yaw"])*part["size"][0]/2,0.)
+                self.assertLess(part["size"][1],depth*.04)
+            self.assertAlmostEqual(left["yaw"]+right["yaw"],math.pi)
+
     def test_path_avoids_furniture(self):
         scene = c.design_floor(dict(size="compact",fixtures={"Bench":dict(form="counter",area="center")},walls={}))
         path = c.route(scene,[0,-1.3],[0,1.3])

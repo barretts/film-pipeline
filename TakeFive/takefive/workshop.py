@@ -94,6 +94,16 @@ def blueprint(spec,library=None,*,operations=()):
         for sign in (-1,1):
             block("Diagonal flash",(0,sign*d*.495,h*.52),(.013,.001,.068),light,tilt=-.29)
         target = [0,-d/2,h*.48]
+    elif form=="envelope":
+        # Hold the short edge. A grip offset along the counter depth can
+        # put the paper out of reach for the person across the table.
+        seam = "".join(f"{round(int(shade[i:i+2],16)*.59):02X}" for i in (0,2,4))
+        block("Paper",(0,0,h*.45),(w,d,h*.9),shade)
+        dx,dy=w*.48,d*.55
+        for sign in (-1,1):
+            block("Fold",(sign*dx/2,d*.46-dy/2,h*.95),
+                  (math.hypot(dx,dy),.003,h*.1),seam,yaw=math.atan2(dy,sign*dx))
+        grip = [w*.39,0.,h*.5]
     elif form=="flat_card":
         block("Plastic",(0,0,h/2),(w,d,h),shade)
         block("Chip",(-.022,.002,h+.0002),(.014,.011,.00045),"DBB458")

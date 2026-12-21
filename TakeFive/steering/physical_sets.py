@@ -285,6 +285,8 @@ def build(world):
                 ob = cyl(label,pos,size[0]/2,size[2],color,parent)
             if p.get("tilt"):
                 ob.rotation_euler.y = p["tilt"]
+            if p.get("yaw"):
+                ob.rotation_euler.z = p["yaw"]
             if p.get("indicator"):
                 w,h,_ = size
                 mesh = box(name+" • Active",(pos[0],pos[1],pos[2]+.003),
