@@ -293,6 +293,29 @@ def screen_position(point):
             ("left" if x<.4 else "right" if x>.6 else "center"))
 
 
+def pickup_start(clip,frame):
+    """If the staged wrist is still out of reach, keep that empty space in the first photo."""
+    if clip["op"]!="take" or clip.get("regrip"):
+        return ""
+    item=clip["item"]
+    pickup=frame.get("pickup",{})
+    if pickup.get("gap_m",0)<.18 or clip["before"]["holders"][item]!=clip["at"]:
+        return ""
+    wrist=pickup["wrist"]
+    pos=frame["objects"].get(item)
+    if not pos or min(pos[2],wrist[2])<=0:
+        return ""
+    # Two different depths can coincide in a photograph. Do not invent a visible gap there.
+    if abs(wrist[0]-pos[0])<.19 and abs(wrist[1]-pos[1])<.16:
+        return ""
+    side="left" if pickup["hand"]=="L" else "right"
+    place=screen_position(wrist)
+    return (f"One {item} rests by itself on the {clip['at']} at {screen_position(pos)} with a contact shadow. "
+            f"The only reaching {side} hand is still away at the {place} of the image. "
+            f"Leave a clear strip of bare surface between the fingertips and the {item}. "
+            "The foreground is empty.")
+
+
 def transfer_distance(shot,frames):
     """Only a staged lift or release whose two visible marks differ can justify a retry."""
     from math import dist
@@ -381,8 +404,9 @@ def direction(clip,objects):
                 f"{clip['action']}. The fingers tighten around the same {subject} and raise it slightly.",
                 f"The same hand keeps its hold on the {subject} throughout.")
     if kind=="take":
+        side="left" if subject in clip.get("before",{}).get("opened",{}) else "right"
         return (f"The {subject} rests on the {clip['at']}, fully visible before contact. A single hand approaches.",
-                f"{name}'s right hand wraps fingers around this one {subject} and lifts it away from the {clip['at']}.",
+                f"{name}'s {side} hand wraps fingers around this one {subject} and lifts it away from the {clip['at']}.",
                 f"The same {subject} is now in the hand clear of the surface. Leave the original spot empty.")
     if kind=="aim":
         return (f"The hand holds the {subject} a short distance from the {target}. Both are clearly visible.",
@@ -566,6 +590,10 @@ def dress(stage,stills,motion,projections):
             picture["prompt"]+=" "+view_note
             continue
         start,move,end = direction(c,world["objects"])
+        fixture=world["room"]["fixtures"].get(c["at"],{})
+        if fixture and fixture.get("form") not in DISPLAYS and (separated:=pickup_start(c,frames[0])):
+            start=separated
+            move=f"Reach in and touch the {c['item']} at {round(100*c['contact'])}% of the shot. "+move
         entries = list(shot["props"])
         label = " ".join(f"Image {i+2} supplies the {n} {heading(frames[0],n)}, "
                          f"{world['objects'][n]['appearance']}." for i,n in enumerate(entries))
@@ -578,7 +606,7 @@ def dress(stage,stills,motion,projections):
             hand=(f"Giving hand at {position(frames[0],c['item'])} belongs to {c['actor']}, {actor['description']}. "
                   f"Receiving hand belongs to {receiving}. Keep the sleeves distinct.")
             move+=" "+hand
-        support = world["room"]["fixtures"].get(c["at"],{}).get("appearance",c["at"])
+        support = fixture.get("appearance",c["at"])
         picture["references"] = [layout,*["prop_"+tag(n) for n in entries]]
         picture["prompt"] = (
             f"{form} Live-action film still. Recreate image 1 with real objects and natural skin, "
@@ -627,7 +655,8 @@ def dress(stage,stills,motion,projections):
                 # An image of the actor's original grip tends to overpower the staged release.
                 # Condition on the final Blender view and the identity of the product only.
                 final["references"]=["blocking_end_"+key,"prop_"+tag(item)]
-                state=(f"One right hand visibly grips {subject} in the {dst} of the frame. "
+                side="left" if item in c["before"].get("opened",{}) else "right"
+                state=(f"One {side} hand visibly grips {subject} in the {dst} of the frame. "
                        f"The hand has lifted it well above and away from the {support}. {hand}"
                        if c["op"]=="take" else
                        f"An unobstructed view of {subject} resting alone on the {support} at {dst}. "
@@ -646,7 +675,6 @@ def dress(stage,stills,motion,projections):
                 final["prompt"]+=scale_note(n,prop,frames[-1])
             if upright(prop):
                 move+=f" The {n} stays vertical, top up, at its original small size. No tipping or rolling."
-        fixture=world["room"]["fixtures"].get(c["at"],{})
         if c["op"]=="take" and not c.get("regrip") and fixture.get("form") in DISPLAYS:
             outfit=shot.get("outfit_names",{}).get(c["actor"],clothes)
             look=f"look_{tag(c['actor'])}_{digest(outfit)[:10]}"

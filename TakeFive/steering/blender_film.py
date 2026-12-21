@@ -538,6 +538,18 @@ def measure_composition(scene, camera, shot, first):
                 # A resting prop can stay in a shot after attention moves to a different object.
                 if "story_size" not in root or (key not in objects and key not in frame["visible_props"]):
                     continue
+                clip=shot["physical"]
+                if clip["op"]=="take" and key==clip["item"]:
+                    # Distance to the actual box of the prop, not its center. A hand behind
+                    # a large object can project onto it before making physical contact.
+                    side="L" if key in clip["before"].get("opened",{}) else "R"
+                    rig=bpy.data.objects[clip["actor"]]
+                    wrist=rig.matrix_world@rig.pose.bones["forearm."+side].tail
+                    q=root.matrix_world.inverted_safe()@wrist
+                    w,d,h=root["story_size"]
+                    gap=Vector((max(0.,abs(q.x)-w/2),max(0.,abs(q.y)-d/2),max(0.,q.z-h,-q.z)))
+                    frame["pickup"]=dict(hand=side,wrist=project(wrist),
+                                         gap_m=round((root.matrix_world.to_3x3()@gap).length,4))
                 base=project(root.matrix_world.translation)
                 top=project(root.matrix_world@Vector((0,0,root["story_size"][2])))
                 frame["prop_heights"][key]=round(abs(top[1]-base[1]),4)

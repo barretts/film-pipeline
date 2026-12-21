@@ -11,6 +11,19 @@ from steering import production_stage,episode
 
 
 class VisualReview(unittest.TestCase):
+    def test_delayed_pickup_preserves_the_visible_gap_and_the_correct_hand(self):
+        clip=dict(op="take",item="parcel",at="desk",before=dict(holders={"parcel":"desk"}))
+        frame=dict(pickup=dict(hand="R",gap_m=.31,wrist=[.82,.69,1.4]),objects={"parcel":[.4,.51,1.5]})
+        cue=physical_photos.pickup_start(clip,frame)
+        self.assertIn("upper right",cue)
+        self.assertIn("bare surface",cue)
+        frame["pickup"].update(hand="L",wrist=[.01,.2,1.])
+        self.assertIn("left hand",physical_photos.pickup_start(clip,frame))
+        for change in (dict(gap_m=.05),dict(gap_m=.3,wrist=[.4,.51,2.])):
+            frame["pickup"].update(change)
+            self.assertFalse(physical_photos.pickup_start(clip,frame))
+        self.assertFalse(physical_photos.pickup_start(dict(clip,regrip=True),frame))
+
     def test_cover_is_photographed_from_its_own_camera_in_both_directions(self):
         prop=dict(appearance="green suede case",form="small_case",model=dict(size=[.066,.068,.052]))
         clip=dict(op="open",item="Case",at="desk",actor="A",before=dict(holders={"Case":"desk"}))

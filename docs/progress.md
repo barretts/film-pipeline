@@ -116,6 +116,8 @@
 
 - **Episode 4 timing.** The customer has a reason to ask about the second photograph. Mara challenges Theo about Chicago and he describes the last frame on Daniel’s roll. Local voice profiling timed the 35 lines at 104.67 seconds, or 129.88 with standard speech handles. This is a writing check. The final running time will include the actual edit.
 
+- **Stage the moment before a pickup.** A shelf-to-till paraphrase produced a first picture with a hand already holding the drink. The rehearsal put the wrist 31 cm away. The photo and video directions now use the actual wrist, side, projected gap and scheduled contact. A close grip, regrip or overlapping projection keeps its original instructions. In the recast store rehearsal the measured gaps are 310, 1 and 0 mm from opening through lift. All 340 tests passed.
+
 </details>
 
 ## December 20, 2026 · Editable production plan
