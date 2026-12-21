@@ -74,6 +74,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **Wardrobe at both ends of the shot.** The local cast plan now records sleeve length per costume and generates a reference showing both forearms. The Blender arms and photography use that same choice. 324 tests passed. [Lot Nine](../TakeFive/examples/lot-nine/01.txt) first failed twice on a paragraph for a room name. A bounded name in the model schema recovered the unchanged script. [Rehearsal](../TakeFive/Projects/lot-nine/e01/cut-01/rehearsal.mp4) confirms the two sleeve lengths and also exposes two failures, a false sitting action and an immobile case. No motion inference spent on that attempt.
 
+- **Measured store and two shorts.** [Results and commands](editable-production-results.md) now include the 25.08 s angled store film, 576 × 1024 dialogue and contact samples, and the two 24 s Afterimage films. The cash register insert keeps the drink upright. Six shots carried forward into the revised store cut. The exit grip still needs review. Episode 2 preserves the red envelope, room, cast and voices. Its extra performance comparison kept the same movie hash with an early mouth opening on line 3. Verified 49 local evidence links.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.

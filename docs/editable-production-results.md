@@ -47,7 +47,26 @@ The [25.08 s movie](../TakeFive/Projects/pump-four-store/e01/cut-04/film.mp4) is
 
 Revision `24f31af1b60a7dbe` has 602 frames. The nine first takes took 1,018 recorded stage seconds and 29.454 Wh. Elapsed time was 1,173 seconds. [Movie checks](../TakeFive/work/editable/review-24f31af1b60a7dbe.json) put the minimum voice match at 0.9994. Both speakers have visible speech. Estimated mouth offsets are +1 and −2 frames. The opening bell, scanner, payment and exit bell match at 0.395, 11.192, 17.815 and 23.235 seconds. The lowest measured tone match is 0.9971.
 
-The last cut switches the can from right hand to left. The [old exit guides](../TakeFive/work/editable/door-hand-plan.jpg) hid the prop, and the door opened early. The [revised travel](../TakeFive/work/editable/store-hand-path.jpg) keeps the can in sight. At frame 566 the left hand pushes the door while the right holds the can. This floor-plan example is separate from the prose-only test.
+Cut 04 switches the can from right hand to left. The [old exit guides](../TakeFive/work/editable/door-hand-plan.jpg) hid the prop, and the door opened early. The [revised travel](../TakeFive/work/editable/store-hand-path.jpg) keeps the can in sight. At frame 566 the Blender actor pushes the door with her left hand while the right holds the can.
+
+**[Watch cut 05](../TakeFive/Projects/pump-four-store/e01/cut-05/film.mp4)** · [Blender rehearsal](../TakeFive/Projects/pump-four-store/e01/cut-05/rehearsal.mp4) · [Same frames, stage and film](../TakeFive/work/editable/store-05-events.jpg) · [Exit sequence](../TakeFive/work/editable/store05-exit.jpg) · [Sound and lip measurements](../TakeFive/work/editable/review-158988ca4eee26e2.json)
+
+Revision `158988ca4eee26e2` kept six shots. Shots 5, 6 and 9 took 412 more stage seconds, 667 elapsed and 10.519 Wh. The can stays vertical, fits the hand and leaves the counter in her right hand. On the way out the free arm hangs low and the door swings ahead of her. The can crosses in front of her body, obscuring her final grip. Both lines match the script when spoken numbers are normalized. Timing estimates are +1 and −2 frames. The second bell moved to 23.577 s. All four sound cues land within half a frame of the stage cues. This example uses the supplied layout and is separate from the prose-only test.
+
+### Production size samples
+
+Two samples used the selected shot command with the same measured room and no preview flag. Both export H.264 and AAC at 576 × 1024, 24 fps. These are short proofs. The films below use the faster 360 × 640 preview profile.
+
+| Sample | Frames | Stage seconds | GPU Wh | Inspection |
+|---|---:|---:|---:|---|
+| [Clerk over the customer's shoulder](../TakeFive/output/series/pump-four-resolution/e01/c0f00dad9922c448/samples/shot005.mp4) · [frames](../TakeFive/work/editable/speech-576.jpg) | 49 | 230.73 | 4.829 | Looks down at the scanner and back up, one face tracked through every frame, 23 voiced frames, estimated one-frame lip delay |
+| [Terminal](../TakeFive/output/series/pump-four-resolution/e01/cee4ac111ef9fce3/samples/shot007.mp4) · [frames](../TakeFive/work/editable/payment-576.jpg) | 53 | 230.71 | 4.969 | Card at the terminal, green response, can upright |
+
+~~~powershell
+.\Make-Episode.cmd --editable .\examples\pump-four\01.txt --series pump-four-resolution --director-model local --floor-plan .\examples\pump-four\store.layout.json --through guides
+.\Make-Episode.cmd --project .\Projects\pump-four-resolution\e01\cut-01 --sample shot005
+.\Make-Episode.cmd --project .\Projects\pump-four-resolution\e01\cut-01 --sample shot007
+~~~
 
 ## Afterimage
 
@@ -56,11 +75,15 @@ Silver Street Photo is a continuous exchange at a cream counter. Theo Park and M
 | Film and text | Seconds | Shots | Measured GPU Wh | Observations |
 |---|---:|---:|---:|---|
 | [1](../TakeFive/Projects/afterimage/e01/cut-06/film.mp4) · [text](../TakeFive/examples/afterimage/01.txt) · [frames](../TakeFive/work/editable/af1c-whole-review.jpg) | 24.33 | 7 | 35.840 | The envelope goes from Theo to the counter to Mara. Her words “last April” carry over Theo's reaction. The window stays on her side. Theo's sleeves and the finish of the counter vary. Review shot 4 for speech timing and shot 5 for a slight camera shift. |
+| [2](../TakeFive/Projects/afterimage/e02/cut-02/film.mp4) · [text](../TakeFive/examples/afterimage/02.txt) · [grip](../TakeFive/work/editable/af2-grip-live.jpg) | 24.00 | 8 | 40.466 | Mara holds the envelope, puts it down and Theo picks it up. He reacts while she finishes “that code.” The grip is visible. The third shot drifts and her mouth opens early during the [fourth shot](../TakeFive/work/editable/af2-at-code.jpg). |
 
 Episode 1 revision `cd28cac97e0a85a9`, SHA-256 prefix `38c3a154f4`, has 584 frames, five lines and minimum audio match 0.9989. Five shots use first takes. The automatic second choices replaced shots 4 and 5. The speech timing estimate for shot 4 was still seven frames from zero. Rendering stages took 1,279 seconds out of 3,832 wall seconds including queueing. [Review observations](../TakeFive/work/editable/review-cd28cac97e0a85a9.json) include the exact film hash.
 
+The [first episode 2 export](../TakeFive/Projects/afterimage/e02/cut-01/film.mp4) cropped the envelope on entry. It used 33.666 Wh and 1,143 stage seconds, 1,934 elapsed. Framing the held object in the generator [corrected the opener](../TakeFive/work/editable/af2-hand-corrected.jpg) and kept seven shots. That added 4.161 Wh, 264 stage seconds and 491 elapsed. A further automatic speech comparison added 2.639 Wh, 156 stage seconds and 562 elapsed. The extra performance still had an early onset, so the selected film stayed byte-identical. [Revision d5fc4a65d576b699](../TakeFive/work/editable/review-d5fc4a65d576b699.json) has 576 frames, six lines and minimum voice match 0.9989. Local recognition split “darkroom” and heard “made” for the one-word “me.” Opening marks, prop holder, two voices, wardrobe, portraits and set match episode 1.
+
 ~~~powershell
 .\Make-Episode.cmd --editable .\examples\afterimage\01.txt --series afterimage --preview --director-model local
+.\Make-Episode.cmd --editable .\examples\afterimage\02.txt --continue-from .\Projects\afterimage\e01\cut-06 --preview --director-model local
 ~~~
 
 For a new run, give each sequel the actual folder of its predecessor. The cut numbers below identify retained trials on this machine.
