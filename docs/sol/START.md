@@ -2,13 +2,13 @@
 
 Select GPT-6.2 Sol in a fresh Codex chat opened at `F:\film-pipeline`. Sol implements the software. DeepSeek directs individual scenes.
 
-> Read AGENTS.md, docs/sol/START.md and part 1B in docs/sol/PLAN.md. Run the prepared launcher when I authorize a new paid attempt. Use low-effort reasoning on the same pinned model and preserve the same writer prompt. Save the raw response and receipt, then stop.
+> Read AGENTS.md, docs/sol/START.md and part 2A in docs/sol/PLAN.md. Once I accept the guide, read the saved Blender timeline and derive the shot list. Stop after the shot list.
 
 ## Current handoff
 
 - **Complete** — 1A. The launcher prints two JSON messages. The example matches the original writer prompt character for character. Unicode and line endings were preserved, and blank and malformed input produced local errors.
-- **First attempt recorded** — 1B. OpenRouter routed the single authorized request to Relace using the pinned model. The response was HTTP 200 with finish reason `length`. All 16,000 completion tokens were reasoning and final content was empty. The charge was USD 0.0016033. The raw body and receipt are under `TakeFive/work/direct-guide/run-2l0mqt_4`. The authorization in `TakeFive/work/direct-guide/floodline-first-authorization.json` is marked consumed. A further paid attempt needs a new approval.
-- **Implemented locally** — 1C. The existing Blender 5.2.2 saved and reopened a small animation with 192 frames at 24 fps. The source copy matched the input bytes. The live DeepSeek guide awaits the paid response.
+- **Complete** — 1B. The first request finished with `length` after 16,000 reasoning tokens, with a USD 0.0016033 charge. The second request used default reasoning and provider completion sizing under the writer's uncapped authorization. Relace returned final Python with finish reason `stop`, 73,678 completion tokens including 59,377 reasoning tokens, and a USD 0.0073711 charge. Both raw responses, receipts and consumed authorizations are under `TakeFive/work/direct-guide`. The second run is `run-s4swovh0`.
+- **Complete** — 1C. Blender 5.2.2 saved and reopened the untouched DeepSeek guide at 192 frames and 24 fps. It is 1280 × 720 with cuts at frames 1, 49, 97 and 145. Each camera moves during its shot. The build folder is `TakeFive/work/direct-guide/build-y5n6xgsm`. The writer can now play the guide and decide whether to proceed. [Editable guide](../../TakeFive/work/direct-guide/build-y5n6xgsm/guide.blend)
 - **Goal** — Give a writer a direct path from prose to an editable animated Blender scene, then to a rough vertical film. Preserve creative decisions across edits.
 - **First deliverable** — A working direct request path. The first creative milestone ends at an unrendered eight-second Blender file.
 - **Local reference** — [DeepSeek project](../../inbox/deepseek_jungle_chase/) and [movie](../../inbox/deepseek_jungle_chase/deepseek_jeep_chase.mp4). The owner supplied these locally. If missing, report the gap. Never send them to an API by default.
@@ -26,9 +26,9 @@ Part 1A added the launcher, [request preparation](../../TakeFive/generation/dire
 
 ## Submit one request
 
-With a writer-approved cap, add `--submit --budget-usd <USD>`. The launcher uses the `OPENROUTER_API_KEY` environment variable or the file supplied via `--env-file`. It pins `deepseek/deepseek-v4.1-flash-1214`, limits the completion to 32,000 tokens by default and disables provider fallback. A free catalog lookup checks the model, low-effort reasoning support and prices before the POST. At the original rates the new estimated ceiling is USD 0.054851584. The receipt records the actual charge when available.
+With a writer-approved cap, add `--submit --budget-usd <USD>`. The launcher sizes the completion limit from the available budget and current prices. With explicit authorization to spend without a cap, use `--submit --uncapped`. That leaves the completion limit to the provider. The launcher uses `OPENROUTER_API_KEY` or the file supplied via `--env-file`. It pins `deepseek/deepseek-v4.1-flash-1214`, preserves its default reasoning and disables provider fallback. The receipt records the actual charge when available.
 
-Find the outgoing request, raw response body and receipt in the printed run folder under `TakeFive/work/direct-guide`. With `TAKEFIVE_WORK` configured, the run is saved under that work directory. A response with final Python content can produce `generated.py`. The launcher requests low-effort reasoning and allocates more completion tokens so DeepSeek has room to reason and return the script. The provider's actual reasoning usage will be visible in the receipt.
+Find the outgoing request, raw response body and receipt in the printed run folder under `TakeFive/work/direct-guide`. With `TAKEFIVE_WORK` configured, the run is saved under that work directory. A response with final Python content can produce `generated.py`. The provider's actual reasoning usage will be visible in the receipt when reported.
 
 ## Build an editable guide
 

@@ -41,14 +41,22 @@ def prepare_submission(catalog, messages, budget, max_tokens):
     if len(models) != 1:
         raise ValueError(f"Expected exactly one OpenRouter model with ID {MODEL}.")
     model = models[0]
+    payload = {
+        "model": MODEL,
+        "messages": messages,
+        "provider": {"allow_fallbacks": False, "require_parameters": True},
+    }
     context = model.get("context_length")
-    if (not isinstance(context, int) or not 0 < max_tokens < context
+    if budget is None and max_tokens is None:
+        return payload, None
+    if (not isinstance(context, int) or context < 2
             or "max_completion_tokens" not in (model.get("supported_parameters") or [])):
-        raise ValueError(f"Cannot verify the requested token limit for {MODEL}.")
-    reasoning = model.get("reasoning") or {}
-    if ("supported_efforts" not in reasoning
-            or (reasoning["supported_efforts"] is not None and "low" not in reasoning["supported_efforts"])):
-        raise ValueError(f"OpenRouter does not list low-effort reasoning for {MODEL}.")
+        raise ValueError(f"Cannot verify a completion token limit for {MODEL}.")
+    if max_tokens is not None and not 0 < max_tokens < context:
+        raise ValueError(f"No valid completion token limit fits the request for {MODEL}.")
+    if budget is None:
+        payload["max_completion_tokens"] = max_tokens
+        return payload, None
     pricing = model.get("pricing")
     prompt = price(pricing, "prompt")
     completion = price(pricing, "completion")
@@ -56,24 +64,25 @@ def prepare_submission(catalog, messages, budget, max_tokens):
     if (max(price(pricing, name, "0") for name in ("input_cache_read", "input_cache_write")) > prompt
             or price(pricing, "internal_reasoning", "0") > 0):
         raise ValueError(f"Cannot bound the additional token charges listed for {MODEL}.")
-    # Charging for the entire context avoids guessing the provider's prompt token count.
-    reserve = context * prompt + max_tokens * completion + request
+    # Budget for the entire input context to avoid guessing the provider's token count.
+    input_ceiling = context * prompt + request
+    if max_tokens is None:
+        available = budget - input_ceiling
+        max_tokens = context - 1
+        if available < 0:
+            raise ValueError("The approved cap does not cover the conservative input cost.")
+        if completion > 0:
+            max_tokens = int(min(max_tokens, available / completion))
+    if not 0 < max_tokens < context:
+        raise ValueError(f"No valid completion token limit fits the request for {MODEL}.")
+    reserve = input_ceiling + max_tokens * completion
     if reserve > budget:
         raise ValueError(f"Estimated ceiling USD {reserve} exceeds the approved cap of USD {budget}.")
-    payload = {
-        "model": MODEL,
-        "messages": messages,
-        "max_completion_tokens": max_tokens,
-        "reasoning": {"effort": "low"},
-        "provider": {
-            "allow_fallbacks": False,
-            "require_parameters": True,
-            "max_price": {
-                "prompt": float(prompt * 1_000_000),
-                "completion": float(completion * 1_000_000),
-                "request": float(request),
-            },
-        },
+    payload["max_completion_tokens"] = max_tokens
+    payload["provider"]["max_price"] = {
+        "prompt": float(prompt * 1_000_000),
+        "completion": float(completion * 1_000_000),
+        "request": float(request),
     }
     return payload, reserve
 
@@ -83,8 +92,8 @@ def submit(router, folder, payload, budget, reserve):
 
     receipt = {
         "requested_model": MODEL,
-        "budget_usd": str(budget),
-        "estimated_ceiling_usd": str(reserve),
+        "budget_usd": str(budget) if budget is not None else None,
+        "estimated_ceiling_usd": str(reserve) if reserve is not None else None,
         "http_status": None,
         "request_id": None,
         "finish_reason": None,
@@ -96,7 +105,7 @@ def submit(router, folder, payload, budget, reserve):
     save(receipt_path, receipt)
     raw = folder / "response-body.bin"
     try:
-        with router.open("/chat/completions", payload, retain_http_error=True) as response:
+        with router.open("/chat/completions", payload, retain_http_error=True, timeout=600) as response:
             receipt["http_status"] = response.getcode()
             receipt["request_id"] = response.headers.get("x-request-id") or response.headers.get("x-generation-id")
             with raw.open("wb") as output:
@@ -131,7 +140,7 @@ def submit(router, folder, payload, budget, reserve):
                 charged = Decimal(str(receipt["cost_usd"]))
             except InvalidOperation:
                 charged = Decimal("NaN")
-            if not charged.is_finite() or not 0 <= charged <= budget:
+            if not charged.is_finite() or charged < 0 or (budget is not None and charged > budget):
                 raise ValueError(f"OpenRouter reported an invalid or over-budget charge of USD {receipt['cost_usd']!r}.")
         try:
             compile(source.read_bytes(), source.name, "exec")
@@ -164,13 +173,15 @@ def main():
     )
     parser.add_argument("script", type=Path, help="The writer's UTF-8 prompt file")
     parser.add_argument("--submit", action="store_true", help="Submit one paid request to the pinned DeepSeek model")
-    parser.add_argument("--budget-usd", type=budget_amount, help="Approved ceiling for this submission in USD")
-    parser.add_argument("--max-output-tokens", type=int, default=32_000, help="Completion token limit (default 32000)")
+    spend = parser.add_mutually_exclusive_group()
+    spend.add_argument("--budget-usd", type=budget_amount, help="Approved ceiling for this submission in USD")
+    spend.add_argument("--uncapped", action="store_true", help="Explicit authorization to submit without a USD ceiling")
+    parser.add_argument("--max-output-tokens", type=int, help="Optional lower limit on completion tokens")
     parser.add_argument("--env-file", type=Path, help="Read the OpenRouter key from this file")
     args = parser.parse_args()
 
-    if args.submit and args.budget_usd is None:
-        parser.error("--submit requires a finite positive --budget-usd")
+    if args.submit and args.budget_usd is None and not args.uncapped:
+        parser.error("--submit requires --budget-usd or explicit --uncapped authorization")
 
     try:
         prompt = args.script.read_bytes().decode("utf-8")
@@ -200,7 +211,10 @@ def main():
         runs.mkdir(parents=True, exist_ok=True)
         folder = Path(mkdtemp(prefix="run-", dir=runs))
         print(f"Run folder {folder}", flush=True)
-        print(f"Submitting once to {MODEL} with low-effort reasoning. Estimated ceiling USD {reserve}.", flush=True)
+        print(f"Submitting once to {MODEL}.", flush=True)
+        if reserve is not None:
+            print(f"At most {payload['max_completion_tokens']:,} completion tokens. Estimated ceiling USD {reserve}.",
+                  flush=True)
         source = submit(router, folder, payload, args.budget_usd, reserve)
     except (OSError, HTTPException, RuntimeError, ValueError) as exc:
         parser.exit(1, f"{safe_message(exc)}\n")

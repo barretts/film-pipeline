@@ -66,7 +66,7 @@ class OpenRouter:
         self.key = read_key(env_file)
         self.http = urllib.request.build_opener(NoRedirect())
 
-    def open(self, path, body=None, download=False, *, retain_http_error=False):
+    def open(self, path, body=None, download=False, *, retain_http_error=False, timeout=180):
         if not path.startswith("/") or path.startswith("//"):
             raise ValueError("Expected an OpenRouter API path")
         headers = {"Authorization": "Bearer " + self.key, "User-Agent": "TakeFive/1.0"}
@@ -76,7 +76,7 @@ class OpenRouter:
             data = json.dumps(body).encode("utf-8")
         req = urllib.request.Request(API + path, data=data, headers=headers)
         try:
-            return self.http.open(req, timeout=180)
+            return self.http.open(req, timeout=timeout)
         except urllib.error.HTTPError as error:
             if retain_http_error:
                 return error
