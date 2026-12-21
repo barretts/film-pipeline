@@ -70,6 +70,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **G5 · Forecast checks.** Studio now verifies unchanged clips before claiming reuse and explains missing footage. The store rehearsal alone showed nine checks, the completed cut three changed recipes and the protected camera edit just shot 7. Confirmed a corrupted clip loses its reuse prediction. All 322 tests passed.
 
+- **G2 · Speech timing.** A wide mouth in silence together with inverse voice alignment flagged one of 208 distinct speaking takes. The [bridge into Theo’s reaction](../TakeFive/work/editable/af2-bridge-onset.jpg) starts early. Strong disagreement now triggers a second native H3 take under the normal retry limit. A lag estimate alone does not. All 324 tests passed in the working tree.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.

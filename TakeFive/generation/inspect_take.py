@@ -37,9 +37,14 @@ def concerns(assessment):
     speech = assessment.get("dialogue",{})
     camera = assessment.get("camera",{})
     issues = []
-    if (speech.get("voiced",0)>=16 and abs(speech.get("mouth_lag_frames",0))>=5
-            and speech.get("peak",0)>.50 and speech.get("peak",0)-speech.get("zero_lag",0)>.25):
-        issues.append("speech timing")
+    if speech.get("voiced",0)>=16 and abs(speech.get("mouth_lag_frames",0))>=5:
+        peak,zero=speech.get("peak",0),speech.get("zero_lag",0)
+        # A cut in mid-line may have no quiet tail. A large negative correlation
+        # plus wider opening in silence is useful even without a strong later peak.
+        inverted=(zero<-.30 and peak-zero>.45 and
+                  speech.get("quiet_median",0)>speech.get("speech_median",0)+.10)
+        if inverted or (peak>.50 and peak-zero>.25):
+            issues.append("speech timing")
     if (camera.get("inspect") and camera.get("corner_delta_p90",0)>18 and
             (camera.get("max",1)>1.12 or camera.get("min",1)<.88)):
         issues.append("locked camera drift")

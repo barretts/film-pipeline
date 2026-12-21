@@ -216,6 +216,14 @@ print(json.dumps([teeth,glare,outside,small,check([11,12,13]),check([11,12,14]),
             self.assertIn("inspect",rows["native"])
             self.assertGreaterEqual(rows["doors"]["peak_frame"],8)
 
+    def test_midline_premature_opening_needs_more_than_a_noisy_lag_to_retry(self):
+        from inspect_take import concerns
+        sample=dict(voiced=22,mouth_lag_frames=-8,peak=.103,zero_lag=-.56,quiet_median=.456,speech_median=.256)
+        self.assertEqual(concerns(dict(dialogue=sample)),["speech timing"])
+        for change in (dict(voiced=12),dict(mouth_lag_frames=-1),dict(quiet_median=.24),
+                       dict(zero_lag=.204,peak=.243),dict(peak=.602,zero_lag=.541)):
+            self.assertEqual(concerns(dict(dialogue={**sample,**change})),[])
+
     @unittest.skipUnless((ROOT/"runtime/sync/python.exe").exists(), "Requires local OpenCV review runtime")
     def test_held_insert_checks_the_subject_with_stationary_corners_and_excludes_padding(self):
         from inspect_take import concerns,rank
