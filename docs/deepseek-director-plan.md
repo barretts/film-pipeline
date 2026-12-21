@@ -1,5 +1,7 @@
 # DeepSeek as TakeFive’s scene director
 
+This earlier plan covers the first direction pilot. The [editable production plan](editable-production-plan.md#build-order) extends the director's role to interpreting the script, designing the set and staging action before choosing cameras. Evaluate that work against the [core goal](editable-production-plan.md#objective).
+
 ## Objective
 
 Turn a screenplay into an editable 9:16 scene where actors listen, react and speak naturally. Start with the front desk in The Spare Key. Preserve the writer’s words, names, cast, voices, wardrobe, set, prop ownership and explicit choices. Keep the normal one-command path and selective retakes. This is a proposed implementation plan.

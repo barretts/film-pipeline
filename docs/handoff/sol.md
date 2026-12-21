@@ -2,6 +2,10 @@
 
 Read the [working notes](film-direction-working-notes.md) first. The owner wants to bring a film specification, run commands, and review the result at the stage they requested. Terra remains the pipeline planner when Sol operates the CLI.
 
+## Next implementation work
+
+Read the [core goal](../editable-production-plan.md#objective) before making design decisions. Apply the [decision check](../editable-production-checks.md#decision-check) to each change and start with [milestone 0](../editable-production-plan.md#build-order). The plan is pending implementation. Editing the saved production should reuse its direction. Rerunning the director deliberately starts fresh in a new folder or overwrites the chosen production. Preserve the local Pump Four rehearsal as failure evidence and use the unannotated brief for the automatic test.
+
 ## Current vertical workflow
 
 For script-driven episodes see the [project skills](../../README.md#use-the-project-skills-in-codex) and [camera continuity results](../progress.md#december-20-2026--camera-continuity-and-project-skills). Use `Follow Blender: yes` for new scripts. Keep the room connected as the actors move. Check camera positions, opposing looks, foreground shoulders and wall landmarks in the rehearsal, generated photos and final film. The six-second bakery comparison and moving desk rehearsal are separate tests. The older crossing below remains available.

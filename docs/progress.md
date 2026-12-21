@@ -2,6 +2,12 @@
 
 [Start with a text file](../TakeFive/WRITING.md) · [Exact commands](../TakeFive/README.md#produce-a-vertical-series) · [Render costs and checks](production.md) · [Original plan](implementation-plan.md)
 
+## December 20, 2026 · Editable production plan
+
+The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.
+
+Start with [the baseline and folder tests](editable-production-plan.md#build-order). Keep the local [Pump Four rehearsal](../TakeFive/output/series/pump-four/e01/60b8834a91945943/blocking/preview.mp4) as a failing example. Eight guide sources match, but the prop framing, actor marks and reader contact need work. Use the [plain-language brief](editable-production-checks.md#p1-pump-four) for the new directing test. No finished Pump Four movie was produced.
+
 ## December 20, 2026 · Camera continuity and project skills
 
 Use [the four project skills](../README.md#use-the-project-skills-in-codex) or add `Follow Blender: yes` to the [screenplay header](../TakeFive/WRITING.md#make-each-camera-follow-blender). [Last Caller](../.agents/skills/takefive-script/assets/last-caller/) demonstrates a moving pair, opposing shoulder shots, a mid-line reaction and a continuing key. The [20.17-second rehearsal](../TakeFive/Watch/last-caller-rehearsal/01-blender.mp4) matched all eight guide sources. The sequel was checked as a draft.

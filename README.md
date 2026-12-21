@@ -1,5 +1,7 @@
 # TakeFive | Start here
 
+**Project goal** — Write a story in your own words, get a watchable vertical first cut, then change any part of the same film. Use the [editable production plan](docs/editable-production-plan.md#objective) and [decision check](docs/editable-production-checks.md#decision-check) to guide new work. The instructions below describe the current tools.
+
 **Make a vertical episode** — Double-click [Make-Episode.cmd](TakeFive/Make-Episode.cmd) and choose a text script, or drop the file onto the launcher. Press Enter for a quick movie, 2 for a voiced Blender preview, or 3 for production. For local AI direction use 4 for a quick movie, 5 for a voiced rehearsal and 6 for production. In `TakeFive\Watch`, open the MP4 to watch or the matching HTML file to review and revise shots.
 
 Start with the [writer's guide and copyable prompt](TakeFive/WRITING.md). Save scripts as `01.txt`, `02.txt` and so on in a folder named for your series. The next episode inherits the cast, voices, wardrobe, settings and props. A writer can name a recurring object once and use its ID, such as `@room_key`, in each shot that shows it.

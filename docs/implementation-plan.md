@@ -1,5 +1,7 @@
 # TakeFive implementation plan
 
+For new work start with the [editable production goal and build order](editable-production-plan.md) and [acceptance tests](editable-production-checks.md). They extend the original casting, dialogue and continuation work below. Use the current goal to resolve any difference in direction.
+
 See the [current releases, checks and next steps](progress.md) and [writer’s guide](../TakeFive/WRITING.md) for the implemented workflow.
 
 ## Objective

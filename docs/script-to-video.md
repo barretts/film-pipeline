@@ -2,7 +2,7 @@
 
 For the running system, start with the [writer’s guide](../TakeFive/WRITING.md), [episode results](progress.md) and [native speech test](../TakeFive/generation/SPEECH.md#does-the-recording-control-the-mouth). The notes below describe the original research.
 
-See the [core implementation plan](implementation-plan.md) for the build order and acceptance tests. This note keeps the broader research and experiments for reference.
+Use the [editable production goal](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) for new work. The [original implementation plan](implementation-plan.md) and the research below provide context.
 
 The filmmaker supplies a plain-text script. TakeFive turns it into a video script that specifies what the audience sees and hears, then uses that plan to render and edit a playable film. A new project should work with an empty cast library. The filmmaker can let it run, stop to review a stage, or revise one choice and continue.
 
