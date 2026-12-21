@@ -138,6 +138,8 @@
 
 - **Afterimage 3.** The first complete cut runs 1,525 frames at 24 fps and used 88.377 Wh. Both actors, both voices, the set and the red envelope match the prior episode. The handoff, [listener reactions](../TakeFive/work/editable/a3-listener-bridges.jpg) and current timing issues are in [the trial record](editable-production-results.md#afterimage). In shot 18 the camera could see neither wrist. The generated film showed Mara empty-handed after the pickup. New shots preserve that crop if both hands and the held object stay outside it. The [second forecast](../TakeFive/output/series/afterimage/e03/2c183c1f4df33a5c/forecast.json) limits work to five shots. All 352 tests passed.
 
+- **Keep the first word audible.** Whisper dropped the first “I” of “I stood” and “I sent” in the first long film. The same problem occurred in isolated synthesis on two English voices. Changing the case in the input to Kokoro alone restored the vowel and all five tested phrases including “I watched” and “I thought.” The [complete lines](../TakeFive/work/editable/pronounce-full-lines.log) and [onset checks](../TakeFive/work/editable/speech-study.log) were run locally. Scripts, captions and uploaded recordings remain unchanged. Studio auditions and final reads use the same pronunciation and cache. All 353 tests passed.
+
 </details>
 
 ## December 20, 2026 · Editable production plan

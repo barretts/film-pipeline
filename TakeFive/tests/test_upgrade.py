@@ -702,6 +702,34 @@ Mara: I saw it.
             self.assertEqual(synth.call_count,2)
             self.assertLess(synth.call_args_list[0].args[2],synth.call_args_list[1].args[2])
 
+    def test_kokoro_pronounces_sentence_initial_i_without_changing_the_script(self):
+        from takefive import voices
+        from takefive.studio_data import audition
+        from takefive.script import digest
+        raw="I saw it. I sent it. “I thought so.”"
+        spoken="i saw it. i sent it. “i thought so.”"
+        self.assertEqual(voices.kokoro_text(raw),spoken)
+        for original in ("I'm ready. I’ve arrived.", "No, I still have it.", "Read Act I again.",
+                         "Which letter? I.", "I, too, remember.", "In the hall. Idle gossip."):
+            self.assertEqual(voices.kokoro_text(original),original)
+        with tempfile.TemporaryDirectory() as temp,patch.object(voices,"signature",return_value=["a"]), \
+                patch.object(voices,"server") as server:
+            folder=Path(temp)
+            save_wav(folder/"clip.wav",np.ones(24000)*.2,24000)
+            voice="af_sarah"
+            old=folder/(digest(raw,voice,["a"])+".wav")
+            old.write_bytes(b"old uncorrected audition")
+            synth=server.return_value.__enter__.return_value
+            synth.return_value=(folder/"clip.wav").read_bytes()
+            line=dict(text=raw,voice=voice,tone="")
+            sample=audition(line,folder)
+            self.assertNotEqual(sample,old)
+            with voices.studio() as speak:
+                performance(line,folder,None,speak)
+            synth.assert_called_once_with(voice,spoken,1.)
+            self.assertEqual(line["text"],raw)
+            self.assertEqual(old.read_bytes(),b"old uncorrected audition")
+
     def test_batch_order_does_not_change_edit_order(self):
         shots = {"a":{},"b":{"model":"fl2va"},"c":{"model":"ref2va"},"d":{"model":"fl2va"}}
         self.assertEqual(h3.batch_order({"shots":shots},list(shots)),["b","d","a","c"])

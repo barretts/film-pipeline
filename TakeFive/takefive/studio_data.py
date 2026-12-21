@@ -199,7 +199,8 @@ def audition(data,cache):
     if voice not in story_audio.VOICES or not 0<len(text)<=460:
         raise ValueError("Choose a voice and up to 460 characters")
     cache.mkdir(exist_ok=True,parents=True)
-    sample=cache/(digest(text,voice,voices.signature())+".wav")
+    heard=voices.kokoro_text(text) if voice in voices.ENGLISH else text
+    sample=cache/(digest(heard,voice,voices.signature())+".wav")
     if not sample.is_file():
         with voices.studio() as speak:
             wav=story_audio.performance(dict(id="test",voice=voice,text=text),cache,None,speak)
