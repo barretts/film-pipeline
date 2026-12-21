@@ -164,6 +164,8 @@
 
 - **Camera and performance checks.** Two saved Blender pairs kept every actor transform across the camera and cut edits. A 5,355-frame replay of fixed dialogue angles found one additional unintended turn. The selector now prefers the shorter sustained deviation if both takes miss an eyeline and other checks tie. [Results and limitations](editable-production-results.md#afterimage) include the second 63.83 s film and the [red-tagged key](../TakeFive/work/editable/curtain-tag-compare.jpg).
 
+- **Photographic framing.** [Three close-ups](../TakeFive/work/editable/portrait-hold-study.jpg) reproduced the same empty-hands mistake. Describing the visible crop kept both hands off screen in all three photographs. 20 focused tests passed. [The Filling Station](../TakeFive/Watch/last-stop-test/01-preview.mp4) is verified at 24.5 s after three forecast changes. The scanner, hand and carried can now match across the final inserts. The visible door push and camera drift remain review points.
+
 </details>
 
 ## December 20, 2026 · Editable production plan

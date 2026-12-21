@@ -292,9 +292,10 @@ def continuity(shot,frames,picture,take,world):
         held=[n for n,owner in owners.items() if owner==actor and
               (world["objects"][n]["use"]=="handheld" or n in clip.get("in_hand",()))]
         if held and all(n not in f.get("visible_props",{}) for f in frames for n in held):
-            # Showing a pair of empty hands here would silently undo a pickup.
-            picture["prompt"]=("Tight chest-up portrait. Both wrists and hands are outside the crop "
-                               "as in image 1. "+picture["prompt"])
+            # Naming the cropped hands can make the photo model put empty
+            # hands in the frame, silently undoing a pickup.
+            picture["prompt"]=("Tight head and shoulders portrait. The bottom edge cuts across the upper "
+                               "chest. The face fills the top half as in image 1. "+picture["prompt"])
             line.append("Maintain the tight crop. Both hands stay outside the picture.")
     for name,point in sorted(marks.items(),key=lambda v:owners[v[0]]!=actor):
         prop=world["objects"][name]

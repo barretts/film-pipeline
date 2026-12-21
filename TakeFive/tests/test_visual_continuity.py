@@ -160,16 +160,18 @@ class VisualReview(unittest.TestCase):
             physical_photos.continuity(shot,[sample(-.26),middle,sample(-.14)],picture,take,world)
             return picture,take
         picture,take=stage(sample(-.18))
-        self.assertIn("outside the crop",picture["prompt"])
+        self.assertIn("bottom edge cuts across the upper chest",picture["prompt"])
+        self.assertNotIn("hands",picture["prompt"])
+        self.assertNotIn("start_from_layout",picture)
         for line in take.values():
             self.assertIn("Both hands stay outside",line)
-        self.assertNotIn("outside the crop",stage(sample(.35))[0]["prompt"])
-        self.assertNotIn("outside the crop",stage(sample(-.02))[0]["prompt"])
+        self.assertEqual(stage(sample(.35))[0]["prompt"],"Close portrait")
+        self.assertEqual(stage(sample(-.02))[0]["prompt"],"Close portrait")
         earlier=sample(-.27)
         del earlier["people"]["Pat"]["wrists"]
-        self.assertNotIn("outside the crop",stage(earlier)[0]["prompt"])
+        self.assertEqual(stage(earlier)[0]["prompt"],"Close portrait")
         source["holders"]["parcel"]="Lee"
-        self.assertNotIn("outside the crop",stage(sample(-.2))[0]["prompt"])
+        self.assertEqual(stage(sample(-.2))[0]["prompt"],"Close portrait")
 
     def test_contact_angles_offer_depth_and_never_flat_lay(self):
         from takefive.production_plan import coverage
