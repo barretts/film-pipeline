@@ -89,7 +89,8 @@ def compile_story(story, count, seed, style, project):
 
 def retry_shot(take,check,seed,name):
     speech = check.get("dialogue",{})
-    if ("mouth_flash_frame" in speech and take.get("photo_retry") and take.get("guide")
+    if ("mouth_flash_frame" in speech and not speech.get("direction_retry")
+            and take.get("photo_retry") and take.get("guide")
             and not any(k in take for k in ("adapter","refmod","end_frame"))):
         # Changing seeds can reproduce a defect on exactly the same guided
         # syllable. Keep the seed, photo and dry voice and change only the
@@ -102,6 +103,13 @@ def retry_shot(take,check,seed,name):
     take["seed"] = seed_for(seed,"second-take",take.get("seed_id",name))
     if (speech.get("speech_warning") or "speech timing" in concerns(check)) and take.get("speech_retry"):
         take["prompt"] = take["speech_retry"]
+    if speech.get("direction_retry") and take.get("guide"):
+        side=speech["guide_side"]
+        take["prompt"]=(
+            f"S1 keeps the same three-quarter profile as in <Picture 1> for the entire line. "
+            f"Nose and gaze stay pointed to screen {side} at the other person throughout. "
+            "The same cheek stays in view. Natural blinks, small nods and expressive speech. "
+            +take["prompt"])
 
 
 def choose_takes(project, runtime, direction, seed, only=None):

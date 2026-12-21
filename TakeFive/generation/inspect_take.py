@@ -37,6 +37,8 @@ def concerns(assessment):
     speech = assessment.get("dialogue",{})
     camera = assessment.get("camera",{})
     issues = []
+    if speech.get("direction_retry"):
+        issues.append("screen direction")
     if speech.get("voiced",0)>=16 and abs(speech.get("mouth_lag_frames",0))>=5:
         peak,zero=speech.get("peak",0),speech.get("zero_lag",0)
         # A cut in mid-line may have no quiet tail. A large negative correlation

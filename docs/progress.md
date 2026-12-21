@@ -126,6 +126,8 @@
 
 - **Export for phone.** A saved editable cut used to ignore `--score` on replay. [Studio](../TakeFive/STUDIO.md#save-or-share-a-finished-cut) and the launcher now produce a stereo MP4 from the current finished cut and refuse stale edits. Captions stay optional. Imported music and zero music level suppress the extra score. Tested real Chrome downloads of both Afterimage shorts, a captioned copy, a 390 px viewport, an edit waiting to render and stereo levels. 345 tests passed.
 
+- **Mid-line direction.** The first [Theo take](../TakeFive/work/editable/a3-turn-resolve.jpg) faced the correct side at both ends, yet moved toward the lens for 34 frames starting at frame 51. The [revised check](../TakeFive/work/editable/a3-held-first.json) caught that stretch alone in the first five takes. Apply a single guided retry to a sustained turn in a steady, unpinned shot with automatic direction. The head measurement is an estimate of attention. 347 tests passed.
+
 </details>
 
 ## December 20, 2026 · Editable production plan

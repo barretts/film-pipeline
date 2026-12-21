@@ -53,6 +53,61 @@ print(json.dumps([speaking_sides(Path(sys.argv[2])),rows]))
         self.assertIn("lens",front["direction_warning"])
         self.assertIn("listener",wrong["direction_warning"])
 
+    @unittest.skipUnless((ROOT/"runtime/sync/python.exe").exists(), "Requires local OpenCV review runtime")
+    def test_midline_turn_compares_contiguous_frames_to_a_steady_opening(self):
+        code="""
+import sys,json,numpy as np
+from pathlib import Path
+sys.path.insert(0,sys.argv[1])
+from review_sync import check_turns,speaking_sides
+rows=[]
+for middle in ([.12]*34,[.10]*17,[.095]*12+[np.nan]+[.09]*12,[-.2]*20):
+    row={}
+    check_turns(row,[-.45]*31+[-v for v in middle]+[-.45]*24,"left")
+    rows.append(row)
+print(json.dumps([rows,speaking_sides(Path(sys.argv[2]),fixed=True)]))
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            (root/"blocking").mkdir()
+            def shot(n):
+                return dict(id=n,physical=dict(op="say",actor="A"),
+                            camera=dict(framing="medium",move="track" if n=="moving" else "still"))
+            def pose(yaw):
+                return dict(people={"A":dict(face=[.4,.5,1.],look=[.2,.5,1.2],yaw_deg=yaw)})
+            steady=dict(projection=[pose(22)]*3)
+            dump(root/"blocking.json",dict(shots=list(map(shot,["held","turn","moving","front"]))))
+            dump(root/"blocking"/"timeline.json",dict(held=steady,moving=steady,front=dict(projection=[pose(4)]*3),
+                turn=dict(projection=[pose(41),pose(12),pose(41)])))
+            out=subprocess.check_output([ROOT/"runtime/sync/python.exe","-I","-B","-c",code,ROOT/"generation",root])
+        (held,brief,incomplete,opposite),sides=json.loads(out)
+        self.assertEqual(sides,{"held":"left"})
+        self.assertEqual((held["direction_start"],held["direction_frames"]),(31,34))
+        self.assertIn("lens",held["direction_warning"])
+        self.assertIn("listener",opposite["direction_warning"])
+        for sample in brief,incomplete:
+            self.assertNotIn("direction_warning",sample)
+
+    def test_gaze_retry_preserves_the_guide_and_reports_one_finding(self):
+        import make_film
+        from inspect_take import concerns,rank
+        from takefive.review import selected_concerns
+        face=dict(direction_warning="speaker turning toward the lens",direction_start=51,
+                  direction_frames=34,guide_side="right",direction_retry=True)
+        base=dict(black=False,frozen=False,possible_cuts=[])
+        inspection=dict(base,dialogue=face)
+        inspection["review"]=concerns(inspection)
+        self.assertGreater(rank(inspection),rank(base))
+        take=dict(guide={"frames":107},prompt="Speak the original line.",seed=41,head=3,tail=0)
+        make_film.retry_shot(take,inspection,77,"shot002")
+        self.assertIn("screen right",take["prompt"])
+        self.assertIn("original line",take["prompt"])
+        self.assertEqual((take["guide"],take["head"],take["tail"]),({"frames":107},3,0))
+        rows=selected_concerns(dict(selected={"shot002":0},attempts={"shot002":[dict(inspection=inspection)]}))
+        self.assertEqual([r["reason"] for r in rows],["screen direction"])
+        self.assertIn("1.42 s",rows[0]["issue"])
+        self.assertFalse(concerns(dict(base,dialogue=dict(face,direction_retry=False))))
+
     def test_eyeline_correction_preserves_chosen_photos_and_pins(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)

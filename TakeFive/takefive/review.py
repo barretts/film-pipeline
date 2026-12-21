@@ -194,8 +194,12 @@ def selected_concerns(selection):
         face=inspection.get("dialogue",{})
         if face.get("direction_warning"):
             issue=f"Check the eyeline. Blender faces screen {face['guide_side']}, possible {face['direction_warning']}."
+            if face.get("direction_frames"):
+                issue+=f" From {face['direction_start']/24:.2f} s into the shot for {face['direction_frames']/24:.2f} s."
             result.append(dict(shot=shot,issue=issue,reason="screen direction"))
         for reason in inspection.get("review",[]):
+            if reason=="screen direction" and face.get("direction_warning"):
+                continue
             description={"speech timing":"Check mouth timing against the line",
                          "locked camera drift":"Check for movement in the locked camera",
                          "change in stationary insert":"Check for movement around the fixed object"}.get(reason,reason)

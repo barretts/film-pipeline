@@ -45,7 +45,7 @@ def screen_turn(xy):
     return float((xy[1]-(a+b)/2)@axis/max(1.,axis@axis))
 
 
-def speaking_sides(project):
+def speaking_sides(project, *, fixed=False):
     """Only judge a single when the guide clearly holds the same eyeline throughout."""
     path=project/"blocking"/"timeline.json"
     if not path.is_file() or not (project/"blocking.json").is_file():
@@ -62,6 +62,11 @@ def speaking_sides(project):
         if len(frames)<3:
             continue
         faces=[f["people"][c["actor"]] for f in frames]
+        if fixed:
+            angles=[face.get("yaw_deg",0) for face in faces]
+            if (shot["camera"].get("move","still")!="still" or c.get("gesture") or
+                    max(angles)-min(angles)>8 or min(map(abs,angles))<10):
+                continue
         offsets=[p["look"][0]-p["face"][0] for p in faces]
         if min(offsets)>.012 or max(offsets)<-.012:
             sides[name]="left" if offsets[0]<0 else "right"
@@ -76,6 +81,34 @@ def compare_turn(report,turn,side):
             report["direction_warning"]="speaker facing away from the listener"
         elif abs(turn)<.035:
             report["direction_warning"]="speaker facing the lens"
+
+
+def check_turns(report,turns,side):
+    """Locate sustained deviations from a staged eyeline, allowing brief glances."""
+    if not side:
+        return
+    trace=np.asarray(turns,dtype=float)
+    valid=trace[np.isfinite(trace)]
+    if len(valid)<max(6,len(trace)*.4):
+        return
+    compare_turn(report,float(np.median(valid)),side)
+    signed=trace if side=="right" else -trace
+    beginning=signed[:6]
+    beginning=beginning[np.isfinite(beginning)]
+    # The same frontal pose can have a small bias from perspective or the face
+    # model. Only use a wider tolerance when this very take starts clearly turned.
+    opening=float(np.median(beginning)) if len(beginning)>=4 else 0.
+    limit=min(.15,.4*opening) if opening>.25 else .035
+    length=longest=start=0
+    for i,offset in enumerate(signed):
+        length=length+1 if offset<limit else 0  # Missing faces break the run.
+        if length>longest:
+            longest,start=length,i-length+1
+    if longest>=18:  # Three quarters of a second at the production rate.
+        back=float(np.median(signed[start:start+longest]))<-.065
+        report.update(direction_start=start,direction_frames=longest,
+                      direction_warning="speaker facing away from the listener" if back else
+                                        "speaker turning toward the lens")
 
 
 def aperture(frame, mesh, faces=None, highlights=None, turns=None):
@@ -196,7 +229,7 @@ def summary(audio,lips,highlights=None):
 
 def review(project, video, names, sides=None):
     if sides is None:
-        sides=speaking_sides(project)
+        sides=speaking_sides(project,fixed=True)
     cap = cv2.VideoCapture(str(video))
     if not cap.isOpened() or abs(cap.get(cv2.CAP_PROP_FPS)-24)>.001:
         raise ValueError(f"Expected a playable 24 fps clip at {video}")
@@ -211,9 +244,10 @@ def review(project, video, names, sides=None):
                     if not ok:
                         raise ValueError(f"Missing frames in {name}")
                     lips.append(aperture(frame,mesh,faces,highlights,turns))
+                    if len(turns)<len(lips):
+                        turns.append(np.nan)
             report[name] = summary(rms,np.array(lips),highlights)
-            if name in sides and len(turns)>=max(6,len(rms)*.4):
-                compare_turn(report[name],float(np.median(turns)),sides[name])
+            check_turns(report[name],turns,sides.get(name))
             report[name]["multiple_faces"] = faces.count(2)
             report[name]["any_face"] = len(faces)-faces.count(0)
             print(name,json.dumps(report[name]),flush=True)
@@ -244,13 +278,18 @@ if __name__=="__main__":
         from review_camera import measure
         cv2.setNumThreads(2)
         motion = json.loads((args.motion or args.project/"motion.json").read_text(encoding="utf8"))["shots"]
-        sides=speaking_sides(args.project)
+        sides=speaking_sides(args.project,fixed=True)
+        director=args.project/"director.json"
+        edits=json.loads(director.read_bytes()).get("editable_inputs",{}) if director.is_file() else {}
         result = {}
         for path in args.takes:
             if path.stem not in names:
                 cli.error(f"Unknown shot {path.stem}")
             result.update(review(args.project,path,[path.stem],sides))
             shot = motion[path.stem]
+            if (result[path.stem].get("direction_frames") and shot.get("guide")
+                    and shot.get("speech_retry") and path.stem not in edits.get("motion_prompt",{})):
+                result[path.stem]["direction_retry"]=True
             locked = shot.get("locked_camera","Locked tripod camera." in shot.get("prompt",""))
             still = args.project/"looks"/(path.stem+".png") if shot.get("hold_opening") else None
             result[path.stem]["camera"] = measure(path,locked,still=still,limit=result[path.stem]["frames"])
