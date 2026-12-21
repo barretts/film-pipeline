@@ -9,9 +9,8 @@ import opening_frames
 from episode_guides import episode_guides
 from make_film import exclusive
 from takefive.finishing import checksum, normalize, write_shot_list
-from takefive.production import assemble
+from takefive.production import assemble, ffmpeg
 from takefive.script import ROOT, WORK, digest, dump, shot_ids
-from voice_stem import voice_stem
 
 
 def prepare(folder, manifest, story):
@@ -31,7 +30,7 @@ def prepare(folder, manifest, story):
     direction = {
         "camera_width": width, "camera_height": height, "steps": 4, "sparsity": .75,
         "bridge_alpha": .15, "shift_video": 6.0, "shift_audio": 3.0, "cast_crops": {},
-        "engine": "batch", "shots": {},
+        "engine": "batch", "shots": {}, "generate_audio": True,
     }
     looks = folder / "looks"
     looks.mkdir(exist_ok=True)
@@ -65,7 +64,8 @@ def prepare(folder, manifest, story):
             "prompt": (
                 "A continuous cinematic shot. Follow <Video 1> for the exact camera movement, "
                 "world layout, blocking, action timing and poses. Use <Picture 1> for the finished "
-                "appearance. Keep the same characters and scene throughout. No added cuts."
+                "appearance. Keep the same characters and scene throughout. No added cuts. "
+                "Generate natural location sound and synchronized sound effects for the visible action."
                 + ("\nFilm brief:\n" + brief if brief else "")
             ),
             "seed": int(digest("blender-guide-motion", shot, brief)[:8], 16),
@@ -78,12 +78,6 @@ def prepare(folder, manifest, story):
     dump(folder / "render.json", {"format": 1, "width": width, "height": height, "timing": timing, "shot_keys": {}})
     dump(folder / "opening-frames.json", photos)
     write_shot_list(folder, names, lengths)
-    mix = folder / "mix.wav"
-    if not mix.exists():
-        voice_stem(None, mix, timing["frames"] * 2000)
-    with wave.open(str(mix), "rb") as audio:
-        if audio.getframerate() != 48000 or audio.getnframes() != timing["frames"] * 2000:
-            raise ValueError("The staged soundtrack must match the exact Blender edit at 48 kHz.")
     episode_guides(folder, direction, timing, guides, {name: checksum(path) for name, path in guides.items()})
     dump(folder / "motion.json", direction)
     return names, timing, direction
@@ -108,6 +102,19 @@ def render(folder, manifest, story):
     shots.mkdir(exist_ok=True)
     for name, frames in zip(names, timing["lengths"], strict=True):
         normalize(takes[name], shots / (name + ".mp4"), manifest["width"], frames, height=manifest["height"])
+    # Take audio from the original H3 clips before picture normalization drops it.
+    # Discard the padded tail at exactly the same frame as the picture cut.
+    inputs, filters = [], []
+    for i, (name, frames) in enumerate(zip(names, timing["lengths"], strict=True)):
+        inputs.extend(["-i", takes[name]])
+        filters.append(f"[{i}:a]aresample=48000,atrim=end_sample={frames*2000},asetpts=N/SR/TB[a{i}]")
+    filters.append("".join(f"[a{i}]" for i in range(len(names))) +
+                   f"concat=n={len(names)}:v=0:a=1[mix]")
+    mix = folder / "mix.wav"
+    ffmpeg(*inputs, "-filter_complex", ";".join(filters), "-map", "[mix]", "-c:a", "pcm_s16le", mix)
+    with wave.open(str(mix), "rb") as audio:
+        if audio.getnframes() != timing["frames"] * 2000:
+            raise ValueError("H3 audio duration does not match the Blender edit.")
     movie = folder / "film.mp4"
     measured = assemble(folder, movie)
     dump(folder / "run.json", {

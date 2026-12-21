@@ -12,7 +12,7 @@ def finish_guide(blend, story, args):
     from make_film import exclusive
 
     source_hash = checksum(blend)
-    key = digest("direct-blender-film-v1", source_hash, story, args.preview, args.sample)
+    key = digest("direct-blender-film-v2-h3-audio", source_hash, story, args.preview, args.sample)
     root = args.out.resolve() if args.out else WORK / "direct-guide"
     folder = root / ("film-" + key[:16])
     folder.mkdir(parents=True, exist_ok=True)

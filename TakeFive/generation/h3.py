@@ -146,9 +146,12 @@ def graph_for(direction, name, shot, length, cast):
         if first_frame or portrait not in direction["cast_crops"] or not portrait.startswith("face_"):
             raise ValueError("RefMod needs an actor portrait and REF2VA. Use --guide BEAT=blender.")
         conditioning = identity_reference(g,conditioning,vae,portrait)
-    voice = g.add("LoadAudio", audio=f"voice-{name}.wav")
-    conditioned_audio = g.add("LCH3AudioSync", latent=slot(reference, 1), positive=conditioning,
-                              audio_vae=audio_vae, audio=voice, start_seconds=0.0, when_short="silence")
+    latent = slot(reference, 1)
+    if not direction.get("generate_audio"):
+        voice = g.add("LoadAudio", audio=f"voice-{name}.wav")
+        latent = g.add("LCH3AudioSync", latent=latent, positive=conditioning,
+                       audio_vae=audio_vae, audio=voice, start_seconds=0.0, when_short="silence")
+        conditioning = slot(latent, 3)
     if first_frame:
         shifted = g.add("MiniMaxH3SigmaShift", model=model, shift_video=12.0, shift_audio=3.0)
         schedule = g.add("BetaSamplingScheduler", model=shifted, steps=8, alpha=.5, beta=.7)
@@ -158,15 +161,18 @@ def graph_for(direction, name, shot, length, cast):
         sparse = g.add("Ref2VAVSAGatePatch", model=turbo, gate_file="fasth3_vsa_gate.safetensors", sparsity=.45 if detailed else direction["sparsity"])
         shifted = g.add("MiniMaxH3SigmaShift", model=sparse, shift_video=direction["shift_video"], shift_audio=direction["shift_audio"])
         schedule = g.add("BasicScheduler", model=shifted, scheduler="sgm_uniform", steps=6 if detailed else direction["steps"], denoise=1.0)
-    guider = g.add("BasicGuider", model=shifted, conditioning=slot(conditioned_audio, 3))
+    guider = g.add("BasicGuider", model=shifted, conditioning=conditioning)
     noise = g.add("RandomNoise", noise_seed=shot["seed"])
     sampler = g.add("KSamplerSelect", sampler_name="er_sde")
     samples = g.add("SamplerCustomAdvanced", noise=noise, guider=guider, sampler=sampler,
-                    sigmas=schedule, latent_image=conditioned_audio)
+                    sigmas=schedule, latent_image=latent)
     picture = g.add("VAEDecode", samples=slot(samples, 1) if first_frame else samples, vae=vae)
     if "edit_frames" in shot:
         picture = g.add("ImageFromBatch",image=picture,batch_index=shot["head"],length=shot["edit_frames"])
-    video = g.add("CreateVideo", images=picture, fps=24)
+    audio = {}
+    if direction.get("generate_audio"):
+        audio["audio"] = g.add("VAEDecodeAudio", samples=samples, vae=audio_vae)
+    video = g.add("CreateVideo", images=picture, fps=24, **audio)
     dest = g.add("SaveVideo", video=video, filename_prefix="h3-"+name, format="mp4", **{"format.codec": "auto"})
     return g.nodes, dest[0]
 
