@@ -132,6 +132,8 @@
 
 - **Pick the stronger opening.** A retry can improve a face or costume, or make it worse. Keep the photo with the clearer actor, eyeline and mouth. Restore its matching receipt and local cast observation and retain both attempts for review. A replay of the 13 actual pairs from Afterimage 3 picked eight originals and five alternatives. Average normalized profile displacement fell from 0.718 for automatic replacement to 0.645 for selection. A smaller number here describes a shallower profile. The film in progress still uses its original photos. All 349 tests passed.
 
+- **Flat object scale and position.** The original height measure saw only the 5 mm thickness of a letter lying on the counter. Blender now projects the eight corners of each prop in an insert. For a flin the hand or placement, each photo gets its own width, height, hand side and background from the actual camera. Compared 48 start and end projections from six films with an independent measurement of the saved scenes. All edges matched to within 0.10 pixel at 1080 × 1920. The first photo trial of Afterimage 3 enlarged the letter 2.43× at pickup and 2.78× on release. Film compliance still needs a separate test. All 350 tests passed.
+
 </details>
 
 ## December 20, 2026 · Editable production plan

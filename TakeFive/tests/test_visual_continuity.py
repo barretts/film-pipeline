@@ -29,6 +29,31 @@ class VisualReview(unittest.TestCase):
                 self.assertIn(product_spec["appearance"],photo["prompt"])
         self.assertNotIn("Keep the drink teal",last["prompt"])
 
+    def test_flat_object_uses_projected_footprint_and_room_at_both_ends(self):
+        clip=dict(actor="Pat",op="place",item="ticket",target="counter",at="counter",before={})
+        prop=dict(appearance="small orange ticket",color="orange",use="handheld",model=dict(size=[.13,.08,.003]))
+        shot=dict(id="a",physical=clip,props=["ticket"],camera=dict(view="insert"),set="theater")
+        stage=dict(world=dict(objects={"ticket":prop},room=dict(fixtures={})),shots=[shot],
+                   cast={"Pat":dict(description="Clerk")})
+        def view(x,span):
+            return dict(objects=dict(ticket=[x,.5,1.]),people={"Pat":dict(shoulders=[[-.1,.55,1.]])},
+                        walls={"counter":[0,1,0,.8],"shelves":[.02,.54,.84,1.]},
+                        prop_bounds={"ticket":[x-span/2,x+span/2,.45,.55]})
+        first,last={},dict(references=["a","blocking_end_a"])
+        left,right=view(.25,.26),view(.72,.21)
+        physical_photos.dress(stage,dict(shots=dict(a=first,end_a=last)),dict(shots=dict(a={})),
+                              {"a":dict(projection=[left,right,right])})
+        self.assertIn("26% of frame width",first["prompt"])
+        self.assertIn("from screen left",first["prompt"])
+        self.assertIn("21% of frame width",last["prompt"])
+        self.assertIn("lies flat",last["prompt"])
+        for pic in (first,last):
+            self.assertIn("shelves at left",pic["prompt"])
+            self.assertIn("prop_ticket",pic["references"])
+        for frame in (view(.04,.26),dict(objects={})):
+            self.assertEqual(physical_photos.flat_insert(clip,prop,frame,True,"counter"),"")
+        self.assertFalse(physical_photos.flat_insert(clip,dict(model=dict(size=[.08,.08,.17])),left,True,"counter"))
+
     def test_delayed_pickup_preserves_the_visible_gap_and_the_correct_hand(self):
         clip=dict(op="take",item="parcel",at="desk",before=dict(holders={"parcel":"desk"}))
         frame=dict(pickup=dict(hand="R",gap_m=.31,wrist=[.82,.69,1.4]),objects={"parcel":[.4,.51,1.5]})

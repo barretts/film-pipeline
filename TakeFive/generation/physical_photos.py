@@ -138,6 +138,38 @@ def scale_note(name,prop,frame):
     return note
 
 
+def flat_insert(clip,prop,frame,held,support):
+    """Locate thin objects by their footprint. A product photo can fill the entire second reference."""
+    item=clip["item"]
+    box=frame.get("prop_bounds",{}).get(item)
+    if not box:
+        return ""
+    width,depth,height=prop["model"]["size"]
+    if height>.1*min(width,depth) or min(box)<0 or max(box)>1:
+        return ""
+    left,right,bottom,top=box
+    span=round(100*(right-left))
+    if not 2<=span<=95:
+        return ""
+    place=position(frame,item)
+    cue=(f"Live action, match the entire field of image 1. The {item} occupies {span}% of frame width "
+         f"and {max(1,round(100*(top-bottom)))}% of frame height, {place}. ")
+    if held:
+        body=frame.get("people",{}).get(clip["actor"],{})
+        shoulders=[p[0] for p in body.get("shoulders",[]) if p[2]>0]
+        edge=""
+        if shoulders and (max(shoulders)<left or min(shoulders)>right):
+            edge=" from screen "+("left" if max(shoulders)<left else "right")
+        cue+=f"A single hand reaches in{edge} and pinches the outer edge. "
+    else:
+        cue+=f"It lies flat on the {support}. "
+    rear={name:bounds for name,bounds in frame.get("walls",{}).items()
+          if name!=support and len(bounds)==4 and bounds[3]>.65 and bounds[3]-bounds[2]>.06}
+    if rear:
+        cue+="Keep the background fixed, "+background({"walls":rear},"the room")+". "
+    return cue
+
+
 def stocked_view(frame,picture,layout,look,prop,item,person,setting,held):
     # Use the surrounding rows as the reference for scale. An isolated product photo
     # here can fill the entire frame or leave a second object at the source.
@@ -702,6 +734,9 @@ def dress(stage,stills,motion,projections):
                     f"{form} Live action film. {state} Recreate the framing and background "
                     "of image 1 with real materials, keeping exactly its camera and positions. Image 2 is the "
                     "product reference. Only one object of that design. Natural light. No faces, captions or diagrams.")
+                taking=c["op"]=="take"
+                picture["prompt"]=flat_insert(c,prop,frames[0],not taking,support)+picture["prompt"]
+                final["prompt"]=flat_insert(c,prop,frames[-1],taking,support)+final["prompt"]
                 if src and dst and src!=dst:
                     move+=f" The {item} starts at {src} and travels to finish at {dst}."
                     final["prompt"]+=f" The previous spot at {src} is now bare."

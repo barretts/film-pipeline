@@ -571,6 +571,15 @@ def measure_composition(scene, camera, shot, first):
                 base=project(root.matrix_world.translation)
                 top=project(root.matrix_world@Vector((0,0,root["story_size"][2])))
                 frame["prop_heights"][key]=round(abs(top[1]-base[1]),4)
+                # Base-to-top height alone measures only the thickness of a letter
+                # or a card. Project the oriented box with this exact lens and pose.
+                if shot["camera"]["view"]=="insert" and key in objects:
+                    w,d,h=root["story_size"]
+                    corners=[project(root.matrix_world@Vector((x,y,z)))
+                             for x in (-w/2,w/2) for y in (-d/2,d/2) for z in (0,h)]
+                    xs,ys,depths=zip(*corners)
+                    if min(depths)>0:
+                        frame.setdefault("prop_bounds",{})[key]=[min(xs),max(xs),min(ys),max(ys)]
         if shot.get("physical") and shot["camera"]["view"]=="insert":
             frame["obstructions"]=insert_obstructions(scene,camera,objects,people)
             # The gesture can peak before or after the middle image. Keep the usual
