@@ -119,6 +119,7 @@ def command(form,uploads):
 class Studio:
     def __init__(self):
         self.lock=threading.RLock()
+        self.advice=threading.Lock()
         self.reports=deque(maxlen=60)
         self.status=dict(running=False,log=[],number=0)
         self.names={}
@@ -208,6 +209,18 @@ class Studio:
             return self.submit(form)
         if route=="audition":
             return dict(audio=self.media(data.audition(form,CACHE/"auditions")))
+        if route=="suggest":
+            from takefive.edit_advice import suggest
+            data.fresh(form["key"],form["token"])
+            if not self.advice.acquire(blocking=False):
+                raise ValueError("Another shot note is being read. Try again in a moment.")
+            try:
+                film=data.read(form["key"],self.media)
+                if film["token"]!=form["token"]:
+                    raise ValueError("This production changed. Reopen it before asking for an edit.")
+                return suggest(film,form["shot"],form["request"])
+            finally:
+                self.advice.release()
         if route=="save":
             with self.lock:
                 if self.status["running"]:

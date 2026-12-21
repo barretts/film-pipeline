@@ -257,6 +257,43 @@ function showEdits(){
  panel('Saved changes',body)
 }
 on('changes',showEdits)
+function describeEdit(){
+ const selected=shot(),from=working(),area=el('textarea'),result=el('div')
+ area.rows=3;area.maxLength=1000;area.id='noteText'
+ const label=el('label','What should change in '+selected.id+'?')
+ label.htmlFor=area.id
+ area.placeholder='Make the reaction warmer and hold it half a second longer.'
+ result.setAttribute('aria-live','polite')
+ const ask=button('Preview changes',async()=>{
+  if(!area.value.trim())throw Error('Describe a change to this shot.')
+  ask.disabled=area.readOnly=true
+  result.replaceChildren(el('p','Reading your note locally. This may take a minute.'))
+  try{
+   const advice=await api('suggest',{...from,shot:selected.id,request:area.value})
+   result.replaceChildren(el('p',advice.reason))
+   for(const c of advice.changes){
+    const previous=film.edits[c.field]?.[c.target]
+    result.append(el('b',c.target+' · '+c.field.replaceAll('_',' ')),
+      el('p',(previous==null?'':showValue(previous)+' → ')+c.value))
+   }
+   for(const warning of advice.warnings)result.append(el('p',warning,'tag'))
+   if(advice.intent==='direct'){
+    result.append(button('Choose director options',()=>{$('panel').close();write('new')}))
+   }else if(advice.changes.length){
+    result.append(button('Save proposed edits',async()=>{
+     if(film.key!==from.key||film.token!==from.token)throw Error('The project changed. Review a fresh proposal.')
+     await save(advice.changes)
+     $('panel').close()
+    },'primary'))
+   }
+  }catch(e){result.replaceChildren(el('p',e.message,'warn'))}finally{ask.disabled=area.readOnly=false}
+ })
+ area.oninput=()=>result.replaceChildren()
+ panel('Describe an edit',el('p',selected.action),label,area,
+  el('p','The local director suggests edits to this shot. Review each change before saving. Nothing renders automatically.','tag'),ask,result)
+ area.focus()
+}
+on('note',describeEdit)
 function field(field,target,title,original='',choices=null,multiline=false,hint=''){
  const row=el('div',null,'row')
  const saved=lineKey(field,target)

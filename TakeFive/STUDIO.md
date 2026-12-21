@@ -24,6 +24,8 @@ Choose **Set → Open the editable floor plan**. Compare with **Show sketch**. T
 
 Each **Save** stores that control in the current folder. Look under **Saved edits** to revert an individual choice. Changes made to `source.txt` are read when you run the director again. Editing controls use the existing performance and set.
 
+Choose **Describe an edit** on a shot to ask for a change in ordinary language. Try “Make the reaction warmer and hold it half a second longer.” The local model proposes specific changes for you to review. **Save proposed edits** changes the same controls as editing them by hand. You can close the proposal without saving. A fresh interpretation of the story still takes you to the director's folder choice.
+
 | To change | Where to go |
 | --- | --- |
 | A spoken line | **Voice** lets you rewrite the words, audition a voice, replace one line with a WAV or MP3 and adjust the pause. A supplied recording takes precedence. Revert it to hear synthesized speech. |
