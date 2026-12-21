@@ -195,6 +195,26 @@ class VisualReview(unittest.TestCase):
         self.assertEqual(sleeves,{"Lee":"long","Ada":"sleeveless"})
         self.assertEqual(production_stage.dress_cast(people,{"Lee":"new coat"}),({"Lee":"new coat"},{}))
 
+    def test_turn_from_a_display_uses_the_visible_torso_and_grip(self):
+        person=dict(yaw_deg=-16.66,shoulders=[[.49,.65,1.76],[.06,.65,1.57]])
+        frame=dict(tilt_deg=8,people={"Jo":person},objects={"Can":[.13,.46,1.35]})
+        pose=physical_photos.pickup_pose(frame,"Jo","Can","right")
+        self.assertIn("front of the shirt",pose)
+        self.assertIn("right elbow",pose)
+        self.assertIn("screen left",pose)
+        prop=dict(model=dict(size=[.075,.075,.13]),use="handheld",appearance="silver")
+        for held in (True,False):
+            picture={}
+            physical_photos.stocked_view(frame,picture,"guide","look",prop,"Can","Jo","shelf",held,pose=pose)
+            self.assertEqual(pose in picture["prompt"],held)
+            self.assertNotIn("turning away",picture["prompt"])
+        frame["objects"]["Can"]=[.44,.46,1.9]
+        self.assertFalse(physical_photos.pickup_pose(frame,"Jo","Can","right"))
+        frame["objects"]["Can"][2]=1.2
+        self.assertIn("screen right",physical_photos.pickup_pose(frame,"Jo","Can","left"))
+        person["yaw_deg"]=149.
+        self.assertFalse(physical_photos.pickup_pose(frame,"Jo","Can","right"))
+
     def test_stocked_pickup_keeps_a_physical_size_without_the_catalog_packshot(self):
         can=dict(model=dict(size=[.075,.075,.13]),use="handheld",appearance="teal aluminium")
         frame=dict(tilt_deg=18,objects={"Cola":[.18,.45,1.]},prop_heights={"Cola":.096})

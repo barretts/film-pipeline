@@ -144,6 +144,8 @@
 
 - **Reuse Blender pictures for a sound edit.** An exit bell replacement rebuilt an unchanged store in 152 seconds. TakeFive now matches the full stage, source versions, acting levels and manual edits, verifies prior pictures and repacks the current sound. The [same edit](../TakeFive/work/editable/bell-picture-reuse.log) took 4 seconds, with [both embedded mixes verified](../TakeFive/work/editable/bell-packed-check.log). [Full camera check](editable-production-results.md#camera-angles-through-the-motion) covers 8,346 saved guide frames and 3,285 frames from speaking shots in ten movies. 356 tests passed.
 
+- **Direction at the end of a pickup.** In the [June wardrobe trial](../TakeFive/work/editable/june-recast.jpg), the actor was 16.66° off the lens after lifting the drink. The old prompt told her to turn away, and the last photo put the drink behind her. Derive the visible front of the torso, grip side and forward reach from the camera projection, and supply the adjusted grip time to H3. Twenty visual continuity tests passed. Movie verification is separate.
+
 </details>
 
 ## December 20, 2026 · Editable production plan

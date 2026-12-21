@@ -178,18 +178,33 @@ def flat_insert(clip,prop,frame,held,support):
     return cue
 
 
-def stocked_view(frame,picture,layout,look,prop,item,person,setting,held):
+def pickup_pose(frame,actor,item,hand):
+    """Describe the end of a turn from this camera's view of the two shoulders."""
+    body = frame.get("people",{}).get(actor,{})
+    shoulders = body.get("shoulders",[])
+    point = frame.get("objects",{}).get(item)
+    if (not point or len(shoulders)!=2 or min(point[2],*(p[2] for p in shoulders))<=0 or
+            abs(body.get("yaw_deg",180))>60 or point[2]>=min(p[2] for p in shoulders)):
+        return ""
+    offset = point[0]-(shoulders[0][0]+shoulders[1][0])/2
+    side = "screen left" if offset<-.04 else "screen right" if offset>.04 else "center"
+    return ("Three-quarter front view. Both shoulders and the front of the shirt are visible. "
+            f"The {hand} elbow bends forward, the visible forearm connects to the hand holding the "
+            f"{item} in front of the torso at {side}. The other arm hangs empty.")
+
+
+def stocked_view(frame,picture,layout,look,prop,item,person,setting,held,*,hand="right",pose=""):
     # Use the surrounding rows as the reference for scale. An isolated product photo
     # here can fill the entire frame or leave a second object at the source.
     picture["references"]=[layout]+([look] if look else [])
     identity=" Image 2 supplies the person's clothing and likeness only." if look else ""
     mark=position(frame,item)
-    state=(f"The person now holds exactly one {item} in the right hand at {mark}. "
-           "A small gap is visible where it came from. The person is turning away."
+    state=(f"The person now holds exactly one {item} in the {hand} hand at {mark}. "
+           "A small gap is visible where it came from."
            if held else f"One {item} is still on the shelf at {mark}, lined up in its row. "
                         "The person's hand is empty and has yet to reach it.")
     picture["prompt"]=(
-        f"Natural live-action film still. {angle_note(frame)} Keep the exact composition and relative "
+        f"Natural live-action film still. {pose+' ' if pose and held else ''}{angle_note(frame)} Keep the exact composition and relative "
         f"sizes in image 1, showing one person beside {setting}. {person}{identity} "
         "Ordinary rows of small products, all the same size. The featured one is the same height and "
         f"width as its neighbors. {prop['appearance']}. {state}{scale_note(item,prop,frame)} "
@@ -797,10 +812,17 @@ def dress(stage,stills,motion,projections):
             earlier=list(photos)[:list(photos).index(key)]
             if look not in earlier:
                 look=next((r for r in earlier if r.startswith("look_"+tag(c["actor"])+"_")),None)
+            hand = "left" if c["item"] in c["before"].get("opened",{}) else "right"
+            pose = pickup_pose(frames[-1],c["actor"],c["item"],hand)
+            move=(f"Approach with the empty {hand} hand. Keep the {c['item']} on the shelf until "
+                  f"the fingers touch it at {round(100*c['contact'])}% of the shot. "+move)
+            if pose:
+                move+=" Finish the turn with the object continuously visible. "+pose
             for endpoint,image,frame in ((False,picture,frames[0]),(True,final,frames[-1])):
                 if image:
                     stocked_view(frame,image,("blocking_end_" if endpoint else "blocking_")+key,
-                                 look,world["objects"][c["item"]],c["item"],actor["description"],support,endpoint)
+                                 look,world["objects"][c["item"]],c["item"],actor["description"],support,endpoint,
+                                 hand=hand,pose=pose)
         move+=resting_prop(c,frames,world,photos,picture,final)
         # Isolated object photos condition FLUX. Asking H3 to place them again can duplicate them.
         take.update(cast=[],locked_camera=True,prompt=(
