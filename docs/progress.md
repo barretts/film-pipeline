@@ -124,6 +124,8 @@
 
 - **Store shots.** [Prose cut 07](../TakeFive/Projects/pumps-at-sunset/e01/cut-07/film.mp4) corrected one reversed reply and retained the other eight takes. In the alternate story the door changed material. Reuse the first view of the same entrance when it is in frame, and preserve grip direction when only the middle image obscures the hand. The [earlier cut](../TakeFive/Projects/last-stop-test/e01/cut-05/film.mp4) remains available. The new forecast keeps six takes. 343 tests passed.
 
+- **Export for phone.** A saved editable cut used to ignore `--score` on replay. [Studio](../TakeFive/STUDIO.md#save-or-share-a-finished-cut) and the launcher now produce a stereo MP4 from the current finished cut and refuse stale edits. Captions stay optional. Imported music and zero music level suppress the extra score. Tested real Chrome downloads of both Afterimage shorts, a captioned copy, a 390 px viewport, an edit waiting to render and stereo levels. 345 tests passed.
+
 </details>
 
 ## December 20, 2026 · Editable production plan

@@ -96,6 +96,20 @@ class StudioTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.http.studio.uploaded(".exe",b"bad")
 
+    def test_phone_copy_uses_the_current_movie_without_directing_or_rendering(self):
+        form=dict(key="first/e01/cut-10",token="test",action="export")
+        folder=data.projects.PROJECTS/form["key"]
+        with patch.object(data,"fresh",return_value=(folder,{})), patch.object(data,"revision"), \
+             patch.object(data.projects,"up_to_date",return_value=True) as ready:
+            for choice,flag in ((False,"--score"),(True,"--social"),("false","--score")):
+                args=studio.command(dict(form,captions=choice),{})
+                self.assertEqual(args[-3:],["--project",str(folder),flag])
+                self.assertNotIn("--render-changes",args)
+                self.assertNotIn("--run-director",args)
+            ready.return_value=False
+            with self.assertRaisesRegex(ValueError,"Render the saved changes"):
+                studio.command(form,{})
+
     def test_overwrite_names_folder_render_never_directs(self):
         cut=data.projects.PROJECTS/"first/e01/cut-10"
         sample=dict(key="first/e01/cut-10",token="test",text="A new idea.")

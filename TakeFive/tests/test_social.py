@@ -90,5 +90,11 @@ class DeliveryTests(unittest.TestCase):
             self.assertNotEqual(clean,delivered)
             self.assertFalse((clean.parent/"captions.ass").exists())
             self.assertEqual(verify_film(clean,48,720,1280)["seconds"],2.)
+            with patch("takefive.score.theme",side_effect=AssertionError("Unexpected second score")):
+                dump(project/"director.json",{"editable_inputs":{"music":{"film":"original.wav"}}})
+                own=export(project,2,overlay=False)
+                self.assertNotEqual(own,clean)
+                dump(project/"director.json",{"editable_inputs":{"gain":{"music":0}}})
+                self.assertEqual(export(project,2,overlay=False),own)
             self.assertEqual(delivered.stat().st_mtime_ns,modified)
             self.assertEqual(original,checksum(movie))

@@ -146,6 +146,12 @@ def export(project, episode, *, overlay=True):
     media = receipt["media"]
     events = read_json(project/"dialogue.json")
     title = read_json(project/"scene.json")["title"]
+    direction=project/"director.json"
+    edits=read_json(direction).get("editable_inputs",{}) if direction.is_file() else {}
+    # Imported music is already mixed into mix.wav. Never layer a second score over it.
+    gain=0. if edits.get("music") else float(edits.get("gain",{}).get("music",1.))
+    if not 0<=gain<=3:
+        raise ValueError("Choose a music level from 0 to 3")
     width,height = (720,1280) if media["width"]<540 else (1080,1920)
     def verify_delivery(path):
         checked = verify_film(path,media["frames"],width,height)
@@ -157,7 +163,7 @@ def export(project, episode, *, overlay=True):
         return checked
     inputs = [receipt["sha256"],checksum(project/"mix.wav"),events,title,episode,
               checksum(Path(__file__)),checksum(Path(score.__file__))]
-    key = digest(*inputs,overlay)
+    key = digest(*inputs,overlay,gain)
     folder = project/"exports"/key[:16]
     folder.mkdir(exist_ok=True,parents=True)
     delivery,report = folder/"episode.mp4",folder/"delivery.json"
@@ -174,7 +180,7 @@ def export(project, episode, *, overlay=True):
             raise ValueError("Production audio has changed length or sample rate")
         cues = captions(events,audio) if overlay else []
         del audio
-        score.mix(project/"mix.wav",temp/"stereo.wav",events,episode)
+        score.mix(project/"mix.wav",temp/"stereo.wav",events,episode,theme_gain=gain)
         vf = (f"scale={width}:{height}:flags=lanczos:out_color_matrix=bt709,setsar=1,"
               "unsharp=5:5:0.24:3:3:0")
         outputs = ["episode.mp4"]
@@ -197,7 +203,7 @@ def export(project, episode, *, overlay=True):
         checked = verify_delivery(temp/"episode.mp4")
         files = {file:checksum(temp/file) for file in outputs}
         dump(temp/"delivery.json",{"key":key,"episode":episode,"film":receipt["sha256"],"media":checked,
-                                  "overlay":overlay,"titles":len(cues),"files":files,
+                                  "overlay":overlay,"theme_gain":gain,"titles":len(cues),"files":files,
                                   "seconds":round(time.monotonic()-start,2)})
         for name in [*files,"delivery.json"]:
             os.replace(temp/name,folder/name)

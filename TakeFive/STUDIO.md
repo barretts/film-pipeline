@@ -12,7 +12,20 @@ Double-click [Open-Studio.cmd](Open-Studio.cmd). It opens a private local page f
 On the latest film, **Compare** shows Blender on the left and the film on the right. The movie controls drive both views and only the movie plays sound. Choose **Contact** to pause both at the action cue. Compare is available when the rehearsal and finished movie share the same revision and cut times. A newer rehearsal or an edit that borrows extra frames across a cut remains available separately in the player menu.
 
 **Costs, director and checks** lists unresolved speech or camera concerns for the chosen takes first. Choose a note to jump to the shot. Timing estimates compare speech energy with mouth opening. Review the line before deciding to change it. Less certain model observations are grouped below the main checks.
-5. Use **Open folder** for the files and **Save MP4** for a copy of the selected movie. A production lives under `Projects/<series>/e01/cut-01`. The scripts, local models and history still depend on this TakeFive installation. Keep the referenced revisions in `output/series`.
+
+## Save or share a finished cut
+
+**Save MP4** downloads the selected video as it is. Use **Export for phone** to master the latest completed cut in this folder. Finish any saved changes first. Choose **Create phone MP4**, play the result and use **Download phone MP4**. This stays local. It reuses the picture, the edits and the timed speech. A 360 × 640 preview is scaled to 720 × 1280. This does not add detail.
+
+The phone mix is stereo with a quiet score under the dialogue. If you supplied a music track, that track is already in the mix and the extra score stays off. Set **Music level** to zero under **Edit** and render the change to omit music. Captions are off by default. Tick **Burn captions into this copy** to make a separate captioned version.
+
+The same operation works in PowerShell. Use the actual folder shown in Studio. Choose `--social` in place of `--score` to include captions.
+
+~~~powershell
+.\Make-Episode.cmd --project .\Projects\afterimage\e01\cut-06 --score
+~~~
+
+Use **Open folder** for the working files under `Projects/<series>/e01/cut-01`. The scripts, local models and history still depend on this TakeFive installation. Keep the referenced revisions in `output/series`.
 
 ## Draw once, dress the scene in Blender
 

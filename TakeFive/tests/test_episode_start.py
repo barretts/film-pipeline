@@ -13,6 +13,35 @@ from takefive.script import dump
 
 
 class DropTests(unittest.TestCase):
+    def test_editable_phone_export_checks_the_selected_finished_revision(self):
+        import editable
+        info={"episode":4,"published":{"sha256":"selected"}}
+        args=SimpleNamespace(score=True,social=False,through="film",sample=None,forecast=False)
+        with patch.object(editable,"_start",return_value=Path("cut")) as run, \
+             patch.object(editable.projects,"open_project",return_value=info), \
+             patch.object(editable.projects,"up_to_date",return_value=True) as ready, \
+             patch.object(editable.projects,"revision",return_value=Path("saved")), \
+             patch.object(editable,"read_json",return_value={"sha256":"selected"}) as receipt, \
+             patch.object(start.episodes,"deliver",return_value=Path("episode.mp4")) as deliver:
+            for captions in (False,True):
+                args.social=captions
+                self.assertEqual(editable.start(args),Path("cut"))
+                self.assertFalse(run.call_args.args[0].score or run.call_args.args[0].social)
+                source,options=deliver.call_args.args
+                self.assertEqual(source,Path("saved"))
+                self.assertEqual((options.episode,options.social,options.defer_publication),(4,captions,True))
+            deliver.reset_mock()
+            receipt.return_value={"sha256":"other"}
+            with self.assertRaisesRegex(ValueError,"no longer match"):
+                editable.start(args)
+            ready.return_value=False
+            with self.assertRaisesRegex(ValueError,"Render the saved"):
+                editable.start(args)
+            args.forecast=True
+            with self.assertRaisesRegex(ValueError,"Finished film"):
+                editable.start(args)
+            deliver.assert_not_called()
+
     def test_studio_uses_local_direction_and_optional_alignment(self):
         import argparse
         cli = argparse.ArgumentParser()

@@ -117,6 +117,31 @@ def _launch(args,source,old=None):
 
 
 def start(args):
+    """Master the accepted edit on request, even if no pictures need rendering."""
+    if not (args.score or args.social):
+        return _start(args)
+    if args.forecast or args.sample or args.through!="film":
+        raise ValueError("Choose Finished film to export a phone copy")
+    from copy import copy
+    from types import SimpleNamespace
+    import episodes
+    # Defer the score until the new project and the plain master are safely committed.
+    plain=copy(args)
+    plain.social=plain.score=False
+    folder=_start(plain)
+    info=projects.open_project(folder)
+    if not projects.up_to_date(folder,info):
+        raise ValueError("Render the saved changes before exporting a phone copy")
+    project=projects.revision(folder,info,"published")
+    if read_json(project/"run.json")["sha256"]!=info["published"]["sha256"]:
+        raise ValueError("The saved film and its original revision no longer match")
+    movie=episodes.deliver(project,SimpleNamespace(through="film",episode=info["episode"],
+                           score=True,social=args.social,defer_publication=True))
+    print("Phone export",movie,flush=True)
+    return folder
+
+
+def _start(args):
     if args.refresh and not (args.render_changes and args.project):
         raise ValueError("Use --refresh with --project and --render-changes")
     if args.floor_plan and not (args.editable or args.run_director):

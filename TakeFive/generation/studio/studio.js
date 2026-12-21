@@ -113,6 +113,7 @@ async function openProject(key,preserve=false){
  $('title').textContent=film.title
  $('lineage').textContent=film.key.replaceAll('/','   /   ')+(film.prior?'   ·   follows '+film.prior:'')
  $('continue').disabled=!film.published
+ $('phone').hidden=!film.published
  stageInfo()
  const sources=[]
  if(film.movie)sources.push([film.movie,'Latest film'])
@@ -647,8 +648,26 @@ $('storyForm').onsubmit=handle(async e=>{
  }finally{lockButtons()}
 })
 function lockButtons(){
- for(const id of ['start','forecast','render','sample'])$(id).disabled=running
+ for(const id of ['start','forecast','render','sample','phone'])$(id).disabled=running
 }
+on('phone',()=>{
+ if(film.pending||film.latest!==film.published)return panel('Render changes first',
+  el('p','Choose Finished film and Render changes to include your latest edits. You can still save the earlier movie with Save MP4.'))
+ const choice=el('label',null,'flow'),captions=el('input')
+ captions.type='checkbox'
+ choice.append(captions,document.createTextNode('Burn captions into this copy'))
+ const go=button('Create phone MP4',async()=>{
+  go.disabled=true
+  try{
+   await launch({...working(),action:'export',captions:captions.checked})
+   $('panel').close()
+  }finally{go.disabled=false}
+ },'primary')
+ const score=film.edits.music?'your music':Number(film.edits.gain?.music)===0?'no added music':'a quiet score'
+ panel('Export for phone',el('p',film.title+' · '+film.key),
+  el('p','Create a vertical copy of the latest finished film with stereo sound and '+score+'. No new shots will be generated. Save MP4 keeps the original mix.'),
+  choice,go)
+})
 function showForecast(f){
  const body=$('forecastBody');body.replaceChildren()
  $('estimate').hidden=false;$('estimate').open=true
@@ -670,7 +689,7 @@ async function launch(form){
  $('progress').open=false;$('logs').textContent=''
  $('estimate').hidden=true
  running=true;seenJob=job.number-1
- lockButtons();message('Rendering locally. You can continue watching the saved footage.')
+ lockButtons();message(form.action==='export'?'Preparing the stereo phone copy locally.':'Rendering locally. You can continue watching the saved footage.')
 }
 for(const action of ['forecast','render','sample'])on(action,()=>launch({
  ...working(),action,through:$('through').value,shot:shot().id,minutes:$('minutes').value,refresh:$('refreshRenderer').checked}))
@@ -698,6 +717,12 @@ async function poll(){
    if(job.sample){
     const v=el('video');v.controls=true;v.src=job.sample
     panel('Rendered sample · '+job.shot,v,anchor('Open this sample',job.sample))
+   }
+   if(job.phone){
+    const v=el('video');v.controls=true;v.src=job.phone;v.playsInline=true
+    const link=el('a','Download phone MP4')
+    link.href=job.phone;link.download=job.filename
+    panel('Phone copy · '+job.key,link,v)
    }
   }
  }catch(e){message('Could not refresh the local render. '+e.message,true)}

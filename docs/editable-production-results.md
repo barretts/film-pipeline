@@ -27,6 +27,12 @@ For the same workflow in the terminal, choose one of the inputs below. Running a
 
 The 7.6 × 4.75 m footprint is an estimate. The red arrow on the original drawing indicates the way to the restroom. The layout file captures the interpretation with a diagonal counter. To try automatic interpretation instead, attach the original drawing and note the arrow's meaning. The drawing-only trial missed a small fixture and misread one label.
 
+## Phone copies
+
+[Afterimage 1](../TakeFive/Watch/afterimage/01-preview.mp4) · [Afterimage 2](../TakeFive/Watch/afterimage/02-preview.mp4) · [Pump Four without a drawing](../TakeFive/Watch/pumps-at-sunset/01-preview.mp4) · [Studio controls](../TakeFive/STUDIO.md#save-or-share-a-finished-cut)
+
+Each 720 × 1280 copy is a 24 fps upscale with stereo AAC. The master pictures are still 360 × 640. The first two copies measured −16.1 LUFS and Pump Four measured −16.2 LUFS. Picture and audio lengths were checked after encoding. Chrome at 390 px and desktop width downloaded [episode 1](../TakeFive/work/editable/phone-first-phone.png) and [episode 2](../TakeFive/work/editable/phone-episode2.png) with identical checksums to the verified phone files. The [optional captions](../TakeFive/work/editable/phone-captions-check.jpg) were tested on a separate copy. The plain movie remains in the production folder. No posts or uploads were made.
+
 ## What failed in earlier cuts
 
 | Test and retained first evidence | Duration | Measured GPU Wh | Viewing result |

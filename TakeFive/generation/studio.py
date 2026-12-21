@@ -99,6 +99,11 @@ def command(form,uploads):
             args+=["--floor-note="+form["note"]]
         if form.get("width"):
             args+=["--room-width",bounded(form["width"],2.,40.)]
+    elif mode=="export":
+        if not projects.up_to_date(folder,info):
+            raise ValueError("Render the saved changes before exporting a phone copy")
+        data.revision(folder,info,"published")
+        return args+["--social" if form.get("captions") is True else "--score"]
     elif mode=="forecast":
         args+=["--forecast"]
     elif mode=="sample":
@@ -150,6 +155,7 @@ class Studio:
     def process(self,args,form):
         folder=None
         rev=None
+        phone=None
         result={}
         try:
             with subprocess.Popen(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=ROOT,stdin=subprocess.DEVNULL,
@@ -165,6 +171,8 @@ class Studio:
                             rev=candidate
                     if text.startswith("Production folder "):
                         folder=projects.check_folder(Path(text[len("Production folder "):]))
+                    if form["action"]=="export" and text.startswith("Phone export "):
+                        phone=Path(text[len("Phone export "):]).resolve()
                     if text.startswith(("Local ComfyUI job ","Inference log ")):
                         continue
                     with self.lock:
@@ -174,6 +182,15 @@ class Studio:
                 result["error"]=self.reports[-1] if self.reports else f"Stopped with code {code}"
             if folder:
                 result["key"]=data.project_key(folder)
+            if not code and form["action"]=="export":
+                cut,info=data.fresh(form["key"],form["token"])
+                published=data.revision(cut,info,"published")
+                if (not phone or phone.parent.parent!=published/"exports" or phone.name!="episode.mp4"
+                        or not re.fullmatch("[0-9a-f]{16}",phone.parent.name) or not phone.is_file()):
+                    raise ValueError("Could not confirm the phone copy for this cut")
+                result["phone"]=self.media(phone)
+                suffix="-captioned" if form.get("captions") is True else ""
+                result["filename"]=f'{info["series"]}-{info["episode"]:02}-{cut.name}{suffix}.mp4'
             if rev and not code:
                 if (rev/"forecast.json").is_file():
                     result["forecast"]=read_json(rev/"forecast.json")
