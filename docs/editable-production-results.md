@@ -19,6 +19,8 @@ For the same workflow in the terminal, choose one of the inputs below. Running a
 .\Make-Episode.cmd --editable .\examples\pump-four\01.txt --series pumps-at-sunset --preview --director-model local
 .\Make-Episode.cmd --editable .\examples\alternate-stop\01.txt --series last-stop-test --preview --director-model local
 .\Make-Episode.cmd --editable .\examples\overdue\01.txt --series overdue --preview --director-model local
+.\Make-Episode.cmd --editable .\examples\something-borrowed\01.txt --series something-borrowed --preview --director-model local
+.\Make-Episode.cmd --editable .\examples\lot-nine\01.txt --series lot-nine --preview --director-model local
 ~~~
 
 [Pump Four script](../TakeFive/examples/pump-four/01.txt) · [Paraphrase](../TakeFive/examples/alternate-stop/01.txt) · [Reusable layout](../TakeFive/examples/pump-four/store.layout.json) · [Local sketch editor](../TakeFive/Layouts/Pump-Four/layout.html)
@@ -40,6 +42,25 @@ In the drawing trial the Blender can was 13 cm high and upright. A close product
 The local visual reviewer misclassified known sideways cans. Its uncertainty flags are prompts for inspection. Local speech recognition, movement and alignment measurements are supporting evidence. A lag estimate derived from mouth opening and speech amplitude is noisy, particularly on short lines.
 
 The movie review also measures the bell, scanner and payment chirp in the decoded soundtrack at the scheduled sample. A waveform match close to 1 indicates the tone landed on time. A missing value means the effect has no reproducible template, no exact time or too little isolated sound to measure. Watch the picture at the same instant to check what caused the sound. An extended episode carries both sections' cues on one timeline.
+
+### Action review on the actual payment
+
+The original local reviewer called both a tap and an unrelated smiling woman uncertain. With the camera cuts in the same question it also rejected an accurately described tap. The revised check judges the current strip alone. A separate observation describes any shared subject in the adjacent shot. The raw frame numbers and image hashes are saved with each decision.
+
+| Test with the same preceding reaction | Local Qwen3-VL verdict |
+|---|---|
+| [Real tap](../TakeFive/work/editable/verified-visual-review/actual-payment/visual/shot007.jpg) | [Match](../TakeFive/work/editable/verified-visual-review/actual-payment/performance-review.json) |
+| [Smiling customer instead of tap](../TakeFive/work/editable/verified-visual-review/actor-instead-of-payment/visual/shot007.jpg) | [Mismatch](../TakeFive/work/editable/verified-visual-review/actor-instead-of-payment/performance-review.json) |
+| [Picking up a can instead of tapping a card](../TakeFive/work/editable/verified-visual-review/pickup-instead-of-tap/visual/shot007.jpg) | [Mismatch](../TakeFive/work/editable/verified-visual-review/pickup-instead-of-tap/performance-review.json) |
+| Vision off | [Unavailable](../TakeFive/work/editable/verified-visual-review/unavailable/performance-review.json) |
+
+An additional direction check is independent of the image model. The [wrong-way reply](../TakeFive/work/editable/eyeline-duo.jpg) looks right in all 58 frames even though the guide looks left. Across six completed films the new screen direction check flagged that opening alone in 20 speaking shots. It measures nose displacement between the cheeks. A head turn can differ from the eyes. The language model also named the scanner incorrectly in a separate test, so judge the moving film before accepting it.
+
+## Prose only
+
+[Pump Four, cut 06](../TakeFive/Projects/pumps-at-sunset/e01/cut-06/film.mp4) · [Guide and actual contacts](../TakeFive/work/editable/p1-06-events.jpg) · [Tap](../TakeFive/work/editable/p1-better-reader-h3.jpg) · [Exit](../TakeFive/work/editable/p1-better-exit-h3.jpg) · [Timing](../TakeFive/work/editable/review-92214a0dacc08523.json)
+
+The [previous payment](../TakeFive/work/editable/p1-at-reader.jpg) obscured the reader. A [camera move](../TakeFive/work/editable/measure-table-angle.jpg) increased the projected gap between it and the standing drink from −3.88 to +9.67 px in the guide. A new exit uses the opening grip. Revision `92214a0dacc08523` kept seven shots, recording 361 stage seconds and 7.691 Wh after `64bb1f5cd1e805c1` took 1,203 and 35.130 Wh. The cut lasts 26.46 s. Both door bells, scan and payment are within half a frame of the contact markers. The estimated mouth offsets are +1 and −1 frames, with a minimum voice match of 0.9988. Full-film Whisper hallucinated repeated words in the quiet ending. The isolated dialogue matched, and the decoded ending matched the intended mix at 0.99995. Review the size of the can and the direction of the reply.
 
 ## Pump Four with the supplied drawing
 
@@ -67,6 +88,12 @@ Two samples used the selected shot command with the same measured room and no pr
 .\Make-Episode.cmd --project .\Projects\pump-four-resolution\e01\cut-01 --sample shot005
 .\Make-Episode.cmd --project .\Projects\pump-four-resolution\e01\cut-01 --sample shot007
 ~~~
+
+## New locations and actions
+
+[Something Borrowed script](../TakeFive/examples/something-borrowed/01.txt) · [Rehearsal](../TakeFive/Projects/something-borrowed/e01/cut-01/rehearsal.mp4) · [Untouched first movie](../TakeFive/Projects/something-borrowed/e01/cut-01/film.mp4) · [Box closing](../TakeFive/work/editable/borrowed-action.jpg) · [All four shots](../TakeFive/work/editable/borrow-playback.jpg) · [Sound and lip measurements](../TakeFive/work/editable/review-530e2d29522cc294.json)
+
+A fresh bridal boutique script used only prose and existing capabilities. The first direction built the room, people, empty green ring box and closing action without custom assets or intermediate edits. The rehearsal was saved before rendering from the same folder. All four first takes were used. Revision `530e2d29522cc294` is 9.04 s, 217 frames. The measured stages took 603 s and 13.490 Wh, with 1,053 elapsed seconds including waiting. The women face each other. The arched window stays with the bride, though its trim changes. The mother braces the box with an additional hand. All three spoken lines transcribe correctly and the minimum voice match is 0.9992. The timing estimates of +3, +6 and +3 frames have weak confidence on the middle line. It has visible movement, with no claim of precise syllable sync.
 
 ## Afterimage
 

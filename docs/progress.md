@@ -96,6 +96,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **Signed speaker direction.** The previous face check discarded the side of the nose. For a steady Blender eyeline, the opening now gets one shared correction for a clear reversal or a lens-facing speaker. Pins, imported images and staged turns are protected. Direction of the retained footage is recorded separately. On six earlier films the one reversed speaker in 20 matched visual inspection, including all 58 frames of her reply. Forecast found only shot 6 of 9 in Pump Four. All 339 tests passed.
 
+- **Untouched new scene.** [Something Borrowed](../TakeFive/Projects/something-borrowed/e01/cut-01/film.mp4) took its [plain script](../TakeFive/examples/something-borrowed/01.txt) through local direction and the normal film command in 603 recorded stage seconds and 13.490 Wh. Four shots, three lines, no manual repair. The case closes with a natural extra bracing hand. The woman in navy has the least certain sync. See [tests and film links](editable-production-results.md).
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.
