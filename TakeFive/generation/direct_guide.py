@@ -1,7 +1,16 @@
 """Prepare a direct direction request for an editable Blender animation."""
 import argparse
+from decimal import Decimal, InvalidOperation
+from http.client import HTTPException
 import json
 from pathlib import Path
+import re
+import shutil
+import sys
+from tempfile import mkdtemp
+
+
+MODEL = "deepseek/deepseek-v4.1-flash-1214"
 
 
 BLENDER_INSTRUCTIONS = (
@@ -14,12 +23,149 @@ BLENDER_INSTRUCTIONS = (
 )
 
 
+def price(pricing, name, default=None):
+    try:
+        value = Decimal(str(pricing.get(name, default)))
+    except (InvalidOperation, AttributeError):
+        raise ValueError(f"OpenRouter did not supply a valid {name} price for {MODEL}.") from None
+    if not value.is_finite() or value < 0:
+        raise ValueError(f"OpenRouter supplied an unsupported {name} price for {MODEL}.")
+    return value
+
+
+def prepare_submission(catalog, messages, budget, max_tokens):
+    rows = catalog.get("data") if isinstance(catalog, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("OpenRouter returned an invalid model catalog.")
+    models = [model for model in rows if isinstance(model, dict) and model.get("id") == MODEL]
+    if len(models) != 1:
+        raise ValueError(f"Expected exactly one OpenRouter model with ID {MODEL}.")
+    model = models[0]
+    context = model.get("context_length")
+    if (not isinstance(context, int) or not 0 < max_tokens < context
+            or "max_completion_tokens" not in (model.get("supported_parameters") or [])):
+        raise ValueError(f"Cannot verify the requested token limit for {MODEL}.")
+    pricing = model.get("pricing")
+    prompt = price(pricing, "prompt")
+    completion = price(pricing, "completion")
+    request = price(pricing, "request", "0")
+    if (max(price(pricing, name, "0") for name in ("input_cache_read", "input_cache_write")) > prompt
+            or price(pricing, "internal_reasoning", "0") > 0):
+        raise ValueError(f"Cannot bound the additional token charges listed for {MODEL}.")
+    # Charging for the entire context avoids guessing the provider's prompt token count.
+    reserve = context * prompt + max_tokens * completion + request
+    if reserve > budget:
+        raise ValueError(f"Estimated ceiling USD {reserve} exceeds the approved cap of USD {budget}.")
+    payload = {
+        "model": MODEL,
+        "messages": messages,
+        "max_completion_tokens": max_tokens,
+        "provider": {
+            "allow_fallbacks": False,
+            "require_parameters": True,
+            "max_price": {
+                "prompt": float(prompt * 1_000_000),
+                "completion": float(completion * 1_000_000),
+                "request": float(request),
+            },
+        },
+    }
+    return payload, reserve
+
+
+def submit(router, folder, payload, budget, reserve):
+    from steering.openrouter_client import safe_message, save
+
+    receipt = {
+        "requested_model": MODEL,
+        "budget_usd": str(budget),
+        "estimated_ceiling_usd": str(reserve),
+        "http_status": None,
+        "request_id": None,
+        "finish_reason": None,
+        "usage": None,
+        "cost_usd": None,
+    }
+    receipt_path = folder / "receipt.json"
+    save(folder / "request.json", payload)
+    save(receipt_path, receipt)
+    raw = folder / "response-body.bin"
+    try:
+        with router.open("/chat/completions", payload, retain_http_error=True) as response:
+            receipt["http_status"] = response.getcode()
+            receipt["request_id"] = response.headers.get("x-request-id") or response.headers.get("x-generation-id")
+            with raw.open("wb") as output:
+                shutil.copyfileobj(response, output, length=8192)
+        reply = json.loads(raw.read_bytes())
+        if not isinstance(reply, dict):
+            raise ValueError("OpenRouter returned an unexpected response body.")
+        usage = reply.get("usage")
+        receipt.update(response_id=reply.get("id"), model=reply.get("model"), provider=reply.get("provider"),
+                       usage=usage, cost_usd=usage.get("cost") if isinstance(usage, dict) else None)
+        choices = reply.get("choices") or []
+        choice = choices[0] if len(choices) == 1 and isinstance(choices, list) else {}
+        if not isinstance(choice, dict):
+            raise ValueError("OpenRouter returned a malformed choice.")
+        receipt["finish_reason"] = choice.get("finish_reason")
+        error = reply.get("error") or choice.get("error")
+        if error or receipt["http_status"] != 200:
+            detail = error.get("message", error) if isinstance(error, dict) else error
+            raise ValueError(f"OpenRouter HTTP {receipt['http_status']}. {safe_message(detail or 'See the saved response body.')}")
+        message = choice.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(content, str) or not content.strip():
+            raise ValueError(f"OpenRouter returned no source. Finish reason {receipt['finish_reason']!r}.")
+        content = content.strip()
+        fence = re.fullmatch(r"```(?:python|py)?[ \t]*\r?\n(.*?)\r?\n```", content, re.IGNORECASE | re.DOTALL)
+        source = folder / "generated.py"
+        source.write_text(fence.group(1) if fence else content, encoding="utf-8")
+        if receipt["model"] != MODEL or receipt["finish_reason"] != "stop":
+            raise ValueError(f"OpenRouter reported model {receipt['model']!r} and finish reason {receipt['finish_reason']!r}.")
+        if receipt["cost_usd"] is not None:
+            try:
+                charged = Decimal(str(receipt["cost_usd"]))
+            except InvalidOperation:
+                charged = Decimal("NaN")
+            if not charged.is_finite() or not 0 <= charged <= budget:
+                raise ValueError(f"OpenRouter reported an invalid or over-budget charge of USD {receipt['cost_usd']!r}.")
+        try:
+            compile(source.read_bytes(), source.name, "exec")
+        except SyntaxError as exc:
+            raise ValueError(f"Generated Python has a syntax error on line {exc.lineno}. {exc.msg}") from None
+        return source
+    except json.JSONDecodeError:
+        receipt["error"] = f"OpenRouter HTTP {receipt['http_status']} returned a non-JSON response."
+        raise ValueError(receipt["error"]) from None
+    except (OSError, HTTPException, ValueError) as exc:
+        receipt["error"] = safe_message(exc)
+        raise ValueError(receipt["error"]) from None
+    finally:
+        save(receipt_path, receipt)
+
+
+def budget_amount(value):
+    try:
+        amount = Decimal(value)
+    except InvalidOperation:
+        raise argparse.ArgumentTypeError("Expected a decimal amount in USD.") from None
+    if not amount.is_finite() or amount <= 0:
+        raise argparse.ArgumentTypeError("Expected a finite positive amount in USD.")
+    return amount
+
+
 def main():
     parser = argparse.ArgumentParser(
-        description="Print the proposed DeepSeek messages for a Blender guide to standard output."
+        description="Preview the proposed DeepSeek messages for a Blender guide or submit one budgeted request."
     )
     parser.add_argument("script", type=Path, help="The writer's UTF-8 prompt file")
+    parser.add_argument("--submit", action="store_true", help="Submit one paid request to the pinned DeepSeek model")
+    parser.add_argument("--budget-usd", type=budget_amount, help="Approved ceiling for this submission in USD")
+    parser.add_argument("--max-output-tokens", type=int, default=16_000, help="Completion token limit (default 16000)")
+    parser.add_argument("--env-file", type=Path, help="Read the OpenRouter key from this file")
     args = parser.parse_args()
+
+    if args.submit and args.budget_usd is None:
+        parser.error("--submit requires a finite positive --budget-usd")
 
     try:
         prompt = args.script.read_bytes().decode("utf-8")
@@ -32,7 +178,28 @@ def main():
         {"role": "system", "content": BLENDER_INSTRUCTIONS},
         {"role": "user", "content": prompt},
     ]
-    print(json.dumps({"messages": messages}, indent=2))
+    if not args.submit:
+        print(json.dumps({"messages": messages}, indent=2))
+        return
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from steering.openrouter_client import OpenRouter, safe_message
+    from takefive.script import WORK
+
+    try:
+        router = OpenRouter(args.env_file)
+        payload, reserve = prepare_submission(
+            router.json("/models"), messages, args.budget_usd, args.max_output_tokens
+        )
+        runs = WORK / "direct-guide"
+        runs.mkdir(parents=True, exist_ok=True)
+        folder = Path(mkdtemp(prefix="run-", dir=runs))
+        print(f"Run folder {folder}", flush=True)
+        print(f"Submitting once to {MODEL}. Estimated ceiling USD {reserve}.", flush=True)
+        source = submit(router, folder, payload, args.budget_usd, reserve)
+    except (OSError, HTTPException, RuntimeError, ValueError) as exc:
+        parser.exit(1, f"{safe_message(exc)}\n")
+    print(f"Generated source {source}")
 
 
 if __name__ == "__main__":

@@ -66,7 +66,7 @@ class OpenRouter:
         self.key = read_key(env_file)
         self.http = urllib.request.build_opener(NoRedirect())
 
-    def open(self, path, body=None, download=False):
+    def open(self, path, body=None, download=False, *, retain_http_error=False):
         if not path.startswith("/") or path.startswith("//"):
             raise ValueError("Expected an OpenRouter API path")
         headers = {"Authorization": "Bearer " + self.key, "User-Agent": "TakeFive/1.0"}
@@ -78,6 +78,8 @@ class OpenRouter:
         try:
             return self.http.open(req, timeout=180)
         except urllib.error.HTTPError as error:
+            if retain_http_error:
+                return error
             location = error.headers.get("Location", "")
             if download and error.code in (301, 302, 303, 307, 308) and urlsplit(location).scheme == "https":
                 # Media CDNs authorize the download in the URL itself.
