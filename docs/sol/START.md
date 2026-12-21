@@ -8,7 +8,7 @@ Select GPT-6.2 Sol in a fresh Codex chat opened at `F:\film-pipeline`. When read
 
 - **Complete** — 1A. The launcher prints two JSON messages. The example matches the original writer prompt character for character. Unicode and line endings were preserved, and blank and malformed input produced local errors.
 - **Implemented locally** — 1B. The launcher checks the exact model and reserves against the model's full input context plus the capped completion. Simulated success, errors and timeout verified one POST per attempt and raw body retention. The public catalog contained the pinned model. The live paid request still needs the writer's spending limit.
-- **Pending** — 1C. Once the paid request returns Python, review it and build the editable guide with the existing local Blender installation.
+- **Implemented locally** — 1C. The existing Blender 5.2.2 saved and reopened a small animation with 192 frames at 24 fps. The source copy matched the input bytes. The live DeepSeek guide awaits the paid response.
 - **Goal** — Give a writer a direct path from prose to an editable animated Blender scene, then to a rough vertical film. Preserve creative decisions across edits.
 - **First deliverable** — A working direct request path. The first creative milestone ends at an unrendered eight-second Blender file.
 - **Local reference** — [DeepSeek project](../../inbox/deepseek_jungle_chase/) and [movie](../../inbox/deepseek_jungle_chase/deepseek_jeep_chase.mp4). The owner supplied these locally. If missing, report the gap. Never send them to an API by default.
@@ -28,7 +28,17 @@ Part 1A added the launcher, [request preparation](../../TakeFive/generation/dire
 
 With a writer-approved cap, add `--submit --budget-usd <USD>`. The launcher uses the `OPENROUTER_API_KEY` environment variable or the file supplied via `--env-file`. It pins `deepseek/deepseek-v4.1-flash-1214`, limits the completion to 16,000 tokens by default and disables provider fallback. A free catalog lookup checks the model and prices before the POST. The initial catalog check yielded an estimated ceiling of USD 0.045251584. Prices and availability are checked again at submission. The estimate is a local preflight and the receipt carries the actual reported charge when available.
 
-Find the outgoing request, raw response body and receipt in the printed run folder under `TakeFive/work/direct-guide`. A successful response also produces `generated.py`. With `TAKEFIVE_WORK` configured, the run is saved under that work directory. Only part 1C executes the generated source. Inference spend during 1B implementation was $0.
+Find the outgoing request, raw response body and receipt in the printed run folder under `TakeFive/work/direct-guide`. A successful response also produces `generated.py`. With `TAKEFIVE_WORK` configured, the run is saved under that work directory. Inference spend during 1B implementation was $0.
+
+## Build an editable guide
+
+After reviewing the returned source, pass the exact saved `generated.py` path to the launcher. Set `--blender` if the installed binary is outside TakeFive's usual lookup paths.
+
+```powershell
+.\TakeFive\Build-Blender-Guide.cmd '<path to generated.py>' --blender 'F:\ue\Blender 5.2\blender.exe' --expect-seconds 8
+```
+
+The printed build folder contains the unchanged source copy, `guide.blend`, the Blender logs and the reopened scene's duration and camera in `guide.json`. Open the guide in Blender to judge the result. Rendering starts only on a separate request.
 
 ## Working agreement
 
