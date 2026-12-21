@@ -115,7 +115,7 @@ class VisualReview(unittest.TestCase):
         marks=dict(Vase=[.77,.56,1.2],Stamp=[.19,.32,.9],Paper=[.36,.47,1.])
         pics={"prop_vase":{},"prop_stamp":{},"prop_paper":{}}
         def trial(visible):
-            frames=[{"visible_props":visible}]*3
+            frames=[{"visible_props":visible,"prop_heights":{"Vase":h}} for h in (.091,.102,.128)]
             image=dict(references=["guide","prop_stamp","prop_paper"],prompt="Action.")
             end=dict(references=["start","last_pose"],prompt="Finish.")
             note=physical_photos.resting_prop(c,frames,world,pics,image,end)
@@ -124,7 +124,10 @@ class VisualReview(unittest.TestCase):
         self.assertEqual(first["references"],["guide","prop_stamp","prop_paper","prop_vase"])
         self.assertIn("Image 4",first["prompt"])
         self.assertIn("upright",note)
+        self.assertIn("9% of frame height",first["prompt"])
+        self.assertIn("13% of frame height",last["prompt"])
         for image in (first,last):
+            self.assertIn("21 cm tall",image["prompt"])
             self.assertIn("blue stripe",image["prompt"])
             self.assertIn("right",image["prompt"])
         self.assertEqual(trial({})[2],"")

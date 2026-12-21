@@ -266,15 +266,17 @@ def resting_prop(clip,frames,world,photos,picture,final):
         prop=world["objects"][name]
         if prop["use"]=="fixed" or not (.04<point[0]<.96 and .04<point[1]<.96):
             continue
-        spot=position({"objects":marks},name)
         picture["references"].append(ref)
         pose="upright " if upright(prop) else ""
-        detail=f"One {pose}{name}, {prop['appearance']}, rests untouched on the {support} at {spot}."
-        if name in clip["before"].get("opened",{}):
-            detail+=" "+cover_state(name,prop,clip["before"]["opened"][name])
-        picture["prompt"]+=f" Image {len(picture['references'])} shows the design of this nearby item. "+detail
+        def detail(frame):
+            spot=screen_position(frame["visible_props"][name])
+            words=f"One {pose}{name}, {prop['appearance']}, rests untouched on the {support} at {spot}."
+            if name in clip["before"].get("opened",{}):
+                words+=" "+cover_state(name,prop,clip["before"]["opened"][name])
+            return words+scale_note(name,prop,frame)
+        picture["prompt"]+=f" Image {len(picture['references'])} shows the design of this nearby item. "+detail(frames[0])
         if final and name in frames[-1].get("visible_props",{}):
-            final["prompt"]+=" "+detail
+            final["prompt"]+=" "+detail(frames[-1])
         return f" The {name} remains {pose}in place throughout."
     return ""
 

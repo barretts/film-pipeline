@@ -112,6 +112,8 @@
 
 - **Edited the payment camera in Blender.** The new saved view of the card terminal changed shot 7 only, with an 11° orbit and 6° additional tilt. Forecast identified that take, the eight other checksums and all contact and audio cues matched, and the edit used 3.474 Wh. [Before and after](../TakeFive/work/editable/terminal-angles-real.jpg).
 
+- **Keep scale when attention shifts.** Blender now measures the height of a resting object that stays in view during another action. In the cast-edit checkout test the drink still measures 7.9% of frame height beside the card reader. Both opening and closing instructions retain its 13 × 7.5 cm size, projected position and upright stance. Verified in a fresh Blender build and all 339 tests. The image model can still change apparent scale.
+
 </details>
 
 ## December 20, 2026 · Editable production plan

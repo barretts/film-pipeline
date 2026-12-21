@@ -524,6 +524,7 @@ def measure_composition(scene, camera, shot, first):
             z=camera.matrix_world.to_3x3().col[2].normalized()
             frame["tilt_deg"]=round(math.degrees(math.atan2(z.z,math.hypot(z.x,z.y))),2)
             frame["azimuth_deg"]=round(math.degrees(math.atan2(z.y,z.x)),2)
+            frame["visible_props"]=visible_props(scene,camera,shot,project)
             frame["prop_heights"]={}
             for root in scene.objects:
                 lid=root.get("story_lid")
@@ -534,11 +535,12 @@ def measure_composition(scene, camera, shot, first):
                     center=root.parent.matrix_world@Vector((0,0,root.location.z))
                     frame.setdefault("hinges",{})[lid]=dict(back=project(back),front=project(2*center-back))
                 key=root.get("story_prop")
-                if key not in objects or "story_size" not in root:
+                # A resting prop can stay in a shot after attention moves to a different object.
+                if "story_size" not in root or (key not in objects and key not in frame["visible_props"]):
                     continue
+                base=project(root.matrix_world.translation)
                 top=project(root.matrix_world@Vector((0,0,root["story_size"][2])))
-                frame["prop_heights"][key]=round(abs(top[1]-objects[key][1]),4)
-            frame["visible_props"]=visible_props(scene,camera,shot,project)
+                frame["prop_heights"][key]=round(abs(top[1]-base[1]),4)
         if shot.get("physical") and shot["camera"]["view"]=="insert":
             # An on-screen projection may still be hidden behind an actor's head or a fixture.
             frame["obstructions"] = {}
