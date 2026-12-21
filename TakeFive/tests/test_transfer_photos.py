@@ -183,6 +183,114 @@ class ObjectTransferTests(unittest.TestCase):
             self.assertEqual(self.review(),[])
         self.render.assert_not_called()
 
+    def prepare_set_down(self):
+        self.scaled_insert()
+        self.shot["physical"].update(op="place",at="desk",actor="Jo",
+                                    after=dict(holders=dict(book="desk")))
+        self.specs["shots"]["end_lift"].update(start_from_layout=True,
+                references=["blocking_end_lift","prop_book"])
+        self.picture("prop_book",138)
+        # A sleeve distinguishable from the background in the other angle.
+        self.picture("lift",98)
+        dump(self.path/"opening-frames.json",self.specs)
+        self.render.side_effect=self.good_size
+
+    def good_size(self,folder,runtime,replacements):
+        from takefive.finishing import checksum
+        self.assertNotEqual(folder,self.path)
+        self.assertEqual(list(replacements),["end_lift"])
+        self.assertNotEqual(replacements["end_lift"]["seed"],7)
+        photo=folder/"looks"/"end_lift.png"
+        photo.write_bytes((self.path/"looks"/"blocking_end_lift.png").read_bytes())
+        dump(folder/"opening-takes.json",{"end_lift":dict(key="candidate",sha256=checksum(photo))})
+
+    def test_one_scale_check_for_a_resting_object_reuses_the_actual_guide(self):
+        self.prepare_set_down()
+        self.stage["shots"].append(dict(id="unrelated"))
+        self.assertEqual(self.review(),[])
+        self.render.assert_called_once()
+        result=read_json(self.path/"transfer-review.json")["lift"]
+        self.assertTrue(result["scale_retry"]["used"])
+        self.assertTrue(result["scale_retry"]["original"]["oversize"])
+        self.assertEqual(result["scale"]["ending"]["width"],1.)
+        self.assertEqual(read_json(self.path/"opening-takes.json")["end_lift"]["key"],"candidate")
+        self.assertEqual(self.specs["shots"]["end_lift"]["seed"],7)
+
+    def test_extra_item_needs_a_separate_patch_and_one_on_the_staged_mark(self):
+        self.prepare_set_down()
+        path=self.path/"looks"/"end_lift.png"
+        def two(x):
+            with Image.open(self.path/"looks"/"blocking_end_lift.png") as guide:
+                guide.paste("#2058DA",(x-19,64,x+19,102))
+                guide.save(path)
+        two(55)
+        self.assertIn("possible second",self.review({"lift"})[0]["issue"])
+        self.render.assert_not_called()
+        def single(folder,runtime,replacements):
+            # The duplicate's small patch sits exactly on its mark. A single
+            # good photo can shift a few pixels relative to that false match.
+            from takefive.finishing import checksum
+            path=folder/"looks"/"end_lift.png"
+            im=Image.new("RGB",(180,320),"#e8e7d8")
+            im.paste("#2058DA",(116,145,146,175))
+            im.save(path)
+            dump(folder/"opening-takes.json",dict(end_lift=dict(sha256=checksum(path))))
+        self.render.side_effect=single
+        self.assertEqual(self.review(),[])
+        self.render.assert_called_once()
+        row=read_json(self.path/"transfer-review.json")["lift"]
+        self.assertTrue(row["scale_retry"]["original"]["extra"])
+        self.assertTrue(row["scale_retry"]["used"])
+        self.assertFalse(row["scale"]["ending"].get("extra"))
+
+    def test_a_second_object_disqualifies_an_otherwise_well_sized_candidate(self):
+        self.prepare_set_down()
+        def ambiguous(folder,runtime,replacements):
+            self.good_size(folder,runtime,replacements)
+            path=folder/"looks"/"end_lift.png"
+            with Image.open(path) as im:
+                copy=im.copy()
+            copy.paste("#2058DA",(36,64,74,102))
+            copy.save(path)
+        self.render.side_effect=ambiguous
+        self.assertEqual(len(self.review()),1)
+        row=read_json(self.path/"transfer-review.json")["lift"]
+        self.assertTrue(row["scale_retry"]["alternative"]["extra"])
+        self.assertFalse(row["scale_retry"]["used"])
+
+    def test_optional_size_check_can_run_out_of_allowance(self):
+        from takefive.allowance import LimitReached
+        self.prepare_set_down()
+        before=(self.path/"looks"/"end_lift.png").read_bytes()
+        self.render.side_effect=LimitReached("corrections spent")
+        self.assertEqual(len(self.review()),1)
+        self.assertEqual(before,(self.path/"looks"/"end_lift.png").read_bytes())
+        self.assertEqual(read_json(self.path/"opening-takes.json")["end_lift"]["key"],"old")
+
+    def test_uncertain_scale_keeps_the_original_picture_and_receipt(self):
+        self.prepare_set_down()
+        before=(self.path/"looks"/"end_lift.png").read_bytes()
+        def uncertain(folder,runtime,replacements):
+            self.good_size(folder,runtime,replacements)
+            Image.new("RGB",(180,320),"white").save(folder/"looks"/"end_lift.png")
+        self.render.side_effect=uncertain
+        self.assertEqual(len(self.review()),1)
+        self.render.assert_called_once()
+        self.assertEqual(before,(self.path/"looks"/"end_lift.png").read_bytes())
+        self.assertEqual(read_json(self.path/"opening-takes.json")["end_lift"]["key"],"old")
+        self.assertFalse(read_json(self.path/"transfer-review.json")["lift"]["scale_retry"]["used"])
+
+    def test_handheld_or_user_selected_endpoints_are_only_flagged(self):
+        self.prepare_set_down()
+        for request in ({"lift"},set()):
+            if not request:
+                self.specs["shots"]["lift"]["import_sha256"]="mine"
+            self.assertEqual(len(self.review(request)),1)
+        del self.specs["shots"]["lift"]["import_sha256"]
+        self.shot["physical"]["after"]["holders"]["book"]="Jo"
+        self.assertEqual(len(self.review()),1)
+        self.render.assert_not_called()
+
     def test_one_retry_stores_original_and_new_recipe(self):
         self.render.side_effect=lambda *a,**kw:self.picture("end_lift",200)
         self.assertEqual(self.review(),[])

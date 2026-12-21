@@ -353,7 +353,18 @@ def earlier_eyelines(project,source):
             and n in images and not images[n].get("import_sha256")}
 
 
-def forecast(project, source):
+def pending_scale_checks(project,source):
+    from physical_photos import scale_candidate
+    report=source/"transfer-review.json"
+    if not report.is_file() or not (project/"blocking.json").is_file():
+        return set()
+    earlier=read_json(report)
+    recipes=read_json(project/"opening-frames.json")["shots"]
+    return {s["id"] for s in read_json(project/"blocking.json")["shots"]
+            if s["id"] in earlier and scale_candidate(s["id"],s.get("physical",{}),earlier[s["id"]],recipes)}
+
+
+def forecast(project, source, protected=()):
     from inspect_take import early_speech
     from takefive.reuse import checked_take
     comparison = read_json(project/"changes.json")
@@ -362,6 +373,7 @@ def forecast(project, source):
     selected = read_json(source/"take-selection.json") if (source/"take-selection.json").is_file() else {}
     times,unverified = {},[]
     eyelines=earlier_eyelines(project,source) if run else {}
+    sizes=pending_scale_checks(project,source).difference(protected)
     motion=read_json(project/"motion.json")["shots"] if (project/"motion.json").is_file() else {}
     for name,row in rows.items():
         if row["action"] in ("omit","keep"):
@@ -383,6 +395,10 @@ def forecast(project, source):
                 row["action"]="check render cache"
                 row.setdefault("why",[]).append(eyelines[name])
                 print("Check",name,eyelines[name],flush=True)
+            elif old==name and name in sizes:
+                row["action"]="check render cache"
+                row.setdefault("why",[]).append("compare resting object size against Blender")
+                print("Check",name,row["why"][-1],flush=True)
             else:
                 first=attempts[0]
                 check=first.get("inspection",{})

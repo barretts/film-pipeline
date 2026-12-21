@@ -675,8 +675,11 @@ def produce(story, args):
         baseline = args.edit_reference if saved else current(folder) if (folder/"current.json").exists() else None
         reuse.compare(project,baseline if baseline!=project else None,base)
         shifts=plan.get("editable_inputs",{}).get("cut_shift",{})
+        protected=set(pins)|set(restages)
         if saved:
-            project_edits.forecast(project,baseline)
+            for field in ("opening","photo_prompt","ending","ending_prompt"):
+                protected.update(args.project_edits.get(field,{}))
+            project_edits.forecast(project,baseline,protected)
             if shifts:
                 from takefive import handles
                 handles.cuts(names,timing,shifts,handles.retained(baseline))
@@ -698,10 +701,6 @@ def produce(story, args):
                 opening_frames.render(project,runtime)
                 review = performance.restage(project,runtime,stills) if review_faces else []
                 if stage.get("world"):
-                    protected=set(pins)
-                    if saved:
-                        for field in ("ending","ending_prompt"):
-                            protected.update(args.project_edits.get(field,{}))
                     watch.extend(review_transfers(project,runtime,stage,stills,projections,protected,opening_frames.render))
                 if saved:
                     for warning in project_edits.endpoint_warnings(project):

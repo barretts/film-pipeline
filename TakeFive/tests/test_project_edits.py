@@ -136,6 +136,29 @@ class EditTests(unittest.TestCase):
         path.write_bytes(b"stale")
         self.assertEqual(edits.forecast(self.rev,self.rev)["unverified_motion"],["shot002"])
 
+    def test_forecast_warns_once_for_an_oversized_resting_insert(self):
+        name="shot001"
+        clip=dict(op="take",item="book",at="desk",before=dict(holders=dict(book="desk")))
+        dump(self.rev/"blocking.json",dict(shots=[dict(id=name,physical=clip)]))
+        dump(self.rev/"opening-frames.json",dict(shots={name:dict(start_from_layout=True),"end_"+name:{}}))
+        take=dict(source="kept",sha256="known")
+        dump(self.rev/"take-selection.json",dict(selected={name:0},attempts={name:[take]},plans=["old"]))
+        dump(self.rev/"changes.json",dict(shots={name:{"action":"reuse"}}))
+        before=dict(scale={"opening":dict(oversize=True)})
+        with patch("takefive.reuse.checked_take",return_value=True):
+            dump(self.rev/"transfer-review.json",{name:before})
+            self.assertEqual(edits.forecast(self.rev,self.rev)["possible_motion"],[name])
+            self.assertEqual(edits.forecast(self.rev,self.rev,{name})["possible_motion"],[])
+            dump(self.rev/"transfer-review.json",{name:dict(before,scale_retry=dict(used=False))})
+            self.assertEqual(edits.forecast(self.rev,self.rev)["possible_motion"],[])
+
+    def test_a_previous_transfer_no_longer_in_the_scene_needs_no_size_check(self):
+        name="shot001"
+        dump(self.rev/"blocking.json",dict(shots=[dict(id=name)]))
+        dump(self.rev/"opening-frames.json",dict(shots={name:{}}))
+        dump(self.rev/"transfer-review.json",{name:dict(scale={"opening":dict(oversize=True)})})
+        self.assertEqual(edits.pending_scale_checks(self.rev,self.rev),set())
+
     def test_forecast_counts_new_checks_on_early_speech_but_skips_locked_shots(self):
         name="shot001"
         (self.rev/"kept").mkdir()

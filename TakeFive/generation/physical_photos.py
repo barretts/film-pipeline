@@ -421,7 +421,7 @@ def compare_photos(looks,key):
     return dict(changed_area=round(changed,5),near_copy=changed<.05)
 
 
-def color_footprint(path,hue,bounds):
+def color_footprint(path,hue,bounds,*,check_extra=False):
     """Measure one distinct color patch that overlaps the projected prop. Skip mixed scenes."""
     import numpy as np
     from PIL import Image,ImageDraw,ImageFilter
@@ -434,23 +434,47 @@ def color_footprint(path,hue,bounds):
     y,x=np.nonzero(np.asarray(blob))
     if len(x)<60:
         return
-    i=np.argmin((y-np.median(y))**2+(x-np.median(x))**2)
-    ImageDraw.floodfill(blob,(int(x[i]),int(y[i])),2)
-    keep=np.asarray(blob)==2
-    if keep.sum()<.75*len(x):
-        return
     left,right,bottom,top=bounds
+    cx,cy=(left+right)/2,(bottom+top)/2
+
+    def patch(mask):
+        yy,xx=np.nonzero(mask)
+        w,h=(int(xx.max()-xx.min())+1)/180,(int(yy.max()-yy.min())+1)/320
+        mid=(xx.min()+xx.max()+1)/360,1-(yy.min()+yy.max()+1)/640
+        return dict(width=round(w/(right-left),2),height=round(h/(top-bottom),2),
+                    offset=round(float(np.hypot(mid[0]-cx,mid[1]-cy)),3),
+                    fill=round(len(xx)/(w*h*180*320),2))
+
+    def region(xx,yy,px,py,value):
+        i=np.argmin((yy-py)**2+(xx-px)**2)
+        ImageDraw.floodfill(blob,(int(xx[i]),int(yy[i])),value)
+        return np.asarray(blob)==value
+
+    point=(180*cx,320*(1-cy)) if check_extra else (np.median(x),np.median(y))
+    keep=region(x,y,*point,2)
     if not keep[int((1-top)*320):int((1-bottom)*320),int(left*180):int(right*180)].any():
         return
-    y,x=np.nonzero(keep)
-    w,h=(int(x.max()-x.min())+1)/180,(int(y.max()-y.min())+1)/320
-    xmid,ymid=(x.min()+x.max()+1)/360,1-(y.min()+y.max()+1)/640
-    return dict(width=round(w/(right-left),2),height=round(h/(top-bottom),2),
-                offset=round(float(np.hypot(xmid-(left+right)/2,ymid-(bottom+top)/2)),3),
-                fill=round(len(x)/(w*h*180*320),2))
+    if keep.sum()>=.75*len(x):
+        return patch(keep)
+    if not check_extra or keep.sum()<.15*len(x):
+        return
+    # With one flat item on a support, a small accurate patch alongside a
+    # second substantial patch can be a duplicated object. Ignore busy scenes.
+    first=patch(keep)
+    if (first["offset"]>.07 or first["fill"]<.3 or
+            not all(.65<=first[k]<=1.35 for k in ("width","height"))):
+        return
+    yy,xx=np.nonzero(np.asarray(blob)==1)
+    other=region(xx,yy,np.median(xx),np.median(yy),3)
+    if keep.sum()+other.sum()<.93*len(x):
+        return
+    second=patch(other)
+    if (second["offset"]>.12 and second["fill"]>=.3 and
+            all(.65<=second[k]<=2 for k in ("width","height"))):
+        return dict(first,extra=True)
 
 
-def transfer_scale(looks,key,prop,box):
+def transfer_scale(looks,key,prop,box,*,check_extra=False):
     """Use the prop's own guide as a control before judging photographic scale."""
     import colorsys
     color=prop.get("model",{}).get("color","")
@@ -469,16 +493,95 @@ def transfer_scale(looks,key,prop,box):
     if (not control or control["offset"]>.07 or
             not all(.65<=control[k]<=1.15 for k in ("width","height"))):
         return
-    measured=color_footprint(looks/(key+".png"),hue*255,box)
+    measured=color_footprint(looks/(key+".png"),hue*255,box,check_extra=check_extra)
     if measured:
         w,h=measured["width"],measured["height"]
         # Require substantial excess in both dimensions. An isolated color is
-        # evidence to review, never evidence to replace a selected picture.
+        # reason to compare photos. It cannot validate a hand interaction.
         return dict(measured,guide=control,oversize=min(w,h)>=1.35 and max(w,h)>=1.65 and measured["fill"]>=.25)
 
 
+def resting_endpoint(clip):
+    """Return the supported end of a transfer, never the hand-held one."""
+    if clip.get("regrip") or not clip.get("at"):
+        return
+    step={"place":("ending","after"),"take":("opening","before")}.get(clip["op"])
+    if step and clip.get(step[1],{}).get("holders",{}).get(clip["item"])==clip["at"]:
+        return step[0]
+
+
+def scale_candidate(key,clip,row,recipes):
+    """Only consider a measured, supported endpoint with an untouched guide and product."""
+    label=resting_endpoint(clip)
+    observed=row.get("scale",{}).get(label,{})
+    if (not label or "scale_retry" in row or row.get("original",{}).get("near_copy")
+            or not (observed.get("oversize") or observed.get("extra"))):
+        return
+    end="end_"+key
+    name=key if label=="opening" else end
+    if (key in recipes and end in recipes and recipes[name].get("start_from_layout")
+            and not any(recipes[n].get("import_sha256") for n in (key,end))):
+        return label,name
+
+
+def check_resting_sizes(project,runtime,stills,checks,report,render):
+    """Try one different seed in isolation. Keep the original pair unless the match is clear."""
+    import os
+    import shutil
+    from takefive.allowance import LimitReached
+    from takefive.casting import read_json
+    from takefive.finishing import checksum
+    from takefive.production import staging
+    from takefive.script import digest,dump
+    manifest=project/"opening-takes.json"
+    receipts=read_json(manifest)
+    with staging(project) as trial:
+        looks=trial/"looks"
+        looks.mkdir()
+        variants={}
+        for key,(label,name,prop,box) in checks.items():
+            spec=stills["shots"][name]
+            variants[name]=dict(spec,seed=int(digest("transfer",spec["seed"])[:8],16))
+            for ref in [*spec["references"],"end_"+key if name==key else key]:
+                file=ref+".png"
+                shutil.copyfile(project/"looks"/file,looks/file)
+        dump(trial/"opening-frames.json",dict(stills,shots=variants))
+        print("Comparing object size against Blender for",", ".join(variants),flush=True)
+        try:
+            render(trial,runtime,replacements=variants)
+        except LimitReached as error:
+            # Size review is optional. Continue with the existing images and
+            # their visible warnings when the correction allowance runs out.
+            print("Keeping original object photos.",error,flush=True)
+            return
+        attempts=read_json(trial/manifest.name)
+        for key,(label,name,prop,box) in checks.items():
+            row=report[key]
+            original=row["scale"][label]
+            candidate=transfer_scale(looks,name,prop,box,check_extra=True)
+            pair=compare_photos(looks,key)
+            # A duplicate can leave the stand-in exactly on its mark. Judge
+            # a single replacement against the guide, not the leftover patch.
+            tolerance=.05 if original.get("extra") else min(.07,original["offset"]+.01)
+            used=bool(candidate and not candidate.get("extra") and not pair["near_copy"] and candidate["fill"]>=.3
+                      and candidate["offset"]<=tolerance
+                      and all(.75<=candidate[k]<=1.3 for k in ("width","height")))
+            row["scale_retry"]=dict(photo=name,original=original,alternative=candidate,
+                                    used=used,recipe=variants[name],first=receipts[name],second=attempts[name])
+            if used:
+                file=looks/(name+".png")
+                if checksum(file)!=attempts[name]["sha256"]:
+                    raise ValueError(f"Changed object photo during review of {name}")
+                os.replace(file,project/"looks"/file.name)
+                receipts[name]=attempts[name]
+                row["scale"][label]=candidate
+                row["selected"]=pair
+        dump(trial/manifest.name,receipts)
+        os.replace(trial/manifest.name,manifest)
+
+
 def review_transfers(project,runtime,stage,stills,projections,protected,render):
-    """Give one near-duplicate destination a fresh seed. Preserve imports and hand-picked endpoints."""
+    """One optional comparison per transfer. Preserve imports and hand-picked endpoints."""
     from takefive.casting import read_json
     from takefive.script import digest,dump
     report={}
@@ -507,22 +610,40 @@ def review_transfers(project,runtime,stage,stills,projections,protected,render):
         for end,recipe in alternate.items():
             key=end[4:]
             report[key].update(replaced=before[end],recipe=recipe,selected=compare_photos(project/"looks",key))
-    flags=[]
+    checks={}
+    clips={s["id"]:s["physical"] for s in stage["shots"] if s["id"] in report}
     for key,row in report.items():
-        if row["selected"]["near_copy"]:
-            flags.append(dict(shot=key,issue="The opening and ending are almost identical. Check object movement."))
         item=row["item"]
         prop=stage.get("world",{}).get("objects",{}).get(item,{})
         frames=projections[key]["projection"]
         for label,name,frame in (("opening",key,frames[0]),("ending","end_"+key,frames[-1])):
-            result=transfer_scale(project/"looks",name,prop,frame.get("prop_bounds",{}).get(item))
-            if result:
-                row.setdefault("scale",{})[label]=result
-                if result["oversize"]:
-                    issue=(f"Check {item} in the {label} photo. The color patch is {result['width']:.1f} times "
-                           f"the width and {result['height']:.1f} times the height projected by Blender.")
-                    print(key,issue,flush=True)
-                    flags.append(dict(shot=key,issue=issue))
+            box=frame.get("prop_bounds",{}).get(item)
+            single=label==resting_endpoint(clips[key]) and recipes[name].get("start_from_layout")
+            result=transfer_scale(project/"looks",name,prop,box,check_extra=single)
+            if not result:
+                continue
+            row.setdefault("scale",{})[label]=result
+        candidate=scale_candidate(key,clips[key],row,recipes)
+        if candidate and key not in protected:
+            label,name=candidate
+            view=frames[0] if label=="opening" else frames[-1]
+            checks[key]=(label,name,prop,view["prop_bounds"][item])
+    if checks:
+        check_resting_sizes(project,runtime,stills,checks,report,render)
+    flags=[]
+    for key,row in report.items():
+        if row["selected"]["near_copy"]:
+            flags.append(dict(shot=key,issue="The opening and ending are almost identical. Check object movement."))
+        for label,result in row.get("scale",{}).items():
+            if result.get("extra"):
+                issue=f"Check the {label} photo for a possible second {row['item']} away from the Blender mark."
+                print(key,issue,flush=True)
+                flags.append(dict(shot=key,issue=issue))
+            elif result["oversize"]:
+                issue=(f"Check {row['item']} in the {label} photo. The color patch is {result['width']:.1f} times "
+                       f"the width and {result['height']:.1f} times the height projected by Blender.")
+                print(key,issue,flush=True)
+                flags.append(dict(shot=key,issue=issue))
     if report:
         dump(project/"transfer-review.json",report)
     return flags
