@@ -242,7 +242,7 @@ def continuity(shot,frames,picture,take,world):
             picture["references"].append("prop_"+tag(name))
             picture["prompt"]+=f" Image {len(picture['references'])} gives its design. Keep the scale from image 1."
         if all(name in f.get("visible_props",{}) for f in frames):
-            line.append(f"The {prop['color']} {name} stays {pose}.")
+            line.append(f"The {name}, {prop['appearance']}, stays {pose}.")
         break
     if line:
         for field in ("prompt","speech_retry"):
@@ -625,7 +625,9 @@ def dress(stage,stills,motion,projections):
                 "Edit the real close-up in image 1 to the final hand position in image 2. "
                 f"{end} Preserve object shape, size, color, the actual surface, skin tone and camera. "
                 "No additional objects or hands, no text. Live action.")
-            final["prompt"] += " ".join(f" Keep the {n} {world['objects'][n]['color']}." for n in entries)
+            # The palette swatch may be the color of a logo, trim or a secondary material.
+            for n in entries:
+                final["prompt"] += f" Keep the {n} unchanged ({world['objects'][n]['appearance']})."
             if c["op"] in ("open","close"):
                 item=c["item"]
                 prop=world["objects"][item]

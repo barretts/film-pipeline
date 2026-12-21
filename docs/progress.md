@@ -118,6 +118,8 @@
 
 - **Stage the moment before a pickup.** A shelf-to-till paraphrase produced a first picture with a hand already holding the drink. The rehearsal put the wrist 31 cm away. The photo and video directions now use the actual wrist, side, projected gap and scheduled contact. A close grip, regrip or overlapping projection keeps its original instructions. In the recast store rehearsal the measured gaps are 310, 1 and 0 mm from opening through lift. All 340 tests passed.
 
+- **Prop finish.** In Last Stop, “slim silver aluminum cylinder with teal branding” became “keep the can teal” on the last photo of the scan. Preserve the full material and accent description in the closing picture and during dialogue. The regression failed before this change. 341 tests pass. [Original scan](../TakeFive/work/editable/p2-view-scan.jpg) and [approved tap](../TakeFive/work/editable/p2-view-tap.jpg).
+
 </details>
 
 ## December 20, 2026 · Editable production plan

@@ -11,6 +11,24 @@ from steering import production_stage,episode
 
 
 class VisualReview(unittest.TestCase):
+    def test_scan_end_retains_the_material_and_accent_color_from_the_opening(self):
+        clip=dict(actor="Pat",op="aim",item="tool",target="drink",at="desk")
+        def product(appearance,color):
+            return dict(appearance=appearance,color=color,use="handheld",model=dict(size=[.07,.07,.13]))
+        props=dict(tool=product("black scanner with red lens","black"),
+                   drink=product("silver cylinder with teal branding","teal"))
+        shot=dict(id="a",physical=clip,props=list(props),camera=dict(view="insert"),set="shop")
+        stage=dict(world=dict(objects=props,room=dict(fixtures={})),shots=[shot],
+                   cast={"Pat":dict(description="Clerk")})
+        first,last={},dict(references=["a","blocking_end_a"])
+        frame=dict(objects=dict(tool=[.3,.6,1],drink=[.7,.6,1]))
+        physical_photos.dress(stage,dict(shots=dict(a=first,end_a=last)),dict(shots=dict(a={})),
+                              {"a":dict(projection=[frame]*3)})
+        for product_spec in props.values():
+            for photo in first,last:
+                self.assertIn(product_spec["appearance"],photo["prompt"])
+        self.assertNotIn("Keep the drink teal",last["prompt"])
+
     def test_delayed_pickup_preserves_the_visible_gap_and_the_correct_hand(self):
         clip=dict(op="take",item="parcel",at="desk",before=dict(holders={"parcel":"desk"}))
         frame=dict(pickup=dict(hand="R",gap_m=.31,wrist=[.82,.69,1.4]),objects={"parcel":[.4,.51,1.5]})
