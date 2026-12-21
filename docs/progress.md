@@ -64,6 +64,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **G3 · Foreground.** A low counter in a close shot was disappearing from the description even though its top projected into frame. Dialogue now gets the visible fixture’s finish from the same room, with coverage limited by the projection. The [next rehearsal](../TakeFive/Projects/afterimage/e02/cut-01/rehearsal.mp4) retained the exact room, both marks, the envelope with Mara and six reference hashes. The camera sees the cream surface in five of the six speech views. All 317 tests passed. Actual photography remains a separate check.
 
+- **G2, G5 · Sound timing.** Movie review checks the two shop bells, scan and payment tones at their scheduled samples in the decoded soundtrack. In the drawing trial all four matches were above 0.99. Extensions now retain earlier cues and shift new cues by the exact retained frame count. All 318 tests passed, including a quarter-second timing error and an encoded extension.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.

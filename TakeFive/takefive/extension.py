@@ -101,6 +101,12 @@ def prepend(base, project, previous):
     shutil.copytree(cut/"voices",project/"voices",dirs_exist_ok=True)
     events = read_json(previous/"dialogue.json")
     events.extend({**e,"at_sample":e["at_sample"]+frames*FRAME} for e in read_json(project/"dialogue.json"))
+    effects = read_json(previous/"effects.json") if (previous/"effects.json").is_file() else []
+    if (project/"effects.json").is_file():
+        for cue in read_json(project/"effects.json"):
+            if cue.get("at_sample") is not None:
+                cue["at_sample"] += frames*FRAME
+            effects.append(cue)
     with wave.open(str(project/"joined.wav"),"wb") as output:
         output.setparams((1,2,RATE,0,"NONE",""))
         parts = []
@@ -118,6 +124,7 @@ def prepend(base, project, previous):
     dump(project/"scene.json",scene)
     dump(project/"render.json",spec)
     dump(project/"dialogue.json",events)
+    dump(project/"effects.json",effects)
     dump(project/"extension.json",{"version":previous.name,"film_sha256":receipt["sha256"],"retained_openings":retained,
                                     "retained_shots":names,"retained_frames":frames,"room_tone_blend_samples":blended})
     write_shot_list(project, all_names, timing["lengths"])

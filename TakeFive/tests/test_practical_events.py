@@ -62,3 +62,15 @@ class SoundEvents(unittest.TestCase):
         del self.shots[0]["sfx_time"]
         with self.assertRaisesRegex(ValueError,"unknown sound"):
             self.run_mix()
+
+    def test_tones_are_checked_at_the_declared_sample(self):
+        from takefive.review import effect_matches
+        events,wave=self.run_mix()
+        report=effect_matches(events,wave)
+        self.assertEqual([row["event"] for row in report],["entry","read","paid"])
+        self.assertTrue(all(row["waveform_match"]>.9 for row in report),report)
+        shifted=[{**row,"at_sample":row["at_sample"]+audio.RATE//4} for row in events]
+        self.assertTrue(all(row["waveform_match"]<.45 for row in effect_matches(shifted,wave)))
+        self.assertEqual(effect_matches(events,np.zeros_like(wave))[0]["waveform_match"],0.)
+        for cue in (dict(shot="x",cue="import",at_sample=0),dict(shot="x",cue="shopbell",at_sample=None)):
+            self.assertIsNone(effect_matches([cue],wave)[0]["waveform_match"])

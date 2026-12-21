@@ -58,6 +58,35 @@ def track(path, samples):
     return signal
 
 
+def effect_matches(events,decoded):
+    """Measure known tones at their exact sample, with no search for a better offset."""
+    from .story_audio import practical
+    starts=sorted({row["at_sample"] for row in events if row.get("at_sample") is not None})
+    report=[]
+    for cue in events:
+        start=cue.get("at_sample")
+        match=None
+        if start is not None and cue["cue"] in ("shopbell","scanner","approved"):
+            if not 0<=start<len(decoded):
+                raise ValueError(f'{cue["shot"]} sound falls outside the finished movie')
+            # Use only the audible window of this reproducible effect. Other library
+            # sounds use random textures or a user recording and have no such template.
+            # A bell can decay into a second cue. Measure only up to that cue.
+            stop=next((time for time in starts if time>start),len(decoded))
+            reference=np.zeros(min(2*RATE,min(stop,len(decoded))-start))
+            practical(reference,cue,0,len(reference),None,offset=0)
+            active=np.flatnonzero(abs(reference)>1e-5)
+            if len(active) and active[-1]>=RATE//100:
+                reference=reference[:active[-1]+1]
+                part=decoded[start:start+len(reference)]
+                power=math.sqrt(float(np.sum(reference**2)*np.sum(part**2)))
+                match=round(float(np.sum(reference*part))/power,4) if power else 0.
+        report.append(dict(shot=cue["shot"],cue=cue["cue"],event=cue.get("event"),
+                           seconds=round(start/RATE,4) if start is not None else None,
+                           waveform_match=match))
+    return report
+
+
 def check_dialogue(project, scene, timing, decoded, *, stems=None):
     """Check the guide routing and find missing or displaced speech in the decoded mix."""
     events = read_json(project / "dialogue.json")
@@ -426,6 +455,10 @@ def review(path, include_costs=False, prop=None):
     check_timestamps(path, timing["frames"])
     decoded, warnings = decode(path)
     result = check_dialogue(project, scene, timing, decoded,stems=cut if "cut_shifts" in spec else None)
+    if (project/"effects.json").is_file():
+        events=read_json(project/"effects.json")
+        if events:
+            result["effects"]=effect_matches(events,decoded)
     if prop:
         result["prop"] = prop_cuts(project,scene,timing,state,prop)
     if include_costs:

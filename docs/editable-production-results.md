@@ -39,6 +39,8 @@ In the drawing trial the Blender can was 13 cm high and upright. A close product
 
 The local visual reviewer misclassified known sideways cans. Its uncertainty flags are prompts for inspection. Local speech recognition, movement and alignment measurements are supporting evidence. A lag estimate derived from mouth opening and speech amplitude is noisy, particularly on short lines.
 
+The movie review also measures the bell, scanner and payment chirp in the decoded soundtrack at the scheduled sample. A waveform match close to 1 indicates the tone landed on time. A missing value means the effect has no reproducible template, no exact time or too little isolated sound to measure. Watch the picture at the same instant to check what caused the sound. An extended episode carries both sections' cues on one timeline.
+
 ## Afterimage
 
 Silver Street Photo is a continuous exchange at a cream counter. Theo Park and Mara Vale are the same two people through the story. The bright red envelope changes hands. The first short took no manual intervention after launch. A local speech recognizer dropped a brief “I” before “buried” on the mixed soundtrack. The dry line and the exported voice track match. Timing measurements estimate shifts from lip opening and audio energy. They do not establish phoneme alignment.

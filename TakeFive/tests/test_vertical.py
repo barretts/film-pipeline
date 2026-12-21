@@ -105,7 +105,12 @@ class VerticalEditTests(unittest.TestCase):
                                                    "references":refs,"seconds":21.5},
                                               "end_s1":{"sha256":checksum(last),"references":refs,"seconds":15.5}})
             dump(second/"opening-takes.json",{"s2":{"seconds":12.5}})
+            dump(first/"effects.json",[dict(shot="s1",cue="shopbell",at_sample=90)])
+            dump(second/"effects.json",[dict(shot="s2",cue="scanner",at_sample=0),
+                                        dict(shot="s2",cue="door",at_sample=None)])
             prepend(prefix(first,90,160),second,first)
+            self.assertEqual([e["at_sample"] for e in read_json(second/"effects.json")],[90,48000,None])
+            self.assertEqual(read_json(first/"effects.json")[0]["at_sample"],90)
             self.assertEqual(list(read_json(second/"opening-takes.json")),["s2"])
             self.assertEqual(checksum(second/"looks"/last.name),checksum(last))
             self.assertEqual(read_json(second/"extension.json")["retained_openings"]["end_s1"],
