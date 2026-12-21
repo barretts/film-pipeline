@@ -199,14 +199,19 @@ def transfer_distance(shot,frames):
     return round(dist(points[0][:2],points[1][:2]),4)
 
 
-def compare_photos(looks,key):
-    """Detect a copied photograph. A different photograph alone cannot verify the action."""
+def photo_difference(opening,ending):
+    """Absolute RGB difference at a common size, one value per pixel."""
     import numpy as np
     from PIL import Image
-    def image(name):
-        with Image.open(looks/(name+".png")) as im:
+    def image(path):
+        with Image.open(path) as im:
             return np.asarray(im.convert("RGB").resize((180,320)),dtype=np.float32)
-    diff=np.abs(image(key)-image("end_"+key)).mean(axis=2)
+    return np.abs(image(opening)-image(ending)).mean(axis=2)
+
+
+def compare_photos(looks,key):
+    """Detect a copied photograph. A different photograph alone cannot verify the action."""
+    diff=photo_difference(looks/(key+".png"),looks/("end_"+key+".png"))
     changed=float((diff>30).mean())
     # The shelf failure moved only the fingers (4.37% of the crop) and left the can in place.
     return dict(changed_area=round(changed,5),near_copy=changed<.05)

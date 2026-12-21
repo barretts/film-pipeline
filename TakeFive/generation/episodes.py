@@ -677,6 +677,10 @@ def produce(story, args):
                         for field in ("ending","ending_prompt"):
                             protected.update(args.project_edits.get(field,{}))
                     watch.extend(review_transfers(project,runtime,stage,stills,projections,protected,opening_frames.render))
+                if saved:
+                    for warning in project_edits.endpoint_warnings(project):
+                        print("Check",warning["shot"],warning["issue"],flush=True)
+                        watch.append(warning)
             freeze(project,plan,assets)
             reuse.check_openings(project,baseline)
             library_action(args,project)

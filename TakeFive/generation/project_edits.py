@@ -293,6 +293,43 @@ def apply_pictures(project, args, stills, motion):
             shutil.copyfile(source,project/"looks"/(image+".png"))
 
 
+def endpoint_warnings(project, source=None):
+    """Advise on imported pairs in a locked view. Keep the user's selections intact."""
+    recipes = project/"opening-frames.json"
+    if not recipes.is_file() or not (project/"motion.json").is_file():
+        return []
+    stills = read_json(recipes)["shots"]
+    if not any(photo.get("import_sha256") for photo in stills.values()):
+        return []
+    from physical_photos import photo_difference
+    issues = []
+    for name,take in read_json(project/"motion.json")["shots"].items():
+        keys = (name,"end_"+name)
+        if not take.get("locked_camera") or any(k not in stills for k in keys):
+            continue
+        if not any(stills[k].get("import_sha256") for k in keys):
+            continue
+        images = []
+        preview = False
+        for k in keys:
+            path = project/"looks"/(k+".png")
+            if source and not path.is_file() and not stills[k].get("import_sha256"):
+                path = source/"looks"/path.name
+                preview = True
+            if path.is_file():
+                images.append(path)
+        if len(images)!=2:
+            continue
+        diff = photo_difference(*images)
+        # A hand crossing a large area is normal. Only flag a broad, strong change.
+        if float(diff.mean())>=60 and float((diff>30).mean())>=.65:
+            message = "Possible jump in a locked shot. Check the framing and lighting of both photos in Picture."
+            if preview:
+                message += " Compared with the previous photo until its replacement renders."
+            issues.append(dict(shot=name,issue=message))
+    return issues
+
+
 def forecast(project, source):
     rows = read_json(project/"changes.json")["shots"]
     run = read_json(source/"run.json") if (source/"run.json").is_file() else {}
@@ -305,7 +342,10 @@ def forecast(project, source):
             times[name] = n
     count = len(rows)
     estimate = sum(times[n] for n in affected) if all(n in times for n in affected) else None
-    details = dict(shots=rows,possible_motion=affected,prior_motion_seconds=estimate,
+    warnings = endpoint_warnings(project,source)
+    for warning in warnings:
+        print("Check",warning["shot"],warning["issue"],flush=True)
+    details = dict(shots=rows,possible_motion=affected,prior_motion_seconds=estimate,photo_warnings=warnings,
                    baseline=source.name,previous_render_seconds=run.get("seconds_to_render"))
     dump(project/"forecast.json",details)
     print(f"Motion to check: {len(affected)} of {count} shots",flush=True)

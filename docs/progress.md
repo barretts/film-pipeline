@@ -54,6 +54,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **Handoffs and protected edits** · A fresh [dressing room script](../TakeFive/examples/last-curtain/01.txt) stopped in Blender when a key snapped to the actor’s hip. The [rehearsal](../TakeFive/Projects/last-curtain/e01/cut-01/rehearsal.mp4) now measures both hands at the same point 1.27 m above the floor on frame 87. Closing the fingers on an already held prop keeps ownership. The library trial rejected a dialogue edit against shot 2 and explained how to release it. Its original movie stayed intact and a fresh director folder had no edits. In the store, moving a shelf 8 cm shifted the pickup mark and hand 8 cm too. Reverting recovered the original frame and mix checksums. All 313 tests passed.
 
+- **E8 · Imported photos.** Checked a deliberately incompatible pair in `photo-trial/e01`. Forecast warned about the locked view in `ea44c2d9ed4e9942` before video. A pair taken from the same library shot cleared it in `63fc84ff9aaaa717` with both file hashes intact. The warning compares broad pixel changes and can also fire on a large lighting change. It never replaces the selected images. All 315 tests and the Studio JavaScript syntax check passed. Verification against the actual motion request follows separately.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.

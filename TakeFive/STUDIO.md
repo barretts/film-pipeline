@@ -28,6 +28,8 @@ New productions shoot from one side with a little upward or downward tilt and a 
 
 Compare the staged guide and photograph under **Picture** before spending time on an uncertain shot. Use the nearby hand and other items to check the object's scale. The camera report measures projection in Blender. The generated photograph can still change the pose, size or angle.
 
+For a replacement PNG, choose **Forecast**. A large change across most of a locked view triggers a possible jump warning. If the other photo has yet to render, the comparison uses its previous version when available. Studio checks the finished pair again before animation. A light turning on can trigger the same warning. Your selected photos stay in place.
+
 ## Change the work you already have
 
 Each **Save** stores that control in the current folder. Look under **Saved edits** to revert an individual choice. Changes made to `source.txt` are read when you run the director again. Editing controls use the existing performance and set.

@@ -579,6 +579,9 @@ function showForecast(f){
  body.append(el('p',f.possible_motion.length+' of '+Object.keys(f.shots).length+' shots may need motion. '+
   (f.prior_motion_seconds!=null?'Their previous generation took '+f.prior_motion_seconds.toFixed(1)+' seconds. ':'Prior motion time is unavailable. ')+
   'Cached shots can finish sooner. Each affected shot renders as a whole.'))
+ for(const warning of f.photo_warnings||[]){
+  body.append(el('p','Check '+warning.shot+' · '+warning.issue,'warn'))
+ }
  for(const [id,row] of Object.entries(f.shots)){
   const reasons=Array.isArray(row.why)?row.why.join(', '):row.why
   body.append(el('p',[id,row.action,reasons].filter(Boolean).join('   ·   ')))

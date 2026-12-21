@@ -123,3 +123,47 @@ class EditTests(unittest.TestCase):
         estimate = edits.forecast(self.rev,self.rev)
         self.assertEqual(estimate["possible_motion"],["shot003"])
         self.assertIsNone(estimate["prior_motion_seconds"])
+
+    def test_locked_photo_jump_warns_without_replacing_either_import(self):
+        from PIL import Image
+        a,b = self.base/"a.png",self.base/"b.png"
+        Image.new("RGB",(180,320),"navy").save(a)
+        Image.new("RGB",(360,640),"white").save(b)
+        args = self.change(opening=["hall="+str(a)],ending=["hall="+str(b)],
+                           photo_prompt=["hall=Dark walls."],ending_prompt=["hall=Door opens."])
+        stills = {"shots":{"shot001":{"prompt":"Hall."},"end_shot001":{"prompt":"Exit."}}}
+        motion = {"shots":{"shot001":{"locked_camera":True}}}
+        (self.rev/"looks").mkdir()
+        edits.apply_pictures(self.rev,args,stills,motion)
+        dump(self.rev/"changes.json",{"shots":{"shot001":{"action":"check render cache"}}})
+        dump(self.rev/"opening-frames.json",stills)
+        dump(self.rev/"motion.json",motion)
+        estimate = edits.forecast(self.rev,self.rev)
+        self.assertEqual([w["shot"] for w in estimate["photo_warnings"]],["shot001"])
+        self.assertIn("Possible jump",estimate["photo_warnings"][0]["issue"])
+        self.assertIn("Dark walls.",stills["shots"]["shot001"]["prompt"])
+        self.assertIn("Door opens.",stills["shots"]["end_shot001"]["prompt"])
+        for name,path in (("shot001",a),("end_shot001",b)):
+            self.assertEqual(stills["shots"][name]["import_sha256"],checksum(path))
+            self.assertEqual(checksum(self.rev/"looks"/(name+".png")),checksum(path))
+        motion["shots"]["shot001"]["locked_camera"]=False
+        dump(self.rev/"motion.json",motion)
+        self.assertEqual(edits.endpoint_warnings(self.rev),[])
+
+    def test_estimated_partner_rechecked_when_the_actual_photo_arrives(self):
+        from PIL import Image
+        baseline = self.base/"prior"
+        (baseline/"looks").mkdir(parents=True)
+        (self.rev/"looks").mkdir()
+        Image.new("RGB",(120,200),"white").save(baseline/"looks"/"shot001.png")
+        end = self.rev/"looks"/"end_shot001.png"
+        image = Image.new("RGB",(120,200),"black")
+        image.save(end)
+        dump(self.rev/"motion.json",{"shots":{"shot001":{"locked_camera":True}}})
+        dump(self.rev/"opening-frames.json",{"shots":{"shot001":{},"end_shot001":{"import_sha256":checksum(end)}}})
+        self.assertEqual(edits.endpoint_warnings(self.rev),[])
+        self.assertIn("previous photo",edits.endpoint_warnings(self.rev,baseline)[0]["issue"])
+        image.paste("white",(5,5,65,105))
+        image.save(self.rev/"looks"/"shot001.png")
+        self.assertEqual(edits.endpoint_warnings(self.rev,baseline),[])
+        self.assertEqual(edits.endpoint_warnings(self.rev),[])
