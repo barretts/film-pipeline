@@ -612,7 +612,7 @@ def produce(story, args):
         direction.update(engine=plan["engine"],guided_quality=plan["guided_quality"])
         if args.through!="plan":
             from takefive import prop_photos
-            prop_photos.render(project,plan)
+            prop_photos.render(project,plan,stage.get("world",{}).get("objects",{}),stills["shots"])
             match_blocking(project,stage,stills,notes,direction,equivalents,projections)
             if stage.get("world"):
                 from physical_photos import dress

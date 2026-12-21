@@ -382,6 +382,12 @@ def design(producer,units,cast,events,previous=None,marks=None):
                      "Do not invent contents. A hinged lid always uses a built moving model.")
         inputs = dict(material=writing(units),forms=FORMS,colors=COLORS,responses=SOUNDS,
                       allowed_assets=offers,stations=list(stations),cast=people,required=objects)
+        choices = sorted({key for options in offers.values() for key in options if key!="build"})
+        if choices:
+            inputs["library"] = {key:{field:library.prop(key)[field] for field in ("name","tags","size_cm")}
+                                 for key in choices}
+            prompt+=(" Library dimensions are width, depth and height in cm. Describe the chosen model "
+                     "as it is. If the script needs a different shape, scale or detail, select build.")
         result["objects"] = producer.ask("props",prompt,inputs,record(**specs),tokens=2050)
         for name,spec in result["objects"].items():
             start=first_support(name,events)

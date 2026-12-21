@@ -567,14 +567,24 @@ def exit_grip(key,clip,frames,subject,prop,final,take,destination):
     return True
 
 
-def dress(stage,stills,motion,projections):
-    from takefive.choreography import DISPLAYS
-    from takefive.script import digest
-    world = stage["world"]
-    photos = stills["shots"]
-    entrances={}
+def product_references(world,photos):
+    """Keep the selected mesh authoritative in both the product still and the action."""
+    from takefive.prop_photos import catalog, model_reference
+    objects = dict(world["objects"])
     for name,spec in world["objects"].items():
         key = "prop_"+tag(name)
+        model = spec["model"]
+        if model.get("asset"):
+            title = catalog().prop(model["asset"])["name"]
+            label = f"{spec['color']} {title}, matching the supplied object's silhouette and details"
+            objects[name] = dict(spec,appearance=label)
+            if key in photos:
+                photos[key].update(references=[model_reference(model)],prompt=(
+                    f"Realistic product photo of the single {name} in image 1. {label}. "
+                    "Preserve the exact shape, thin edges, component count, proportions, relative colors "
+                    "and viewpoint. Replace only the simple materials with photoreal textures. "
+                    "Soft studio lighting, plain neutral backdrop. No hands, lettering or extra items."))
+            continue
         if key in photos:
             photos[key]["prompt"] = (
                 f"Realistic product photo of ONE {name}, {spec['appearance']}. {spec['color']} "
@@ -582,6 +592,15 @@ def dress(stage,stills,motion,projections):
                 "a plain studio background. No hands or people. No typography or brand lettering.")
             if "lid_angle" in spec["model"]:
                 photos[key]["prompt"]+=" "+cover_state(name,spec,False)
+    return dict(world,objects=objects)
+
+
+def dress(stage,stills,motion,projections):
+    from takefive.choreography import DISPLAYS
+    from takefive.script import digest
+    photos = stills["shots"]
+    world = product_references(stage["world"],photos)
+    entrances={}
     for shot in stage["shots"]:
         key,c = shot["id"],shot["physical"]
         take = motion["shots"][key]

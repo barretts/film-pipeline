@@ -12,6 +12,36 @@ from takefive.casting import read_json
 
 
 class ContinuityTests(unittest.TestCase):
+    def test_prose_prop_photos_use_actual_mesh_and_leave_the_directors_text_intact(self):
+        from takefive.prop_library import catalog
+        from takefive.prop_photos import product_views, reference
+        model = catalog().model("hotel_key")
+        prop = dict(model=model,appearance="brass cylinder",color="gold")
+        objects = {"Brass Key":prop}
+        shots = {"prop_brass-key":dict(references=[],prompt="uncontrolled")}
+        expected = reference({},model)
+        views = product_views({"shots":[]},objects,shots)
+        result = photos.product_references(dict(objects=objects),shots)
+        self.assertEqual(list(views),[expected])
+        self.assertEqual(shots["prop_brass-key"]["references"],[expected])
+        self.assertIn("Hotel key and fob",shots["prop_brass-key"]["prompt"])
+        self.assertNotIn("cylinder",result["objects"]["Brass Key"]["appearance"])
+        self.assertEqual(prop["appearance"],"brass cylinder")
+        smaller = dict(prop,model=dict(model,scale=[.5]*3))
+        self.assertNotIn(expected,product_views({"shots":[]},{"Brass Key":smaller},shots))
+
+    def test_keep_series_photographs_and_procedural_objects(self):
+        from takefive.prop_library import catalog
+        from takefive.prop_photos import product_views
+        objects = {"Key":dict(model=catalog().model("key"),color="gold"),
+                   "Can":dict(model={},appearance="slim can",color="teal")}
+        photoset = {"prop_can":dict(references=[])}
+        self.assertEqual(product_views({"shots":[]},objects,photoset),{})
+        photos.product_references(dict(objects=objects),photoset)
+        self.assertNotIn("prop_key",photoset)
+        self.assertIn("slim can",photoset["prop_can"]["prompt"])
+        self.assertEqual(photoset["prop_can"]["references"],[])
+
     def test_handoff_and_tightening_a_grip_never_describe_another_pickup(self):
         clip=dict(actor="Ira",op="give",item="token",target="Lee",action="hands it over")
         start,move,end=photos.direction(clip,{})

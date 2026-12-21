@@ -140,6 +140,8 @@
 
 - **Keep the first word audible.** Whisper dropped the first “I” of “I stood” and “I sent” in the first long film. The same problem occurred in isolated synthesis on two English voices. Changing the case in the input to Kokoro alone restored the vowel and all five tested phrases including “I watched” and “I thought.” The [complete lines](../TakeFive/work/editable/pronounce-full-lines.log) and [onset checks](../TakeFive/work/editable/speech-study.log) were run locally. Scripts, captions and uploaded recordings remain unchanged. Studio auditions and final reads use the same pronunciation and cache. All 353 tests passed.
 
+- **Keep a selected prop recognizable.** The first dressing-room cut turned a flat key into a brass tube because the prose product photo ignored the chosen mesh. The director now sees library names, tags and dimensions. The photo stage uses the exact model revision and scale. The [actual key reference](../TakeFive/output/series/last-curtain/e01/7deb8b890ab7bf2a/looks/model_7dd7c595be1d0f251e.png) shows the key, split ring and red fob. The [forecast](../TakeFive/output/series/last-curtain/e01/7deb8b890ab7bf2a/forecast.json) isolates the two action shots. 355 tests passed.
+
 </details>
 
 ## December 20, 2026 · Editable production plan

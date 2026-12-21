@@ -15,11 +15,14 @@ from .script import binary, digest, dump, ROOT, WORK
 STUDIO = ROOT/"steering"/"product_view.py"
 
 
+def model_reference(spec):
+    return "model_"+digest("product-view-1",spec["asset"],spec["revision"],spec["scale"])[:18]
+
+
 def reference(prop, pose):
     key = pose["asset"]
     spec = model(prop,key)
-    revision = pose.get("revision",spec["revision"])
-    return "model_"+digest("product-view-1",key,revision,spec["scale"])[:18]
+    return model_reference(dict(spec,revision=pose.get("revision",spec["revision"])))
 
 
 def photo(name, prop, pose):
@@ -49,9 +52,20 @@ def inventory(plan):
                 yield name,plan["state"]["props"][name],obj[phase]
 
 
-def render(project, plan):
+def product_views(plan, objects, photos):
     views = {reference(prop,pose):dict(asset=pose["asset"],scale=model(prop,pose["asset"])["scale"])
              for _,prop,pose in inventory(plan)}
+    # A prose scene carries its mesh in the shared world, not on each shot.
+    # Previously photographed props inherit their approved picture from the series.
+    for name,obj in objects.items():
+        spec = obj["model"]
+        if spec.get("asset") and "prop_"+tag(name) in photos:
+            views[model_reference(spec)] = dict(asset=spec["asset"],scale=spec["scale"])
+    return views
+
+
+def render(project, plan, objects=None, photos=None):
+    views = product_views(plan,objects or {},photos or {})
     if not views:
         return
     cache = WORK/"product-views"
@@ -61,6 +75,9 @@ def render(project, plan):
         path = cache/(key+".png")
         sha = cache/(key+".sha256")
         if not (path.is_file() and sha.is_file() and checksum(path)==sha.read_text("ascii")):
+            current = catalog().prop(spec["asset"])
+            if key!=model_reference(dict(spec,revision=current["revision"])):
+                raise ValueError(f"Missing original Blender model for {current['name']}. Restore its product view or select the new asset.")
             pending[key] = spec
     if pending:
         print("Photographing",len(pending),"Blender models on CPU.",flush=True)
