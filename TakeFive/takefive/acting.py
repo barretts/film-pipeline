@@ -22,6 +22,30 @@ def offset(xy,yaw,x,y,z):
     return [xy[0]+x*cos(yaw)-y*sin(yaw),xy[1]+x*sin(yaw)+y*cos(yaw),z]
 
 
+def eyeline(people,name,shots,index,phase):
+    """The partner sets attention throughout a conversation, across every camera cut."""
+    if len(people)!=2:
+        return 0.
+    def speaking(i):
+        return 0<=i<len(shots) and shots[i]["physical"]["op"]=="say"
+    weight=1. if speaking(index) else 0.
+    if not weight:
+        if speaking(index-1):
+            weight=1.-ease(phase,0.,.21)
+        if speaking(index+1):
+            weight+=ease(phase,.79,1.)
+    if not weight:
+        return 0.
+    actor=people[name]
+    partner=next(p for k,p in people.items() if k!=name)
+    dx,dy=(a-b for a,b in zip(partner["xy"],actor["xy"]))
+    if dx*dx+dy*dy<.04:
+        return 0.
+    delta=turn(actor["yaw"],atan2(dy,dx),1.)-actor["yaw"]
+    # Preserve a deliberate turn away. Head motion alone cannot face someone behind us.
+    return delta*weight if abs(delta)<1.1 else 0.
+
+
 def standing(mark,fixtures):
     if "facing" in mark:
         return mark["facing"]

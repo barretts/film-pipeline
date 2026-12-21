@@ -1,0 +1,69 @@
+# Editable production trials
+
+[Studio guide](../TakeFive/STUDIO.md) · [Plan](editable-production-plan.md) · [Acceptance checks](editable-production-checks.md) · [Work log](progress.md)
+
+These results are from the local installation on 21 December 2026. The links to Projects, work and output open local files outside Git. Use the film to judge the story. The rehearsal shows the intended performance. A clear rehearsal can still produce a poor take.
+
+## Reproduce a first cut
+
+Use PowerShell in `F:\film-pipeline\TakeFive`. The local profile uses Gemma 4 26B A4B for text direction, Blender, FLUX.2 Klein for photos, local speech, and MiniMax H3 with its own lip sync. Qwen3-VL checks images locally. All these trials used 360 × 640 preview pictures at 24 frames per second and 48 kHz audio. No API fees were incurred. Live paid direction remains untested on this material.
+
+~~~powershell
+.\Open-Studio.cmd
+~~~
+
+For the same workflow in the terminal, choose one of the inputs below. Running a new story creates a numbered folder. An identical request can reuse earlier direction and media. Keep the folder reported by the command. Add `--through guides` or `--through frames` to pause before photos or video. Resume from the selected folder with `--project <folder> --render-changes`. Rebuilding with changed renderer code is a separate test.
+
+~~~powershell
+.\Make-Episode.cmd --editable .\examples\pump-four\01.txt --series pump-four-store --preview --director-model local --floor-plan .\examples\pump-four\store.layout.json
+.\Make-Episode.cmd --editable .\examples\pump-four\01.txt --series pumps-at-sunset --preview --director-model local
+.\Make-Episode.cmd --editable .\examples\alternate-stop\01.txt --series last-stop-test --preview --director-model local
+.\Make-Episode.cmd --editable .\examples\overdue\01.txt --series overdue --preview --director-model local
+~~~
+
+[Pump Four script](../TakeFive/examples/pump-four/01.txt) · [Paraphrase](../TakeFive/examples/alternate-stop/01.txt) · [Reusable layout](../TakeFive/examples/pump-four/store.layout.json) · [Local sketch editor](../TakeFive/Layouts/Pump-Four/layout.html)
+
+The 7.6 × 4.75 m footprint is an estimate. The red arrow on the original drawing indicates the way to the restroom. The layout file captures the interpretation with a diagonal counter. To try automatic interpretation instead, attach the original drawing and note the arrow's meaning. The drawing-only trial missed a small fixture and misread one label.
+
+## What failed in earlier cuts
+
+| Test and retained first evidence | Duration | Measured GPU Wh | Viewing result |
+|---|---:|---:|---|
+| [R1 original prose](../TakeFive/output/series/pumps-at-sunset/e01/9fcad17dcb8eaa1c/film.mp4) | 26.46 s | 33.318 | The speaker assignment and scanner direction failed. |
+| [R1 later trial](../TakeFive/output/series/pumps-at-sunset/e01/b8e39b27b92cb765/film.mp4) | 26.46 s | 32.140 | Improved dialogue and payment. Exit direction and location failed. |
+| [Drawing, before the camera change](../TakeFive/output/series/pump-four-drawing/e01/ada767f24fdc0b21/film.mp4) | 25.08 s | 14.186 | Five of nine clips reused. Correct words, weak object continuity. The drink grows and lies on its side during checkout. |
+| [R2 The Overdue Book](../TakeFive/output/series/overdue/e01/046ea5a677bf5ff5/film.mp4) | 11.63 s | 17.132 | Unprepared [library script](../TakeFive/examples/overdue/01.txt). The stamp reaches the book and leaves a red mark. Its shape changes during the action, and the tabletop shifts during the opening. |
+| [R3 early Afterimage](../TakeFive/output/series/afterimage/e01/4014c0483078796b/film.mp4) | 24.33 s | 30.516 | Both actors and the five lines are clear. A window and the envelope's location contradict the script. |
+
+In the drawing trial the Blender can was 13 cm high and upright. A close product reference and a near-vertical view gave the photo model conflicting scale and orientation cues. See the [comparison](../TakeFive/work/editable/can-height-compare.jpg). The revised shelf photo uses nearby products for scale. Cameras look down or up from one side. The scanner view in the [angled rehearsal](../TakeFive/output/series/pump-four-store/e01/d0a0e5c1bb11fda4/blocking/preview.mp4) has 30.43° of pitch.
+
+The local visual reviewer misclassified known sideways cans. Its uncertainty flags are prompts for inspection. Local speech recognition, movement and alignment measurements are supporting evidence. A lag estimate derived from mouth opening and speech amplitude is noisy, particularly on short lines.
+
+## Editing and recovery
+
+| Check | Verified result |
+|---|---|
+| E3, E4, E9, E11 | On [The Deposit](../TakeFive/output/series/bakery-camera-check/e01/7d943b075c9f1678/film.mp4), changing the acting direction replaced shot 2. A saved Blender lens change replaced shot 1. A longer recording extended the film 11 frames and replaced shot 3. A chime and crop reused all three clips. The source movie SHA-256 still begins `7418f507`. |
+| E10 | A [five-frame cut shift](../TakeFive/output/series/bakery-slip/e01/103d08db53c8e654/film.mp4) kept all three clips and the original audio mix. A 12-frame request identified four missing frames before rendering. |
+| F1–F3 | New direction in `folder-trial/e01/cut-02` started clean. A subsequent overwrite of that disposable folder removed its 47 mm lens edit and acting note. It kept the script, changed the production ID, and left all ten checksums in cut 01 intact. |
+| R5 | [Resumed film](../TakeFive/Projects/resume-trial/e01/cut-01/film.mp4). The first attempt submitted shot 2 only, stopping before shot 3. Resuming submitted shot 3 only. Shot 2 kept SHA-256 prefix `52a57df6`. Replay submitted zero jobs and preserved the movie prefix `e6824734`. |
+
+For R5 the two-minute limit left 13 seconds when the next job needed an estimated 69 seconds. The two GPU jobs used 212.255 seconds in total. Measured rendering stages used 5.2679 Wh, including 2.619 Wh on the last run. Queue wait affects elapsed wall time. The board counter covers GPU stages only. It excludes unmetered CPU work. A cached rerun can finish without reaching the original limit.
+
+~~~powershell
+.\Make-Episode.cmd --from-cut .\output\series\bakery-camera-check\e01\7d943b075c9f1678 --series resume-trial
+$cut = '.\Projects\resume-trial\e01\cut-01'
+.\Make-Episode.cmd --project $cut --keep shot001 --retake shot002=8114007 --retake shot003=8114008 --render-changes --gpu-minutes 2
+.\Make-Episode.cmd --project $cut --render-changes --gpu-minutes 20
+.\Make-Episode.cmd --project $cut --render-changes --gpu-minutes 20
+~~~
+
+Use a fresh copy and the actual returned folder name for an independent experiment. To inspect the stored results without changing a project, use the following checks.
+
+~~~powershell
+$py = '.\runtime\inference-env\Scripts\python.exe'
+& $py -B -m unittest discover -s tests -p 'test_*.py'
+& $py -B -m takefive.review --costs .\output\series\resume-trial\e01\d45678c054bc5ee3\film.mp4
+~~~
+
+The browser test exercised the tabs, playback, voice preview, a saved edit, director advice and a 390 px viewport. A real writer and partner independently completing the exercise remains unverified.

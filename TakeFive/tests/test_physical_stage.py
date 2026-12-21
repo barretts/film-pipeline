@@ -36,6 +36,22 @@ def specimen():
 
 
 class ActionTest(unittest.TestCase):
+    def test_attention_does_not_reset_at_reverse_cuts_or_move_the_actor(self):
+        from math import atan2,pi
+        people=dict(A=dict(xy=[.215,.595],yaw=-pi/2),B=dict(xy=[-.215,-.595],yaw=pi/2))
+        before=deepcopy(people)
+        shots=[dict(physical=dict(op=op)) for op in ("place","say","say","take")]
+        for name in people:
+            aimed=atan2(-1.19,-.43)+pi/2
+            for index,phase in ((0,1),(1,0),(1,.5),(1,1),(2,0),(2,.5),(2,1),(3,0)):
+                self.assertAlmostEqual(acting.eyeline(people,name,shots,index,phase),aimed)
+            self.assertEqual(acting.eyeline(people,name,shots,0,.4),0.)
+            self.assertEqual(acting.eyeline(people,name,shots,3,.5),0.)
+        self.assertEqual(people,before)
+        people["B"]["yaw"]=-pi/2
+        self.assertEqual(acting.eyeline(people,"B",shots,2,.5),0.)
+        self.assertEqual(acting.eyeline({"B":people["B"]},"B",shots,2,.5),0.)
+
     def test_pressed_tool_has_a_flat_base_and_makes_vertical_contact(self):
         world,shots=specimen()
         tool=world["objects"]["Meter"]

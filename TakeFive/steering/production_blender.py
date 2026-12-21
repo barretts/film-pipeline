@@ -1,6 +1,6 @@
 """Blender implementation of a staged performance. Each shot observes the same animated objects."""
 import json
-from math import atan2, cos, pi, sin
+from math import cos, pi, sin
 
 import bpy
 from mathutils import Quaternion,Vector
@@ -58,18 +58,12 @@ def animate_actor(rig_data,name,value,shot,frame,t,phase,levels):
         gesture["nod"]=1.38*acting.ease(phase,.09,.38)*(1-acting.ease(phase,.65,.96))
     if choice=="still":
         gesture={}
+    gesture["look"]=value.get("eyeline",0.)/.70
     apply_pose(rig,(*value["xy"],0),value["yaw"],value["distance"],value["gait"],
                gesture=gesture,seated=c["op"]=="sit" and acting_here)
     if choice=="shake head":
         head=rig.pose.bones["head"]
         head.rotation_quaternion=Quaternion((0,1,0),.25*sin(phase*pi*4)*sin(phase*pi))@head.rotation_quaternion
-    if len(shot["actors"])==2 and not active and c["metres"]<.01 and choice!="still":
-        other = next(n for n in shot["actors"] if n!=name)
-        partner = c["before"]["people"][other]["xy"]
-        dx,dy = (a-b for a,b in zip(partner,value["xy"]))
-        move = acting.turn(value["yaw"],atan2(dy,dx),1)-value["yaw"]
-        if abs(move)<1.1:
-            rig.rotation_euler.z += move*.64*min(1.,sin(pi*phase)*4)
     for attr in ("location","rotation_euler"):
         rig.keyframe_insert(data_path=attr,frame=frame,group="Performance")
     for pb in rig.pose.bones:
@@ -282,7 +276,7 @@ def bake(plan,dest):
     levels = json.loads((dest/"levels.json").read_text()) if (dest/"levels.json").is_file() else {}
     outputs(scene,dest,.3,7.,len(rigs))
     first = 0
-    for shot in plan["shots"]:
+    for index,shot in enumerate(plan["shots"]):
         c,n = shot["physical"],shot["frames"]
         samples = [acting.sample(world,c,i/(n-1)) for i in range(n)]
         camera = camera_for(shot,world,samples,scene,first,walls,doors)
@@ -293,6 +287,7 @@ def bake(plan,dest):
         for t,state in enumerate(samples):
             frame = first+t
             for name,rig in rigs.items():
+                state["people"][name]["eyeline"]=acting.eyeline(state["people"],name,plan["shots"],index,t/(n-1))
                 animate_actor(rig,name,state["people"][name],shot,frame,t,t/(n-1),levels)
             for name,obj in props.items():
                 pose = state["items"][name]
