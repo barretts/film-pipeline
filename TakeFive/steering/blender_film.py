@@ -452,7 +452,7 @@ def projected_walls(landmarks,project):
 
 
 def visible_props(scene,camera,shot,project):
-    """Project the actual props in the speaker's shot, even when the action is dialogue."""
+    """Use the actual camera and occluders, including for props outside the current action."""
     eye=camera.matrix_world.translation
     graph=bpy.context.evaluated_depsgraph_get()
     items={}
@@ -531,7 +531,6 @@ def measure_composition(scene, camera, shot, first):
                     continue
                 top=project(root.matrix_world@Vector((0,0,root["story_size"][2])))
                 frame["prop_heights"][key]=round(abs(top[1]-objects[key][1]),4)
-        if shot.get("physical") and shot["camera"]["view"]!="insert":
             frame["visible_props"]=visible_props(scene,camera,shot,project)
         if shot.get("physical") and shot["camera"]["view"]=="insert":
             # An on-screen projection may still be hidden behind an actor's head or a fixture.

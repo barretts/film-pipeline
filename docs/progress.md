@@ -60,6 +60,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **R3 · Afterimage 1.** The [first short](../TakeFive/Projects/afterimage/e01/cut-06/film.mp4) runs 24.33 s. Five dialogue shots show mouth motion and the final line from Mara crosses to Theo mid-sentence. The envelope is visible through the pickup and her next speech. Two automatic motion retries. GPU stages measured 35.84 Wh. [Inspection notes and residual issues](editable-production-results.md#afterimage) cover timing, fabric and countertop variation.
 
+- **G3 · Items beside the action.** Blender now checks actual visibility for inserts as well as faces. The payment view used to drop the design once another object was the subject. [Before, guide, after, scan](../TakeFive/work/editable/can-during-payment.jpg) shows a standing silver and teal can beside the reader in `24f31af1b60a7dbe`. The extra screen in the background remains unexplained by the guide. All nine shot pitches measured 5.14°–41.41°. Seven targeted tests and all 316 tests passed.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.

@@ -40,6 +40,32 @@ class VisualReview(unittest.TestCase):
         card=dict(model=dict(size=[.085,.05,.003]),use="carried")
         self.assertFalse(physical_photos.scale_note("Card",card,frame))
 
+    def test_visible_object_resting_beside_a_different_action_keeps_its_design(self):
+        world=dict(room={"fixtures":{"desk":{"form":"desk"}}},
+                   objects={"Vase":dict(use="handheld",appearance="porcelain with a blue stripe",
+                                       model={"size":[.11,.11,.21]})})
+        props=dict(Vase="desk",Stamp="Jo",Paper="desk")
+        c=dict(item="Stamp",target="Paper",at="desk",before={"holders":props},after={"holders":props.copy()})
+        marks=dict(Vase=[.77,.56,1.2],Stamp=[.19,.32,.9],Paper=[.36,.47,1.])
+        pics={"prop_vase":{},"prop_stamp":{},"prop_paper":{}}
+        def trial(visible):
+            frames=[{"visible_props":visible}]*3
+            image=dict(references=["guide","prop_stamp","prop_paper"],prompt="Action.")
+            end=dict(references=["start","last_pose"],prompt="Finish.")
+            note=physical_photos.resting_prop(c,frames,world,pics,image,end)
+            return image,end,note
+        first,last,note=trial(marks)
+        self.assertEqual(first["references"],["guide","prop_stamp","prop_paper","prop_vase"])
+        self.assertIn("Image 4",first["prompt"])
+        self.assertIn("upright",note)
+        for image in (first,last):
+            self.assertIn("blue stripe",image["prompt"])
+            self.assertIn("right",image["prompt"])
+        self.assertEqual(trial({})[2],"")
+        self.assertEqual(trial(dict(Vase=[.999,.5,1.2]))[2],"")
+        c["after"]["holders"]["Vase"]="Jo"
+        self.assertEqual(trial(marks)[2],"")
+
     def test_comparison_catches_unrelated_actor_and_leaves_face_warnings_intact(self):
         with tempfile.TemporaryDirectory() as root:
             p=Path(root)

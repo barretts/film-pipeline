@@ -178,6 +178,33 @@ def continuity(shot,frames,picture,take,world):
                 take[field]+=" "+" ".join(line)
 
 
+def resting_prop(clip,frames,world,photos,picture,final):
+    """Carry one prominent resting object through an insert about something else."""
+    from takefive.choreography import SURFACES
+    support=clip["at"]
+    if world["room"]["fixtures"].get(support,{}).get("form") not in SURFACES:
+        return ""
+    marks=frames[0].get("visible_props",{})
+    for name,point in sorted(marks.items(),key=lambda item:item[1][2]):
+        ref="prop_"+tag(name)
+        if ref not in photos or ref in picture["references"] or name in (clip["item"],clip["target"]):
+            continue
+        if any(clip[k]["holders"].get(name)!=support for k in ("before","after")):
+            continue
+        prop=world["objects"][name]
+        if prop["use"]=="fixed" or not (.04<point[0]<.96 and .04<point[1]<.96):
+            continue
+        spot=position({"objects":marks},name)
+        picture["references"].append(ref)
+        pose="upright " if upright(prop) else ""
+        detail=f"One {pose}{name}, {prop['appearance']}, rests untouched on the {support} at {spot}."
+        picture["prompt"]+=f" Image {len(picture['references'])} shows the design of this nearby item. "+detail
+        if final and name in frames[-1].get("visible_props",{}):
+            final["prompt"]+=" "+detail
+        return f" The {name} remains {pose}in place throughout."
+    return ""
+
+
 def position(frame,name):
     point=frame["objects"].get(name)
     if not point or point[2]<=0:
@@ -478,6 +505,7 @@ def dress(stage,stills,motion,projections):
                 if image:
                     stocked_view(frame,image,("blocking_end_" if endpoint else "blocking_")+key,
                                  look,world["objects"][c["item"]],c["item"],actor["description"],support,endpoint)
+        move+=resting_prop(c,frames,world,photos,picture,final)
         # Isolated object photos condition FLUX. Asking H3 to place them again can duplicate them.
         take.update(cast=[],locked_camera=True,prompt=(
             f"One unbroken live-action film shot. {form} Match <Video 1> motion and timing. "
