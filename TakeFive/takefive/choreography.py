@@ -208,8 +208,12 @@ def block(spec,events,room=None):
             if op=="exit":
                 path = route(room,p["xy"],mark(places[at],"front"))
                 path.append(mark(places[at],"outside"))
-                p.update(station=at,side="outside")
+                # The same exterior mark starts an entrance and ends a departure.
+                # Stay facing along the exit path instead of turning back to the room.
+                a,b = path[-2:]
+                p.update(station=at,side="outside",facing=atan2(b[1]-a[1],b[0]-a[0]))
             elif op=="enter":
+                p.pop("facing",None)
                 path.append(mark(places[at],"front"))
                 p.update(station=at,side="front")
                 after = clips[i+1] if i+1<len(clips) else None
@@ -218,6 +222,7 @@ def block(spec,events,room=None):
                     path.extend(route(room,path[-1],dest)[1:])
                     p["station"] = after["at"]
             elif p["station"]!=at or p["side"]=="outside":
+                p.pop("facing",None)
                 side = "front"
                 occupied = any(r["station"]==at and r["side"]=="front" for k,r in people.items() if k!=actor)
                 if occupied and places[at]["form"] in SURFACES:

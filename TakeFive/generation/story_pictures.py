@@ -258,7 +258,9 @@ def camera_layout(shot,frames,labels):
                 "Glass entry":"blue glass entrance doors","Night window":"bedroom window",
                 "Daylight window":"daylight window","Reverse paneling":"walnut paneling"}
     anchors = []
-    for key,(left,right,_,_) in opening.get("walls",{}).items():
+    for key,(left,right,_,top) in opening.get("walls",{}).items():
+        if shot.get("interval") and top<.36:
+            continue
         if shot.get("interval") and key not in features and right-left>.055:
             features[key] = key
         if key in features and right-left>.02:
@@ -273,7 +275,9 @@ def camera_layout(shot,frames,labels):
         x = body["face"][0]
         side = "left" if x<.47 else "right" if x>.53 else "center"
         dx = body["look"][0]-x
-        if abs(body["yaw_deg"])>125:
+        if shot.get("interval") and 105<abs(body["yaw_deg"])<160 and abs(dx)>.03:
+            facing = "Rear three-quarter profile, head and body turned toward screen "+("left." if dx<0 else "right.")
+        elif abs(body["yaw_deg"])>125:
             facing = "Rear view, back of the head facing us."
         elif shot["cue"]=="typing":
             facing = "Eyes lowered to the work surface."

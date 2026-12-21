@@ -185,10 +185,10 @@ def build(world):
         root["fixture"] = k
         root["description"] = f["appearance"]
         door = fixture(k,f,root)
-        if f.get("label"):
-            for piece in root.children:
-                if piece.name.startswith(("Working surface","End panel","Top panel","Frame header","Glass","Divider")):
-                    piece["landmark"] = f["label"]
+        for piece in root.children:
+            if piece.name.startswith(("Working surface","End panel","Top panel","Frame header",
+                                      "Glass","Divider","Rack back","Rack end","Fascia")):
+                piece["landmark"] = f.get("label") or f["appearance"]
         if door:
             doors[k] = door
     templates = prop_rig.append_assets({p["model"]["asset"] for p in world["objects"].values() if p["model"].get("asset")})

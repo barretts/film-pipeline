@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
 <title>%%TITLE%% · Set plan</title>
 <style>
 :root{color-scheme:light;--ink:#182e36;--accent:#ba442e;--wash:#ecf0ec}
@@ -31,21 +31,32 @@ footer{padding:13px 20px;border-top:1px solid #e1e6e2;font-size:13px}
 aside{margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:13px;flex-wrap:wrap;color:#496168;font-size:14px}
 #fields[hidden],#ghost[hidden]{display:none} #fields{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #label{width:160px} #spin{width:83px}
+#amount{width:90px;vertical-align:middle;accent-color:#ba442e;padding:0}
+#mix{font-weight:600;font-size:13px}
+details{font-size:14px;color:#314e55;margin-top:14px}
+summary{cursor:pointer;font-weight:600}details p{max-width:78ch;margin:7px 0}
+button:focus-visible,summary:focus-visible,svg [data-i]:focus-visible{outline:3px solid #b14024;outline-offset:3px}
 @media(max-width:620px){main{padding:16px 8px}header{padding:0 4px}button{font-size:13px;padding:7px 9px}.leg{gap:11px}}
 @media print{body{background:white}header nav,aside{display:none}article{box-shadow:none}main{padding:0}}
 </style>
 <main>
 <header><div><div class="tag">TakeFive &nbsp; / &nbsp; Set plan</div><h1>%%TITLE%%</h1><small id="dim"></small></div>
-<nav><button id="ghost" aria-pressed="false">Show sketch</button><button id="walk" aria-pressed="true">Route</button>
-<button id="reset">Reset</button><button id="save">Save layout</button></nav></header>
+<nav><button id="ghost" aria-pressed="false">Show sketch</button>
+<label id="mix" hidden>Ink <input id="amount" type="range" min="5" max="100" value="64" aria-label="Sketch opacity"></label>
+<button id="walk" aria-pressed="true">Route</button>
+<button id="reset">Reset</button><button id="layer">Overlay PNG</button><button id="save">Save layout</button></nav></header>
 <article>
 <svg id="map" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Top down shooting plan"></svg>
 <footer><div class="leg"><span><i class="dot"></i><span id="subject">Route</span></span><span><i class="line"></i>Exit</span><span><i class="dot staff"></i>Position</span></div>
 <span id="length"></span></footer>
 </article>
-<aside><span id="tip">Drag a fixture or select it to change its label, facing or angle. Save the layout to use it with your script.</span>
+<aside><span id="tip" role="status">Drag a fixture or use the arrow keys. Select it to change its label, facing or angle. Save the layout to use it with your script.</span>
 <div id="fields" hidden><input aria-label="Fixture name" id="label" maxlength="80"><select id="type" aria-label="Fixture type"></select>
 <label>Faces <select id="side" aria-label="Visitor side"></select></label><label>Angle <input type="number" id="spin" step="1" aria-label="Angle in degrees"></label><button id="done">Done</button></div></aside>
+<details><summary>How to draw a useful sketch</summary>
+<p>Draw the room from above. Leave a labelled gap for each door. Use one line for the accessible edge of a shelf or counter and a closed outline for a freestanding island. Put a small circle and a name where a person starts. Keep labels off the lines.</p>
+<p>A rough angle is enough. Tell the director what arrows mean and give one approximate width if you know it. TakeFive adds depth and working space. The numbers show stops in the rehearsal. Moving a fixture hides the old route until you direct the new layout.</p>
+<p>Use <b>Overlay PNG</b> for a transparent layer aligned to your original drawing. Use <b>Save layout</b> to download editable geometry for the next director run. Attach the JSON with your story, or attach the original sketch for another interpretation.</p></details>
 </main>
 <script id="plan" type="application/json">%%STATE%%</script>
 <script>
@@ -115,10 +126,11 @@ function draw(){
  path('M0 0 H'+scale/2+' M0 0 V'+scale/2,'#dae4df',1,{},grid)
  rect(0,0,W,H,'url(#grid)')
  rect(0,0,W,H,'none',{stroke:ink,'stroke-width':5,rx:3})
- const group=add('g',{opacity:ghost?.69:1})
+ const group=add('g',{id:'fixtures',opacity:ghost?.74:1})
  current.features.forEach((p,i)=>drawFeature(p,i,group))
  if(showRoute&&!dirty)routes()
- if(ghost&&D.image)add('image',{x:0,y:0,width:W,height:H,href:D.image,opacity:.68,'pointer-events':'none'})
+ if(ghost&&D.image)add('image',{x:0,y:0,width:W,height:H,href:D.image,opacity:+$('amount').value/100,'pointer-events':'none'})
+ $('mix').hidden=!ghost||!D.image
  const half=W/2, y=H+22
  line([half-scale/2,y],[half+scale/2,y],ink,2)
  for(let i of [-1,0,1])line([half+i*scale/2,y-4],[half+i*scale/2,y+4],ink,1.5)
@@ -177,7 +189,20 @@ svg.onpointermove=e=>{
  dirty=true;draw()
 }
 svg.onlostpointercapture=svg.onpointerup=svg.onpointercancel=()=>drag=null
-svg.onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.i!=null)pick(+e.target.dataset.i)}
+svg.onkeydown=e=>{
+ const i=e.target.dataset.i
+ if(i==null)return
+ const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]
+ if(d){
+   const p=current.features[+i]
+   const next=p.line.map((v,n)=>v+d[n%2]*(e.shiftKey?10:2))
+   if(next.every(v=>v>=0&&v<=1000)){p.line=next;dirty=true}
+ }else if(!['Enter',' '].includes(e.key))return
+ e.preventDefault()
+ pick(+i)
+ if(d)svg.querySelector('[data-i="'+i+'"]').focus()
+ else $('label').focus()
+}
 for(let k of ['entrance','display','island','counter','seat','mark','sign','wall','window'])$('type').add(new Option(k,k))
 for(let k of ['up','right','down','left'])$('side').add(new Option(k,k))
 for(let k of ['label','type','side'])$(k).onchange=()=>{let p=current.features[selected];p[k]=$(k).value.trim()||p[k];if(k!=='label')dirty=true;pick(selected)}
@@ -189,13 +214,49 @@ $('spin').onchange=()=>{
  draw()
 }
 $('ghost').onclick=()=>{ghost=!ghost;draw()}
+$('amount').oninput=draw
 $('walk').onclick=()=>{showRoute=!showRoute;draw()}
 $('reset').onclick=()=>{current=structuredClone(D.layout);dirty=false;pick(-1)}
 $('done').onclick=()=>pick(-1)
-$('save').onclick=()=>{
+function download(blob,name){
  const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}))
- a.download='store.layout.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+$('save').onclick=()=>download(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}),'store.layout.json')
+$('layer').onclick=async()=>{
+ const [w,h]=D.pixels||[1800,Math.round(1800/current.aspect)]
+ const canvas=document.createElement('canvas')
+ canvas.width=w;canvas.height=h
+ const selectedBefore=selected
+ selected=-1;draw()
+ const vector=svg.cloneNode(true)
+ selected=selectedBefore;draw()
+ vector.setAttribute('viewBox',[0,0,W,H].join(' '))
+ vector.setAttribute('width',w);vector.setAttribute('height',h)
+ vector.querySelectorAll('image,defs,:scope > rect').forEach(n=>n.remove())
+ const fixtures=vector.querySelector('#fixtures')
+ fixtures.setAttribute('opacity','.84')
+ fixtures.querySelectorAll('rect.surface').forEach(el=>el.setAttribute('fill-opacity','.58'))
+ current.features.forEach((p,i)=>{
+   if(p.type==='entrance'){
+     const t=fixtures.querySelector('[data-i="'+i+'"] text')
+     t?.setAttribute('x','-50')
+     t?.setAttribute('y','21')
+   }else if(p.type==='sign'){
+     const g=fixtures.querySelector('[data-i="'+i+'"]')
+     const [x,y]=center(p.line)
+     g?.setAttribute('transform','translate('+Math.min(W-22,Math.max(22,x))+' '+Math.min(H-22,Math.max(22,y))+')')
+   }
+ })
+ add('style',{},vector,'text{font:600 15px "Segoe UI",sans-serif}.route{font-weight:800;fill:white}')
+ const src=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(vector)],{type:'image/svg+xml'}))
+ try{
+   const picture=new Image()
+   picture.src=src;await picture.decode()
+   canvas.getContext('2d').drawImage(picture,0,0,w,h)
+   canvas.toBlob(blob=>{if(blob)download(blob,'takefive-overlay.png')},'image/png')
+ }catch(e){$('tip').textContent='Overlay export failed. Open this plan in a current browser and try again.'}
+ finally{URL.revokeObjectURL(src)}
 }
 $('subject').textContent=Array.from(new Set(D.routes.map(row=>row.actor))).join(' / ')||'Route'
 $('dim').textContent=current.width_m.toFixed(2)+' × '+(current.width_m/current.aspect).toFixed(2)+' m     /     overhead'

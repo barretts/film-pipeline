@@ -9,7 +9,7 @@ def background(frame,place):
             continue
         side = (bounds[0]+bounds[1])/2
         visible.append(landmark+(" at left" if side<.37 else " at right" if side>.63 else " in back"))
-    return ", ".join(visible) if visible else "the plain walls of the room in the guide"
+    return ", ".join(visible) if visible else f"the unadorned section of {place} shown in the guide"
 
 
 def single(shot,frame,picture,actor,place,cast):
@@ -36,7 +36,7 @@ def single(shot,frame,picture,actor,place,cast):
         "Recreate the camera and silhouette of the stand-in in image 1 as a realistic live action film still. "
         f"The subject is turned just slightly toward screen {direction}, both eyes and lips clearly visible. "
         f"Looking a little to the {direction} of the lens in conversation. {listener} "
-        f"Behind the subject: {background(frame,place)}. Keep the low foreground surface in front of the actor. "
+        f"Location: {place}. Behind the subject: {background(frame,place)}. Keep the low foreground surface in front of the actor. "
         "No background figures, crowds or passers-by. Preserve the visible walls. "
         "Soft practical illumination, cinematic 35mm color, shallow focus. No lettering or graphics.")
 
@@ -105,8 +105,8 @@ def dress(stage,stills,motion,projections):
                            for k,person in stage["cast"].items()}
                 single(shot,frames[0],picture,actor,place,company)
             else:
-                picture["prompt"] += (" Keep the pictured fixtures fixed to the room. Natural materials. "
-                                      "Match the reference clothes exactly. "+background(frames[0],place))
+                picture["prompt"] = (f"On location in {place}. "+picture["prompt"]+
+                                     " Keep the pictured fixtures fixed. Natural materials. Match the reference clothes exactly.")
             if c["op"]=="enter":
                 picture["prompt"] += (" We are INSIDE, looking out through the entrance. The actor is still "
                                       "outside the door, in exterior daylight with pavement behind.")
@@ -133,7 +133,7 @@ def dress(stage,stills,motion,projections):
                     take["prompt"] += " Only the hinged glass door swings. The frame remains fixed."
                 if final:
                     final["prompt"] = (
-                        "Photorealistic final view of one continuous walk. Image 1 supplies the real person, "
+                        f"Photorealistic final view of one continuous walk at {place}. Image 1 supplies the real person, "
                         "outfit, architecture and light. Image 2 supplies the DIFFERENT camera and position "
                         "at the end of the movement. Match the viewpoint and composition of image 2 exactly. "
                         +shot["script"]+" "+background(frames[-1],place)+" No duplicate people, lettering or diagrams.")

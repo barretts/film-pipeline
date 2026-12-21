@@ -20,10 +20,12 @@ def write(folder,production,*,title=None,image=None):
                 and checksum(cached)==source):
             image = cached
     original = ""
+    pixels = None
     if image:
         from PIL import Image
         with Image.open(image) as im:
             media = {"PNG":"png","JPEG":"jpeg","WEBP":"webp"}.get(im.format)
+            pixels = list(im.size)
         if media:
             original = f"data:image/{media};base64,"+b64encode(image.read_bytes()).decode("ascii")
     title = title or plan.get("title") or production["cast"]["place"]
@@ -33,7 +35,7 @@ def write(folder,production,*,title=None,image=None):
     routes = [dict(id=c["id"],op=c["op"],actor=c["actor"],path=c["path"])
               for c in intervals if c["metres"]>.001]
     people = intervals[0]["before"]["people"] if intervals else {}
-    state = dict(layout=plan,fixtures=fixtures,people=people,routes=routes,image=original)
+    state = dict(layout=plan,fixtures=fixtures,people=people,routes=routes,image=original,pixels=pixels)
     page = Path(__file__).with_name("layout.html").read_text(encoding="utf8")
     page = page.replace("%%TITLE%%",escape(str(title))).replace("%%STATE%%",json.dumps(
         state,ensure_ascii=True,separators=(",",":")).replace("<","\\u003c"))

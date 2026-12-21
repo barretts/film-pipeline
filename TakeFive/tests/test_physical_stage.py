@@ -36,6 +36,14 @@ def specimen():
 
 
 class ActionTest(unittest.TestCase):
+    def test_departure_does_not_spin_to_an_arrival_pose(self):
+        from math import sin,cos
+        world,shots=specimen()
+        clip=shots[-1]["physical"]
+        a,b=clip["path"][-2:]
+        angle=acting.body(world,clip,clip["actor"],1.)["yaw"]
+        self.assertGreater((b[0]-a[0])*cos(angle)+(b[1]-a[1])*sin(angle),.99*dist(a,b))
+
     def test_continuity_between_sweeps(self):
         world,shots = specimen()
         contacts = acting.check_contacts(world,shots)
