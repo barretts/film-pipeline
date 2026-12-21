@@ -186,8 +186,10 @@ def writing(units):
 def company(producer,units,continuity=None,roles=None):
     """Cast and interpret speech before allowing the director to decide camera coverage."""
     quotes = [u["id"] for u in units if u["id"].startswith("Q")]
-    schema = dict(title=TEXT,place=TEXT,interior=TEXT,
+    room_name=dict(TEXT,pattern="^[A-Za-z][A-Za-z0-9 _-]{0,38}$")
+    schema = dict(title=TEXT,place=room_name,interior=TEXT,
         people=items(record(role=TEXT,name=TEXT,identity=TEXT,wardrobe=TEXT,
+                            sleeves=choice(["short","long","sleeveless"]),
                             voice=choice(["af_bella","af_heart","af_sarah","am_michael","am_fenrir","am_echo"])),1,6))
     if quotes:
         schema["speakers"] = record(**{q:record(evidence=TEXT,name=TEXT) for q in quotes})
@@ -209,9 +211,12 @@ def company(producer,units,continuity=None,roles=None):
     prompt = (
         "Produce the cast list and identify speakers. Use each character's written first name or assign a distinct "
         "first name to an unnamed participant. List only people playing this scene, including silent roles. "
-        "Identity is visible age, face, skin and hair. Wardrobe is specific clothes with a stable color. "
+        "Identity describes only visible age, facial features, skin and hair. Put all clothes in wardrobe. "
+        "Choose specific garments, colors and the sleeve length of the outermost garment. "
+        "Respect the written costume. For a continuing role match the prior outfit including its sleeve length. "
         "Choose af voices for female and am for male performers unless directed otherwise. "
-        "Place is one brief room name. Interior describes empty surroundings, layout and natural light. "
+        "Place is a one to four word room name using plain letters, with no punctuation. "
+        "Keep all description in interior, including empty surroundings, layout and natural light. "
         "Reuse prior names exactly for recurring people and rooms. Each Q is quoted text. "
         "Role is how the original writing identifies the character, including occupation and story function. "
         "Each paragraph is a separate line here. A quote following someone's action in the same paragraph usually "

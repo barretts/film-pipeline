@@ -246,23 +246,32 @@ def camera_for(shot,world,samples,scene,first,walls,doors):
 
 def costume_changes(plan,rigs):
     for name,(rig,*_) in rigs.items():
-        colors = [s["costumes"][name] for s in plan["shots"]]
-        if len(set(colors))<2:
-            continue
-        garment = bpy.data.materials.new(name+" / Wardrobe")
-        garment["changing_costume"] = True
-        stage.MATERIALS[garment.name]=garment
-        pieces = [child for child in rig.children if child.name.split(" / ")[-1].startswith(
-                  ("upper_arm","Parka","Collar")) and child.material_slots]
-        for part in pieces:
-            part.material_slots[0].material=garment
-        for shot,color in zip(plan["shots"],colors):
-            garment.diffuse_color=stage.color(color)
-            for frame in (shot["start"],shot["start"]+shot["frames"]-1):
-                garment.keyframe_insert(data_path="diffuse_color",frame=frame)
-                for part in pieces:
-                    part.color=stage.color(color)
-                    part.keyframe_insert(data_path="color",frame=frame)
+        skin=plan["cast"][name]["skin"]
+        colors=[s["costumes"][name] for s in plan["shots"]]
+        cuts=[s.get("sleeves",{}).get(name,"short") for s in plan["shots"]]
+        # The basic rig has covered upper arms and bare forearms. Paint the two
+        # segments separately so even a same-color change of sleeve length reads.
+        tracks=[
+            (("Parka","Collar"),colors,colors[0]),
+            (("upper_arm",),[skin if c=="sleeveless" else v for c,v in zip(cuts,colors)],colors[0]),
+            (("forearm",),[v if c=="long" else skin for c,v in zip(cuts,colors)],skin)]
+        for prefixes,values,initial in tracks:
+            if all(v==initial for v in values):
+                continue
+            garment=bpy.data.materials.new(name+" / Wardrobe / "+prefixes[0])
+            garment["changing_costume"]=True
+            stage.MATERIALS[garment.name]=garment
+            pieces=[part for part in rig.children if part.name.split(" / ")[-1].startswith(prefixes)
+                    and part.material_slots]
+            for part in pieces:
+                part.material_slots[0].material=garment
+            for shot,color in zip(plan["shots"],values,strict=True):
+                garment.diffuse_color=stage.color(color)
+                for frame in (shot["start"],shot["start"]+shot["frames"]-1):
+                    garment.keyframe_insert(data_path="diffuse_color",frame=frame)
+                    for part in pieces:
+                        part.color=stage.color(color)
+                        part.keyframe_insert(data_path="color",frame=frame)
 
 
 def bake(plan,dest):

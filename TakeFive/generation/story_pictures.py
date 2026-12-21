@@ -531,6 +531,19 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
                 photos[key]["size"] = size
         return key
 
+    def wardrobe_portrait(name,person,outfit):
+        cut=person.get("wardrobe_sleeves",{}).get(outfit)
+        composition=("One waist-up photograph, relaxed arms, neutral background. Show the clothing clearly.")
+        if cut:
+            length={"short":"short sleeves ending above the elbows","long":"long sleeves to the wrists",
+                    "sleeveless":"sleeveless with both arms bare"}[cut]
+            composition=(f"Stand with relaxed arms, {length}. Show the whole outfit from head to hips, "
+                         "including both elbows and wrists, against a plain background.")
+        return still(f"look_{tag(name)}_{digest(outfit)[:10]}",
+                     f"Dress the person in image 1 in this exact outfit: {outfit}. Preserve the face, "
+                     f"age and hair of image 1 exactly. {person['appearance']}. {composition}",
+                     [person["portrait"]],[512,736])
+
     for name,p in people.items():
         still(p["portrait"],f"One head-and-shoulders casting photograph. {p['appearance']}. "
               "Full hairstyle and face visible. Relaxed closed lips, neutral expression, simple charcoal tee, "
@@ -592,10 +605,7 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
             ref = person["portrait"]
             side = camera_view(person,marks.get(name,{}))
             if outfit:
-                ref = still(f"look_{tag(name)}_{digest(outfit)[:10]}",
-                            f"Dress the person in image 1 in this exact outfit: {outfit}. Preserve the face, "
-                            f"age and hair of image 1 exactly. {person['appearance']}. One waist-up photograph, "
-                            "relaxed arms, neutral background. Show the clothing clearly.",[ref],[512,736])
+                ref = wardrobe_portrait(name,person,outfit)
             if side!="front":
                 angle = person["views"][side]
                 if outfit:
@@ -663,10 +673,7 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
             shoulder = listener["portrait"]
             outfit = shot["foreground"]
             if shot.get("costumes",{}).get(shot["partner"],listener["wardrobe"]):
-                shoulder = still(f"look_{tag(shot['partner'])}_{digest(outfit)[:10]}",
-                    f"Dress the person in image 1 in this exact outfit: {outfit}. Preserve the face, "
-                    f"age and hair of image 1 exactly. {listener['appearance']}. One waist-up photograph, "
-                    "relaxed arms, neutral background. Show the clothing clearly.",[shoulder],[512,736])
+                shoulder = wardrobe_portrait(shot["partner"],listener,outfit)
             pose = shot["opening"] if shot.get("performance") else "Lips relaxed, eyes attentive."
             still(key,f"Close over-the-shoulder portrait. Image 2 is the sharply focused subject. "
                   f"{descriptions} {pose} Show both eyes, chest up, looking slightly {edge} of camera. "

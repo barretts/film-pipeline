@@ -528,7 +528,8 @@ def dress(stage,stills,motion,projections):
                 move+=f" The {n} stays vertical, top up, at its original small size. No tipping or rolling."
         fixture=world["room"]["fixtures"].get(c["at"],{})
         if c["op"]=="take" and not c.get("regrip") and fixture.get("form") in DISPLAYS:
-            look=f"look_{tag(c['actor'])}_{digest(clothes)[:10]}"
+            outfit=shot.get("outfit_names",{}).get(c["actor"],clothes)
+            look=f"look_{tag(c['actor'])}_{digest(outfit)[:10]}"
             earlier=list(photos)[:list(photos).index(key)]
             if look not in earlier:
                 look=next((r for r in earlier if r.startswith("look_"+tag(c["actor"])+"_")),None)

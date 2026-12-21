@@ -34,6 +34,19 @@ class VisualReview(unittest.TestCase):
         coverage(o,[frame],dict(people=[dict(name="J")],interior="store"),dict(fixtures={}))
         self.assertEqual(o.request["intervals"][0]["available"],["detail","high-angle"])
         self.assertIn("off-axis",o.prompt)
+        self.assertIn("recorded words drive the mouth",o.prompt)
+
+    def test_sleeve_length_belongs_to_the_outfit_and_reaches_the_rehearsal(self):
+        from takefive.production_plan import prior_context
+        people={"Lee":dict(wardrobe="work shirt",wardrobe_sleeves={"work shirt":"long"}),
+                "Ada":dict(wardrobe="dress",wardrobe_sleeves={"dress":"sleeveless"})}
+        prior=prior_context(dict(people=people,places={},props={},history=[]))
+        self.assertEqual(prior["people"]["Lee"]["sleeves"],"long")
+        labels,sleeves=production_stage.dress_cast(people,{"Lee":"work shirt","Ada":"dress"})
+        self.assertIn("wrists",labels["Lee"])
+        self.assertIn("bare arms",labels["Ada"])
+        self.assertEqual(sleeves,{"Lee":"long","Ada":"sleeveless"})
+        self.assertEqual(production_stage.dress_cast(people,{"Lee":"new coat"}),({"Lee":"new coat"},{}))
 
     def test_stocked_pickup_keeps_a_physical_size_without_the_catalog_packshot(self):
         can=dict(model=dict(size=[.075,.075,.13]),use="handheld",appearance="teal aluminium")

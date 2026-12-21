@@ -19,6 +19,20 @@ def costume(person):
                 pants="385177",boots="302B2A")
 
 
+def dress_cast(people,costumes):
+    """Use the saved cut only while the corresponding garment is being worn."""
+    notes={"short":"short sleeves ending above the elbows","long":"long sleeves down to the wrists",
+           "sleeveless":"sleeveless with bare arms"}
+    clothes=dict(costumes)
+    sleeves={}
+    for name,outfit in costumes.items():
+        cut=people[name].get("wardrobe_sleeves",{}).get(outfit)
+        if cut in notes:
+            sleeves[name]=cut
+            clothes[name]=f"{outfit}, {notes[cut]}"
+    return clothes,sleeves
+
+
 def stage_plan(plan,timing,events):
     from steering.episode import color
     production = plan["production"]
@@ -52,12 +66,13 @@ def stage_plan(plan,timing,events):
             camera["coverage"] = shot["coverage"]
         if shot.get("partner"):
             camera["partner"] = shot["partner"]
+        clothes,sleeves=dress_cast(state["people"],shot["costumes"])
         shots.append(dict(id=shot["id"],script=shot["action"],set=place,frames=count,camera=camera,
                           beat_id=shot["beat_id"],seed_id=shot["beat_id"],start=start,
                           source_frames=count,source_actors=digest(actors),actors=actors,dialogue=dialogue,
                           props=shot["props"],placement="world",use_guide=True,physical=clip,
                           costumes={k:color(v,cast[k]["coat"]) for k,v in shot["costumes"].items()},
-                          clothes=shot["costumes"],
+                          clothes=clothes,**({"sleeves":sleeves,"outfit_names":shot["costumes"]} if sleeves else {}),
                           expected=list(dict.fromkeys([*shot["visible"],*([shot["partner"]] if shot.get("partner") else [])]))))
     stage = dict(version=1,title=plan["title"],width=216,height=384,fps=24,shots=shots,props=props,
                  cast=cast,sets=sets,world=dict(room=production["room"],objects=objects))

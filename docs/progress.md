@@ -72,6 +72,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **G2 · Speech timing.** A wide mouth in silence together with inverse voice alignment flagged one of 208 distinct speaking takes. The [bridge into Theo’s reaction](../TakeFive/work/editable/af2-bridge-onset.jpg) starts early. Strong disagreement now triggers a second native H3 take under the normal retry limit. A lag estimate alone does not. All 324 tests passed in the working tree.
 
+- **Wardrobe at both ends of the shot.** The local cast plan now records sleeve length per costume and generates a reference showing both forearms. The Blender arms and photography use that same choice. 324 tests passed. [Lot Nine](../TakeFive/examples/lot-nine/01.txt) first failed twice on a paragraph for a room name. A bounded name in the model schema recovered the unchanged script. [Rehearsal](../TakeFive/Projects/lot-nine/e01/cut-01/rehearsal.mp4) confirms the two sleeve lengths and also exposes two failures, a false sitting action and an immobile case. No motion inference spent on that attempt.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.

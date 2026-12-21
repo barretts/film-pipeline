@@ -39,6 +39,8 @@ def coverage(producer,clips,cast,room):
         "partner off-axis. Keep the dialogue axis. Never look into the camera. Vary reverse coverage. "
         "For each entry write an opening still showing the START state only, a concise physical performance "
         "with a change in weight, attention, expression or grip motivated by that beat, then a final pose. "
+        "On speech direct the eyes, posture, breath or a small gesture. Let the recorded words drive the mouth. "
+        "Keep the lips relaxed before speech and avoid prescribing lip or jaw movements during a line. "
         "On a take, start with the object on its support, end in the actor's hand. On a placement, end with "
         "the object at rest on its destination. Reveal cause and effect without inventing story, words or visible "
         "text. Avoid repeating the line in the visual direction. Use a single continuous shot per interval. "
@@ -222,7 +224,12 @@ def reaction_cuts(producer,shots,clips,units):
 def prior_context(prior):
     if not prior:
         return {}
-    return dict(people={n:{k:p.get(k) for k in ("role","appearance","voice","wardrobe")} for n,p in prior["people"].items()},
+    people={n:{k:p.get(k) for k in ("role","appearance","voice","wardrobe")} for n,p in prior["people"].items()}
+    for n,p in prior["people"].items():
+        fit=p.get("wardrobe_sleeves",{}).get(p.get("wardrobe"))
+        if fit:
+            people[n]["sleeves"]=fit
+    return dict(people=people,
                 places={n:v["appearance"] for n,v in prior["places"].items()},
                 objects={n:[v["appearance"],v.get("owner")] for n,v in prior["props"].items()},
                 history=prior["history"][-2:])
@@ -273,6 +280,11 @@ def plan_production(story,producer,prior=None,performers=None,overrides=None,*,l
             p.update(performers[k])
         if overrides and k in overrides:
             p["voice"] = overrides[k]
+        if role.get("sleeves"):
+            # Sleeve length belongs to a costume, not to the performer. Keep the first
+            # choice across sequels and leave unrelated wardrobe edits independent.
+            cuts=p.setdefault("wardrobe_sleeves",{})
+            role["sleeves"]=cuts.setdefault(p["wardrobe"],role["sleeves"])
         role.update(identity=p["appearance"],wardrobe=p["wardrobe"],voice=p["voice"])
     place = state["places"].setdefault(location,dict(appearance=cast["interior"],views={}))
     cast["interior"] = place["appearance"]
