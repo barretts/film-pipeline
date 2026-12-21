@@ -1,0 +1,184 @@
+"""Convert model decisions and a single physical rehearsal into normal portrait episodes."""
+from copy import deepcopy
+from . import choreography, voices
+from .production_director import Producer, company, narrative, design, source_units, record, choice, TEXT
+from .screenplay import tag, initial_state
+from .script import WORK, digest
+from .story_audio import performance, RATE
+
+
+def profile(people,clips,cache=WORK/"story-voices"):
+    """Use the same dry recording for speech measurement and the edit."""
+    cache.mkdir(parents=True,exist_ok=True)
+    with voices.studio() as speak:
+        for clip in clips:
+            if clip["op"]!="say":
+                continue
+            speaker = clip["actor"]
+            line = dict(id=clip["id"],text=clip["line"],speaker=speaker,voice=people[speaker]["voice"],
+                        delivery="early",mode="onscreen",tone="")
+            wave = performance(line,cache,None,speak)
+            clip.update(samples=len(wave),spoken=line)
+            clip["minimum"] = max(clip["minimum"],round(len(wave)/RATE+.70,3))
+
+
+def coverage(producer,clips,cast,room):
+    """The director gets a playable action clock and only physically available choices."""
+    names = [row["name"] for row in cast["people"]]
+    prompt = (
+        "Direct a 9:16 film. Cover every numbered interval of ONE continuous performance. "
+        "Choose from its allowed views. Wide establishes where people are, follow travels with the walker, "
+        "pair frames both people, detail and overhead show the acting hand, its owner and object contact, "
+        "shoulder isolates the actual speaker over the other person's shoulder, close and medium face that "
+        "partner off-axis. Keep the dialogue axis. Never look into the camera. Vary reverse coverage. "
+        "For each entry write an opening still showing the START state only, a concise physical performance "
+        "with a change in weight, attention, expression or grip motivated by that beat, then a final pose. "
+        "On a take, start with the object on its support, end in the actor's hand. On a placement, end with "
+        "the object at rest on its destination. Reveal cause and effect without inventing story, words or visible "
+        "text. Avoid repeating the line in the visual direction. Use a single continuous shot per interval. "
+        "Choose a lens in mm from 32, 38, 46, 52. Choose the shortest comfortable hold in seconds from "
+        "1.8, 2.2, 2.6, 3.2, 4.0. Measured movement and dialogue already set the minimum length."
+    )
+    decisions = {}
+    for first in range(0,len(clips),9):
+        group = clips[first:first+9]
+        fields,notes = {},[]
+        for c in group:
+            op = c["op"]
+            if op in choreography.HAND_WORK:
+                views = ["detail","overhead"] if c["metres"]<.3 else ["medium","follow"]
+            elif op in choreography.PASSAGE or c["metres"]>.5:
+                views = ["wide","follow"]
+            elif op=="say":
+                views = ["shoulder","close","medium"] if len(names)==2 else ["close","medium"]
+            else:
+                views = ["pair","medium","close"] if len(names)==2 else ["medium","close"]
+            notes.append(dict(id=c["id"],actor=c["actor"],action=c["action"],
+                              also=[e["action"] for e in c["also"]],op=op,location=c["at"],available=views,
+                              speech=c.get("line"),minimum=c["minimum"],release=c.get("release",False),
+                              starts=c["before"]["holders"],finishes=c["after"]["holders"]))
+            fields[c["id"]] = record(view=choice(views),lens=choice(["32","38","46","52"]),
+                hold=choice(["1.8","2.2","2.6","3.2","4.0"]),opening=TEXT,performance=TEXT,ending=TEXT)
+        request = dict(room=cast["interior"],actors=cast["people"],staging=room["fixtures"],
+                       direction_before=list(decisions.values())[-1:],intervals=notes)
+        decisions.update(producer.ask(f"coverage-{first//9+1}",prompt,request,record(**fields),tokens=3000))
+    return decisions
+
+
+def _props(c,spec):
+    names = []
+    if c["op"] in (*choreography.HAND_WORK,"carry","walk"):
+        names.append(c["item"])
+        if c["op"] in ("aim","touch","press"):
+            names.append(c["target"])
+    if c["op"] in ("walk","carry","exit"):
+        names.extend(n for n,v in c["before"]["holders"].items()
+                     if v==c["actor"] and spec["objects"][n]["use"]!="carried" and
+                     spec["objects"][n]["form"] not in ("flat_card","phone","key"))
+    return {name:c["before"]["holders"][name] for name in names if name in spec["objects"]}
+
+
+def shot(index,c,d,cast,state,spec):
+    name = f"shot{index:03}"
+    members = [p["name"] for p in cast["people"]]
+    actor = c["actor"]
+    others = [k for k in members if k!=actor]
+    view = d["view"]
+    insert = view in ("overhead","detail")
+    visible = [] if insert else members if view=="pair" else [actor]
+    camera = ("insert" if insert else "wide" if view in ("wide","pair","follow") else
+              "close" if view=="close" else "medium")
+    wardrobe = {k:state["people"][k]["wardrobe"] for k in members}
+    words = [dict(c["spoken"],id=name+"-l1")] if c.get("spoken") else []
+    action = " ".join([q["action"] for q in c["also"]]+[c["action"],d["performance"]])
+    length = max(c["minimum"],float(d["hold"]))
+    if words:
+        length = max(1.25,min(float(d["hold"]),c["minimum"]+.15))
+    result = dict(id=name,beat_id=c["id"],place=cast["place"],scene=1,exterior=False,
+                  action=action,opening=d["opening"],visible=visible,camera=camera,wardrobe={k:wardrobe[k] for k in visible},
+                  props=_props(c,spec),lines=words,seconds=length,cue="none",view="",costumes=wardrobe,
+                  lens="smooth tracking shot" if view=="follow" else "locked tripod",camera_lock=True,
+                  interval=c["id"],stage_direction=action,
+                  direction=dict(lens=d["lens"],ending=d["ending"],framing=view))
+    if view=="shoulder":
+        partner = others[0]
+        result.update(coverage="shoulder",partner=partner,over=partner,foreground=wardrobe[partner])
+    elif words:
+        result["coverage"] = "angled"
+    if words or (not insert and c["metres"]<.1):
+        result["direction"]["override"] = "free"
+        result["end_frame_note"] = "free"
+    if words:
+        result["speech_handles"] = True
+    cues = []
+    for event in [c,*c["also"]]:
+        if event["cue"]!="none":
+            cues.append(dict(event=event["id"],cue=event["cue"],at=c["contact"]))
+    result["effects"] = cues
+    return result
+
+
+def prior_context(prior):
+    if not prior:
+        return {}
+    return dict(people={n:{k:p.get(k) for k in ("role","appearance","voice","wardrobe")} for n,p in prior["people"].items()},
+                places={n:v["appearance"] for n,v in prior["places"].items()},
+                objects={n:[v["appearance"],v.get("owner")] for n,v in prior["props"].items()},
+                history=prior["history"][-2:])
+
+
+def plan_production(story,producer,prior=None,performers=None,overrides=None):
+    """Production direction is complete before a fresh scene enters the existing renderer."""
+    units = source_units(story)
+    cast = company(producer,units,prior_context(prior),performers)
+    state = deepcopy(prior) if prior else initial_state()
+    location = cast["place"]
+    state["place"] = location
+    for role in cast["people"]:
+        k = role["name"]
+        p = state["people"].setdefault(k,dict(appearance=role["identity"],role=role["role"],
+                                                 voice=role["voice"],wardrobe=role["wardrobe"]))
+        if performers and k in performers:
+            p.update(performers[k])
+        if overrides and k in overrides:
+            p["voice"] = overrides[k]
+        role.update(identity=p["appearance"],wardrobe=p["wardrobe"],voice=p["voice"])
+    place = state["places"].setdefault(location,dict(appearance=cast["interior"],views={}))
+    cast["interior"] = place["appearance"]
+    events = narrative(producer,units,cast)
+    previous_set = place.get("floor")
+    spec = design(producer,units,cast,events,previous_set)
+    if previous_set:
+        for name in set(spec["fixtures"])&set(previous_set["fixtures"]):
+            row = previous_set["fixtures"][name]
+            spec["fixtures"][name] = {k:row[k] for k in ("color","form","area","appearance")}
+        spec["walls"] = previous_set["walls"]
+    for name,value in spec["objects"].items():
+        p = state["props"].setdefault(name,dict(appearance=value["appearance"],owner=value["start"]))
+        if p.get("construction"):
+            original = p["construction"]
+            value.update({k:original[k] for k in ("form","model","asset","color","appearance")})
+            if p["owner"] in spec["initial"] or p["owner"] in spec["fixtures"]:
+                value["start"] = p["owner"]
+        else:
+            value["appearance"] = p["appearance"]
+        p["construction"] = deepcopy(value)
+    room,clips = choreography.block(spec,events,previous_set)
+    if not clips:
+        raise ValueError("No playable events were found")
+    place["floor"] = room
+    profile(state["people"],clips)
+    views = coverage(producer,clips,cast,room)
+    shots = [shot(i,c,views[c["id"]],cast,state,spec) for i,c in enumerate(clips,1)]
+    for k,owner in clips[-1]["after"]["holders"].items():
+        state["props"][k]["owner"] = owner
+    state["history"].append(dict(title=cast["title"],place=location,end=cast["ending"],
+                                 people=list(spec["initial"])))
+    production = dict(source=units,cast=cast,set=spec,room=room,actions=events,intervals=clips,
+                      coverage=views,evidence=producer.evidence(),source_hash=digest(story))
+    return dict(title=cast["title"],state=state,shots=shots,production=production,follow_blender=True)
+
+
+def direct(story,args,prior,performers,voices):
+    with Producer(args.director_model,args.director_budget,args.director_key_file,args.seed) as producer:
+        return plan_production(story,producer,prior,performers,voices)
