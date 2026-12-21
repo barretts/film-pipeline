@@ -148,6 +148,8 @@
 
 - **Control the size of thin props.** Measured positions and starting from a scaled Blender image brought a released envelope from 2.20× its staged width to 1.15× in the [photo comparison](../TakeFive/work/editable/guide-depth/choices.jpg). Its held corner still folded. The production route now uses that starting image for eligible pickup and release inserts and asks for a flat outline. A long local rehearsal stopped when a code change split two photo modules. They now load together. Episode 4 restarted from the script. 358 tests and 142 local links checked.
 
+- **Checked the selected first short, sound edit and recast pickup.** All 56 words in the 24.5 s Afterimage opener match the local transcription. The new bell kept every image and all audio outside its cue. June now takes the drink in her right hand in front of her body. The grip still comes early. [Films and edit evidence](editable-production-results.md#editing-and-recovery).
+
 </details>
 
 ## December 20, 2026 · Editable production plan
