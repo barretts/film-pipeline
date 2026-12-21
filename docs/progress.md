@@ -11,7 +11,7 @@
 | Write and direct | [Pump Four](editable-production-results.md#prose-only) and [Something Borrowed](editable-production-results.md#new-locations-and-actions) went from prose to vertical video. Dialogue, prop handling and camera cuts are present. The [sketch version](../TakeFive/Watch/pump-four-store/01-preview.mp4) keeps the drink upright in her right hand. Check the door push, apparent size and backgrounds. |
 | Return to the same story | [Afterimage](editable-production-results.md#afterimage) has two connected shorts and a [63.54 s third movie](../TakeFive/Projects/afterimage/e03/cut-02/film.mp4) with 18 lines and two mid-line cuts. Episode 4 is in production. |
 | Change one shot | [Moving a payment camera](../TakeFive/Projects/terminal-alt/e01/cut-01/film.mp4) changed only shot 7. [Editing and recovery](editable-production-results.md#editing-and-recovery) covers voice, cuts, footage reuse and interrupted jobs. |
-| Verification | 355 tests passed. Local vision is advisory. Independent partner use and live paid direction still need separate evidence. |
+| Verification | 356 tests passed. Local vision is advisory. Independent partner use and live paid direction still need separate evidence. |
 
 [First-run guide](../TakeFive/STUDIO.md) · [Commands, films and costs](editable-production-results.md) · [Goal](editable-production-plan.md#objective) · [Acceptance checks](editable-production-checks.md)
 
@@ -141,6 +141,8 @@
 - **Keep the first word audible.** Whisper dropped the first “I” of “I stood” and “I sent” in the first long film. The same problem occurred in isolated synthesis on two English voices. Changing the case in the input to Kokoro alone restored the vowel and all five tested phrases including “I watched” and “I thought.” The [complete lines](../TakeFive/work/editable/pronounce-full-lines.log) and [onset checks](../TakeFive/work/editable/speech-study.log) were run locally. Scripts, captions and uploaded recordings remain unchanged. Studio auditions and final reads use the same pronunciation and cache. All 353 tests passed.
 
 - **Keep a selected prop recognizable.** The first dressing-room cut turned a flat key into a brass tube because the prose product photo ignored the chosen mesh. The director now sees library names, tags and dimensions. The photo stage uses the exact model revision and scale. The [actual key reference](../TakeFive/output/series/last-curtain/e01/7deb8b890ab7bf2a/looks/model_7dd7c595be1d0f251e.png) shows the key, split ring and red fob. The [forecast](../TakeFive/output/series/last-curtain/e01/7deb8b890ab7bf2a/forecast.json) isolates the two action shots. 355 tests passed.
+
+- **Reuse Blender pictures for a sound edit.** An exit bell replacement rebuilt an unchanged store in 152 seconds. TakeFive now matches the full stage, source versions, acting levels and manual edits, verifies prior pictures and repacks the current sound. The [same edit](../TakeFive/work/editable/bell-picture-reuse.log) took 4 seconds, with [both embedded mixes verified](../TakeFive/work/editable/bell-packed-check.log). [Full camera check](editable-production-results.md#camera-angles-through-the-motion) covers 8,346 saved guide frames and 3,285 frames from speaking shots in ten movies. 356 tests passed.
 
 </details>
 

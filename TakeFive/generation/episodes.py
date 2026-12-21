@@ -579,7 +579,8 @@ def produce(story, args):
         equivalents = {}
         if args.through!="plan":
             print("Building the voiced Blender edit on CPU.",flush=True)
-            generated = blocking.render(project,stage,args.blend)
+            generated = blocking.render(project,stage,args.blend,
+                                        previous_mix=args.edit_reference/"mix.wav" if saved else None)
             if saved or (not args.blend and not edited and (folder/"current.json").exists()):
                 manifest = read_json(project/"blocking"/"guides.json")["shots"]
                 pictures = {k:project/"blocking"/v["picture"] for k,v in manifest.items()}

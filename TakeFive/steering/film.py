@@ -94,7 +94,28 @@ def audit(dest, plan):
     return report
 
 
-def build(plan, out, blend=None, *, soundtrack=None, preflight=False):
+def verified_take(folder, *, voiced=False):
+    """Check the media, including the editable stage, before reusing a render."""
+    try:
+        report = json.loads((folder/"verification.json").read_text(encoding="utf8"))
+        media = report["media"]
+        required = {"stage.blend","draft.mp4","guides.json","timeline.json","storyboard.jpg","depth.mp4"}
+        if voiced:
+            required.add("preview.mp4")
+        if not required <= media.keys():
+            return None
+        for name,expected in media.items():
+            if Path(name).anchor or ".." in Path(name).parts:
+                return None
+            path = folder/name
+            if not path.resolve().is_relative_to(folder.resolve()) or not path.is_file() or checksum(path)!=expected:
+                return None
+        return report
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def build(plan, out, blend=None, *, soundtrack=None, preflight=False, previous_mix=None):
     validate(plan)
     blender = binary("blender")
     version = subprocess.check_output([blender,"--version"],text=True).splitlines()[0]
@@ -113,15 +134,20 @@ def build(plan, out, blend=None, *, soundtrack=None, preflight=False):
             energy = np.sqrt(np.mean(pcm.reshape(-1,2000)**2,axis=1))
             if plan.get("clay_mouth_flap",True):
                 levels[shot["id"]] = np.clip((energy-.009)*5,0.,1.).round(3).tolist()
-    key = digest(plan,version,[checksum(f) for f in sources],checksum(blend) if blend else "",
-                 checksum(soundtrack) if soundtrack else "",levels)[:16]
+    # Probe the exact same picture inputs with the old music/effects mix. Changes to
+    # the camera, timing, source files, manual edits or animated mouths miss this key.
+    picture = digest(plan,version,[checksum(f) for f in sources],checksum(blend) if blend else "",levels)
+    key = digest(picture,checksum(soundtrack) if soundtrack else "")[:16]
     takes = out/"takes"
     takes.mkdir(exist_ok=True,parents=True)
     dest = takes/key
-    if dest.exists():
-        report = json.loads((dest/"verification.json").read_text())
-        if all((dest/f).is_file() and checksum(dest/f)==h for f,h in report["media"].items()):
-            return dest,report
+    if report := verified_take(dest,voiced=bool(soundtrack)):
+        return dest,report
+    reuse = None
+    if soundtrack and previous_mix and previous_mix.is_file():
+        prior = takes/digest(picture,checksum(previous_mix))[:16]
+        if prior!=dest:
+            reuse = verified_take(prior,voiced=True)
     with staging(takes) as transaction, staging(out) as userdir:
         tmp = transaction/"take"
         tmp.mkdir()
@@ -132,11 +158,12 @@ def build(plan, out, blend=None, *, soundtrack=None, preflight=False):
         env = dict(os.environ,CUDA_VISIBLE_DEVICES="-1",HIP_VISIBLE_DEVICES="-1",ROCR_VISIBLE_DEVICES="-1",
                    BLENDER_USER_RESOURCES=str(userdir),XDG_CACHE_HOME=str(userdir))
         cmd = [blender,"-b","-noaudio","--factory-startup","--disable-autoexec"]
-        if blend:
-            shutil.copyfile(blend,tmp/"stage.blend")
+        if reuse or blend:
+            shutil.copyfile(prior/"stage.blend" if reuse else blend,tmp/"stage.blend")
             cmd.append(str(tmp/"stage.blend"))
+        mode = "remix" if reuse else "existing" if blend else "build"
         cmd.extend(["--python-exit-code","1","--python",str(HERE/"blender_film.py"),
-                    "--",str(tmp/"plan.json"),str(tmp),"existing" if blend else "build"])
+                    "--",str(tmp/"plan.json"),str(tmp),mode])
         if preflight:
             cmd.append("preflight")
         log = tmp/"blender.log"
@@ -147,23 +174,33 @@ def build(plan, out, blend=None, *, soundtrack=None, preflight=False):
             raise RuntimeError(log.read_text(encoding="utf-8",errors="replace")[-3000:])
         if preflight and (tmp/"preflight.json").exists():
             return None,{"projection":json.loads((tmp/"preflight.json").read_text(encoding="utf8"))}
-        encode(tmp/"clay",tmp/"draft.mp4",plan)
-        encode(tmp/"depth",tmp/"depth.mp4",plan)
-        report = audit(tmp,plan)
+        if reuse:
+            print("Reusing the Blender pictures and replacing the packed soundtrack.",flush=True)
+            report = reuse
+            report["pictures_from"] = prior.name
+            for name in report["media"]:
+                if name not in ("preview.mp4","stage.blend"):
+                    (tmp/name).parent.mkdir(parents=True,exist_ok=True)
+                    shutil.copyfile(prior/name,tmp/name)
+            report["media"]["stage.blend"] = checksum(tmp/"stage.blend")
+        else:
+            encode(tmp/"clay",tmp/"draft.mp4",plan)
+            encode(tmp/"depth",tmp/"depth.mp4",plan)
+            report = audit(tmp,plan)
+            guides = export(tmp,plan,report)
+            report["media"]["timeline.json"] = checksum(tmp/"timeline.json")
+            report["media"]["guides.json"] = checksum(tmp/"guides.json")
+            for guide in guides["shots"].values():
+                report["media"][guide["depth"]] = guide["depth_sha256"]
+                if "picture" in guide:
+                    report["media"][guide["picture"]] = guide["picture_sha256"]
+                report["media"].update({k["image"]:k["sha256"] for k in guide["keyframes"]})
         if soundtrack:
             ffmpeg("-i",tmp/"draft.mp4","-i",tmp/"mix.wav","-map","0:v","-map","1:a","-c:v","copy",
                    "-c:a","aac","-b:a","160k","-movie_timescale","24000","-movflags","+faststart",tmp/"preview.mp4")
             from takefive.production import verify_film
             verify_film(tmp/"preview.mp4",report["settings"]["frames"],plan["width"],plan["height"])
             report["media"]["preview.mp4"] = checksum(tmp/"preview.mp4")
-        guides = export(tmp,plan,report)
-        report["media"]["timeline.json"] = checksum(tmp/"timeline.json")
-        report["media"]["guides.json"] = checksum(tmp/"guides.json")
-        for guide in guides["shots"].values():
-            report["media"][guide["depth"]] = guide["depth_sha256"]
-            if "picture" in guide:
-                report["media"][guide["picture"]] = guide["picture_sha256"]
-            report["media"].update({k["image"]:k["sha256"] for k in guide["keyframes"]})
         dump(tmp/"verification.json",report)
         if dest.exists():
             # Preserve a previously edited take, even when its original receipt no longer matches.
@@ -172,8 +209,7 @@ def build(plan, out, blend=None, *, soundtrack=None, preflight=False):
         try:
             tmp.rename(dest)
         except FileExistsError:
-            competing = json.loads((dest/"verification.json").read_text())
-            if all(checksum(dest/f)==h for f,h in competing["media"].items()):
+            if competing := verified_take(dest,voiced=bool(soundtrack)):
                 return dest,competing
             raise
     return dest,report

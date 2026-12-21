@@ -342,11 +342,12 @@ def verify_framing(stage, timeline, allow_fallback):
     return changed
 
 
-def render(project, stage, blend=None):
+def render(project, stage, blend=None, *, previous_mix=None):
     from steering.film import build
     cache = WORK/"episode-blocking"
     started = time.monotonic()
-    base,report = build(stage,cache,soundtrack=project/"mix.wav",preflight=not blend)
+    sound = dict(soundtrack=project/"mix.wav",previous_mix=previous_mix)
+    base,report = build(stage,cache,preflight=not blend,**sound)
     if base is None:
         changed = verify_framing(stage,report["projection"],True)
         if not changed:
@@ -356,18 +357,18 @@ def render(project, stage, blend=None):
         for name in changed:
             retry("camera",name)
         dump(project/"blocking.json",stage)
-        base,report = build(stage,cache,soundtrack=project/"mix.wav",preflight=True)
+        base,report = build(stage,cache,preflight=True,**sound)
         if base is None:
             verify_framing(stage,report["projection"],False)
             raise ValueError("Blender preflight failed again")
     take = base
     if blend:
-        take,report = build(stage,cache,blend,soundtrack=project/"mix.wav")
+        take,report = build(stage,cache,blend,**sound)
     timeline = read_json(take/"timeline.json")
     changed_angles = verify_framing(stage,timeline,blend is None)
     if changed_angles:
         print("Trying angled singles for",", ".join(changed_angles),flush=True)
-        base,report = build(stage,cache,soundtrack=project/"mix.wav")
+        base,report = build(stage,cache,**sound)
         take = base
         verify_framing(stage,read_json(take/"timeline.json"),False)
         dump(project/"blocking.json",stage)

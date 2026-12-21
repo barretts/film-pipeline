@@ -1,4 +1,5 @@
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -12,6 +13,34 @@ from workflows import Graph, motion_graph
 
 
 class SteeringTests(unittest.TestCase):
+    def test_sound_only_reuse_needs_a_complete_intact_stage_and_relative_media(self):
+        from steering.film import verified_take
+        from takefive.finishing import checksum
+        from takefive.script import dump
+        with tempfile.TemporaryDirectory() as directory:
+            take=Path(directory)/"take"
+            (take/"guides").mkdir(parents=True)
+            media={}
+            for name in ("stage.blend","draft.mp4","depth.mp4","storyboard.jpg",
+                         "timeline.json","guides.json","guides/s1.mp4"):
+                (take/name).write_bytes(b"frame")
+                media[name]=checksum(take/name)
+            def checked():
+                dump(take/"verification.json",dict(media=media))
+                return verified_take(take,voiced=True)
+            self.assertIsNone(checked())
+            (take/"preview.mp4").write_bytes(b"voiced")
+            media["preview.mp4"]=checksum(take/"preview.mp4")
+            self.assertEqual(checked()["media"],media)
+            for name in (str((take/"stage.blend").resolve()),"../take/stage.blend"):
+                media[name]=media["stage.blend"]
+                self.assertIsNone(checked())
+                del media[name]
+            (take/"guides/s1.mp4").write_bytes(b"altered")
+            self.assertIsNone(checked())
+            (take/"verification.json").write_bytes(b"{")
+            self.assertIsNone(verified_take(take))
+
     def test_retimed_control_keeps_endpoints_and_padded_tail(self):
         original = frame_map(120,121,0)
         delayed = frame_map(120,121,42)

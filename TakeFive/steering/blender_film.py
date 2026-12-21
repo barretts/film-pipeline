@@ -640,6 +640,9 @@ def main():
     bpy.context.preferences.filepaths.save_version = 0
     if mode=="build" or (dest/"mix.wav").is_file():
         bpy.ops.wm.save_as_mainfile(filepath=str(dest/"stage.blend"),relative_remap=False)
+    if mode=="remix":
+        # The verified picture cache supplies the timeline, guides and frames.
+        return
     (dest/"timeline.json").write_text(json.dumps(timeline,indent=2),encoding="utf-8")
     # Also direct renders from a user-edited .blend into this run's own folder.
     scene.render.filepath = str(dest/"clay"/"frame-")
