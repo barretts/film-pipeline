@@ -83,11 +83,12 @@ def check_cast(project,stills,faces,phase,model=None):
                           faces=("zero","one","multiple","uncertain"),comparison=MATCH))
             rows[name] = row
             verdict = row["observed"]
-            if not face["warning"]:
-                if verdict["comparison"]=="mismatch":
-                    face["warning"] = "wardrobe or appearance mismatch"
-                elif verdict["faces"]=="multiple":
-                    face["warning"] = "multiple visible faces in a single"
+            if verdict["comparison"]=="mismatch":
+                face["cast_warning"] = "wardrobe or appearance mismatch"
+            elif verdict["faces"]=="multiple":
+                face["cast_warning"] = "multiple visible faces in a single"
+            if not face["warning"] and face.get("cast_warning"):
+                face["warning"] = face["cast_warning"]
     except (RuntimeError,ValueError,KeyError,TimeoutError,OSError) as exc:
         rows["status"] = "incomplete"
         rows["error"] = str(exc)[:280]

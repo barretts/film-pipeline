@@ -1,5 +1,6 @@
 """Attach a speaking performance to the selected footage without replacing H3 takes."""
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import wave
@@ -40,6 +41,18 @@ def check_dialogue_takes(project, runtime, direction, takes):
         return read_json(path)
 
 
+def opening_risk(face):
+    """Prefer a visible actor in the right costume, looking at the listener, with readable lips."""
+    warning=face["warning"]
+    return (warning in ("no trackable face","mouth out of frame"),
+            bool(face.get("cast_warning")) or warning in ("wardrobe or appearance mismatch",
+                                                           "multiple visible faces in a single"),
+            bool(face.get("direction_warning")),
+            bool(warning),
+            max(0.,face.get("turn",0.)-.58),
+            -face.get("mouth_pixels",0.))
+
+
 def restage(project,runtime,stills):
     """One shared attempt per speaker for a clear mouth, appearance and correct screen direction."""
     from opening_frames import render
@@ -49,7 +62,8 @@ def restage(project,runtime,stills):
         check_cast(project,stills,first,"opening")
         dump(project/"visible-faces.json",first)
     pins = project/"kept.json"
-    kept = read_json(pins)["takes"] if pins.is_file() else {}
+    pinned = read_json(pins) if pins.is_file() else {}
+    kept = set(pinned.get("takes",{})) | set(pinned.get("images",{}))
     alternate = {}
     for name,info in first.items():
         if not info["warning"] or name in kept or stills["shots"][name].get("import_sha256"):
@@ -73,14 +87,48 @@ def restage(project,runtime,stills):
         print("Trying a corrected opening for",name,info["warning"],flush=True)
     if not alternate:
         return []
-    first_receipts = read_json(project/"opening-takes.json")
-    render(project,runtime,replacements=alternate)
-    final = check_openings(project,runtime)
-    if (project/"production.json").is_file():
-        check_cast(project,stills,final,"selected")
-        dump(project/"visible-faces.json",final)
+    manifest=project/"opening-takes.json"
+    first_receipts=read_json(manifest)
+    retained={}
+    with staging(project) as folder:
+        # Opening frames can come from a previous project with no local cache.
+        for name in alternate:
+            file=project/"looks"/(name+".png")
+            if file.is_file():
+                shutil.copyfile(file,folder/file.name)
+        render(project,runtime,replacements=alternate)
+        second=check_openings(project,runtime)
+        if (project/"production.json").is_file():
+            check_cast(project,stills,second,"selected")
+        receipts=read_json(manifest)
+        final=second.copy()
+        for name in alternate:
+            if opening_risk(second[name])<opening_risk(first[name]):
+                continue
+            if receipts[name]==first_receipts[name]:
+                continue
+            file=folder/(name+".png")
+            if checksum(file)!=first_receipts[name]["sha256"]:
+                raise ValueError(f"First opening changed during review of {name}")
+            os.replace(file,project/"looks"/file.name)
+            retained[name]=receipts[name]
+            receipts[name]=first_receipts[name]
+            final[name]=first[name]
+        if retained:
+            dump(folder/manifest.name,receipts)
+            os.replace(folder/manifest.name,manifest)
+            report=project/"cast-review.json"
+            if report.is_file():
+                cast=read_json(report)
+                selected=cast.get("selected",{})
+                cast["retry"]={n:selected[n] for n in retained if n in selected}
+                for name in retained:
+                    selected[name]=cast.get("opening",{}).get(name,{"status":"unavailable"})
+                dump(report,cast)
+    dump(project/"visible-faces.json",final)
     dump(project/"restaging.json",{"before":first,"after":final,"recipes":alternate,
-                                "replaced":{n:first_receipts[n] for n in alternate}})
+                                  "replaced":{n:first_receipts[n] for n in alternate},
+                                  "retained_first":retained,"retry":{n:second[n] for n in alternate}})
     return [name for name in alternate if final[name]["warning"]]
 
 

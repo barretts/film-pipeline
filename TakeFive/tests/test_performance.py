@@ -381,6 +381,59 @@ print(json.dumps([measure(movie,True,still=path/'ref.png',limit=n) for n in (24,
             self.assertNotEqual(attempts["distant"]["seed"],2)
             self.assertEqual(read_json(root/"restaging.json")["replaced"]["distant"]["key"],"first")
 
+    def test_restage_keeps_better_original_photo_receipt_and_cast_verdict(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            photos=root/"looks"
+            photos.mkdir()
+            dump(root/"production.json",{})
+            dump(root/"kept.json",{"images":{"pinned":{}}})
+            shots={"first":.75,"second":.81,"pinned":.66,"import":.62}
+            stills={"shots":{n:dict(prompt="look left",seed=9) for n in shots}}
+            stills["shots"]["import"]["import_sha256"]="chosen"
+            def write_photos(names,variant):
+                manifest=root/"opening-takes.json"
+                records=read_json(manifest) if manifest.exists() else {}
+                for n in names:
+                    photo=photos/(n+".png")
+                    photo.write_bytes((variant+n).encode())
+                    records[n]=dict(key=variant,sha256=performance.checksum(photo))
+                dump(manifest,records)
+            def render(project,runtime,replacements):
+                self.assertEqual(set(replacements),{"first","second"})
+                write_photos(replacements,"retry")
+            def cast(project,stills,faces,phase):
+                path=root/"cast-review.json"
+                values=read_json(path) if path.exists() else {}
+                values[phase]={n:{"source":phase} for n in faces}
+                dump(path,values)
+            write_photos(shots,"original")
+            before={n:dict(warning="extreme profile",turn=t) for n,t in shots.items()}
+            after=dict(before,first=dict(warning="extreme profile",turn=.93),second=dict(warning="",turn=.43))
+            with patch.object(performance,"check_openings",side_effect=[before,after]), \
+                    patch("opening_frames.render",side_effect=render),patch("visual_review.check_cast",side_effect=cast):
+                self.assertEqual(performance.restage(root,root,stills),["first"])
+            selected=read_json(root/"opening-takes.json")
+            for n in shots:
+                self.assertEqual(selected[n]["key"],"retry" if n=="second" else "original")
+                self.assertEqual(selected[n]["sha256"],performance.checksum(photos/(n+".png")))
+            self.assertEqual(read_json(root/"visible-faces.json")["first"],before["first"])
+            reports=read_json(root/"cast-review.json")
+            self.assertEqual(reports["selected"]["first"],reports["opening"]["first"])
+            self.assertEqual(reports["selected"]["second"]["source"],"selected")
+            review=read_json(root/"restaging.json")
+            self.assertEqual(review["retained_first"]["first"]["key"],"retry")
+            self.assertEqual(review["retry"]["first"],after["first"])
+
+    def test_improving_lip_visibility_must_not_reverse_the_eyeline_or_change_the_actor(self):
+        risk=performance.opening_risk
+        profile=dict(warning="extreme profile",turn=.64,mouth_pixels=21.)
+        self.assertLess(risk(dict(profile,turn=.62)),risk(profile))
+        self.assertLess(risk(profile),risk(dict(profile,turn=.60,direction_warning="lens")))
+        self.assertLess(risk(profile),risk(dict(profile,turn=.60,cast_warning="wardrobe")))
+        self.assertLess(risk(profile),risk(dict(warning="no trackable face")))
+        self.assertLess(risk(dict(warning="",turn=.4,mouth_pixels=18.)),risk(profile))
+
     def test_auto_and_explicit_selection(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
