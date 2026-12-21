@@ -19,10 +19,49 @@ DEFAULT_MESH = {"bottle":"water_bottle","cup":"mug","phone":"phone_up","envelope
                 "small_case":"ring_box"}
 
 
+HINGED = ("small_case","box","book")
+
+
+def hinged_model(form,shade,size):
+    """Closed dimensions in metres. The far edge stays attached as the cover lifts."""
+    if form not in HINGED:
+        raise ValueError(f"Select a hinged case, box or book to animate a hinge on {form}")
+    w,d,h=size
+    book=form=="book"
+    joint=h*(.87 if book else .52)
+    pivot=[0.,d/2,joint]
+    parts=[]
+    def panel(label,position,extent,color,lid=False):
+        parts.append(dict(shape="box",label=label,pos=list(position),size=list(extent),color=color,lid=lid))
+    if book:
+        panel("Backing",(0,0,h*.065),(w,d,h*.13),shade)
+        panel("Page block",(0,0,h*.50),(w*.95,d*.96,h*.74),"F6EED6")
+        panel("Spine",(0,d*.479,joint/2),(w,d*.042,joint),shade)
+    else:
+        rim=min(w,d)*.065
+        panel("Base",(0,0,joint*.15),(w,d,joint*.30),shade)
+        panel("Lining",(0,0,joint*.49),(w-rim*2,d-rim*2,joint*.38),"263449")
+        for sign in (-1,1):
+            panel("Side",(sign*(w-rim)/2,0,joint*.65),(rim,d,joint*.70),shade)
+            panel("Edge",(0,sign*(d-rim)/2,joint*.65),(w-rim*2,rim,joint*.70),shade)
+        panel("Inner panel",(0,0,joint-h*.009),(w*.86,d*.86,h*.018),"344363",True)
+        panel("Catch",(0,-d*.5,joint+h*.05),(w*.19,d*.042,h*.12),"CFD4DA",True)
+    panel("Cover",(0,0,(h+joint)*.5),(w,d,h-joint),shade,True)
+    # An X rotation of -90 degrees raises the local -Y leading edge to vertical.
+    anchors=dict(grip=[w*.28,0.,joint*.45],target=[0.,0.,h],base=[0.,0.,0.],
+                 hinge=pivot,pull=[0.,-d/2,joint])
+    value=dict(form=form,color=shade,size=list(size),parts=parts,anchors=anchors,
+               lid_angle=math.radians(-107 if book else -102))
+    value["revision"]=digest(value)[:16]
+    return value
+
+
 def blueprint(spec,library=None,*,operations=()):
     form = spec["form"]
     shade = COLORS[spec["color"]]
     asset = spec.get("asset",DEFAULT_MESH.get(form))
+    if set(operations)&{"open","close"}:
+        return hinged_model(form,shade,SIZES[form])
     if asset and asset!="build":
         if library is None:
             from .prop_library import catalog
@@ -109,7 +148,14 @@ def check_model(item):
     if (len(item["size"])!=3 or not all(math.isfinite(v) and 0<v<=1.2 for v in item["size"])
             or len(item.get("parts",[]))>64):
         raise ValueError("Invalid prop size or part count")
-    for label in ("grip","target"):
+    labels=["grip","target"]
+    if "lid_angle" in item:
+        labels.extend(("hinge","pull"))
+        if (not -math.pi < item["lid_angle"] <= -math.pi/2 or
+                not any(p.get("lid") for p in item["parts"]) or
+                math.dist(item["anchors"]["hinge"],item["anchors"]["pull"])<.01):
+            raise ValueError("Invalid hinge or missing cover")
+    for label in labels:
         point = item["anchors"][label]
         if (len(point)!=3 or any(not math.isfinite(v) or abs(v)>span+.01
                                  for v,span in zip(point,item["size"]))):

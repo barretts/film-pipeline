@@ -64,7 +64,10 @@ def shift(room,key,change):
 def prop(model,props,name,edits):
     if name in edits.get("prop_asset",{}):
         props["asset"] = edits["prop_asset"][name]
-        model = workshop.blueprint(props)
+        hinged="lid_angle" in model
+        if hinged and props["asset"]!="build":
+            raise ValueError(f"{name} has an animated hinge. Keep its moving model or change the action.")
+        model = workshop.blueprint(props,operations=("open",) if hinged else ())
     if name in edits.get("prop_description",{}):
         props["appearance"] = edits["prop_description"][name]
     factor = edits.get("prop_scale",{}).get(name,1)

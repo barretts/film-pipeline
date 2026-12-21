@@ -302,7 +302,7 @@ def first_support(name,events):
 
 
 def design(producer,units,cast,events,previous=None,marks=None):
-    from .workshop import blueprint,check_model
+    from .workshop import blueprint,check_model,HINGED
     from .prop_library import catalog
     people = [row["name"] for row in cast["people"]]
     stations,objects = required(events,people)
@@ -351,13 +351,19 @@ def design(producer,units,cast,events,previous=None,marks=None):
     if objects:
         offers = {}
         specs = {}
+        hinged = []
         library = catalog()
         for name,uses in objects.items():
-            candidates = library.candidates(name,name)
+            # Static catalogue items cannot supply a swept cover or a scripted interior.
+            moves=any(op in ("open","close") and role=="item" for op,role,_ in uses)
+            if moves:
+                hinged.append(name)
+            candidates = [] if moves else library.candidates(name,name)
             offers[name] = ["build",*candidates]
-            specs[name] = record(appearance=TEXT,form=choice(FORMS),asset=choice(offers[name]),
+            specs[name] = record(appearance=TEXT,form=choice(HINGED if moves else FORMS),asset=choice(offers[name]),
                                   color=choice(COLORS),start=choice([*stations,*people]),
-                                  use=choice(["fixed","handheld","carried"]),response=choice(SOUNDS))
+                                  use=choice(["fixed","handheld","carried"]),response=choice(SOUNDS),
+                                  **({"contents":TEXT} if moves else {}))
         prompt = (
             "Build each named prop used on screen. Appearance describes one distinctive, realistic object with a "
             "simple color, material, shape and recognizable detail. Form is its physical shape. For an instrument "
@@ -368,6 +374,10 @@ def design(producer,units,cast,events,previous=None,marks=None):
             "Response is its sound ONLY when operated. Scanner is an optical read beep, approved is a success "
             "chime, none for inert objects. Do not invent duplicate props."
         )
+        if hinged:
+            prompt+=(" For a hinged prop the appearance describes its exterior independent of pose. "
+                     "Put ONLY what is visible inside in contents. If empty or unspecified, use 'empty'. "
+                     "Do not invent contents. A hinged lid always uses a built moving model.")
         inputs = dict(material=writing(units),forms=FORMS,colors=COLORS,responses=SOUNDS,
                       allowed_assets=offers,stations=list(stations),cast=people,required=objects)
         result["objects"] = producer.ask("props",prompt,inputs,record(**specs),tokens=2050)
@@ -456,6 +466,10 @@ def narrative(producer,units,cast,continuity=None):
                       actors=cast["people"],speakers=spoken,sources=[r["id"] for r in group],
                       last_actions=list(rows.values())[-2:])
         unit_prompt=prompt
+        if not continuity:
+            unit_prompt+=(" Starting positions such as standing on opposite sides of a counter belong to the "
+                          "room layout. Skip static descriptions, appearances and outfits. A sit action "
+                          "means a person actively lowers onto a seat. Use it only for that movement.")
         if continuity:
             inputs["previous"]=continuity
             unit_prompt+=(" The previous set and props are available. Use the exact earlier names for the same "

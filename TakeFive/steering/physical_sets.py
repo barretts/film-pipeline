@@ -247,7 +247,7 @@ def build(world):
         if door:
             doors[k] = door
     templates = prop_rig.append_assets({p["model"]["asset"] for p in world["objects"].values() if p["model"].get("asset")})
-    props,signals = {},{}
+    props,signals,lids = {},{},{}
     for name,prop in world["objects"].items():
         data = prop["model"]
         root = props[name] = empty("Prop • "+name)
@@ -260,18 +260,29 @@ def build(world):
             box("Foil border",(.021,0,.0026),(.003,.052,.00045),"F4DFA6",root)
         if data.get("asset"):
             prop_rig.instance(templates[data["asset"]],root,name+" mesh",data["scale"])
+        if "lid_angle" in data:
+            pivot=data["anchors"]["hinge"]
+            lids[name]=empty(name+" • Cover pivot",pivot,root)
+            lids[name]["story_lid"]=name
         for tag,pt in data["anchors"].items():
-            node = empty(name+" • "+tag,pt,root)
+            moving=tag=="pull" and name in lids
+            if moving:
+                pt=[v-o for v,o in zip(pt,pivot)]
+            node = empty(name+" • "+tag,pt,lids[name] if moving else root)
             node.empty_display_size = .016
         for p in data.get("parts",[]):
             size,pos,color = p["size"],p["pos"],p["color"]
             label = name+" • "+p["label"]
+            parent=root
+            if p.get("lid"):
+                pos=[v-o for v,o in zip(pos,pivot)]
+                parent=lids[name]
             if p["shape"]=="box":
-                ob = box(label,pos,size,color,root)
+                ob = box(label,pos,size,color,parent)
             elif p["shape"]=="oval":
-                ob = oval(label,pos,tuple(x/2 for x in size),color,root)
+                ob = oval(label,pos,tuple(x/2 for x in size),color,parent)
             else:
-                ob = cyl(label,pos,size[0]/2,size[2],color,root)
+                ob = cyl(label,pos,size[0]/2,size[2],color,parent)
             if p.get("tilt"):
                 ob.rotation_euler.y = p["tilt"]
             if p.get("indicator"):
@@ -280,4 +291,4 @@ def build(world):
                            (w*1.02,h*1.04,max(size[2],.004)),
                            "FF2E20" if data["form"]=="hand_tool" else "47F697",root)
                 signals[name] = mesh
-    return doors,props,signals,walls
+    return doors,props,signals,walls,lids

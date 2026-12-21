@@ -45,7 +45,7 @@ def animate_actor(rig_data,name,value,shot,frame,t,phase,levels):
     c = shot["physical"]
     acting_here = c["actor"]==name
     speak = acting_here and c["op"]=="say"
-    active = acting_here and c["op"] in ("take","place","aim","touch","press","give","carry")
+    active = acting_here and c["op"] in ("take","place","aim","touch","press","give","carry","open","close")
     down = 0.
     if active:
         down = acting.ease(phase,0,.26)*(1-acting.ease(phase,.8,1.))
@@ -59,6 +59,10 @@ def animate_actor(rig_data,name,value,shot,frame,t,phase,levels):
     if choice=="still":
         gesture={}
     gesture["look"]=value.get("eyeline",0.)/.70
+    if "glance" in value and not choice:
+        yaw,pitch,weight=value["glance"]
+        gesture["look"]+=(yaw/.70-gesture["look"])*weight
+        gesture["nod"]+=(pitch/.25-gesture["nod"])*weight
     apply_pose(rig,(*value["xy"],0),value["yaw"],value["distance"],value["gait"],
                gesture=gesture,seated=c["op"]=="sit" and acting_here)
     if choice=="shake head":
@@ -95,6 +99,18 @@ def camera_pose(shot,world,samples,t):
     origin = Vector((*actor["xy"],1.48))
     if view in ("detail","high-angle","overhead"):
         high_angle=view!="detail"
+        if c["op"] in ("open","close"):
+            # Photograph the interior from the catch side. Neither a top view nor
+            # the operator's side can show the cover and the inside simultaneously.
+            item=c["item"]
+            w,d,h=world["objects"][item]["model"]["size"]
+            pose=samples[0]["items"][item]
+            angle=pose["yaw"]
+            target=Vector(pose["xyz"])+Vector((0.,0.,h*.5+d*.29))
+            side=.55 if c["before"]["people"][name]["side"]=="behind" else -.55
+            axis=Vector((side*cos(angle)+sin(angle),side*sin(angle)-cos(angle),1.0 if high_angle else .66))
+            distance=max(.27,(w+.5*d)*cam["lens"]/11.2+d*.55)
+            return target+axis.normalized()*distance,target
         # Frame the whole swept contact volume. Moving an actor to fit the insert would break continuity.
         points = [Vector(samples[i]["items"][n]["xyz"]) for n in shot["props"]
                   for i in (0,round(c["contact"]*(len(samples)-1)),len(samples)-1)]
@@ -282,7 +298,7 @@ def bake(plan,dest):
     scene.render.resolution_x,scene.render.resolution_y = plan["width"],plan["height"]
     scene.render.resolution_percentage,scene.render.fps = 100,plan["fps"]
     world = plan["world"]
-    doors,props,signals,walls = physical_sets.build(world)
+    doors,props,signals,walls,lids = physical_sets.build(world)
     rays = {}
     for shot in plan["shots"]:
         c = shot["physical"]
@@ -316,6 +332,9 @@ def bake(plan,dest):
                 obj.rotation_euler.z = pose["yaw"]
                 for attr in ("location","rotation_euler"):
                     obj.keyframe_insert(data_path=attr,frame=frame,group="Possession and contact")
+                if name in lids:
+                    lids[name].rotation_euler.x=pose["lid"]
+                    lids[name].keyframe_insert(data_path="rotation_euler",index=0,frame=frame,group="Hinge")
                 if name in signals:
                     signals[name].hide_render = not pose["signal"]
                     signals[name].keyframe_insert(data_path="hide_render",frame=frame)

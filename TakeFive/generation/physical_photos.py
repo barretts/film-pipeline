@@ -156,11 +156,28 @@ def stocked_view(frame,picture,layout,look,prop,item,person,setting,held):
         "Keep the shelving and person in the frame. No magnification, graphics or captions.")
 
 
+def cover_state(name,prop,opened):
+    cover="front cover" if prop["form"]=="book" else "lid"
+    if not opened:
+        return f"The {name} is fully closed with the {cover} flat against the base."
+    inside=prop.get("contents","empty")
+    if inside.casefold()=="empty":
+        reveal="Plain unobstructed pages." if prop["form"]=="book" else "Completely empty lined interior, no contents."
+    else:
+        reveal=f"Visible inside is {inside}."
+    return f"The {name} is wide open, its hinged {cover} upright along its far edge. {reveal}"
+
+
 def continuity(shot,frames,picture,take,world):
     """Keep visible objects and the direction of attention across a cut to a speaking actor."""
+    from takefive.acting import gaze_at_prop
     clip=shot["physical"]
     actor=clip["actor"]
     line=[]
+    target=gaze_at_prop(clip,world["objects"])
+    if target and not clip.get("gesture"):
+        mark=target if target in frames[0].get("visible_props",{}) else "the point of attention just outside the crop"
+        line.append(f"Follow the guide's head turn to look at {mark}, then return to the listener.")
     if clip["op"]=="say" and len(clip["before"]["people"])==2:
         eyes=[f["people"][actor] for f in frames]
         facing=[p["look"][0]-p["face"][0] for p in eyes]
@@ -176,9 +193,14 @@ def continuity(shot,frames,picture,take,world):
         if ((prop["use"]=="carried" and name not in clip.get("in_hand",()))
                 or owner in clip["before"]["people"] and owner!=actor):
             continue
-        pose="in the actor's right hand" if owner==actor else "resting on the "+owner
+        side="left" if name in clip["before"].get("opened",{}) else "right"
+        pose=f"in the actor's {side} hand" if owner==actor else "resting on the "+owner
         where=position({"objects":marks},name)
         seen=f"One {prop['appearance']} {pose} at the {where} of the image."
+        if name in clip["before"].get("opened",{}):
+            state=cover_state(name,prop,clip["before"]["opened"][name])
+            seen+=" "+state
+            line.append(state)
         picture["prompt"]+=" "+seen
         if .08<point[0]<.92 and .06<point[1]<.94 and len(picture["references"])<3:
             picture["references"].append("prop_"+tag(name))
@@ -212,6 +234,8 @@ def resting_prop(clip,frames,world,photos,picture,final):
         picture["references"].append(ref)
         pose="upright " if upright(prop) else ""
         detail=f"One {pose}{name}, {prop['appearance']}, rests untouched on the {support} at {spot}."
+        if name in clip["before"].get("opened",{}):
+            detail+=" "+cover_state(name,prop,clip["before"]["opened"][name])
         picture["prompt"]+=f" Image {len(picture['references'])} shows the design of this nearby item. "+detail
         if final and name in frames[-1].get("visible_props",{}):
             final["prompt"]+=" "+detail
@@ -301,6 +325,16 @@ def direction(clip,objects):
     subject = clip["item"]
     target = clip["target"]
     kind = clip["op"]
+    if kind in ("open","close"):
+        prop=objects[subject]
+        opening=kind=="open"
+        motion="lifts the front edge and swings the cover up and back" if opening else "lowers the raised cover gently shut"
+        base=("The left palm holds the base still." if clip["before"]["holders"][subject]==name
+              else f"The base stays motionless on the {clip['at']}.")
+        return (cover_state(subject,prop,not opening)+" "+base,
+                f"{name}'s right hand {motion} in one arc about the fixed rear hinge. "
+                "The cover stays attached. Only the cover rotates. "+base,
+                cover_state(subject,prop,opening)+" The right hand has withdrawn.")
     if kind=="take" and clip.get("regrip"):
         return (f"One hand is already holding the {subject}.",
                 f"{clip['action']}. The fingers tighten around the same {subject} and raise it slightly.",
@@ -362,6 +396,8 @@ def dress(stage,stills,motion,projections):
                 f"Realistic product photo of ONE {name}, {spec['appearance']}. {spec['color']} "
                 "with recognizable silhouette and realistic small functional details. Three-quarter view on "
                 "a plain studio background. No hands or people. No typography or brand lettering.")
+            if "lid_angle" in spec["model"]:
+                photos[key]["prompt"]+=" "+cover_state(name,spec,False)
     for shot in stage["shots"]:
         key,c = shot["id"],shot["physical"]
         take = motion["shots"][key]
@@ -489,6 +525,16 @@ def dress(stage,stills,motion,projections):
                 f"{end} Preserve object shape, size, color, the actual surface, skin tone and camera. "
                 "No additional objects or hands, no text. Live action.")
             final["prompt"] += " ".join(f" Keep the {n} {world['objects'][n]['color']}." for n in entries)
+            if c["op"] in ("open","close"):
+                item=c["item"]
+                prop=world["objects"][item]
+                # The silhouette of the animated cover in the last guide has priority
+                # over a static product reference, which is photographed closed.
+                final["references"]=["blocking_end_"+key,key]
+                final["prompt"]=(
+                    f"{end} Recreate the exact final pose in image 1 as a photograph from that same angle. "
+                    f"One {prop['appearance']}. Image 2 supplies only the materials and finish. "
+                    f"Keep the {support}, base size, orientation and perspective fixed. {form} No text.")
             if c["op"]=="give":
                 item=c["item"]
                 final["references"]=["blocking_end_"+key,"prop_"+tag(item)]

@@ -227,10 +227,17 @@ def block(spec,events,room=None):
                 p["side"] = "behind" if people[other]["side"]!="behind" else "front"
                 p["xy"] = mark(places[p["station"]],p["side"])
     possessions = {k:v["start"] for k,v in spec["objects"].items()}
+    opened = {}
+    for name,obj in spec["objects"].items():
+        if "lid_angle" in obj.get("model",{}):
+            first = next((e["op"] for e in clips if e["item"]==name and e["op"] in ("open","close")),None)
+            opened[name] = obj.get("opened",first=="close")
     for i,e in enumerate(clips):
         actor,op,at = e["actor"],e["op"],e["at"]
         p = people[actor]
         e["before"] = dict(people=deepcopy(people),holders=dict(possessions))
+        if opened:
+            e["before"]["opened"]=dict(opened)
         path = [p["xy"]]
         # Stationary beats preserve marks, including during reverse shots.
         if op in (*PASSAGE,"walk","carry","sit","rise",*HAND_WORK):
@@ -263,7 +270,15 @@ def block(spec,events,room=None):
                 p.update(station=at,side=side)
             p["xy"] = path[-1]
         item = e["item"]
-        if op=="take":
+        if op in ("open","close"):
+            if item not in opened:
+                raise ValueError(f"{e['id']} needs a hinge on {item}")
+            if possessions[item] not in (actor,at):
+                raise ValueError(f"{e['id']} cannot reach {item} at {at}. Last at {possessions[item]}.")
+            if opened[item]==(op=="open"):
+                raise ValueError(f"{e['id']} {item} is already {op if op=='open' else 'closed'}")
+            opened[item] = op=="open"
+        elif op=="take":
             if item not in possessions:
                 raise ValueError(f"{e['id']} needs the missing {item}")
             if possessions[item] not in (actor,at):
@@ -278,9 +293,11 @@ def block(spec,events,room=None):
                 raise ValueError(f"{e['id']} requires {actor} to hold {item} first")
             possessions[item] = at
         e["after"] = dict(people=deepcopy(people),holders=dict(possessions))
+        if opened:
+            e["after"]["opened"]=dict(opened)
         e["path"] = path
         e["metres"] = round(length(path),3)
-        if op in ("aim","touch","press") and e["cue"]=="none":
+        if op in ("aim","touch","press","open","close") and e["cue"]=="none":
             for key in (item,e["target"]):
                 sound = spec["objects"].get(key,{}).get("response","none")
                 if sound!="none":

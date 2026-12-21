@@ -119,6 +119,31 @@ class Continuity(unittest.TestCase):
         self.assertEqual(prod["cast"]["people"][0]["voice"],"af_heart")
 
     @patch.object(plan,"profile")
+    def test_open_for_first_time_and_close_same_prop_in_the_sequel(self,_):
+        class HingeDirection(StageDirection):
+            def __init__(self,operation):
+                super().__init__()
+                self.operation=operation
+            def ask(self,unit,prompt,inputs,schema,check=None,tokens=None):
+                if unit=="performance-1":
+                    return dict(actions=[dict(source="S1",actor="Eva",op=self.operation,item="parcel",
+                                              target="none",at="table",action=self.operation,cue="none")])
+                return super().ask(unit,prompt,inputs,schema,check,tokens)
+        original=previous()
+        box=original["props"]["Box"]
+        box["owner"]=box["construction"]["start"]="Desk"
+        first=plan.plan_production("Eva opens the parcel.",HingeDirection("open"),original)
+        self.assertNotIn("lid_angle",box["construction"]["model"])
+        opened=first["state"]["props"]["Box"]
+        self.assertTrue(opened["opened"])
+        self.assertEqual(opened["construction"]["model"]["size"],box["construction"]["model"]["size"])
+        second=plan.plan_production("Eva closes the parcel.",HingeDirection("close"),first["state"])
+        again=second["state"]["props"]["Box"]
+        self.assertTrue(second["production"]["intervals"][0]["before"]["opened"]["Box"])
+        self.assertFalse(again["opened"])
+        self.assertEqual(again["construction"]["model"],opened["construction"]["model"])
+
+    @patch.object(plan,"profile")
     def test_elapsed_time_allows_a_new_mark(self,_):
         result=plan.plan_production("Eva puts the parcel down on the table.",StageDirection(False),previous())
         prod=result["production"]

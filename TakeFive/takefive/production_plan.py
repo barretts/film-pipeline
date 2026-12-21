@@ -317,7 +317,17 @@ def plan_production(story,producer,prior=None,performers=None,overrides=None,*,l
         p = state["props"].setdefault(name,dict(appearance=value["appearance"],owner=value["start"]))
         if p.get("construction"):
             original = p["construction"]
+            # A previously static prop may be operated for the first time in this script.
+            needs_lid="lid_angle" in value["model"]
             value.update({k:original[k] for k in ("form","model","asset","color","appearance")})
+            if needs_lid and "lid_angle" not in value["model"]:
+                from .workshop import hinged_model,COLORS
+                value["model"]=hinged_model(value["form"],COLORS[value["color"]],value["model"]["size"])
+                value["asset"]="build"
+            if "lid_angle" in value["model"]:
+                value.setdefault("contents",original.get("contents","empty"))
+                if "opened" in p:
+                    value["opened"]=p["opened"]
             if same_moment and (p["owner"] in spec["initial"] or p["owner"] in previous_set["fixtures"]):
                 value["start"] = p["owner"]
         else:
@@ -342,6 +352,8 @@ def plan_production(story,producer,prior=None,performers=None,overrides=None,*,l
     cuts = reaction_cuts(producer,shots,clips,units)
     for k,owner in clips[-1]["after"]["holders"].items():
         state["props"][k].update(owner=owner,location=location)
+        if k in clips[-1]["after"].get("opened",{}):
+            state["props"][k]["opened"]=clips[-1]["after"]["opened"][k]
     state["history"].append(dict(title=cast["title"],place=location,end=cast["ending"],
                                  people=list(spec["initial"])))
     production = dict(source=units,cast=cast,set=spec,room=room,actions=events,intervals=clips,

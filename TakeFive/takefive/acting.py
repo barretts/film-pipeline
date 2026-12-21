@@ -88,7 +88,10 @@ def surface(f,obj):
         return local(f)
     top = f["size"][2]
     x,y = -.036,-.075
-    if obj["use"]=="fixed" or obj["form"] in ("reader","screen"):
+    if "lid_angle" in shape:
+        # Face the front of the fixture. Leave room for the cover behind the base.
+        x,y = 0.,.036
+    elif obj["use"]=="fixed" or obj["form"] in ("reader","screen"):
         x,y = .148,-.163
     elif obj["form"]=="hand_tool":
         x,y = -.09,.15
@@ -108,7 +111,10 @@ def item_at(world,name,support,people,held=False):
     yaw = actor["yaw"]
     z = 1.20+.018*sin(actor["distance"]*6.05)*actor["gait"]
     angle = yaw-pi/2
-    if obj["form"]=="hand_tool":
+    if "lid_angle" in obj["model"]:
+        # Cradle the base in the left palm so the right hand can work the catch.
+        pos = offset(actor["xy"],yaw,.32,.096,z)
+    elif obj["form"]=="hand_tool":
         pos = offset(actor["xy"],yaw,.208,-.305,1.128)
     elif not held and (obj["form"] in ("flat_card","phone","key") or
                        obj["use"]=="carried" and obj["form"] not in ("can","cylinder","bottle")):
@@ -126,6 +132,29 @@ def reach(sample,world,name,actor,power,side="R"):
     hands = sample["people"][actor]["hands"]
     if side not in hands or hands[side]["weight"]<power:
         hands[side] = dict(point=xyz,weight=power,prop=name)
+
+
+def lid_motion(c):
+    """Cue on unlatching to open, or on latching at the end of the close."""
+    hit=c["contact"]
+    return (hit,hit+.62*(1-hit)) if c["op"]=="open" else (.32*hit,hit)
+
+
+def leading_edge(model,pose):
+    pivot=model["anchors"]["hinge"]
+    x,y,z=(a-b for a,b in zip(model["anchors"]["pull"],pivot))
+    angle=pose["lid"]
+    xyz=pose["xyz"]
+    return offset(xyz,pose["yaw"],pivot[0]+x,pivot[1]+y*cos(angle)-z*sin(angle),
+                  xyz[2]+pivot[2]+y*sin(angle)+z*cos(angle))
+
+
+def gaze_at_prop(clip,objects):
+    for beat in [*clip.get("also",()),clip]:
+        if beat["op"]=="look" and beat["actor"]==clip["actor"]:
+            for field in ("target","item"):
+                if beat.get(field) in objects:
+                    return beat[field]
 
 
 def sample(world,c,t):
@@ -155,6 +184,12 @@ def sample(world,c,t):
             xyz[2] += .082*ease(t,0.,hit)*(1-ease(t,hit,.96))
         out["items"][name] = dict(xyz=xyz,yaw=turn(angle,end,progress),
                                    holder=new if t>=hit else old,signal=False)
+        if "lid_angle" in prop["model"]:
+            state=c["before"]["opened"][name]
+            if name==subject and op in ("open","close"):
+                phase=ease(t,*lid_motion(c))
+                state=phase if op=="open" else 1-phase
+            out["items"][name]["lid"]=prop["model"]["lid_angle"]*state
     for cue in c.get("ready",[]):
         # Draw a personal item before the insert, put it away after it, all on the same clock.
         item = out["items"][cue["item"]]
@@ -170,6 +205,15 @@ def sample(world,c,t):
     for name,value in out["items"].items():
         prop = world["objects"][name]
         old,new = c["before"]["holders"][name],c["after"]["holders"][name]
+        if "lid" in value and old==new:
+            if old in people:
+                reach(out,world,name,old,1.,"L")
+            if name==subject and op in ("open","close"):
+                a,b=lid_motion(c)
+                power=ease(t,.04*a,a)*(1-ease(t,b,b+.94*(1-b)))
+                if power:
+                    active["hands"]["R"]=dict(point=leading_edge(prop["model"],value),weight=power,prop=name)
+            continue
         if name==subject and op in ("aim","touch","press") and receiver in out["items"]:
             target = out["items"][receiver]
             center = target["xyz"]
@@ -199,13 +243,26 @@ def sample(world,c,t):
                   else ease(t,0,.19)*(1-ease(t,.84,1.)))
             continue
         if old!=new:
+            hand="L" if "lid" in value else "R"
             if old in people:
-                reach(out,world,name,old,1-ease(t,hit+.015,min(1.,hit+.17)))
+                reach(out,world,name,old,1-ease(t,hit+.015,min(1.,hit+.17)),hand)
             if new in people:
-                reach(out,world,name,new,ease(t,max(0.,hit-.34),hit-.03))
+                reach(out,world,name,new,ease(t,max(0.,hit-.34),hit-.03),hand)
         elif old in people and (name in c.get("in_hand",()) or prop["form"]=="hand_tool" or
                 (prop["form"] not in ("flat_card","phone","key") and prop["use"]!="carried")):
             reach(out,world,name,old,1.)
+    focus=gaze_at_prop(c,out["items"])
+    if focus:
+        point=out["items"][focus]["xyz"]
+        dx,dy=(x-y for x,y in zip(point,active["xy"]))
+        height=point[2]+world["objects"][focus]["model"]["size"][2]*.65
+        yaw=turn(active["yaw"],atan2(dy,dx),1.)-active["yaw"]
+        pitch=atan2(1.61-height,max(.05,dist(point[:2],active["xy"])))
+        # A look carried under a line returns to the listener before the main delivery.
+        end=.34 if op=="say" else 1.
+        if abs(yaw)<1.42:
+            weight=ease(t,.02*end,.37*end)*(1-ease(t,.69*end,end))
+            active["glance"]=(max(-.86,min(.86,yaw)),max(-.3,min(.55,pitch)),weight)
     if op in ("enter","exit"):
         f = fixtures[c["at"]]
         direction = -1 if op=="enter" else 1
@@ -265,6 +322,8 @@ def check_contacts(world,shots):
                     gap = dist(previous[group][name][key],value[key])
                     if gap>.012:
                         raise ValueError(f'{shot["id"]} breaks {name} continuity by {gap:.3f} m')
+                    if abs(previous[group][name].get("lid",0.)-value.get("lid",0.))>.001:
+                        raise ValueError(f'{shot["id"]} breaks {name} lid continuity')
         at = sample(world,c,c["contact"])
         hands = at["people"][c["actor"]]["hands"]
         if c.get("door_hand"):
@@ -273,6 +332,22 @@ def check_contacts(world,shots):
                 raise ValueError(f'{shot["id"]} cannot reach {c["at"]} at the door cue')
         row = dict(id=c["id"],shot=shot["id"],operation=c["op"],actor=c["actor"],
                    frame=shot["start"]+round((shot["frames"]-1)*c["contact"]),hands=hands)
+        if c["op"] in ("open","close"):
+            name=c["item"]
+            a,b=lid_motion(c)
+            points=[]
+            for i in range(9):
+                pose=sample(world,c,a+(b-a)*i/8)
+                actor=pose["people"][c["actor"]]
+                hand=actor["hands"].get("R",{})
+                shoulder=offset(actor["xy"],actor["yaw"],0,-.235,1.43)
+                edge=leading_edge(world["objects"][name]["model"],pose["items"][name])
+                if (hand.get("prop")!=name or hand["weight"]<.99 or dist(hand["point"],edge)>.001
+                        or dist(shoulder,edge)>.79):
+                    raise ValueError(f'{shot["id"]} cannot reach the moving lid of {name}')
+                points.append(edge)
+            row.update(target=name,opened=c["after"]["opened"][name],
+                       travel_m=round(sum(dist(x,y) for x,y in zip(points,points[1:])),4))
         participants=[c["actor"]]
         if c["op"]=="give":
             participants.append(c["target"])
