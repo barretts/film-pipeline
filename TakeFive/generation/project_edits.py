@@ -330,6 +330,29 @@ def endpoint_warnings(project, source=None):
     return issues
 
 
+def earlier_eyelines(project,source):
+    """Check older unsigned face reports before promising reuse. Keep the earlier cut read-only."""
+    import subprocess
+    from takefive.production import staging
+    runtime=ROOT/"runtime"
+    path=source/"visible-faces.json"
+    if (source==project or not path.is_file() or not (source/"production.json").is_file()
+            or not (runtime/"sync/python.exe").is_file()):
+        return {}
+    if not any("turn" in f and "signed_turn" not in f for f in read_json(path).values()):
+        return {}
+    import performance
+    try:
+        with staging(project) as tmp:
+            faces=performance.check_openings(source,runtime,report=tmp/"previous-faces.json")
+    except (OSError,subprocess.CalledProcessError):
+        print("Previous face check incomplete. The new opening photos will be checked at render time.",flush=True)
+        return {}
+    images=read_json(project/"opening-frames.json")["shots"]
+    return {n:r["direction_warning"] for n,r in faces.items() if r.get("direction_warning")
+            and n in images and not images[n].get("import_sha256")}
+
+
 def forecast(project, source):
     from takefive.reuse import checked_take
     comparison = read_json(project/"changes.json")
@@ -337,6 +360,7 @@ def forecast(project, source):
     run = read_json(source/"run.json") if (source/"run.json").is_file() else {}
     selected = read_json(source/"take-selection.json") if (source/"take-selection.json").is_file() else {}
     times,unverified = {},[]
+    eyelines=earlier_eyelines(project,source) if run else {}
     for name,row in rows.items():
         if row["action"] in ("omit","keep"):
             continue
@@ -353,6 +377,10 @@ def forecast(project, source):
                 unverified.append(name)
                 row["action"]="check render cache"
                 row.setdefault("why",[]).append("no verified prior take")
+            elif old in eyelines and old==name:
+                row["action"]="check render cache"
+                row.setdefault("why",[]).append(eyelines[name])
+                print("Check",name,eyelines[name],flush=True)
     affected = [n for n,r in rows.items() if r["action"] not in ("reuse","keep","omit","edit only")]
     count = len(rows)
     estimate = sum(times[n] for n in affected) if all(n in times for n in affected) else None

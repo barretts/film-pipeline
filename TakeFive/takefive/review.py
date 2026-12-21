@@ -191,6 +191,10 @@ def selected_concerns(selection):
     result=[]
     for shot,index in selection.get("selected",{}).items():
         inspection=selection["attempts"][shot][index].get("inspection",{})
+        face=inspection.get("dialogue",{})
+        if face.get("direction_warning"):
+            issue=f"Check the eyeline. Blender faces screen {face['guide_side']}, possible {face['direction_warning']}."
+            result.append(dict(shot=shot,issue=issue,reason="screen direction"))
         for reason in inspection.get("review",[]):
             description={"speech timing":"Check mouth timing against the line",
                          "locked camera drift":"Check for movement in the locked camera",

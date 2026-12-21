@@ -32,6 +32,8 @@ New productions shoot from one side with a little upward or downward tilt and a 
 
 Compare the staged guide and photograph under **Picture** before spending time on an uncertain shot. Use the nearby hand and other items to check the object's scale. The camera report measures projection in Blender. The generated photograph can still change the pose, size or angle.
 
+For a speaking single, check which side the actor faces. When Blender holds the same eyeline and the first photo clearly reverses it or looks directly at the lens, TakeFive tries one alternate opening. It shares this attempt with the mouth and wardrobe checks. Imported images and pinned takes stay in place. A moving head can cross the lens. TakeFive skips this test when the sampled guide crosses sides. A warning on the final take points you to **Compare**. Review the actor’s face and eye line together, since the check measures head direction from the cheeks and nose.
+
 For a replacement PNG, choose **Forecast**. A large change across most of a locked view triggers a possible jump warning. If the other photo has yet to render, the comparison uses its previous version when available. Studio checks the finished pair again before animation. A light turning on can trigger the same warning. Your selected photos stay in place.
 
 ## Change the work you already have

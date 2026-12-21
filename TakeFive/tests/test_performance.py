@@ -21,6 +21,58 @@ from takefive.script import dump
 
 class PerformanceTests(unittest.TestCase):
     @unittest.skipUnless((ROOT/"runtime/sync/python.exe").exists(), "Requires local OpenCV review runtime")
+    def test_signed_turn_matches_the_projected_eyeline_even_with_head_roll(self):
+        code = """
+import json,sys,numpy as np
+from pathlib import Path
+sys.path.insert(0,sys.argv[1])
+from review_sync import speaking_sides,screen_turn,compare_turn
+rows=[]
+for offset in (-.25,.01,.25):
+    cheeks=np.array([30.,40.])
+    xy={234:-cheeks/2,454:cheeks/2,1:cheeks*offset+np.array([-8,6])}
+    row={}
+    compare_turn(row,screen_turn(xy),"left")
+    rows.append(row)
+print(json.dumps([speaking_sides(Path(sys.argv[2])),rows]))
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            (root/"blocking").mkdir()
+            def frame(x):
+                return dict(people={"A":dict(face=[.4,.5,1.],look=[x,.5,1.2])})
+            dump(root/"blocking.json",dict(shots=[dict(id=n,physical=dict(op="say",actor="A"),
+                                                  camera=dict(framing="shoulder")) for n in ("a","b","c")]))
+            dump(root/"blocking"/"timeline.json",dict(a=dict(projection=[frame(.2)]*3),
+                b=dict(projection=[frame(.2),frame(.4),frame(.6)]),c=dict(projection=[frame(.6)]*3)))
+            out=subprocess.check_output([ROOT/"runtime/sync/python.exe","-I","-B","-c",code,ROOT/"generation",root])
+        sides,(correct,front,wrong)=json.loads(out)
+        self.assertEqual(sides,{"a":"left","c":"right"})
+        self.assertEqual(correct["signed_turn"],-.25)
+        self.assertNotIn("direction_warning",correct)
+        self.assertIn("lens",front["direction_warning"])
+        self.assertIn("listener",wrong["direction_warning"])
+
+    def test_eyeline_correction_preserves_chosen_photos_and_pins(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            keys=("speaker","imported","pinned")
+            stills={"shots":{n:dict(prompt="Green coat.",seed=8,references=["blocking_"+n,"actor"]) for n in keys}}
+            stills["shots"]["imported"]["import_sha256"]="original"
+            first={n:dict(warning="wrong",direction_warning="wrong",guide_side="left") for n in keys}
+            dump(root/"kept.json",{"takes":{"pinned":{}}})
+            dump(root/"opening-takes.json",{"speaker":{"key":"first"}})
+            with patch.object(performance,"check_openings",side_effect=[first,{"speaker":{"warning":""}}]), \
+                    patch("opening_frames.render") as render:
+                self.assertEqual(performance.restage(root,root,stills),[])
+            render.assert_called_once()
+            alternatives=render.call_args.kwargs["replacements"]
+            self.assertEqual(list(alternatives),["speaker"])
+            self.assertIn("LEFT",alternatives["speaker"]["prompt"])
+            self.assertIn("Green coat.",alternatives["speaker"]["prompt"])
+            self.assertEqual(alternatives["speaker"]["references"],stills["shots"]["speaker"]["references"])
+
+    @unittest.skipUnless((ROOT/"runtime/sync/python.exe").exists(), "Requires local OpenCV review runtime")
     def test_native_review_identifies_fixed_lips_even_with_a_visible_face(self):
         code = """
 import json,sys,numpy as np

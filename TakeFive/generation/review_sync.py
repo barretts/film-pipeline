@@ -38,7 +38,47 @@ def bright_mouth(frame,ring,span):
     return bool(white>max(.4*len(inside),.12*span*span))
 
 
-def aperture(frame, mesh, faces=None, highlights=None):
+def screen_turn(xy):
+    """Signed nose displacement in cheek widths along the face's own horizontal axis."""
+    a,b=xy[234],xy[454]
+    axis=b-a
+    return float((xy[1]-(a+b)/2)@axis/max(1.,axis@axis))
+
+
+def speaking_sides(project):
+    """Only judge a single when the guide clearly holds the same eyeline throughout."""
+    path=project/"blocking"/"timeline.json"
+    if not path.is_file() or not (project/"blocking.json").is_file():
+        return {}
+    timeline=json.loads(path.read_bytes())
+    stage=json.loads((project/"blocking.json").read_bytes())
+    sides={}
+    for shot in stage["shots"]:
+        c=shot.get("physical",{})
+        if c.get("op")!="say" or shot.get("camera",{}).get("framing") not in ("shoulder","close","medium"):
+            continue
+        name=shot["id"]
+        frames=timeline.get(name,{}).get("projection",[])
+        if len(frames)<3:
+            continue
+        faces=[f["people"][c["actor"]] for f in frames]
+        offsets=[p["look"][0]-p["face"][0] for p in faces]
+        if min(offsets)>.012 or max(offsets)<-.012:
+            sides[name]="left" if offsets[0]<0 else "right"
+    return sides
+
+
+def compare_turn(report,turn,side):
+    report["signed_turn"]=round(turn,3)
+    if side:
+        report["guide_side"]=side
+        if (turn if side=="right" else -turn)<-.065:
+            report["direction_warning"]="speaker facing away from the listener"
+        elif abs(turn)<.035:
+            report["direction_warning"]="speaker facing the lens"
+
+
+def aperture(frame, mesh, faces=None, highlights=None, turns=None):
     found = mesh.process(cv2.cvtColor(frame,cv2.COLOR_BGR2RGB)).multi_face_landmarks
     if faces is not None:
         faces.append(len(found or ()))
@@ -48,6 +88,8 @@ def aperture(frame, mesh, faces=None, highlights=None):
         return np.nan
     landmarks = found[0].landmark
     h,w = frame.shape[:2]
+    if turns is not None:
+        turns.append(screen_turn({i:np.array([landmarks[i].x*w,landmarks[i].y*h]) for i in (1,234,454)}))
     def distance(a,b):
         return np.hypot((landmarks[a].x-landmarks[b].x)*w,(landmarks[a].y-landmarks[b].y)*h)
     span = max(1,distance(61,291))
@@ -62,6 +104,7 @@ def stage_report(project):
     """Screen visible singles at the intended render size before committing to H3."""
     direction = json.loads((project/"motion.json").read_text(encoding="utf-8"))
     w,h = direction["camera_width"],direction["camera_height"]
+    sides=speaking_sides(project)
     report = {}
     with mp.solutions.face_mesh.FaceMesh(static_image_mode=True,max_num_faces=1,
                                         min_detection_confidence=.45) as mesh:
@@ -90,6 +133,7 @@ def stage_report(project):
                 elif not (0<mid[0]<w and 0<mid[1]<h):
                     warning = "mouth out of frame"
                 row = {"mouth_pixels":round(float(span),1),"turn":round(float(turn),2),"warning":warning}
+                compare_turn(row,screen_turn(xy),sides.get(name))
             report[name] = row
     return report
 
@@ -150,7 +194,9 @@ def summary(audio,lips,highlights=None):
     return data
 
 
-def review(project, video, names):
+def review(project, video, names, sides=None):
+    if sides is None:
+        sides=speaking_sides(project)
     cap = cv2.VideoCapture(str(video))
     if not cap.isOpened() or abs(cap.get(cv2.CAP_PROP_FPS)-24)>.001:
         raise ValueError(f"Expected a playable 24 fps clip at {video}")
@@ -159,13 +205,15 @@ def review(project, video, names):
         for name in names:
             rms = signal(project/(name+"-camera.wav"))
             with mp.solutions.face_mesh.FaceMesh(max_num_faces=2,min_detection_confidence=.45) as mesh:
-                lips,faces,highlights = [],[],[]
+                lips,faces,highlights,turns = [],[],[],[]
                 for _ in rms:
                     ok,frame = cap.read()
                     if not ok:
                         raise ValueError(f"Missing frames in {name}")
-                    lips.append(aperture(frame,mesh,faces,highlights))
+                    lips.append(aperture(frame,mesh,faces,highlights,turns))
             report[name] = summary(rms,np.array(lips),highlights)
+            if name in sides and len(turns)>=max(6,len(rms)*.4):
+                compare_turn(report[name],float(np.median(turns)),sides[name])
             report[name]["multiple_faces"] = faces.count(2)
             report[name]["any_face"] = len(faces)-faces.count(0)
             print(name,json.dumps(report[name]),flush=True)
@@ -196,11 +244,12 @@ if __name__=="__main__":
         from review_camera import measure
         cv2.setNumThreads(2)
         motion = json.loads((args.motion or args.project/"motion.json").read_text(encoding="utf8"))["shots"]
+        sides=speaking_sides(args.project)
         result = {}
         for path in args.takes:
             if path.stem not in names:
                 cli.error(f"Unknown shot {path.stem}")
-            result.update(review(args.project,path,[path.stem]))
+            result.update(review(args.project,path,[path.stem],sides))
             shot = motion[path.stem]
             locked = shot.get("locked_camera","Locked tripod camera." in shot.get("prompt",""))
             still = args.project/"looks"/(path.stem+".png") if shot.get("hold_opening") else None

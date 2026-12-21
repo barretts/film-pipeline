@@ -13,11 +13,15 @@ WORKER = Path(__file__).with_name("sync_mouth.py")
 REVIEW = Path(__file__).with_name("review_sync.py")
 
 
-def check_openings(project, runtime):
-    path = project/"visible-faces.json"
+def check_openings(project, runtime, *, report=None):
+    path = report or project/"visible-faces.json"
     subprocess.run([runtime/"sync"/"python.exe","-I","-B",REVIEW,project,"--openings","--report",path],
                    check=True,stdout=subprocess.DEVNULL)
-    return read_json(path)
+    faces = read_json(path)
+    for info in faces.values():
+        if info.get("direction_warning") and not info["warning"]:
+            info["warning"]=info["direction_warning"]
+    return faces
 
 
 def check_dialogue_takes(project, runtime, direction, takes):
@@ -37,7 +41,7 @@ def check_dialogue_takes(project, runtime, direction, takes):
 
 
 def restage(project,runtime,stills):
-    """One closer alternative for an untrackable single. Leave listeners untouched."""
+    """One shared attempt per speaker for a clear mouth, appearance and correct screen direction."""
     from opening_frames import render
     first = check_openings(project,runtime)
     if (project/"production.json").is_file():
@@ -56,9 +60,17 @@ def restage(project,runtime,stills):
         portrait = ("Tight chest-up view. One actor fills most of the image. Keep the camera slightly "
                     "tilted and off to the same side as the guide. A gentle three-quarter face turn, "
                     "both eyes and unobstructed lips in focus. Hands below the chest. ")
+        variant="portrait"
+        if info.get("direction_warning"):
+            side=info["guide_side"]
+            variant="eyeline-"+side
+            portrait=(f"Three-quarter view. The nose points to the {side.upper()} edge of the picture. "
+                      f"The chin, face and eyes turn toward the unseen listener offscreen {side}. "
+                      f"The tip of the nose is to the {side} of the center of the face. Both eyes visible. "
+                      "Match the foreground pose, camera tilt and background positions in image 1. ")
         alternate[name] = {**original,"prompt":portrait+original["prompt"],
-                             "seed":int(digest("portrait",original["seed"])[:8],16)}
-        print("Trying a closer opening for",name,info["warning"],flush=True)
+                             "seed":int(digest(variant,original["seed"])[:8],16)}
+        print("Trying a corrected opening for",name,info["warning"],flush=True)
     if not alternate:
         return []
     first_receipts = read_json(project/"opening-takes.json")

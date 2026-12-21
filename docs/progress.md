@@ -94,6 +94,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **Action and cut checks have separate evidence.** In the checkout test the local vision model described a correct tap but rejected it with a previous reaction in context. It now judges the current shot by itself, then records the adjacent frames and their own continuity receipt. The production checker accepted the real tap, flagged a smiling reaction and an unrelated shelf pickup substituted for the tap, and reported unavailable with vision disabled. Some descriptions still mistake the scanner or drink for another object. All 338 tests passed. The result remains a draft for viewing.
 
+- **Signed speaker direction.** The previous face check discarded the side of the nose. For a steady Blender eyeline, the opening now gets one shared correction for a clear reversal or a lens-facing speaker. Pins, imported images and staged turns are protected. Direction of the retained footage is recorded separately. On six earlier films the one reversed speaker in 20 matched visual inspection, including all 58 frames of her reply. Forecast found only shot 6 of 9 in Pump Four. All 339 tests passed.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.

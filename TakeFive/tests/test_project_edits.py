@@ -136,6 +136,28 @@ class EditTests(unittest.TestCase):
         path.write_bytes(b"stale")
         self.assertEqual(edits.forecast(self.rev,self.rev)["unverified_motion"],["shot002"])
 
+    def test_upgrade_checks_the_previous_eyeline_without_editing_its_report(self):
+        import performance
+        project=self.base/"new"
+        project.mkdir()
+        runtime=self.base/"runtime"/"sync"
+        runtime.mkdir(parents=True)
+        (runtime/"python.exe").touch()
+        dump(self.rev/"production.json",{})
+        old=self.rev/"visible-faces.json"
+        dump(old,{"shot001":{"turn":.2}})
+        before=old.read_bytes()
+        dump(project/"opening-frames.json",dict(shots={"shot001":{},"shot002":{"import_sha256":"photo"}}))
+        def assess(*args,report):
+            self.assertTrue(report.is_relative_to(project))
+            return {n:{"direction_warning":"wrong direction"} for n in ("shot001","shot002")}
+        with patch.object(edits,"ROOT",self.base),patch.object(performance,"check_openings",side_effect=assess) as check:
+            self.assertEqual(edits.earlier_eyelines(project,self.rev),{"shot001":"wrong direction"})
+            self.assertEqual(before,old.read_bytes())
+            dump(old,{"shot001":{"turn":.2,"signed_turn":-.2}})
+            self.assertEqual(edits.earlier_eyelines(project,self.rev),{})
+            check.assert_called_once()
+
     def test_rehearsal_does_not_promise_unchanged_clips_are_free(self):
         (self.rev/"take-selection.json").unlink()
         (self.rev/"run.json").unlink()
