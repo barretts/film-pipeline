@@ -39,10 +39,28 @@ In the drawing trial the Blender can was 13 cm high and upright. A close product
 
 The local visual reviewer misclassified known sideways cans. Its uncertainty flags are prompts for inspection. Local speech recognition, movement and alignment measurements are supporting evidence. A lag estimate derived from mouth opening and speech amplitude is noisy, particularly on short lines.
 
+## Afterimage
+
+Silver Street Photo is a continuous exchange at a cream counter. Theo Park and Mara Vale are the same two people through the story. The bright red envelope changes hands. The first short took no manual intervention after launch. A local speech recognizer dropped a brief “I” before “buried” on the mixed soundtrack. The dry line and the exported voice track match. Timing measurements estimate shifts from lip opening and audio energy. They do not establish phoneme alignment.
+
+| Film and text | Seconds | Shots | Measured GPU Wh | Observations |
+|---|---:|---:|---:|---|
+| [1](../TakeFive/Projects/afterimage/e01/cut-06/film.mp4) · [text](../TakeFive/examples/afterimage/01.txt) · [frames](../TakeFive/work/editable/af1c-whole-review.jpg) | 24.33 | 7 | 35.840 | The envelope goes from Theo to the counter to Mara. Her words “last April” carry over Theo's reaction. The window stays on her side. Theo's sleeves and the finish of the counter vary. Review shot 4 for speech timing and shot 5 for a slight camera shift. |
+
+Episode 1 revision `cd28cac97e0a85a9`, SHA-256 prefix `38c3a154f4`, has 584 frames, five lines and minimum audio match 0.9989. Five shots use first takes. The automatic second choices replaced shots 4 and 5. The speech timing estimate for shot 4 was still seven frames from zero. Rendering stages took 1,279 seconds out of 3,832 wall seconds including queueing. [Review observations](../TakeFive/work/editable/review-cd28cac97e0a85a9.json) include the exact film hash.
+
+~~~powershell
+.\Make-Episode.cmd --editable .\examples\afterimage\01.txt --series afterimage --preview --director-model local
+~~~
+
+For a new run, give each sequel the actual folder of its predecessor. The cut numbers below identify retained trials on this machine.
+
 ## Editing and recovery
 
 | Check | Verified result |
 |---|---|
+| S6 | [In-memory test](../TakeFive/work/editable/occlusion-reach-check.log) on the angled store rehearsal. A synthetic obstruction at scan time switched only shot 4 from detail to high angle. All nine sets of contact data stayed the same. Persistent obstruction stopped production. Displacing the terminal interaction 1.4 m produced a 1.61 m reach error on shot 7 with its camera intact. The original clearance is 8 mm at frame 428. |
+| E12 | A protected library take with a revised spoken line stopped before generation and explained how to release the take. The original film still hashes to `d0091702ee…`. A new interpretation opened a separate folder with no manual edits. |
 | E3, E4, E9, E11 | On [The Deposit](../TakeFive/output/series/bakery-camera-check/e01/7d943b075c9f1678/film.mp4), changing the acting direction replaced shot 2. A saved Blender lens change replaced shot 1. A longer recording extended the film 11 frames and replaced shot 3. A chime and crop reused all three clips. The source movie SHA-256 still begins `7418f507`. |
 | E10 | A [five-frame cut shift](../TakeFive/output/series/bakery-slip/e01/103d08db53c8e654/film.mp4) kept all three clips and the original audio mix. A 12-frame request identified four missing frames before rendering. |
 | F1–F3 | New direction in `folder-trial/e01/cut-02` started clean. A subsequent overwrite of that disposable folder removed its 47 mm lens edit and acting note. It kept the script, changed the production ID, and left all ten checksums in cut 01 intact. |

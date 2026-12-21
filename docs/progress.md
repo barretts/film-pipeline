@@ -58,6 +58,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **R4 · Keyboard.** Fixed the skip link losing the project on reload, kept focus through voice edits, named each Save and Revert action and loaded the line duration. A [keyboard pass](editable-production-results.md#editing-and-recovery) through a separate copy in Chrome found the intended line, changed and reverted the setting and reopened the project. Four Studio tests passed.
 
+- **R3 · Afterimage 1.** The [first short](../TakeFive/Projects/afterimage/e01/cut-06/film.mp4) runs 24.33 s. Five dialogue shots show mouth motion and the final line from Mara crosses to Theo mid-sentence. The envelope is visible through the pickup and her next speech. Two automatic motion retries. GPU stages measured 35.84 Wh. [Inspection notes and residual issues](editable-production-results.md#afterimage) cover timing, fabric and countertop variation.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.
