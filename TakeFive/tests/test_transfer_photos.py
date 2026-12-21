@@ -12,6 +12,13 @@ from takefive.casting import read_json
 
 
 class ContinuityTests(unittest.TestCase):
+    def test_press_starts_clear_and_finishes_clear(self):
+        row=dict(actor="Jo",op="press",item="Tool",target="Work",action="press")
+        start,move,end=photos.direction(row,{"Work":{},"Tool":{}})
+        self.assertIn("working face down",start)
+        self.assertIn("straight down",move)
+        self.assertIn("clear of the Work",end)
+
     def sample(self,owner="Jo",visible=True,look=(.2,.23,.2),use="handheld"):
         picture={"references":["blocking_1","face_jo"],"prompt":"A conversation."}
         motion={"prompt":"Talk.","speech_retry":"Speak."}

@@ -19,7 +19,7 @@ DEFAULT_MESH = {"bottle":"water_bottle","cup":"mug","phone":"phone_up","envelope
                 "small_case":"ring_box"}
 
 
-def blueprint(spec,library=None):
+def blueprint(spec,library=None,*,operations=()):
     form = spec["form"]
     shade = COLORS[spec["color"]]
     asset = spec.get("asset",DEFAULT_MESH.get(form))
@@ -72,6 +72,16 @@ def blueprint(spec,library=None):
                       (w*.164,d*.084,h*.068),("37A471" if row==2 else "D9AE3A") if col==3 else "526171")
         block("Contact area",(0,d*.165,h*.989),(w*.48,d*.2,h*.021),"7AC4D7")
         target = [0,d*.165,h]
+    elif form=="hand_tool" and "press" in operations and "aim" not in operations:
+        # A downward press needs a flat working face and a grip directly above it.
+        # A tool aimed at a distant target instead has a forward aperture.
+        w,d,h=.068,.046,.11
+        block("Contact pad",(0,0,.003),(w-.003,d-.003,.006),ink)
+        block("Foot",(0,0,.016),(w,d,.020),shade)
+        tube("Collar",.029,.039,.008,metal)
+        tube("Handle",.058,.025,.054,shade)
+        part("oval","Grip",(0,0,.087),(.040,.040,.046),shade)
+        grip,target=[0.,0.,.073],[0.,0.,h]
     elif form=="hand_tool":
         block("Stand",(0,-.033,.009),(.061,.072,.018),ink)
         block("Handle",(0,-.034,.075),(.037,.039,.13),shade)

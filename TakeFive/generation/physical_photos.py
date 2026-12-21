@@ -263,6 +263,11 @@ def direction(clip,objects):
                 f"The hand brings the {subject} towards the {target}, aims at it once, pauses and draws it back. "
                 f"The {target} stays in place. The indicator on the {subject} briefly lights up at alignment.",
                 f"The raised {subject} is still held. The separate {target} stays where it was.")
+    if kind=="press" and target in objects:
+        return (f"The hand holds the {subject} upright, working face down, clear of the stationary {target}.",
+                f"Move the {subject} over the {target}, press the base straight down firmly against its "
+                f"surface once, then lift straight back up. Keep the {target} flat and motionless.",
+                f"The {subject} is raised in the hand again, visibly clear of the {target}.")
     if kind=="touch":
         return (f"The fingers pinch just the short edge of the {subject}, hovering well clear of the {target}. "
                 "Show their two separate surfaces and a visible gap.",

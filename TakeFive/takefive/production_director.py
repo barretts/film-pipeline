@@ -371,7 +371,8 @@ def design(producer,units,cast,events,previous=None,marks=None):
             if start and start!=spec["start"] and start in (*stations,*people):
                 spec["proposed_start"]=spec["start"]
                 spec["start"]=start
-            spec["model"] = check_model(blueprint(spec,library))
+            operations={op for op,role,_ in objects[name] if role=="item"}
+            spec["model"] = check_model(blueprint(spec,library,operations=operations))
     return result
 
 

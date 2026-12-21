@@ -36,6 +36,25 @@ def specimen():
 
 
 class ActionTest(unittest.TestCase):
+    def test_pressed_tool_has_a_flat_base_and_makes_vertical_contact(self):
+        world,shots=specimen()
+        tool=world["objects"]["Meter"]
+        optical=tool["model"]
+        tool["model"]=workshop.check_model(workshop.blueprint(dict(form="hand_tool",color="red"),
+                                                               operations={"press"}))
+        self.assertNotEqual(tool["model"]["revision"],optical["revision"])
+        self.assertTrue(any(p.get("indicator") for p in optical["parts"]))
+        self.assertFalse(any(p.get("indicator") for p in tool["model"]["parts"]))
+        self.assertEqual(tool["model"]["anchors"]["grip"][:2],[0.,0.])
+        world["objects"]["Bottle"]["model"]=workshop.blueprint(dict(form="book",color="blue",asset="build"))
+        clip=shots[3]["physical"]
+        clip.update(op="press",contact=.5)
+        self.assertEqual(acting.check_contacts(world,shots)[3]["clearance_m"],0.)
+        points=[acting.sample(world,clip,t)["items"]["Meter"]["xyz"] for t in (.36,.5,.75)]
+        for point in (points[0],points[2]):
+            self.assertLess(dist(point[:2],points[1][:2]),.0001)
+            self.assertGreater(point[2]-points[1][2],.11)
+
     def test_the_hand_can_cross_the_camera_axis_during_a_turn(self):
         from takefive.sightlines import grip_side
         theta=-.8648

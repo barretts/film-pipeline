@@ -155,10 +155,18 @@ def sample(world,c,t):
                 # The emitter faces local +Y. The object being read stays still.
                 point = offset(center,active["yaw"],-.20,0,model["size"][2]*.59)
                 point[2] = max(center[2]+.033,point[2]-prop["model"]["size"][2]*.61)
-            else:
+            elif op=="touch":
                 point[2] += .008
-            value["xyz"] = mix(value["xyz"],point,approach)
-            value["xyz"][2] += .118*sin(pi*approach)
+            if op=="press":
+                # Reach over the target first, then drive the base straight down.
+                # A contactless tap deliberately retains a small gap.
+                above = [point[0],point[1],point[2]+.116]
+                lift = ease(t,hit*.1,hit*.72)*(1-ease(t,hit+.50*(1-hit),.99))
+                down = ease(t,hit*.72,hit)*(1-ease(t,hit+.13*(1-hit),hit+.50*(1-hit)))
+                value["xyz"] = mix(mix(value["xyz"],above,lift),point,down)
+            else:
+                value["xyz"] = mix(value["xyz"],point,approach)
+                value["xyz"][2] += .118*sin(pi*approach)
             value["signal"] = hit-.045<=t<=hit+.14
             target["signal"] = hit<=t<=hit+.32
             reach(out,world,name,actor,1. if old==actor and (prop["form"]=="hand_tool" or op=="touch")
@@ -232,12 +240,12 @@ def check_contacts(world,shots):
         if c["op"] in ("aim","touch","press") and c["target"] in at["items"]:
             item,target = (at["items"][c[k]] for k in ("item","target"))
             row.update(target=c["target"],tool=c["item"],tool_xyz=item["xyz"],target_xyz=target["xyz"])
-            if c["op"]=="touch":
+            if c["op"] in ("touch","press"):
                 target_anchor = world["objects"][c["target"]]["model"]["anchors"]["target"]
                 point = offset(target["xyz"],target["yaw"],*target_anchor)
                 point[2] += target["xyz"][2]
                 row["clearance_m"] = round(dist(item["xyz"],point),4)
-                if row["clearance_m"]>.035:
+                if row["clearance_m"]>(.001 if c["op"]=="press" else .035):
                     raise ValueError(f'{shot["id"]} contact misses the declared target')
         evidence.append(row)
         previous = sample(world,c,1.)
