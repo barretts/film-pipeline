@@ -45,6 +45,10 @@ def prepare_submission(catalog, messages, budget, max_tokens):
     if (not isinstance(context, int) or not 0 < max_tokens < context
             or "max_completion_tokens" not in (model.get("supported_parameters") or [])):
         raise ValueError(f"Cannot verify the requested token limit for {MODEL}.")
+    reasoning = model.get("reasoning") or {}
+    if (reasoning.get("mandatory") or "supported_efforts" not in reasoning
+            or (reasoning["supported_efforts"] is not None and "none" not in reasoning["supported_efforts"])):
+        raise ValueError(f"OpenRouter does not list a way to disable reasoning for {MODEL}.")
     pricing = model.get("pricing")
     prompt = price(pricing, "prompt")
     completion = price(pricing, "completion")
@@ -60,6 +64,7 @@ def prepare_submission(catalog, messages, budget, max_tokens):
         "model": MODEL,
         "messages": messages,
         "max_completion_tokens": max_tokens,
+        "reasoning": {"effort": "none"},
         "provider": {
             "allow_fallbacks": False,
             "require_parameters": True,
@@ -195,7 +200,7 @@ def main():
         runs.mkdir(parents=True, exist_ok=True)
         folder = Path(mkdtemp(prefix="run-", dir=runs))
         print(f"Run folder {folder}", flush=True)
-        print(f"Submitting once to {MODEL}. Estimated ceiling USD {reserve}.", flush=True)
+        print(f"Submitting once to {MODEL} with reasoning disabled. Estimated ceiling USD {reserve}.", flush=True)
         source = submit(router, folder, payload, args.budget_usd, reserve)
     except (OSError, HTTPException, RuntimeError, ValueError) as exc:
         parser.exit(1, f"{safe_message(exc)}\n")

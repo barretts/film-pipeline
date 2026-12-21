@@ -2,7 +2,7 @@
 
 Select GPT-6.2 Sol in a fresh Codex chat opened at `F:\film-pipeline`. Sol implements the software. DeepSeek directs individual scenes.
 
-> Read AGENTS.md, docs/sol/START.md and part 1B in docs/sol/PLAN.md. The first DeepSeek attempt used all its completion tokens on reasoning. Prepare a request that explicitly limits or disables reasoning and preserves the same writer prompt. Submit it only if I authorize a new paid attempt. Save the raw response and receipt, then stop.
+> Read AGENTS.md, docs/sol/START.md and part 1B in docs/sol/PLAN.md. Run the prepared launcher only when I authorize a new paid attempt. It now requests reasoning disabled on the same pinned model and preserves the same writer prompt. Save the raw response and receipt, then stop.
 
 ## Current handoff
 
@@ -28,7 +28,7 @@ Part 1A added the launcher, [request preparation](../../TakeFive/generation/dire
 
 With a writer-approved cap, add `--submit --budget-usd <USD>`. The launcher uses the `OPENROUTER_API_KEY` environment variable or the file supplied via `--env-file`. It pins `deepseek/deepseek-v4.1-flash-1214`, limits the completion to 16,000 tokens by default and disables provider fallback. A free catalog lookup checks the model and prices before the POST. The initial catalog check yielded an estimated ceiling of USD 0.045251584. Prices and availability are checked again at submission. The estimate is a local preflight and the receipt carries the actual reported charge when available.
 
-Find the outgoing request, raw response body and receipt in the printed run folder under `TakeFive/work/direct-guide`. With `TAKEFIVE_WORK` configured, the run is saved under that work directory. A response with final Python content can produce `generated.py`. For the next attempt, set reasoning explicitly so the model has room to emit code.
+Find the outgoing request, raw response body and receipt in the printed run folder under `TakeFive/work/direct-guide`. With `TAKEFIVE_WORK` configured, the run is saved under that work directory. A response with final Python content can produce `generated.py`. The launcher now sets `reasoning.effort` to `none` and checks that the model catalog supports it. This adjustment is ready for a live trial.
 
 ## Build an editable guide
 
