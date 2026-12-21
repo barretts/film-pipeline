@@ -336,6 +336,20 @@ def direction(clip,objects):
     return (clip["action"],clip["action"],"Keep the final pose in the guide.")
 
 
+def carrying_side(frames,subject,actor):
+    """Use a screen direction only when the item stays clear of the same side of the actor."""
+    positions=[]
+    for frame in frames:
+        point=frame.get("visible_props",{}).get(subject)
+        if not point:
+            return ""
+        positions.append(point[0]-frame["people"][actor]["face"][0])
+    if positions and (min(positions)>.06 or max(positions)<-.06):
+        side="right" if positions[0]>0 else "left"
+        return f" The {subject} stays on screen {side} of the body, visible beside the hip."
+    return ""
+
+
 def dress(stage,stills,motion,projections):
     from takefive.choreography import DISPLAYS
     from takefive.script import digest
@@ -388,8 +402,9 @@ def dress(stage,stills,motion,projections):
                 if cargo:
                     subject = cargo[0]
                     look = world["objects"][subject]["appearance"]
+                    side=carrying_side(frames,subject,c["actor"]) if c["op"]=="exit" else ""
                     picture["prompt"] = (f"One {subject} ({look}) is clearly visible in the actor's RIGHT hand "
-                                         "at waist height. Keep it visible between the fingers. "+picture["prompt"])
+                                         f"at waist height. Keep it visible between the fingers.{side} "+picture["prompt"])
                     picture["prompt"]+=scale_note(subject,world["objects"][subject],frames[0])
                 take["prompt"] = (
                     "One continuous live-action camera take in the photographed room. "
@@ -397,7 +412,9 @@ def dress(stage,stills,motion,projections):
                     "Keep the same face, hair and outfit. Feet plant firmly, natural weight transfer. "
                     "Stationary shelves, counter, floor and walls. No cuts or transitions.")
                 if cargo:
-                    take["prompt"] += f" Carry the one {subject}, {look}, firmly in the right hand throughout the walk."
+                    take["prompt"] += f" Carry the one {subject}, {look}, firmly in the right hand throughout the walk."+side
+                if c.get("door_hand")=="L":
+                    take["prompt"]+=" The free left hand presses the door open, then lets go."
                 if c.get("release"):
                     take["prompt"] += f" Set the {c['item']} down on the {c['at']} at the end."
                 take["prompt"]+=" "+view_note
@@ -436,7 +453,7 @@ def dress(stage,stills,motion,projections):
                         final["prompt"] += f" Image {len(final['references'])} supplies the one {subject}, {look}."
                         final["prompt"]+=scale_note(subject,world["objects"][subject],frames[-1])
                         if not c.get("release"):
-                            final["prompt"]+=f" The person is still holding it in their right hand."
+                            final["prompt"]+=f" The person is still holding it in their right hand."+side
             picture["prompt"]+=" "+view_note
             continue
         start,move,end = direction(c,world["objects"])

@@ -145,6 +145,31 @@ def length(path):
     return sum(dist(a,b) for a,b in zip(path,path[1:]))
 
 
+def stride(at):
+    """Fraction of a walk covered after easing the first and last half-strides."""
+    if at<.09:
+        return (at*at/.18)/.91
+    if at>.91:
+        return 1.-((1-at)**2/.18)/.91
+    return (at-.045)/.91
+
+
+def exit_contact(path):
+    """Push with the free hand half a metre inside the door on the last straight approach."""
+    total=length(path)
+    # The last leg goes from the indoor mark to the pavement across the threshold.
+    # Seek the same eased distance used by the walk, including the head and tail holds.
+    goal=1.-(length(path[-2:])-.20)/total
+    lo,hi=0.,1.
+    for _ in range(24):
+        middle=(lo+hi)*.5
+        if stride(middle)<goal:
+            lo=middle
+        else:
+            hi=middle
+    return .067+(.96-.067)*(lo+hi)*.5
+
+
 def along(path,t):
     remaining = max(0.,min(1.,t))*length(path)
     for a,b in zip(path,path[1:]):
@@ -266,7 +291,8 @@ def block(spec,events,room=None):
         if op=="enter":
             e["contact"] = min(.23,.38/max(1.,e["metres"]))
         if op=="exit":
-            e["contact"] = max(.15,1.-1.37/max(1.6,e["metres"]))
+            e["contact"] = exit_contact(path)
+            e["door_hand"] = "L"
         if any(not all(isfinite(x) for x in xy) for xy in path):
             raise ValueError("Nonfinite movement")
         walk = e["metres"]/1.22

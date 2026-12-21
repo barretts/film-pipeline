@@ -11,6 +11,16 @@ from steering import production_stage,episode
 
 
 class VisualReview(unittest.TestCase):
+    def test_a_carried_item_needs_consistent_visibility_before_naming_its_screen_side(self):
+        def projected(x):
+            return dict(people={"A":dict(face=[.5,.7,2.])},
+                        visible_props={"box":[x,.4,2.]} if x else {})
+        hint=physical_photos.carrying_side
+        self.assertIn("screen right",hint([projected(.7),projected(.63)],"box","A"))
+        self.assertIn("screen left",hint([projected(.34),projected(.38)],"box","A"))
+        for end in [None,.52,.3]:
+            self.assertEqual(hint([projected(.7),projected(end)],"box","A"),"")
+
     def test_contact_angles_offer_depth_and_never_flat_lay(self):
         from takefive.production_plan import coverage
         class Observer:

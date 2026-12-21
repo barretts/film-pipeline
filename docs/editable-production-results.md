@@ -41,6 +41,14 @@ The local visual reviewer misclassified known sideways cans. Its uncertainty fla
 
 The movie review also measures the bell, scanner and payment chirp in the decoded soundtrack at the scheduled sample. A waveform match close to 1 indicates the tone landed on time. A missing value means the effect has no reproducible template, no exact time or too little isolated sound to measure. Watch the picture at the same instant to check what caused the sound. An extended episode carries both sections' cues on one timeline.
 
+## Pump Four with the supplied drawing
+
+The [25.08 s movie](../TakeFive/Projects/pump-four-store/e01/cut-04/film.mp4) is the first full angled version using the [measured layout](../TakeFive/examples/pump-four/store.layout.json). The [rehearsal](../TakeFive/Projects/pump-four-store/e01/cut-04/rehearsal.mp4) and [comparison at the nine action cues](../TakeFive/work/editable/store-events.jpg) show the approach, shelf pickup, set-down, scanner, both speakers, credit card, pickup and exit. Compare [the previous drawing trial](../TakeFive/work/editable/sketch-events.jpg). The earlier overheads and oversized drink are gone. The can stays upright and silver with a teal design. The photo model added a screen by the terminal.
+
+Revision `24f31af1b60a7dbe` has 602 frames. The nine first takes took 1,018 recorded stage seconds and 29.454 Wh. Elapsed time was 1,173 seconds. [Movie checks](../TakeFive/work/editable/review-24f31af1b60a7dbe.json) put the minimum voice match at 0.9994. Both speakers have visible speech. Estimated mouth offsets are +1 and −2 frames. The opening bell, scanner, payment and exit bell match at 0.395, 11.192, 17.815 and 23.235 seconds. The lowest measured tone match is 0.9971.
+
+The last cut switches the can from right hand to left. The [old exit guides](../TakeFive/work/editable/door-hand-plan.jpg) hid the prop, and the door opened early. The [revised travel](../TakeFive/work/editable/store-hand-path.jpg) keeps the can in sight. At frame 566 the left hand pushes the door while the right holds the can. This floor-plan example is separate from the prose-only test.
+
 ## Afterimage
 
 Silver Street Photo is a continuous exchange at a cream counter. Theo Park and Mara Vale are the same two people through the story. The bright red envelope changes hands. The first short took no manual intervention after launch. A local speech recognizer dropped a brief “I” before “buried” on the mixed soundtrack. The dry line and the exported voice track match. Timing measurements estimate shifts from lip opening and audio energy. They do not establish phoneme alignment.

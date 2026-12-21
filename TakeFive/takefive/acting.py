@@ -1,6 +1,6 @@
 """Sample all performers in one continuous world before putting a lens on the action."""
 from math import atan2, sin, cos, pi, dist
-from .choreography import DISPLAYS, SURFACES, along, local
+from .choreography import DISPLAYS, SURFACES, along, local, stride
 
 TAU = 2*pi
 
@@ -65,10 +65,7 @@ def body(world,c,name,t):
     stop = .69 if c.get("release") else .96
     start_walk = .095 if c["op"]=="enter" else .067
     at = min(1.,max(0.,(t-start_walk)/(stop-start_walk)))
-    p = at*at/.18 if at<.09 else (1-(1-at)**2/.18 if at>.91 else at-.045)
-    if at>.91:
-        p -= .09
-    p = min(1.,p/.91)
+    p = stride(at)
     xy,_ = along(c["path"],p)
     past = along(c["path"],p-.08)[0]
     next_ = along(c["path"],p+.08)[0]
@@ -270,6 +267,10 @@ def check_contacts(world,shots):
                         raise ValueError(f'{shot["id"]} breaks {name} continuity by {gap:.3f} m')
         at = sample(world,c,c["contact"])
         hands = at["people"][c["actor"]]["hands"]
+        if c.get("door_hand"):
+            push=hands.get(c["door_hand"],{})
+            if push.get("prop")!=c["at"] or push.get("weight",0.)<.95:
+                raise ValueError(f'{shot["id"]} cannot reach {c["at"]} at the door cue')
         row = dict(id=c["id"],shot=shot["id"],operation=c["op"],actor=c["actor"],
                    frame=shot["start"]+round((shot["frames"]-1)*c["contact"]),hands=hands)
         participants=[c["actor"]]

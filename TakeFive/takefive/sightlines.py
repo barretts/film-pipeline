@@ -10,6 +10,19 @@ def grip_side(theta,person,item):
     return -1 if dx*cos(theta)+dy*sin(theta)<0 else 1
 
 
+def hand_pan(lens,distance,depth,lateral):
+    """Aim a vertical medium single to include a held object without losing the face."""
+    if depth<=0:
+        return 0.
+    # 36 mm sensor in portrait fit. Keep the centre of the object inside the
+    # middle 64 percent of the frame and limit the speaker's shift to 22 percent.
+    half=10.125/lens
+    slope=abs(lateral)/depth
+    edge=.64*half
+    pan=max(0.,min(.44*half,(slope-edge)/(1.+slope*edge)))
+    return (-1 if lateral<0 else 1)*distance*pan
+
+
 def furniture(room):
     for key,f in room["fixtures"].items():
         if f["form"] in ("open","portal","window"):
@@ -65,6 +78,45 @@ def choose(room,marks,offset,lens,locked=False):
     raise ValueError(f"No clear travelling camera past {conflict}. Move the fixture or change the walk.")
 
 
+def track_offset(cam,t,contact):
+    """The same offset is used for clearance checks and each Blender camera key."""
+    from .acting import ease
+    x,y,z=cam["track_offset"]
+    arc=cam.get("track_arc",0.)
+    if not arc:
+        return x,y,z
+    angle=radians(arc)*(1.-ease(t,.24,contact+.14))
+    return x*cos(angle)-y*sin(angle),x*sin(angle)+y*cos(angle),z
+
+
+def follow_hand(room,marks,grips,theta,contact,lens,locked):
+    """Keep the object clear of the torso and ease back toward the opening at a doorway."""
+    fixtures=list(furniture(room))
+    side=1 if grips[-1][0]=="R" else -1
+    # The view through a real door narrows as the actor steps outside. A bend
+    # before it can need more parallax at the beginning than at the threshold.
+    for scale in (1.,.94,.86,.78,.71,.64):
+        if not locked and round(lens*scale)<18:
+            continue
+        angle=theta+side*radians(14)
+        offset=[round(v*scale,6) for v in (3.05*sin(angle),-3.05*cos(angle),.43)]
+        for arc in (0,12,20,26,32,38,46):
+            cam=dict(track_offset=offset,track_arc=arc*side,lens=lens if locked else round(lens*scale))
+            for i,((target,points),(_,prop)) in enumerate(zip(marks,grips,strict=True)):
+                dx,dy,dz=track_offset(cam,i/(len(marks)-1),contact)
+                x,y,z=target
+                # Signed lateral distance between the actor's centre and the
+                # carried object, in the plane perpendicular to the lens.
+                gap=side*((prop[1]-y)*dx-(prop[0]-x)*dy)/hypot(dx,dy)
+                if gap<(.225 if i in (0,len(marks)-1) else .19):
+                    break
+                eye=(x+dx,y+dy,z+dz)
+                if any(obstruction(eye,point,fixtures) for point in (*points,prop)):
+                    break
+            else:
+                return cam
+
+
 def fit(world,shot,locked=False):
     from .acting import sample
     c,cam=shot["physical"],shot["camera"]
@@ -86,9 +138,16 @@ def fit(world,shot,locked=False):
         across=(-1 if dy>0 else 1)*2.56
         offset=((dy*across+dx*.59)/length,(-dx*across+dy*.59)/length,.68)
     marks=[]
+    grips=[]
     for frame in range(shot["frames"]):
         state=sample(world,c,frame/(shot["frames"]-1))
         x,y=state["people"][c["actor"]]["xy"]
+        if c["op"]=="exit":
+            for side,grip in state["people"][c["actor"]]["hands"].items():
+                item=grip["prop"]
+                if item in shot["props"] and item in state["items"]:
+                    grips.append((side,state["items"][item]["xyz"]))
+                    break
         points=[(x,y,1.58),(x,y,1.28)]
         px,py=x,y
         for item in shot["props"]:
@@ -100,4 +159,9 @@ def fit(world,shot,locked=False):
             if z>1.04:
                 points.append((u,v,z+.07))
         marks.append(((px,py,1.04 if passage else 1.14),points))
+    if len(grips)==len(marks) and len(grips)>1:
+        position=follow_hand(room,marks,grips,theta,c["contact"],cam["lens"],locked)
+        if position:
+            cam.update(position)
+            return
     cam.update(choose(room,marks,offset,cam["lens"],locked))

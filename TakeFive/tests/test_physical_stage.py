@@ -36,6 +36,30 @@ def specimen():
 
 
 class ActionTest(unittest.TestCase):
+    def test_exit_times_the_door_from_the_walk_and_keeps_the_other_hand_in_view(self):
+        from math import hypot
+        from takefive import sightlines
+        world,shots=specimen()
+        shot=shots[-1]
+        c=shot["physical"]
+        shot.update(camera=dict(move="track",lens=38),props={"Bottle":"Iris"})
+        initial=deepcopy(c)
+        hands=acting.check_contacts(world,shots)[-1]["hands"]
+        self.assertEqual(hands["R"]["prop"],"Bottle")
+        self.assertEqual(hands["L"]["prop"],"Arch")
+        self.assertEqual(hands["L"]["weight"],1.)
+        sightlines.fit(world,shot)
+        self.assertEqual(initial,c)
+        for t in (0.,.5,c["contact"],1.):
+            state=acting.sample(world,c,t)
+            x,y=state["people"]["Iris"]["xy"]
+            u,v,_=state["items"]["Bottle"]["xyz"]
+            a,b,_=sightlines.track_offset(shot["camera"],t,c["contact"])
+            self.assertGreater(((v-y)*a-(u-x)*b)/hypot(a,b),.18)
+        c["contact"]=.14
+        with self.assertRaisesRegex(ValueError,"door cue"):
+            acting.check_contacts(world,[shot])
+
     def test_small_handoff_stays_in_hand_and_has_two_reachable_grips(self):
         small=dict(form="key",asset="build",color="gold",start="A",use="handheld")
         small["model"]=workshop.blueprint(small)

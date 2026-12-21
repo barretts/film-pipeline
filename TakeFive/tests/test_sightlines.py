@@ -6,6 +6,17 @@ from takefive import sightlines
 
 
 class TravellingCamera(unittest.TestCase):
+    def test_speaker_framing_includes_the_grip_on_either_side(self):
+        self.assertEqual(sightlines.hand_pan(52,1.63,1.6,.1),0.)
+        self.assertEqual(sightlines.hand_pan(52,1.63,-.5,-.3),0.)
+        for sign in (-1,1):
+            pan=sightlines.hand_pan(52,1.63,1.55,sign*.355)
+            self.assertGreater(sign*pan,0.)
+            half_width=1.63*10.125/52
+            self.assertLessEqual(abs(pan),.44*half_width)
+            horizontal=(sign*.355/1.55-pan/1.63)/(1+(sign*.355/1.55)*(pan/1.63))
+            self.assertLess(abs(horizontal),.8*10.125/52)
+
     def setUp(self):
         self.room=dict(fixtures={
             "stock":dict(xy=[0,-2.35],size=[2.5,.40,2.1],form="display",yaw=.0,local_width=2.5,local_depth=.4),

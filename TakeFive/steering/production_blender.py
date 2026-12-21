@@ -148,7 +148,8 @@ def camera_pose(shot,world,samples,t):
             target = Vector((*actor["xy"],1.04))
             # An approaching subject stays at a readable size in portrait.
             if "track_offset" in cam:
-                return target+Vector(cam["track_offset"]),target
+                from takefive.sightlines import track_offset
+                return target+Vector(track_offset(cam,t/(len(samples)-1),c["contact"])),target
             return target+axis*3.05+Vector((0,0,.43)),target
         delta = Vector((*c["path"][-1],0))-Vector((*c["path"][0],0))
         side = Vector((delta.y,-delta.x,0)).normalized()
@@ -185,7 +186,18 @@ def camera_pose(shot,world,samples,t):
         return pos,target+across*.045
     d = 1.15 if view=="close" else 1.63
     pos = origin+(front*.76+across*.65).normalized()*d+Vector((0,0,.101))
-    return pos,target+across*.038
+    target+=across*.038
+    if view=="medium" and c["op"]=="say":
+        from takefive.sightlines import hand_pan
+        for hand in actor["hands"].values():
+            if hand["weight"]<.95 or hand["prop"] not in samples[t]["items"]:
+                continue
+            point=Vector(samples[t]["items"][hand["prop"]]["xyz"])-pos
+            ray=(target-pos).normalized()
+            right=ray.cross(Vector((0,0,1))).normalized()
+            target+=right*hand_pan(cam["lens"],(target-pos).length,point.dot(ray),point.dot(right))
+            break
+    return pos,target
 
 
 def camera_for(shot,world,samples,scene,first,walls,doors):

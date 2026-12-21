@@ -66,6 +66,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **G2, G5 · Sound timing.** Movie review checks the two shop bells, scan and payment tones at their scheduled samples in the decoded soundtrack. In the drawing trial all four matches were above 0.99. Extensions now retain earlier cues and shift new cues by the exact retained frame count. All 318 tests passed, including a quarter-second timing error and an encoded extension.
 
+- **G2, G3 · Visible hands.** In the [angled store film](../TakeFive/Projects/pump-four-store/e01/cut-04/film.mp4) the upright can changed hands on exit. The new moving camera checks the carrying side against furniture along the route. The free hand reaches the door at frame 566 instead of opening it from a distance. In Afterimage 2, [Mara's hand](../TakeFive/work/editable/after02-grip-rehearsal.jpg) now brings the envelope inside the lens. Only camera 1 changed. All 321 tests passed.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.
