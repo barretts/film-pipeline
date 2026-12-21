@@ -11,7 +11,7 @@
 | Write and direct | [Pump Four](editable-production-results.md#prose-only) and [Something Borrowed](editable-production-results.md#new-locations-and-actions) went from prose to vertical video. Dialogue, prop handling and camera cuts are present. The [sketch version](../TakeFive/Watch/pump-four-store/01-preview.mp4) keeps the drink upright in her right hand. Check the door push, apparent size and backgrounds. |
 | Return to the same story | [Afterimage](editable-production-results.md#afterimage) has two connected shorts and a [63.54 s third movie](../TakeFive/Projects/afterimage/e03/cut-02/film.mp4) with 18 lines and two mid-line cuts. Episode 4 is in production. |
 | Change one shot | [Moving a payment camera](../TakeFive/Projects/terminal-alt/e01/cut-01/film.mp4) changed only shot 7. [Editing and recovery](editable-production-results.md#editing-and-recovery) covers voice, cuts, footage reuse and interrupted jobs. |
-| Verification | 356 tests passed. Local vision is advisory. Independent partner use and live paid direction still need separate evidence. |
+| Verification | 358 tests passed. Local vision is advisory. Independent partner use and live paid direction still need separate evidence. |
 
 [First-run guide](../TakeFive/STUDIO.md) · [Commands, films and costs](editable-production-results.md) · [Goal](editable-production-plan.md#objective) · [Acceptance checks](editable-production-checks.md)
 
@@ -145,6 +145,8 @@
 - **Reuse Blender pictures for a sound edit.** An exit bell replacement rebuilt an unchanged store in 152 seconds. TakeFive now matches the full stage, source versions, acting levels and manual edits, verifies prior pictures and repacks the current sound. The [same edit](../TakeFive/work/editable/bell-picture-reuse.log) took 4 seconds, with [both embedded mixes verified](../TakeFive/work/editable/bell-packed-check.log). [Full camera check](editable-production-results.md#camera-angles-through-the-motion) covers 8,346 saved guide frames and 3,285 frames from speaking shots in ten movies. 356 tests passed.
 
 - **Direction at the end of a pickup.** In the [June wardrobe trial](../TakeFive/work/editable/june-recast.jpg), the actor was 16.66° off the lens after lifting the drink. The old prompt told her to turn away, and the last photo put the drink behind her. Derive the visible front of the torso, grip side and forward reach from the camera projection, and supply the adjusted grip time to H3. Twenty visual continuity tests passed. Movie verification is separate.
+
+- **Control the size of thin props.** Measured positions and starting from a scaled Blender image brought a released envelope from 2.20× its staged width to 1.15× in the [photo comparison](../TakeFive/work/editable/guide-depth/choices.jpg). Its held corner still folded. The production route now uses that starting image for eligible pickup and release inserts and asks for a flat outline. A long local rehearsal stopped when a code change split two photo modules. They now load together. Episode 4 restarted from the script. 358 tests and 142 local links checked.
 
 </details>
 

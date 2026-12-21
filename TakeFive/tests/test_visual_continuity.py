@@ -27,6 +27,7 @@ class VisualReview(unittest.TestCase):
         for product_spec in props.values():
             for photo in first,last:
                 self.assertIn(product_spec["appearance"],photo["prompt"])
+                self.assertNotIn("start_from_layout",photo)
         self.assertNotIn("Keep the drink teal",last["prompt"])
 
     def test_flat_object_uses_projected_footprint_and_room_at_both_ends(self):
@@ -45,9 +46,11 @@ class VisualReview(unittest.TestCase):
                               {"a":dict(projection=[left,right,right])})
         self.assertIn("26% of frame width",first["prompt"])
         self.assertIn("from screen left",first["prompt"])
+        self.assertIn("flat in one plane",first["prompt"])
         self.assertIn("21% of frame width",last["prompt"])
         self.assertIn("lies flat",last["prompt"])
         for pic in (first,last):
+            self.assertTrue(pic["start_from_layout"])
             self.assertIn("shelves at left",pic["prompt"])
             self.assertIn("prop_ticket",pic["references"])
         for frame in (view(.04,.26),dict(objects={})):

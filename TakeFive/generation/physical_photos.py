@@ -168,7 +168,8 @@ def flat_insert(clip,prop,frame,held,support):
         edge=""
         if shoulders and (max(shoulders)<left or min(shoulders)>right):
             edge=" from screen "+("left" if max(shoulders)<left else "right")
-        cue+=f"A single hand reaches in{edge} and pinches the outer edge. "
+        cue+=(f"A single hand reaches in{edge} and pinches the outer edge. "
+              f"The {item} stays flat in one plane, its outline intact and edges straight. ")
     else:
         cue+=f"It lies flat on the {support}. "
     rear={name:bounds for name,bounds in frame.get("walls",{}).items()
@@ -794,8 +795,14 @@ def dress(stage,stills,motion,projections):
                     "of image 1 with real materials, keeping exactly its camera and positions. Image 2 is the "
                     "product reference. Only one object of that design. Natural light. No faces, captions or diagrams.")
                 taking=c["op"]=="take"
-                picture["prompt"]=flat_insert(c,prop,frames[0],not taking,support)+picture["prompt"]
-                final["prompt"]=flat_insert(c,prop,frames[-1],taking,support)+final["prompt"]
+                for image,view,held in ((picture,frames[0],not taking),(final,frames[-1],taking)):
+                    cue=flat_insert(c,prop,view,held,support)
+                    if cue:
+                        image["prompt"]=cue+image["prompt"]
+                        if len(entries)==1 and fixture.get("form") not in DISPLAYS:
+                            # The projected footprint is reliable here. A product reference
+                            # covering most of its own photograph can otherwise fill the shot.
+                            image["start_from_layout"]=True
                 if src and dst and src!=dst:
                     move+=f" The {item} starts at {src} and travels to finish at {dst}."
                     final["prompt"]+=f" The previous spot at {src} is now bare."

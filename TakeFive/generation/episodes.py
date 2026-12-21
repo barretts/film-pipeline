@@ -349,6 +349,10 @@ def produce(story, args):
     from takefive.director import LAYERS
     from episode_guides import episode_guides
     from make_film import choose_takes, exclusive, inputs_signature
+    # Direction and rehearsal can take a long time. Load the cooperating
+    # photo modules together, before a change on disk can split their versions.
+    from takefive import prop_photos
+    from physical_photos import dress, review_transfers
     started = time.monotonic()
     runtime = ROOT/"runtime"
     folder = episode_root(args)
@@ -612,11 +616,9 @@ def produce(story, args):
                               photo_retries=photo_retries)
         direction.update(engine=plan["engine"],guided_quality=plan["guided_quality"])
         if args.through!="plan":
-            from takefive import prop_photos
             prop_photos.render(project,plan,stage.get("world",{}).get("objects",{}),stills["shots"])
             match_blocking(project,stage,stills,notes,direction,equivalents,projections)
             if stage.get("world"):
-                from physical_photos import dress
                 dress(stage,stills,direction,projections)
         episode_guides(project,direction,timing,guides,guide_hashes)
         if plan.get("follow_blender") and args.through!="plan":
@@ -672,7 +674,6 @@ def produce(story, args):
                 opening_frames.render(project,runtime)
                 review = performance.restage(project,runtime,stills) if review_faces else []
                 if stage.get("world"):
-                    from physical_photos import review_transfers
                     protected=set(pins)
                     if saved:
                         for field in ("ending","ending_prompt"):

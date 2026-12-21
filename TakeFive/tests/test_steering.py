@@ -13,6 +13,25 @@ from workflows import Graph, motion_graph
 
 
 class SteeringTests(unittest.TestCase):
+    def test_flat_prop_uses_the_scaled_guide_only_as_the_starting_canvas(self):
+        from opening_frames import graph_for
+        settings=dict(references=["blocking_end_x","prop_letter"],prompt="Flat",seed=17)
+        standard,_=graph_for("x",settings,576,1024)
+        self.assertIn("EmptyFlux2LatentImage",{n["class_type"] for n in standard.values()})
+        nodes,_=graph_for("x",dict(settings,start_from_layout=True),576,1024)
+        def selected(kind):
+            return [n["inputs"] for n in nodes.values() if n["class_type"]==kind]
+        def inputs(link):
+            return nodes[str(link[0])]["inputs"]
+        sampler,=selected("SamplerCustomAdvanced")
+        scale,=selected("ImageScale")
+        self.assertEqual(inputs(inputs(sampler["latent_image"])["pixels"]),scale)
+        self.assertEqual((scale["width"],scale["height"],scale["crop"]),(576,1024,"disabled"))
+        self.assertEqual(inputs(scale["image"])["image"],"blocking_end_x.png")
+        self.assertEqual(inputs(selected("VAEEncode")[1]["pixels"])["image"],"prop_letter.png")
+        with self.assertRaisesRegex(ValueError,"Blender"):
+            graph_for("x",dict(settings,references=["prop_letter"],start_from_layout=True),576,1024)
+
     def test_sound_only_reuse_needs_a_complete_intact_stage_and_relative_media(self):
         from steering.film import verified_take
         from takefive.finishing import checksum

@@ -23,9 +23,18 @@ def graph_for(name, cfg, width, height):
     model = g.add("UNETLoader", unet_name="flux-2-klein-4b-fp8.safetensors", weight_dtype="default")
     clip = g.add("CLIPLoader", clip_name="qwen_3_4b.safetensors", type="flux2", device="default")
     vae = g.add("VAELoader", vae_name="flux2-vae.safetensors")
-    views = (g.add("LoadImage", image=ref+".png") for ref in cfg["references"])
+    anchored = cfg.get("start_from_layout",False)
+    if anchored:
+        # The first latent fixes the output canvas. Only resize the Blender guide.
+        if not cfg["references"] or not cfg["references"][0].startswith("blocking_"):
+            raise ValueError(f"{name} needs a Blender frame as the first reference")
+        views = [g.add("LoadImage", image=ref+".png") for ref in cfg["references"]]
+        views[0] = g.add("ImageScale",image=views[0],upscale_method="lanczos",
+                         width=width,height=height,crop="disabled")
+    else:
+        views = (g.add("LoadImage", image=ref+".png") for ref in cfg["references"])
     image = flux_still(g,model,clip,vae,views,cfg["prompt"],cfg["seed"],width,height,
-                       start_from_layout=cfg.get("start_from_layout",False))
+                       start_from_layout=anchored)
     node = g.add("SaveImage", images=image, filename_prefix="look-"+name)
     return g.nodes, node[0]
 
