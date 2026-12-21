@@ -46,9 +46,9 @@ def prepare_submission(catalog, messages, budget, max_tokens):
             or "max_completion_tokens" not in (model.get("supported_parameters") or [])):
         raise ValueError(f"Cannot verify the requested token limit for {MODEL}.")
     reasoning = model.get("reasoning") or {}
-    if (reasoning.get("mandatory") or "supported_efforts" not in reasoning
-            or (reasoning["supported_efforts"] is not None and "none" not in reasoning["supported_efforts"])):
-        raise ValueError(f"OpenRouter does not list a way to disable reasoning for {MODEL}.")
+    if ("supported_efforts" not in reasoning
+            or (reasoning["supported_efforts"] is not None and "low" not in reasoning["supported_efforts"])):
+        raise ValueError(f"OpenRouter does not list low-effort reasoning for {MODEL}.")
     pricing = model.get("pricing")
     prompt = price(pricing, "prompt")
     completion = price(pricing, "completion")
@@ -64,7 +64,7 @@ def prepare_submission(catalog, messages, budget, max_tokens):
         "model": MODEL,
         "messages": messages,
         "max_completion_tokens": max_tokens,
-        "reasoning": {"effort": "none"},
+        "reasoning": {"effort": "low"},
         "provider": {
             "allow_fallbacks": False,
             "require_parameters": True,
@@ -165,7 +165,7 @@ def main():
     parser.add_argument("script", type=Path, help="The writer's UTF-8 prompt file")
     parser.add_argument("--submit", action="store_true", help="Submit one paid request to the pinned DeepSeek model")
     parser.add_argument("--budget-usd", type=budget_amount, help="Approved ceiling for this submission in USD")
-    parser.add_argument("--max-output-tokens", type=int, default=16_000, help="Completion token limit (default 16000)")
+    parser.add_argument("--max-output-tokens", type=int, default=32_000, help="Completion token limit (default 32000)")
     parser.add_argument("--env-file", type=Path, help="Read the OpenRouter key from this file")
     args = parser.parse_args()
 
@@ -200,7 +200,7 @@ def main():
         runs.mkdir(parents=True, exist_ok=True)
         folder = Path(mkdtemp(prefix="run-", dir=runs))
         print(f"Run folder {folder}", flush=True)
-        print(f"Submitting once to {MODEL} with reasoning disabled. Estimated ceiling USD {reserve}.", flush=True)
+        print(f"Submitting once to {MODEL} with low-effort reasoning. Estimated ceiling USD {reserve}.", flush=True)
         source = submit(router, folder, payload, args.budget_usd, reserve)
     except (OSError, HTTPException, RuntimeError, ValueError) as exc:
         parser.exit(1, f"{safe_message(exc)}\n")
