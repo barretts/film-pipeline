@@ -92,6 +92,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **Afterimage episode 3 runs 63.54 seconds in rehearsal.** The first recording timed at 56.21 s. Three lines in the source now connect the date on the wedding order to the funeral. The local director corrected an incomplete gesture request once. Episode 2’s closing actor marks, room, wardrobe, voices and Theo’s grip carry into the opening. Two lines end on listener reactions. Across 80 shots from nine guide revisions, all 240 start, middle and end samples had camera pitch between 4.37° and 47.41°. The smallest spoken face angle was 14.02°. These measurements cover the guides.
 
+- **Action and cut checks have separate evidence.** In the checkout test the local vision model described a correct tap but rejected it with a previous reaction in context. It now judges the current shot by itself, then records the adjacent frames and their own continuity receipt. The production checker accepted the real tap, flagged a smiling reaction and an unrelated shelf pickup substituted for the tap, and reported unavailable with vision disabled. Some descriptions still mistake the scanner or drink for another object. All 338 tests passed. The result remains a draft for viewing.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.

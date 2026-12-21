@@ -34,8 +34,9 @@ class PerformanceReview(unittest.TestCase):
 
     def test_missing_item_flags_footage_and_preserves_observations(self):
         model=SimpleNamespace(model=Path("local.gguf"))
-        results=({"observed":dict(comparison="mismatch",continuity="No book in frame")},
-                 {"observed":dict(comparison="uncertain",continuity="Object is hidden")})
+        results=({"observed":dict(comparison="mismatch",middle="No book in frame")},
+                 {"observed":dict(comparison="uncertain",middle="Object is hidden")},
+                 {"observed":dict(continuity="No shared subject"),"receipt":"paired"})
         def frames(clip,target,indices):
             self.assertEqual(indices,[0,25,31,50])
             target.write_bytes(clip.read_bytes())
@@ -43,8 +44,26 @@ class PerformanceReview(unittest.TestCase):
             flags=review.check_performance(self.project,self.takes,model=model)
         self.assertEqual([row["shot"] for row in flags],["a","b"])
         self.assertIn("No book",flags[0]["issue"])
-        self.assertEqual(len(ask.call_args_list[1].args[1]),2)
+        self.assertEqual([[p.name for p in call.args[1]] for call in ask.call_args_list],
+                         [["a.jpg"],["b.jpg"],["a.jpg","b.jpg"]])
         r=read_json(self.project/"performance-review.json")
         self.assertEqual(r["status"],"inspected")
+        self.assertEqual(r["shots"]["b"]["transition"]["receipt"],"paired")
+        self.assertEqual(r["shots"]["b"]["observed"]["continuity"],"No shared subject")
         self.assertEqual(r["shots"]["b"]["start"],51)
         self.assertEqual((self.project/r["shots"]["b"]["strip"]).read_bytes(),b"b")
+
+    def test_unclear_cut_cannot_override_a_visible_action_or_mark_review_complete(self):
+        model=SimpleNamespace(model=Path("local.gguf"))
+        def answer(model,images,question,fields):
+            if len(images)==2:
+                raise ValueError("Insufficient evidence")
+            return {"observed":dict(comparison="match",middle="A hand closes the book")}
+        with patch.object(review,"strip"),patch.object(review,"observe",side_effect=answer):
+            flags=review.check_performance(self.project,self.takes,model=model)
+        self.assertEqual(len(flags),1)
+        self.assertIn("continuity",flags[0]["issue"])
+        report=read_json(self.project/"performance-review.json")
+        self.assertEqual(report["status"],"incomplete")
+        self.assertEqual(report["shots"]["b"]["observed"]["comparison"],"match")
+        self.assertIn("transition_error",report["shots"]["b"])

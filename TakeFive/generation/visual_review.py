@@ -116,6 +116,24 @@ def strip(clip,target,frames):
                     "-frames:v","1","-q:v","2",target],check=True,timeout=75)
 
 
+def action_question(c):
+    focus=c["item"] if c["item"]!="none" else c["actor"]
+    return ("These are movie frames from ONE shot in order from left to right. Briefly describe the beginning, "
+            "middle and end in at most eight words each. Judge whether the main action is shown. "
+            "Intended action is "+str(c["action"])+". Key subject is "+focus+". "
+            "Choose match if the main action is visible even if minor details are uncertain. "
+            "Choose mismatch for an unrelated subject, missing key object or visibly contradictory action. "
+            "Choose uncertain only if the subject is present and the action is ambiguous. "
+            "Ignore audio and words. Do not judge other shots.")
+
+
+CUT=("Image one is the previous shot. Image two is the next shot. Look only for a recurring person or "
+     "object clearly visible in BOTH shots. Compare wardrobe or object color and shape across this cut. "
+     "Ignore angle, lighting, changes of pose and offscreen things. A cut to a different person or "
+     "object is normal. If these shots have no common subject say 'No shared subject'. "
+     "Use one sentence of at most fifteen words.")
+
+
 def check_performance(project,takes,*,model=None):
     """Compare the recorded action with its required evidence and leave a review trail for the editor."""
     import subprocess
@@ -138,39 +156,36 @@ def check_performance(project,takes,*,model=None):
         for shot in stage["shots"]:
             name,c=shot["id"],shot["physical"]
             if name not in takes:
+                last=None
                 continue
             indices=frames_for(c,shot["frames"])
             target=evidence/(name+".jpg")
             strip(takes[name],target,indices)
-            current=[target]
-            prior=""
-            if last:
-                prior=("Image one is the previous shot for context. Image two is the current take. "
-                       "If comparable, mention a change in a visible person's clothing or important object. ")
-                current.insert(0,last)
-            last=target
-            focus=c["item"] if c["item"]!="none" else c["actor"]
-            question=(prior+"Each strip reads left to right. For the current take, briefly describe the first, "
-                      "middle and last visible states, and any continuity issue. State only visible observations. "
-                      "Then compare your observations to the director's intention: "+str(c["action"])+
-                      ". Focus on "+focus+". Choose mismatch only for a clearly contradicted action or missing "
-                      "required object, uncertain for an ambiguous or unseen detail. Use at most eight words "
-                      "per field. Report concrete visual changes only. Do not assess sound or speech.")
-            fields=schema(beginning=None,middle=None,end=None,continuity=None,comparison=MATCH)
+            # A preceding reaction can turn a correctly described action into a false mismatch.
+            # Assess the actual take alone. Retain the cut comparison with a separate image receipt.
+            previous,last=last,target
+            row=rows[name]=dict(frames=indices,start=shot["start"],take=checksum(takes[name]),
+                                strip=target.relative_to(project).as_posix(),intention=c["action"])
             try:
-                row = observe(model,current,question,fields)
-            except (json.JSONDecodeError,KeyError) as exc:
-                rows[name] = dict(frames=indices,start=shot["start"],take=checksum(takes[name]),
-                                  strip=target.relative_to(project).as_posix(),error=str(exc)[:150])
+                row.update(observe(model,[target],action_question(c),
+                                   schema(beginning=None,middle=None,end=None,comparison=MATCH)))
+            except (ValueError,KeyError) as exc:
+                row["error"]=str(exc)[:150]
                 flags.append(dict(shot=name,issue="Visual review did not return a full observation. Inspect the frames."))
                 continue
-            rows[name] = dict(**row,frames=indices,start=shot["start"],take=checksum(takes[name]),
-                              strip=target.relative_to(project).as_posix(),intention=c["action"])
-            if row["observed"]["comparison"]!="match":
-                flags.append(dict(shot=name,issue="Action "+row["observed"]["comparison"]+
-                                  ". "+row["observed"]["continuity"][:170]))
+            seen=row["observed"]
+            if seen["comparison"]!="match":
+                flags.append(dict(shot=name,issue="Action "+seen["comparison"]+". "+seen["middle"][:170]))
+            if previous:
+                try:
+                    cut=observe(model,[previous,target],CUT,schema(continuity=None))
+                    row["transition"]=cut
+                    seen["continuity"]=cut["observed"]["continuity"]
+                except (ValueError,KeyError) as exc:
+                    row["transition_error"]=str(exc)[:150]
+                    flags.append(dict(shot=name,issue="Check the cut. Local continuity comparison incomplete."))
             dump(report,review)
-        review["status"]="incomplete" if any("error" in r for r in rows.values()) else "inspected"
+        review["status"]="incomplete" if any("error" in r or "transition_error" in r for r in rows.values()) else "inspected"
     except (RuntimeError,ValueError,KeyError,TimeoutError,OSError,subprocess.SubprocessError) as exc:
         review.update(status="incomplete",error=str(exc)[:280])
         flags.append(dict(shot=next((n for n in takes if n not in rows),next(iter(takes))),
