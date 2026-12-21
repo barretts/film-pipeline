@@ -344,6 +344,19 @@ def photo_candidates(stage, explicit):
     return result
 
 
+def planning_uses_gpu(args,layers):
+    """Only raster floor plans can ask the vision model for help during direction."""
+    if layers:
+        return True
+    if not getattr(args,"production_director",False):
+        return False
+    if os.environ.get("TAKEFIVE_DIRECTION_DEVICE","").lower()!="cpu":
+        return True
+    sketch = getattr(args,"floor_plan",None)
+    return (bool(sketch) and Path(sketch).suffix.lower()!=".json" and
+            os.environ.get("TAKEFIVE_VISION") not in ("cpu","no","off","0"))
+
+
 def produce(story, args):
     from contextlib import nullcontext
     from takefive.director import LAYERS
@@ -370,10 +383,7 @@ def produce(story, args):
     if getattr(args,"reuse_unchanged",False) and not args.reuse_direction:
         args.reuse_direction = current(folder)/"director.json"
     def planning_slot():
-        if (not LAYERS.get() and os.environ.get("TAKEFIVE_DIRECTION_DEVICE")=="cpu" and
-                os.environ.get("TAKEFIVE_VISION") in ("cpu","no","off","0")):
-            return nullcontext()
-        if not LAYERS.get() and not getattr(args,"production_director",False):
+        if not planning_uses_gpu(args,LAYERS.get()):
             return nullcontext()
         queue = WORK/"story-gpu"
         queue.mkdir(parents=True,exist_ok=True)

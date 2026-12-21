@@ -88,11 +88,12 @@ class LocalDirector:
             self.close()
             raise
 
-    def ask(self,system,user,schema,seed,tokens,path):
+    def ask(self,system,user,schema,seed,tokens,path,*,correction=None):
         if path.is_file():
             return json.loads(path.read_text(encoding="utf8"))
         from .allowance import job
-        with job("vision" if self.projector else "director",path.parent.name+"-"+path.stem,8):
+        with job("vision" if self.projector else "director",path.parent.name+"-"+path.stem,8,
+                 correction=correction):
             return self._infer(system,user,schema,seed,tokens,path)
 
     def _infer(self,system,user,schema,seed,tokens,path):

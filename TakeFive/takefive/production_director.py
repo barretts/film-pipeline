@@ -88,7 +88,7 @@ class Producer:
         print(f"Directing {unit} with {self.backend}",flush=True)
         errors = []
         for attempt in range(2):
-            if attempt:
+            if attempt and not self.local:
                 from .allowance import retry
                 retry("direction",unit)
             message = user
@@ -99,7 +99,8 @@ class Producer:
                     data = self.cloud.ask(system,message,schema,self.seed+attempt,self.root/"remote",
                                           tokens,validate,budget=self.budget)
                 elif self.local:
-                    response = self.local.ask(system,message,schema,self.seed+attempt,tokens,path/f"reply-{attempt}.json")
+                    response = self.local.ask(system,message,schema,self.seed+attempt,tokens,path/f"reply-{attempt}.json",
+                                              correction=("direction",unit) if attempt else None)
                     if response["finish"]!="stop":
                         raise ValueError("Incomplete output. Make all descriptions shorter.")
                     data = json.loads(response["content"])

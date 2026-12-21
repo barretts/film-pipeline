@@ -422,7 +422,6 @@ def compare_photos(looks,key):
 def review_transfers(project,runtime,stage,stills,projections,protected,render):
     """Give one near-duplicate destination a fresh seed. Preserve imports and hand-picked endpoints."""
     from takefive.casting import read_json
-    from takefive.allowance import retry
     from takefive.script import digest,dump
     report={}
     alternate={}
@@ -441,10 +440,9 @@ def review_transfers(project,runtime,stage,stills,projections,protected,render):
         if (not first["near_copy"] or key in protected or spec.get("import_sha256")
                 or recipes[key].get("import_sha256")):
             continue
-        retry("transfer",key)
         alternate[end]={**spec,"seed":int(digest("transfer",spec["seed"])[:8],16),
                         "prompt":"Image 1 sets the exact object position. Preserve that position. "+spec["prompt"]}
-        print("Trying a new final pose for",key,"after an almost identical pair of photos.",flush=True)
+        print("Checking an alternate final pose for",key,"after an almost identical pair of photos.",flush=True)
     if alternate:
         before=read_json(project/"opening-takes.json")
         render(project,runtime,replacements=alternate)

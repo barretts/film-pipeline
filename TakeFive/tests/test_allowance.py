@@ -1,7 +1,9 @@
 """A retry or interrupted local job must leave a recoverable receipt."""
 from pathlib import Path
+import os
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -12,6 +14,7 @@ from takefive.script import dump
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"generation"))
 import h3
 import opening_frames
+import episodes
 
 
 class Limits(unittest.TestCase):
@@ -71,6 +74,41 @@ class Limits(unittest.TestCase):
             self.assertEqual(record["corrections"],["motion/b"])
             self.assertEqual(next(iter(record["jobs"].values()))["status"],"reserved")
         self.assertEqual(len(self.value.rows),1)
+
+    def test_cpu_script_and_json_layout_do_not_block_other_movies(self):
+        args=SimpleNamespace(production_director=True)
+        with patch.dict(os.environ,TAKEFIVE_DIRECTION_DEVICE="cpu",TAKEFIVE_VISION="auto"):
+            self.assertFalse(episodes.planning_uses_gpu(args,0))
+            self.assertTrue(episodes.planning_uses_gpu(args,1))
+            args.floor_plan=Path("example.layout.JSON")
+            self.assertFalse(episodes.planning_uses_gpu(args,0))
+            args.floor_plan=Path("drawing.png")
+            self.assertTrue(episodes.planning_uses_gpu(args,0))
+            os.environ["TAKEFIVE_VISION"]="cpu"
+            self.assertFalse(episodes.planning_uses_gpu(args,0))
+            os.environ["TAKEFIVE_DIRECTION_DEVICE"]="auto"
+            self.assertTrue(episodes.planning_uses_gpu(args,0))
+
+    def test_cached_director_repair_works_with_no_new_corrections(self):
+        from takefive import production_director as director
+        schema=director.record(op=director.choice(["lift","lower"]))
+        def answer(system,user,schema,seed,tokens,path):
+            content='{"op":"lower"}' if "Correct the previous response" in user else '{"op":"drop"}'
+            reply=dict(finish="stop",content=content,usage={})
+            dump(path,reply)
+            return reply
+        with patch.object(director.local_direction,"installation",return_value=(Path(__file__),)*2), \
+                director.Producer("local",root=self.root/"sessions") as producer, \
+                patch.object(producer.local,"_infer",side_effect=answer) as calls:
+            for attempt in range(2):
+                self.assertEqual(producer.ask("movement","intent",{},schema),dict(op="lower"))
+                self.assertEqual(calls.call_count,2)
+                if not attempt:
+                    self.assertEqual(self.value.retries,{"direction/movement"})
+                    empty=allowance.Allowance(self.root/"separate",60,0)
+                    empty.load()
+                    self.addCleanup(allowance.ACTIVE.reset,allowance.ACTIVE.set(empty))
+            self.assertEqual((empty.rows,empty.retries),({},set()))
 
     def test_cached_motion_retry_runs_no_engine_even_without_an_allowance(self):
         self.value.corrections=0
