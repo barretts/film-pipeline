@@ -21,6 +21,7 @@ For the same workflow in the terminal, choose one of the inputs below. Running a
 .\Make-Episode.cmd --editable .\examples\overdue\01.txt --series overdue --preview --director-model local
 .\Make-Episode.cmd --editable .\examples\something-borrowed\01.txt --series something-borrowed --preview --director-model local
 .\Make-Episode.cmd --editable .\examples\lot-nine\01.txt --series lot-nine --preview --director-model local
+.\Make-Episode.cmd --editable .\examples\last-curtain\01.txt --series last-curtain --preview --director-model local
 ~~~
 
 [Pump Four script](../TakeFive/examples/pump-four/01.txt) · [Paraphrase](../TakeFive/examples/alternate-stop/01.txt) · [Reusable layout](../TakeFive/examples/pump-four/store.layout.json) · [Local sketch editor](../TakeFive/Layouts/Pump-Four/layout.html)
@@ -29,9 +30,9 @@ The 7.6 × 4.75 m footprint is an estimate. The red arrow on the original drawin
 
 ## Phone copies
 
-[Afterimage 1](../TakeFive/Watch/afterimage/01-preview.mp4) · [Afterimage 2](../TakeFive/Watch/afterimage/02-preview.mp4) · [Pump Four without a drawing](../TakeFive/Watch/pumps-at-sunset/01-preview.mp4) · [Studio controls](../TakeFive/STUDIO.md#save-or-share-a-finished-cut)
+[Afterimage 1](../TakeFive/Watch/afterimage/01-preview.mp4) · [Afterimage 2](../TakeFive/Watch/afterimage/02-preview.mp4) · [Pump Four without a drawing](../TakeFive/Watch/pumps-at-sunset/01-preview.mp4) · [Pump Four with the sketch](../TakeFive/Watch/pump-four-store/01-preview.mp4) · [Studio controls](../TakeFive/STUDIO.md#save-or-share-a-finished-cut)
 
-Each 720 × 1280 copy is a 24 fps upscale with stereo AAC. The master pictures are still 360 × 640. The first two copies measured −16.1 LUFS and Pump Four measured −16.2 LUFS. Picture and audio lengths were checked after encoding. Chrome at 390 px and desktop width downloaded [episode 1](../TakeFive/work/editable/phone-first-phone.png) and [episode 2](../TakeFive/work/editable/phone-episode2.png) with identical checksums to the verified phone files. The [optional captions](../TakeFive/work/editable/phone-captions-check.jpg) were tested on a separate copy. The plain movie remains in the production folder. No posts or uploads were made.
+Each 720 × 1280 copy is a 24 fps upscale with stereo AAC. The master pictures are still 360 × 640. The first two copies measured −16.1 LUFS and the two Pump Four cuts measured −16.2 and −16.3 LUFS. Picture and audio lengths were checked after encoding. Chrome at 390 px and desktop width downloaded [episode 1](../TakeFive/work/editable/phone-first-phone.png) and [episode 2](../TakeFive/work/editable/phone-episode2.png) with identical checksums to the verified phone files. The [optional captions](../TakeFive/work/editable/phone-captions-check.jpg) were tested on a separate copy. The plain movie remains in the production folder. No posts or uploads were made.
 
 ## What failed in earlier cuts
 
@@ -82,15 +83,19 @@ The unedited angled run `8b901bc622ed10db` made nine shots in 24.50 s. It used 1
 
 ## Pump Four with the supplied drawing
 
-The [25.08 s movie](../TakeFive/Projects/pump-four-store/e01/cut-04/film.mp4) is the first full angled version using the [measured layout](../TakeFive/examples/pump-four/store.layout.json). The [rehearsal](../TakeFive/Projects/pump-four-store/e01/cut-04/rehearsal.mp4) and [comparison at the nine action cues](../TakeFive/work/editable/store-events.jpg) show the approach, shelf pickup, set-down, scanner, both speakers, credit card, pickup and exit. Compare [the previous drawing trial](../TakeFive/work/editable/sketch-events.jpg). The earlier overheads and oversized drink are gone. The can stays upright and silver with a teal design. The photo model added a screen by the terminal.
+The [25.08 s movie](../TakeFive/Projects/pump-four-store/e01/cut-04/film.mp4) is the first full angled version using the [measured layout](../TakeFive/examples/pump-four/store.layout.json). The [rehearsal](../TakeFive/Projects/pump-four-store/e01/cut-04/rehearsal.mp4) and [comparison at the nine action cues](../TakeFive/work/editable/store-events.jpg) show the approach, shelf pickup, set-down, scanner, both speakers, credit card, pickup and exit. Compare [the previous drawing trial](../TakeFive/work/editable/sketch-events.jpg). An oblique view shows the side and lid together. The photographed size varies. The can stays upright and silver with a teal design. The photo model added a screen by the terminal.
 
 Revision `24f31af1b60a7dbe` has 602 frames. The nine first takes took 1,018 recorded stage seconds and 29.454 Wh. Elapsed time was 1,173 seconds. [Movie checks](../TakeFive/work/editable/review-24f31af1b60a7dbe.json) put the minimum voice match at 0.9994. Both speakers have visible speech. Estimated mouth offsets are +1 and −2 frames. The opening bell, scanner, payment and exit bell match at 0.395, 11.192, 17.815 and 23.235 seconds. The lowest measured tone match is 0.9971.
 
 Cut 04 switches the can from right hand to left. The [old exit guides](../TakeFive/work/editable/door-hand-plan.jpg) hid the prop, and the door opened early. The [revised travel](../TakeFive/work/editable/store-hand-path.jpg) keeps the can in sight. At frame 566 the Blender actor pushes the door with her left hand while the right holds the can.
 
-**[Watch cut 05](../TakeFive/Projects/pump-four-store/e01/cut-05/film.mp4)** · [Blender rehearsal](../TakeFive/Projects/pump-four-store/e01/cut-05/rehearsal.mp4) · [Same frames, stage and film](../TakeFive/work/editable/store-05-events.jpg) · [Exit sequence](../TakeFive/work/editable/store05-exit.jpg) · [Sound and lip measurements](../TakeFive/work/editable/review-158988ca4eee26e2.json)
+[Cut 05](../TakeFive/Projects/pump-four-store/e01/cut-05/film.mp4) · [Blender rehearsal](../TakeFive/Projects/pump-four-store/e01/cut-05/rehearsal.mp4) · [Same frames, stage and film](../TakeFive/work/editable/store-05-events.jpg) · [Exit sequence](../TakeFive/work/editable/store05-exit.jpg) · [Sound and lip measurements](../TakeFive/work/editable/review-158988ca4eee26e2.json)
 
 Revision `158988ca4eee26e2` kept six shots. Shots 5, 6 and 9 took 412 more stage seconds, 667 elapsed and 10.519 Wh. The can stays vertical, fits the hand and leaves the counter in her right hand. On the way out the free arm hangs low and the door swings ahead of her. The can crosses in front of her body, obscuring her final grip. Both lines match the script when spoken numbers are normalized. Timing estimates are +1 and −2 frames. The second bell moved to 23.577 s. All four sound cues land within half a frame of the stage cues. This example uses the supplied layout and is separate from the prose-only test.
+
+**[Watch the selected cut 06](../TakeFive/Watch/pump-four-store/01-preview.mp4)** · [Source movie](../TakeFive/Projects/pump-four-store/e01/cut-06/film.mp4) · [Stage and movie at every cue](../TakeFive/work/editable/store06-events.jpg) · [Exit in motion](../TakeFive/work/editable/store06-exit.jpg) · [Dialogue and timing](../TakeFive/work/editable/review-20d8742fed537b93.json)
+
+Revision `20d8742fed537b93` changed the exit’s last picture and motion only. Eight clips, the stage, action cues, dialogue and mix matched cut 05 byte for byte. The final view references the earlier grip. She leaves holding the same upright can in her right hand. Her left hand is obscured when the glass door swings, so the planned push is hard to read. Both lines match, with estimated +1 and −2 frame mouth offsets. Four sound cues are within 0.47 frames of the corresponding actions. Recorded stages took 249 s and 4.875 Wh, with substantial queue time. Cumulative measured board energy for these three cuts is 44.848 Wh. The 602-frame phone export hashes to `fa5ab02fbcad…` and peaks at −1.4 dBTP.
 
 ### Production size samples
 
@@ -112,6 +117,10 @@ Two samples used the selected shot command with the same measured room and no pr
 [Something Borrowed script](../TakeFive/examples/something-borrowed/01.txt) · [Rehearsal](../TakeFive/Projects/something-borrowed/e01/cut-01/rehearsal.mp4) · [Untouched first movie](../TakeFive/Projects/something-borrowed/e01/cut-01/film.mp4) · [Box closing](../TakeFive/work/editable/borrowed-action.jpg) · [All four shots](../TakeFive/work/editable/borrow-playback.jpg) · [Sound and lip measurements](../TakeFive/work/editable/review-530e2d29522cc294.json)
 
 A fresh bridal boutique script used only prose and existing capabilities. The first direction built the room, people, empty green ring box and closing action without custom assets or intermediate edits. The rehearsal was saved before rendering from the same folder. All four first takes were used. Revision `530e2d29522cc294` is 9.04 s, 217 frames. The measured stages took 603 s and 13.490 Wh, with 1,053 elapsed seconds including waiting. The women face each other. The arched window stays with the bride, though its trim changes. The mother braces the box with an additional hand. All three spoken lines transcribe correctly and the minimum voice match is 0.9992. The timing estimates of +3, +6 and +3 frames have weak confidence on the middle line. It has visible movement, with no claim of precise syllable sync.
+
+[The Dressing Room script](../TakeFive/examples/last-curtain/01.txt) · [First movie](../TakeFive/Projects/last-curtain/e01/cut-01/film.mp4) · [Handoff rehearsal](../TakeFive/work/editable/curtain-hand-rehearsal.jpg) · [Playback](../TakeFive/work/editable/curtain-all.jpg) · [Product and hands](../TakeFive/work/editable/curtain-before-key.jpg) · [Dialogue](../TakeFive/work/editable/review-92a27972bb1186fa.json)
+
+The first rehearsal hid a carried key near the hip. A change to the shared staging logic put both wrists at the same spot at frame 87. The resulting first full movie, `92a27972bb1186fa`, has six first takes, 341 frames, 14.21 s, 776 recorded stage seconds, 3,750 elapsed and 20.007 Wh. Three lines transcribed correctly. Estimated mouth offsets were +1, −1 and −2 frames and minimum voice match 0.9982. The handoff reads, but the key became a brass tube and a mirror went missing. Automated checks missed both. The director assigned the right Blender mesh and described a cylinder. The product photo used the words alone. This is a failed first-cut test for the prop.
 
 ## Afterimage
 

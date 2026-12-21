@@ -6,7 +6,7 @@
 
 [Watch Pump Four](TakeFive/Watch/pumps-at-sunset/01-preview.mp4) · [Story](TakeFive/examples/pump-four/01.txt) · [Room drawing and editor](TakeFive/Layouts/Pump-Four/layout.html) · [Trial results, costs and known issues](docs/editable-production-results.md)
 
-The watch links are local to the production PC. The text-only version of Pump Four uses its own generated room. The [layout version](TakeFive/Projects/pump-four-store/e01/cut-05/film.mp4) follows the supplied drawing. Check hands, prop scale and backgrounds before publishing.
+The watch links are local to the production PC. The text-only version of Pump Four uses its own generated room. The [layout version](TakeFive/Watch/pump-four-store/01-preview.mp4) follows the supplied drawing. Check hands, prop scale and backgrounds before publishing.
 
 **Use the earlier episode launcher** — Double-click [Make-Episode.cmd](TakeFive/Make-Episode.cmd) and choose a text script, or drop the file onto the launcher. Press Enter for a quick movie, 2 for a voiced Blender preview, or 3 for production. For local AI direction use 4 for a quick movie, 5 for a voiced rehearsal and 6 for production. In `TakeFive\Watch`, open the MP4 to watch or the matching HTML file to review and revise shots.
 
