@@ -86,6 +86,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **Rear views can inherit a filmed grip.** A checkout walk looked right from the front but put the drink beside a disconnected arm on departure. Where the guide shows the right hand carrying and the left opening the door, the closing photograph now references the original grip and the new Blender pose. A more frontal shot keeps its portrait reference. Verified both choices in the 334-test suite. The new exit is under visual review.
 
+- **Camera instructions agree across workflows.** In both complete screenplay examples in the writing guide, `locked tripod, angled down from one side` produced a stationary Blender insert and a tilted, oblique motion prompt. The prose workflow already asks for offset, pitched views. An intentional top-down sketch still defines the floor plan.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.

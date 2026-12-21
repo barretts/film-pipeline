@@ -183,8 +183,9 @@ keep the local director from widening an important reaction.
 
 For a silent insert of one object at rest, the scene director can turn
 the prose planner's shortest slot into a two-second close-up. It keeps
-the camera still and uses the opening picture again at the end. Write
-“lying flat” for an overhead view. A written camera move takes priority.
+the camera still and uses the opening picture again at the end. Describe the
+object's posture separately from the lens. A note can lie flat with the
+camera looking diagonally across the desk. A written camera move takes priority.
 In a screenplay, use `Hold: 5` to keep the picture up for at least five
 seconds. A line that runs across a cut gets enough time to finish.
 
@@ -255,7 +256,10 @@ for position. Leave out image numbers. Older scripts that explicitly name
 image 1 or image 2 supply their own complete prompt. Use `End frame: free`
 to let motion play out from the opening alone.
 
-Use `Camera: insert, locked tripod overhead` for a fixed view of a prop.
+Use `Camera: insert, locked tripod, angled down from one side` for a fixed
+view of a prop. Show its height and which edge faces the actor. In dialogue,
+move the camera off the actor's eyeline and give it a slight upward or
+downward tilt. Keep the horizon level.
 The word `tripod` requests the stronger camera hold on inserts and wide
 shots. Motion can still vary. Review the actual clip before accepting it.
 
@@ -351,7 +355,7 @@ Prop coffee: A turquoise ceramic mug.
 Place coffee: reception.ledge left
 
 INT. Lobby
-Camera: insert, locked overhead
+Camera: insert, locked tripod, angled down from one side
 Mina slides @token across the counter.
 
 Camera: insert
@@ -466,7 +470,7 @@ Size @note: 16 x 10 x 1 cm
 Holder note: Loft
 
 INT. Loft
-Camera: insert, locked overhead
+Camera: insert, locked tripod, angled down from one side
 The @note lies under the pendant light.
 ~~~
 
