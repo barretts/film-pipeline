@@ -18,7 +18,7 @@ def finish_guide(blend, story, args):
             and re.search(r"(?im)^\s*(Cast|Actor|Location|Prop)\s+[^:\n]+:", story)):
         from episodes import compile_script
         plan, sources = compile_script(story, args, None, authored=True)
-    key = digest("direct-blender-film-v3-photos", source_hash, story, args.preview, args.sample,
+    key = digest("direct-blender-film-v4-material-layout", source_hash, story, args.preview, args.sample,
                  plan, args.seed, args.style)
     root = args.out.resolve() if args.out else WORK / "direct-guide"
     folder = root / ("film-" + key[:16])

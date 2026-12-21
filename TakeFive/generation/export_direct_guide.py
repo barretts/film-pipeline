@@ -26,7 +26,7 @@ def export(blend, folder, *, blender=None, preview=True, shot=None):
     folder = Path(folder).resolve()
     folder.mkdir(parents=True, exist_ok=True)
     fingerprint = {
-        "guide_shader": "neutral-v1",
+        "guide_shader": "material-v1",
         "source_blend_sha256": checksum(blend),
         "preview": preview,
         "selected_shot": shot,

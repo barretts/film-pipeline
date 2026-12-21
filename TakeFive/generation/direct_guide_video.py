@@ -60,12 +60,12 @@ def prepare(folder, manifest, story, plan, sources, args):
                  + " ".join(f"Image {i}: {label}." for i,label in enumerate(labels, 2))
                  + f" {brief} Single full-frame photograph, no lettering or borders.")
         photos["shots"][name] = {
-            "references": [opening, *refs], "prompt": style,
+            "references": [opening, *refs], "prompt": style, "start_from_layout": True,
             "seed": int(digest("blender-guide-photo", shot, brief)[:8], 16),
         }
         if shot["frames"] > 1:
             photos["shots"]["end_" + name] = {
-                "references": [ending, *refs, name],
+                "references": [ending, *refs, name], "start_from_layout": True,
                 "prompt": style + " The final image supplies continuity with the opening photograph. "
                           "Follow image 1 for the new framing at the end of the action.",
                 "seed": int(digest("blender-guide-end", shot, brief)[:8], 16),

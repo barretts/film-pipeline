@@ -2,9 +2,13 @@
 
 **Partially implemented.** This revises the direction in [PLAN.md](PLAN.md). The photographic reference connection has had one preview. Full production integration remains open.
 
-### Last Gear preview, 2026-12-21
+### Current guide settings
 
-Blender owns camera, composition and movement. TakeFive's photographs own appearance. The direct route now exports neutral guides, uses the existing episode portrait, wardrobe, location and prop recipes, and starts FLUX from fresh noise for both endpoints. Reference images still influence composition. The camera match is **not yet acceptable**.
+Material colors separate overlapping forms throughout the Blender guide. FLUX starts from the corresponding colored Blender frame at each endpoint and retains the photographic references for appearance. Both cache keys changed to preserve the earlier preview separately. Visual verification is pending.
+
+### Earlier Last Gear preview, 2026-12-21
+
+Blender owns camera, composition and movement. TakeFive's photographs own appearance. This trial used neutral guides, existing episode portrait, wardrobe, location and prop recipes, and fresh noise for both endpoints. The camera match was **not acceptable**.
 
 From the TakeFive directory, the preview command was
 
