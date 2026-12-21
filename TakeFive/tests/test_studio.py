@@ -50,6 +50,13 @@ class StudioTests(unittest.TestCase):
         self.assertEqual([f["shot"] for f in report["selected_concerns"]],["shot001","shot003"])
         self.assertIn("7 frames early",report["selected_concerns"][0]["issue"])
 
+    def test_picture_check_is_visible_when_stopped_before_motion(self):
+        notes=[dict(shot="shot002",frame=51,issue="Check the scale in the ending photo.")]
+        (self.root/"review-flags.json").write_text(json.dumps(notes))
+        self.assertEqual(data.costs(self.root)["flags"],notes)
+        (self.root/"run.json").write_text(json.dumps(dict(review_flags=[])))
+        self.assertEqual(data.costs(self.root)["flags"],[])
+
     def test_local_address_and_browser_origin(self):
         self.assertIn(b"TakeFive Studio",self.fetch()[1])
         self.assertEqual(self.fetch(headers={"Host":"example.org"})[0],403)

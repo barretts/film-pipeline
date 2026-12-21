@@ -83,7 +83,7 @@ def costs(rev):
                 local_seconds=allowance.get("seconds"),limit=allowance.get("seconds_limit"),
                 corrections=allowance.get("corrections",[]),sync=run.get("lip_sync"),
                 selected_concerns=selected_concerns(optional(rev,"take-selection",{})) if run else [],
-                flags=run.get("review_flags",[]))
+                flags=run.get("review_flags",[]) if run else optional(rev,"review-flags",[]))
 
 
 def history(folder,info,media):

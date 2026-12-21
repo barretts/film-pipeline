@@ -421,6 +421,62 @@ def compare_photos(looks,key):
     return dict(changed_area=round(changed,5),near_copy=changed<.05)
 
 
+def color_footprint(path,hue,bounds):
+    """Measure one distinct color patch that overlaps the projected prop. Skip mixed scenes."""
+    import numpy as np
+    from PIL import Image,ImageDraw,ImageFilter
+    with Image.open(path) as im:
+        hsv=np.asarray(im.convert("RGB").resize((180,320)).convert("HSV"),np.int16)
+    delta=np.abs(hsv[:,:,0]-hue)
+    mask=(np.minimum(delta,256-delta)<12)&(hsv[:,:,1]>=104)&(hsv[:,:,2]>51)
+    # Close pinholes in the print. Reject competing patches in clothes or stock.
+    blob=Image.fromarray(mask.astype("uint8")).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))
+    y,x=np.nonzero(np.asarray(blob))
+    if len(x)<60:
+        return
+    i=np.argmin((y-np.median(y))**2+(x-np.median(x))**2)
+    ImageDraw.floodfill(blob,(int(x[i]),int(y[i])),2)
+    keep=np.asarray(blob)==2
+    if keep.sum()<.75*len(x):
+        return
+    left,right,bottom,top=bounds
+    if not keep[int((1-top)*320):int((1-bottom)*320),int(left*180):int(right*180)].any():
+        return
+    y,x=np.nonzero(keep)
+    w,h=(int(x.max()-x.min())+1)/180,(int(y.max()-y.min())+1)/320
+    xmid,ymid=(x.min()+x.max()+1)/360,1-(y.min()+y.max()+1)/640
+    return dict(width=round(w/(right-left),2),height=round(h/(top-bottom),2),
+                offset=round(float(np.hypot(xmid-(left+right)/2,ymid-(bottom+top)/2)),3),
+                fill=round(len(x)/(w*h*180*320),2))
+
+
+def transfer_scale(looks,key,prop,box):
+    """Use the prop's own guide as a control before judging photographic scale."""
+    import colorsys
+    color=prop.get("model",{}).get("color","")
+    if not box or min(box)<0 or max(box)>1 or min(box[1]-box[0],box[3]-box[2])<.035:
+        return
+    guide=looks/("blocking_"+key+".png")
+    if not guide.is_file() or not isinstance(color,str) or len(color)!=6:
+        return
+    try:
+        hue,saturation,value=colorsys.rgb_to_hsv(*bytes.fromhex(color))
+    except (ValueError,TypeError):
+        return
+    if saturation<.5 or value<80:
+        return
+    control=color_footprint(guide,hue*255,box)
+    if (not control or control["offset"]>.07 or
+            not all(.65<=control[k]<=1.15 for k in ("width","height"))):
+        return
+    measured=color_footprint(looks/(key+".png"),hue*255,box)
+    if measured:
+        w,h=measured["width"],measured["height"]
+        # Require substantial excess in both dimensions. An isolated color is
+        # evidence to review, never evidence to replace a selected picture.
+        return dict(measured,guide=control,oversize=min(w,h)>=1.35 and max(w,h)>=1.65 and measured["fill"]>=.25)
+
+
 def review_transfers(project,runtime,stage,stills,projections,protected,render):
     """Give one near-duplicate destination a fresh seed. Preserve imports and hand-picked endpoints."""
     from takefive.casting import read_json
@@ -437,7 +493,7 @@ def review_transfers(project,runtime,stage,stills,projections,protected,render):
         if distance<.12:
             continue
         first=compare_photos(project/"looks",key)
-        row=report[key]=dict(distance=distance,original=first,selected=first)
+        report[key]=dict(item=shot["physical"]["item"],distance=distance,original=first,selected=first)
         spec=recipes[end]
         if (not first["near_copy"] or key in protected or spec.get("import_sha256")
                 or recipes[key].get("import_sha256")):
@@ -451,10 +507,25 @@ def review_transfers(project,runtime,stage,stills,projections,protected,render):
         for end,recipe in alternate.items():
             key=end[4:]
             report[key].update(replaced=before[end],recipe=recipe,selected=compare_photos(project/"looks",key))
+    flags=[]
+    for key,row in report.items():
+        if row["selected"]["near_copy"]:
+            flags.append(dict(shot=key,issue="The opening and ending are almost identical. Check object movement."))
+        item=row["item"]
+        prop=stage.get("world",{}).get("objects",{}).get(item,{})
+        frames=projections[key]["projection"]
+        for label,name,frame in (("opening",key,frames[0]),("ending","end_"+key,frames[-1])):
+            result=transfer_scale(project/"looks",name,prop,frame.get("prop_bounds",{}).get(item))
+            if result:
+                row.setdefault("scale",{})[label]=result
+                if result["oversize"]:
+                    issue=(f"Check {item} in the {label} photo. The color patch is {result['width']:.1f} times "
+                           f"the width and {result['height']:.1f} times the height projected by Blender.")
+                    print(key,issue,flush=True)
+                    flags.append(dict(shot=key,issue=issue))
     if report:
         dump(project/"transfer-review.json",report)
-    return [dict(shot=k,issue="The opening and ending are almost identical. Check object movement.")
-            for k,v in report.items() if v["selected"]["near_copy"]]
+    return flags
 
 
 def direction(clip,objects):

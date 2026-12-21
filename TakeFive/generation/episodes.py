@@ -705,6 +705,10 @@ def produce(story, args):
                 elif args.through=="film" and (not args.sample or args.sample in review):
                     raise ValueError("Use a closer single or --restage for "+", ".join(review))
             if args.through=="frames":
+                # Surface photo issues while the filmmaker can still change
+                # an endpoint without paying for any motion.
+                starts=dict(zip(names,timing["starts"],strict=True))
+                dump(project/"review-flags.json",[dict(issue,frame=starts[issue["shot"]]) for issue in watch])
                 return project/"looks"
             with measure(project,"motion") as motion:
                 takes = choose_takes(project,runtime,direction,args.seed,only=args.sample)

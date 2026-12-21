@@ -11,7 +11,7 @@
 | Write and direct | [Pump Four](editable-production-results.md#prose-only) and [Something Borrowed](editable-production-results.md#new-locations-and-actions) went from prose to vertical video. Dialogue, prop handling and camera cuts are present. The [sketch version](../TakeFive/Watch/pump-four-store/01-preview.mp4) keeps the drink upright in her right hand. Check the door push, apparent size and backgrounds. |
 | Return to the same story | [Afterimage](editable-production-results.md#afterimage) has [two](../TakeFive/Watch/afterimage/01-preview.mp4) [shorts](../TakeFive/Watch/afterimage/02-preview.mp4), a [63.54 s third film](../TakeFive/Projects/afterimage/e03/cut-02/film.mp4) and a [135.38 s fourth film](../TakeFive/Projects/afterimage/e04/cut-01/film.mp4). Follow the [red envelope](../TakeFive/Watch/afterimage/afterimage-parents.jpg) across all four. Check its size and the hands at each cut. |
 | Change one shot | [Moving a payment camera](../TakeFive/Projects/terminal-alt/e01/cut-01/film.mp4) changed only shot 7. [Editing and recovery](editable-production-results.md#editing-and-recovery) covers voice, cuts, footage reuse and interrupted jobs. |
-| Verification | 367 tests passed. Local vision is advisory. Independent partner use and live paid direction still need separate evidence. |
+| Verification | 371 tests passed. Local vision is advisory. Independent partner use and live paid direction still need separate evidence. |
 
 [First-run guide](../TakeFive/STUDIO.md) · [Commands, films and costs](editable-production-results.md) · [Goal](editable-production-plan.md#objective) · [Acceptance checks](editable-production-checks.md)
 
@@ -169,6 +169,8 @@
 - **Keep the crop on a retry.** The second portrait request now respects deliberate upper-chest framing. 367 tests passed. All five [phone checks](editable-production-results.md#phone-copies) matched their local source edits. The seven rehearsal versions checked so far have [7,770 camera frames](../TakeFive/work/editable/phone-angles.json), all off-axis with zero roll.
 
 - **G1–G5 · R2, R3.** The fourth local [Afterimage movie](editable-production-results.md#afterimage) is 135.38 s, with 35 lines and three mid-sentence cuts. The 358 words match after number normalization. The three predecessor checks retained eight shared references each. A [second story](../TakeFive/work/editable/curtain-angle-5.jpg) verified that the portrait crop corrects an empty-handed reaction while reusing five of six shots. Earlier releases and the first movies remain available.
+
+- **G2–G5 · S4, S7, R2.** [Prop scale checks](editable-production-results.md#afterimage) now flag abnormally large patches before animation. The check raised six warnings on ten measurable photos from 18 inserts and skipped unclear colors. Locked pictures stay intact. [Overdue](editable-production-results.md#new-locations-and-actions) verified a red stamp on a blue book. The action improved while the first line still needs sync review.
 
 </details>
 

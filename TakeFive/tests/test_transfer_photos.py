@@ -133,8 +133,55 @@ class ObjectTransferTests(unittest.TestCase):
         Image.new("RGB",(90,160),(value,)*3).save(self.path/"looks"/(key+".png"))
 
     def review(self,locked=()):
-        return photos.review_transfers(self.path,None,dict(shots=[self.shot]),self.specs,
+        stage=getattr(self,"stage",dict(shots=[self.shot]))
+        return photos.review_transfers(self.path,None,stage,self.specs,
                                        dict(lift=dict(projection=self.frames)),locked,self.render)
+
+    def scaled_insert(self,*,color="2058DA",second=False,misplaced=False):
+        self.shot["physical"]["item"]="book"
+        props=dict(book=dict(model=dict(color=color)))
+        self.stage=dict(shots=[self.shot],world=dict(objects=props))
+        for frame in self.frames:
+            x=frame["objects"]["book"][0]
+            frame["prop_bounds"]={"book":[x-15/180,x+15/180,.5-15/320,.5+15/320]}
+        for name,x in [("lift",27),("end_lift",137)]:
+            for prefix in ("blocking_",""):
+                path=self.path/"looks"/(prefix+name+".png")
+                size=29 if name=="end_lift" and not prefix else 15
+                im=Image.new("RGB",(180,320),"#e8e7d8")
+                center=45 if prefix and misplaced else x
+                im.paste("#"+color,(center-size,160-size,center+size,160+size))
+                if second and not prefix:
+                    im.paste("#"+color,(55,202,120,258))
+                im.save(path)
+
+    def test_warn_on_large_projected_size_error_even_on_a_locked_take(self):
+        self.scaled_insert()
+        warnings=self.review({"lift"})
+        self.assertEqual([w["shot"] for w in warnings],["lift"])
+        self.assertIn("book",warnings[0]["issue"])
+        self.assertIn("ending",warnings[0]["issue"])
+        self.assertIn("Blender",warnings[0]["issue"])
+        row=read_json(self.path/"transfer-review.json")["lift"]["scale"]
+        self.assertAlmostEqual(row["ending"]["width"],29/15,places=2)
+        self.assertEqual(row["opening"]["width"],1.)
+        self.render.assert_not_called()
+
+    def test_ambiguous_color_or_unreliable_guide_cannot_certify_or_flag_scale(self):
+        for settings in (dict(second=True),dict(color="9F9FA2"),dict(misplaced=True)):
+            with self.subTest(**settings):
+                self.scaled_insert(**settings)
+                self.assertEqual(self.review(),[])
+                row=read_json(self.path/"transfer-review.json")["lift"]
+                self.assertNotIn("ending",row.get("scale",{}))
+        self.render.assert_not_called()
+
+    def test_hand_cropped_out_or_prop_too_small_for_visible_size_estimate(self):
+        self.scaled_insert()
+        for box in ([.96,1.12,.46,.54],[.75,.76,.49,.50],None):
+            self.frames[-1]["prop_bounds"]["book"]=box
+            self.assertEqual(self.review(),[])
+        self.render.assert_not_called()
 
     def test_one_retry_stores_original_and_new_recipe(self):
         self.render.side_effect=lambda *a,**kw:self.picture("end_lift",200)
