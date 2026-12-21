@@ -134,6 +134,8 @@
 
 - **Flat object scale and position.** The original height measure saw only the 5 mm thickness of a letter lying on the counter. Blender now projects the eight corners of each prop in an insert. For a flin the hand or placement, each photo gets its own width, height, hand side and background from the actual camera. Compared 48 start and end projections from six films with an independent measurement of the saved scenes. All edges matched to within 0.10 pixel at 1080 × 1920. The first photo trial of Afterimage 3 enlarged the letter 2.43× at pickup and 2.78× on release. Film compliance still needs a separate test. All 350 tests passed.
 
+- **Listen before the first word.** Of 43 shots checked locally, seven of twenty with a wide mouth in the opening photo measured over four frames of possible lag in either direction. None of the six with a relaxed mouth did. These measurements suggest a test and do not establish the cause. New dialogue photos ask for relaxed lips if a speaker has at least three quiet frames. A line already in progress keeps its own pose. The actual speech stem and H3 timing are unchanged. All 351 tests passed.
+
 </details>
 
 ## December 20, 2026 · Editable production plan

@@ -90,6 +90,14 @@ def single(shot,frame,picture,actor,place,cast,surface=""):
     ref = next((r for r in picture["references"] if r.startswith(("look_","face_"))),None)
     if not ref:
         return
+    # Give a speaker a resting pose only when the voice clock leaves a beat
+    # before their first word. This is a photo instruction, never a motion lock.
+    rest=""
+    if shot["physical"].get("op")=="say" and shot.get("dialogue"):
+        from takefive.story_audio import FRAME
+        starts=[line["at_sample"] for line in shot["dialogue"] if line["speaker"]==name]
+        if starts and min(starts)>=(shot["start"]+3)*FRAME:
+            rest="An attentive moment before speaking, lips gently together at rest. "
     front = next(r for r in picture["references"] if r.startswith("blocking_"))
     picture["references"] = [front,ref]
     picture["prompt"] = (
@@ -97,7 +105,7 @@ def single(shot,frame,picture,actor,place,cast,surface=""):
         "Copy the face, age, hairstyle, proportions, clothing, sleeves and collar in image 2 precisely. "
         "Recreate the camera and silhouette of the stand-in in image 1 as a realistic live action film still. "
         f"The subject is turned just slightly toward screen {direction}, both eyes and lips clearly visible. "
-        f"Looking a little to the {direction} of the lens in conversation. {listener} "
+        f"Looking a little to the {direction} of the lens in conversation. {rest}{listener} "
         f"Location: {place}. {surface}Behind the subject: {background(frame,place)}. "
         "No background figures, crowds or passers-by. Preserve the visible walls. "
         "Soft practical illumination, cinematic 35mm color, shallow focus. No lettering or graphics.")

@@ -250,6 +250,18 @@ class VisualReview(unittest.TestCase):
         self.assertNotIn("Tom",photo["prompt"])
         self.assertIn("screen right",photo["prompt"])
 
+    def test_lips_rest_in_the_photo_only_if_the_speaker_has_a_lead_in(self):
+        from takefive.story_audio import FRAME
+        shot=dict(start=84,physical=dict(actor="Clara",op="say"),camera=dict(framing="close"))
+        frame=dict(people={"Clara":dict(face=[.52,.68,1.],look=[.37,.68,1.])})
+        for delta in (7,3,2,0,-3):
+            photo=dict(references=["blocking_shot004","face_clara"])
+            shot["dialogue"]=[dict(speaker="Mo",at_sample=83*FRAME),
+                              dict(speaker="Clara",at_sample=(84+delta)*FRAME)]
+            physical_photos.single(shot,frame,photo,dict(description="Actor"),"shop",{})
+            self.assertEqual("lips gently together" in photo["prompt"],delta>=3)
+            self.assertIn("screen left",photo["prompt"])
+
     def test_named_fixture_at_contact_is_detected_even_when_midpoint_is_clear(self):
         from steering.rooms import blocks_insert,framing_error
         def piece(name,parent=None,**tags):
