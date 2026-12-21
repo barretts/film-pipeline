@@ -132,7 +132,10 @@ function stageInfo(){
  if(film.pending)notes.push('Saved changes waiting to render')
  if(film.manual)notes.push('Custom Blender stage')
  if(film.movie&&film.latest!==film.published)notes.push('The last film is an earlier version')
- if(film.costs.flags.length)notes.push(film.costs.flags.length+' review notes below')
+ const reviews=[film.costs,film.movie_costs].filter(Boolean)
+ const checks=reviews.flatMap(r=>r.selected_concerns)
+ if(checks.length)notes.push('Check motion in '+[...new Set(checks.map(f=>f.shot))].join(', '))
+ else if(reviews.some(r=>r.flags.length))notes.push('Review notes below')
  $('stageInfo').textContent=notes.join('   ·   ')
  $('changes').textContent='Saved edits ('+Object.values(film.edits).reduce((n,v)=>n+Object.keys(v).length,0)+')'
 }
@@ -235,7 +238,24 @@ function showCosts(){
    body.append(el('p',energy+' across all recorded stages of this revision'+stops))
   }
   if(row.corrections.length)body.append(el('p','Automatic corrections included '+row.corrections.join(', ')))
-  for(const f of row.flags)body.append(button(f.shot+' · '+f.issue,()=>{section='Picture';selectShot(film.shots.findIndex(s=>s.id===f.shot),true)}))
+  const reviewButton=(f,tab)=>button(f.shot+' · '+f.issue,()=>{
+   const source=row===film.movie_costs||film.latest===film.published?film.movie:film.rehearsal
+   if(source&&$('source').value!==source){$('source').value=source;selectSource();renderShots()}
+   section=tab
+   selectShot(film.shots.findIndex(s=>s.id===f.shot),true)
+   $('take').scrollIntoView({block:'nearest'})
+  })
+  if(row.selected_concerns.length){
+   body.append(el('h3','Check the chosen footage'))
+   for(const f of row.selected_concerns)body.append(reviewButton(f,'Motion'))
+  }
+  const uncertain=[]
+  for(const f of row.flags){
+   const control=reviewButton(f,'Picture')
+   if(f.issue.startsWith('Action uncertain.'))uncertain.push(control)
+   else body.append(control)
+  }
+  if(uncertain.length)body.append(fold('Uncertain visual observations ('+uncertain.length+')',uncertain))
  }
  body.append(el('p','Visual review · '+film.checked+'. Check the motion and sound before release. Fees on reused receipts include previous direction.'))
 }
@@ -500,6 +520,8 @@ function showControls(){
    add(el('h3','Retained footage'),img,facts(s.comparison))
   }
  }else if(section==='Motion'){
+  const checks=($('source').value===film.movie?film.movie_costs||film.costs:film.costs).selected_concerns
+  if($('source').value===film.movie)for(const f of checks)if(f.shot===s.id)add(el('p',f.issue,'warn'))
   add(el('p',s.action),el('p',[s.motion.model||'Model pending',s.attempts+' retained attempts',s.seed!=null?'seed '+s.seed:null].filter(Boolean).join(' · '),'tag'),
       local('motion_prompt','Additional motion direction','',null,true),
       local('retake','New motion seed',s.seed??s.motion.seed??4101),

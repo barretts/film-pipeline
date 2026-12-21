@@ -67,7 +67,7 @@ def library(media):
 
 
 def costs(rev):
-    from .review import recorded_stages
+    from .review import recorded_stages, selected_concerns
     run=optional(rev,"run",{})
     prod=optional(rev,"production",{})
     evidence=prod.get("evidence",{})
@@ -82,6 +82,7 @@ def costs(rev):
                 board_wh=run.get("gpu_board_wh"),peak_mib=run.get("peak_board_mib"),
                 local_seconds=allowance.get("seconds"),limit=allowance.get("seconds_limit"),
                 corrections=allowance.get("corrections",[]),sync=run.get("lip_sync"),
+                selected_concerns=selected_concerns(optional(rev,"take-selection",{})) if run else [],
                 flags=run.get("review_flags",[]))
 
 

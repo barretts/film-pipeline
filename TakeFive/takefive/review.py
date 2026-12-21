@@ -186,6 +186,22 @@ def recorded_stages(project):
                 board_wh=None if missing else round(sum(energy),4))
 
 
+def selected_concerns(selection):
+    """Retain measurable concerns on the chosen takes even when neither option was better."""
+    result=[]
+    for shot,index in selection.get("selected",{}).items():
+        inspection=selection["attempts"][shot][index].get("inspection",{})
+        for reason in inspection.get("review",[]):
+            description={"speech timing":"Check mouth timing against the line",
+                         "locked camera drift":"Check for movement in the locked camera",
+                         "change in stationary insert":"Check for movement around the fixed object"}.get(reason,reason)
+            lag=inspection.get("dialogue",{}).get("mouth_lag_frames")
+            if reason=="speech timing" and lag:
+                description+=f" · estimate {abs(lag)} frames {'early' if lag<0 else 'late'}"
+            result.append(dict(shot=shot,issue=description,reason=reason))
+    return result
+
+
 def costs(project, run, delivery=None, *, photos=ROOT/"work"/"opening-frames", motion=WORK/"story-motion"/"shot-cache"):
     """Distinguish the price of the selected jobs from the work on the last completed run."""
     selection = read_json(project/"take-selection.json")
@@ -222,6 +238,7 @@ def costs(project, run, delivery=None, *, photos=ROOT/"work"/"opening-frames", m
     }
     durations = [run.get(k) for k in ("frames_seconds","motion_seconds","performance_seconds")]
     return {"selected_job_seconds":selected,"missing_job_times":missing,"recorded_stages":recorded_stages(project),
+            "selected_concerns":selected_concerns(selection),
             "motion_reused":sum(t["source"]!="generated" for t in takes.values()),
             "run_stage_seconds":round(sum(durations), 2) if None not in durations else None,
             "run_board_wh":run.get("gpu_board_wh"), "export_seconds":delivery["seconds"] if delivery else None}

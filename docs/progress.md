@@ -80,6 +80,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **Preflight tabletop framing.** The first prose camera overlapped the projected drink and payment device by 3.88 pixels at guide scale. [The same staging with an adjusted camera](../TakeFive/work/editable/measure-table-angle.jpg) has 9.67 pixels of clear counter. The original high angles in the sketch and paraphrase already cleared 4 pixels and stayed unchanged. Selection checks physical footprints, projected height and camera pose. 333 tests passed including the travelling grip checks.
 
+- **Review the selected performance.** Studio and `takefive.review --costs` now retain camera and timing concerns from the selected performance when neither automatic attempt resolves them. [Browser check](../TakeFive/work/editable/afterimage-review-ui.png) verified direct navigation to the motion tab at frame 257 in Afterimage episode 2, then navigation back to a retained uncertain visual observation. 334 tests passed. Estimated lip offsets measure correlations and need a viewer's judgment.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.

@@ -36,6 +36,20 @@ class StudioTests(unittest.TestCase):
         finally:
             with_connection.close()
 
+    def test_editor_prioritizes_the_retained_take_and_preserves_visual_observations(self):
+        observations=[dict(shot="shot001",issue="Action uncertain. Check the case.")]
+        (self.root/"run.json").write_text(json.dumps(dict(review_flags=observations)))
+        early=dict(inspection=dict(review=["speech timing"],dialogue=dict(mouth_lag_frames=-7)))
+        good=dict(inspection=dict(review=[]))
+        drift=dict(inspection=dict(review=["locked camera drift"]))
+        selection=dict(selected=dict(shot001=0,shot002=1,shot003=1),
+                       attempts=dict(shot001=[early,good],shot002=[early,good],shot003=[good,drift]))
+        (self.root/"take-selection.json").write_text(json.dumps(selection))
+        report=data.costs(self.root)
+        self.assertEqual(report["flags"],observations)
+        self.assertEqual([f["shot"] for f in report["selected_concerns"]],["shot001","shot003"])
+        self.assertIn("7 frames early",report["selected_concerns"][0]["issue"])
+
     def test_local_address_and_browser_origin(self):
         self.assertIn(b"TakeFive Studio",self.fetch()[1])
         self.assertEqual(self.fetch(headers={"Host":"example.org"})[0],403)
