@@ -12,6 +12,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **G2, G4 · Sound events.** Voice stems now exclude timed practicals. Each sound has an event ID and sample offset. Three focused tests cover timing, a replacement WAV with a second event in the same shot, and rejection of invalid events. The shop bell, scanner and confirmation sounds are selectable assets. They do not interpret story text.
 
+- **2 · G4, G5 · Editing The Deposit.** On `7d943b075c9f1678`, E9 performance direction regenerated only shot 2 (`b47d6cc760d8f3cc`). A saved Blender lens edit from 42 to 36 mm regenerated only shot 1 (`821b4edfbeb05162`). E3 replacing Cal’s recording extended the finished cut by 11 frames and changed only shot 3 (`9324a1a9bc822393`). Inspected matched frames and heard the entire replacement. Cal briefly glances past his partner. E4/E11 chime and crop (`29c2b41f954c5eb2`) selected all three existing takes. Each forecast agreed with the selected clips. Reopened cut 03 with zero generation. All 237 tests passed. [Local evidence](../TakeFive/work/editable/) includes contact sheets, audio and logs. The four independent copies are under `Projects/bakery-camera-check/e01`. The original revision is unchanged.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.

@@ -1,0 +1,114 @@
+"""These edits use saved decisions. No model, installation or GPU is needed."""
+from pathlib import Path
+from types import SimpleNamespace
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from takefive import projects
+from takefive.casting import read_json
+from takefive.finishing import checksum
+from takefive.script import ROOT, dump
+
+sys.path.insert(0,str(ROOT/"generation"))
+import project_edits as edits
+
+
+class EditTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.base = Path(temp.name).resolve()
+        self.root = self.base/"Projects"
+        self.rev = self.base/"outputs"/"abcdabcdabcdabcd"
+        self.rev.mkdir(parents=True)
+        (self.rev/"film.mp4").write_bytes(b"finished")
+        (self.rev/"input.txt").write_text("The visitor leaves.")
+        self.plan = dict(title="The visit",state=dict(people={
+                      "Lea":dict(voice="af_heart",wardrobe="black",appearance="brown hair"),
+                      "Bo":dict(voice="am_echo",wardrobe="blue",appearance="beard")}),
+            shots=[
+                dict(id="shot001",beat_id="hall",visible=["Lea"],wardrobe={"Lea":"black"},
+                     lines=[],cue="none",seconds=2),
+                dict(id="shot002",beat_id="question",visible=["Bo"],wardrobe={"Bo":"blue"},
+                     partner="Lea",foreground="black",costumes={"Bo":"blue","Lea":"black"},
+                     lines=[dict(id="shot002-l1",speaker="Bo",text="You knew?",voice="am_echo")],
+                     direction={"lens":"37"},cue="none",seconds=2),
+                dict(id="shot003",beat_id="leave",visible=["Lea"],wardrobe={"Lea":"black"},
+                     lines=[],cue="door",seconds=2)])
+        dump(self.rev/"director.json",self.plan)
+        dump(self.rev/"render.json",{"width":360})
+        dump(self.rev/"run.json",dict(sha256=checksum(self.rev/"film.mp4"),
+                                      input_sha256=checksum(self.rev/"input.txt")))
+        dump(self.rev/"take-selection.json",dict(selected={"shot001":0},
+                                       attempts={"shot001":[{"sha256":"pinned"}]}))
+        self.cut = projects.create(self.rev,series="visit",episode=1,root=self.root)
+        self.info = projects.open_project(self.cut,self.root)
+
+    def change(self,**kw):
+        args = SimpleNamespace(library=self.base/"library",**kw)
+        self.info = edits.edit(self.cut,self.info,args,self.root)
+        args.work_folder,args.project_edits,args.saved_project = self.cut,self.info["edits"],self.rev
+        return args
+
+    def test_role_line_and_lens_have_independent_scope(self):
+        args = self.change(voice=["Bo=am_michael"],line=["question-l1=How long?"],lens=["hall=44"],
+                           wardrobe_from=["Lea@question=red"],hold=["leave=3"])
+        with patch("takefive.director.ask",side_effect=AssertionError):
+            plan,_ = edits.plan_for(args)
+        a,b,c = plan["shots"]
+        self.assertEqual(a["direction"]["lens"],"44")
+        self.assertEqual(a["wardrobe"]["Lea"],"black")
+        self.assertEqual(b["direction"]["lens"],"37")
+        self.assertEqual((b["foreground"],b["costumes"]["Lea"],c["wardrobe"]["Lea"]),("red",)*3)
+        self.assertEqual(b["lines"][0]["voice"],"am_michael")
+        self.assertEqual(b["lines"][0]["text"],"How long?")
+        self.assertEqual(c["seconds"],3)
+        self.assertEqual(plan["state"]["people"]["Lea"]["wardrobe"],"red")
+        self.assertEqual(self.plan,read_json(self.rev/"director.json"))
+        self.assertEqual(projects.open_project(self.cut,self.root)["edits"],self.info["edits"])
+
+    def test_keep_resolves_at_edit_time_and_can_be_cleared(self):
+        self.change(keep=["hall"])
+        self.assertEqual(self.info["edits"]["keep"]["shot001"],self.rev.name)
+        with self.assertRaisesRegex(ValueError,"kept"):
+            self.change(retake=["hall=123"])
+        self.change(forget_edit=["keep=hall"],retake=["hall=123"])
+        self.assertEqual(self.info["edits"],{"retake":{"shot001":123}})
+        self.change(forget_edit=["retake=shot001"])
+        self.assertTrue(projects.up_to_date(self.cut,self.info))
+
+    def test_motion_changes_both_requests_but_not_photo(self):
+        args = self.change(motion_prompt=["hall=Looks down."],crop=["hall=0,0,.95,.95"])
+        self.assertEqual(self.info["edits"]["crop"]["shot001"]["for_take"],"pinned")
+        recipe = {"shots":{"shot001":{"prompt":"Morning."}}}
+        shot = {"prompt":"Turn.","speech_retry":"Lip timing."}
+        edits.apply_pictures(self.rev,args,recipe,{"shots":{"shot001":shot}})
+        self.assertEqual(recipe["shots"]["shot001"]["prompt"],"Morning.")
+        for text in shot.values():
+            self.assertTrue(text.endswith("Looks down."))
+
+    def test_invalid_edits_do_not_change_the_manifest(self):
+        for invalid in (dict(hold=["nowhere=2"]),dict(lens=["hall=0"]),dict(hold=["leave=nan"]),
+                        dict(voice=["Bo=new-voice"]),dict(delivery=["question-l1=sing"]),
+                        dict(line=["question-l2=Oh"]),dict(crop=["hall=0,.5,1,1"]),
+                        dict(keep=["hall@../../elsewhere"]),dict(wardrobe_from=["Lea=cloak"])):
+            with self.subTest(invalid),self.assertRaises(ValueError):
+                self.change(**invalid)
+        self.assertEqual(projects.open_project(self.cut,self.root),self.info)
+
+    def test_imported_performance_persists_if_original_is_moved(self):
+        wav = self.base/"test.wav"
+        wav.write_bytes(b"test")
+        self.change(recording=["question-l1="+str(wav)])
+        wav.rename(self.base/"moved.wav")
+        name = self.info["edits"]["recording"]["shot002-l1"]
+        self.assertEqual(projects.imported(self.cut,name).read_bytes(),b"test")
+
+    def test_forecast_separates_mix_and_motion(self):
+        dump(self.rev/"changes.json",dict(shots={"shot001":{"action":"reuse"},
+            "shot002":{"action":"edit only"},"shot003":{"action":"check render cache"}}))
+        estimate = edits.forecast(self.rev,self.rev)
+        self.assertEqual(estimate["possible_motion"],["shot003"])
+        self.assertIsNone(estimate["prior_motion_seconds"])

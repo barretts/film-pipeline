@@ -1,0 +1,284 @@
+"""Apply named edits to a saved production, without invoking direction or changing the source."""
+from pathlib import Path
+import re
+import shutil
+
+from takefive import projects
+from takefive.casting import cast, load_actor, read_json
+from takefive.finishing import checksum
+from takefive.script import ROOT, dump
+from takefive.story_audio import VOICES
+
+# User-facing changes attach to roles, original line IDs, and stable beats.
+FILES = {"recording":(".wav",".mp3"), "portrait":(".png",), "opening":(".png",),
+         "ending":(".png",), "sfx":(".wav",)}
+ROLE = ("cast","voice","portrait","wardrobe","wardrobe_from")
+LINE = ("recording","line","delivery")
+BEAT = ("motion_prompt","photo_prompt","ending_prompt","opening","ending","retake","restage",
+        "lens","hold","sfx","sfx_time","crop","keep")
+TEXT = ("wardrobe","line","delivery","motion_prompt","photo_prompt","ending_prompt")
+
+
+def options(cli):
+    group = cli.add_argument_group("Edits to a saved production")
+    for name in (*ROLE,*LINE,*BEAT):
+        if name not in ("cast","voice","recording","retake","restage","keep"):
+            group.add_argument("--"+name.replace("_","-"),action="append",default=[],metavar="NAME=VALUE")
+    group.add_argument("--forget-edit",action="append",default=[],metavar="FIELD=NAME",
+                       help="Return this selection to the director's original choice")
+    group.add_argument("--forecast",action="store_true",help="Check effects through the voiced guide, without rendering new photos or video")
+
+
+def lookup(plan):
+    shots = {}
+    lines = {}
+    for shot in plan["shots"]:
+        for alias in (shot["id"],shot["beat_id"]):
+            shots[alias] = shot["id"]
+            for i,line in enumerate(shot["lines"],1):
+                lines[f"{alias}-l{i}"] = line["id"]
+                lines[line["id"]] = line["id"]
+    return shots,lines
+
+
+def _value(field, value, folder, library):
+    value = value.strip()
+    if not value or len(value)>4000:
+        raise ValueError("An edit needs a nonempty value up to 4000 characters")
+    if field=="keep" and not re.fullmatch("[0-9a-f]{16}",value):
+        raise ValueError("Choose a retained 16-character revision ID for this take")
+    if field=="voice" and value not in VOICES:
+        raise ValueError(f"Unknown voice {value}. Choose an installed voice.")
+    if field=="cast":
+        return load_actor(library,value)[0]
+    if field in FILES:
+        if ".png" in FILES[field]:
+            from PIL import Image
+            with Image.open(value) as image:
+                if image.format!="PNG" or getattr(image,"n_frames",1)!=1:
+                    raise ValueError("Choose one PNG photograph")
+                image.verify()
+        return projects.attach(folder,Path(value),FILES[field])
+    if field in ("retake","restage","lens"):
+        lo,hi = (18,100) if field=="lens" else (0,2**48-1)
+        if not value.isdigit() or not lo<=int(value)<=hi:
+            raise ValueError(f"{field} must be an integer from {lo} to {hi}")
+        return int(value)
+    if field=="crop":
+        row = [float(v) for v in value.split(",")]
+        if len(row)!=4:
+            raise ValueError("Supply left,top,width,height for the crop")
+        x,y,w,h=row
+        if not (0<=x<x+w<=1 and 0<=y<y+h<=1):
+            raise ValueError("The crop must fit the picture")
+        return row
+    if field in ("sfx_time","hold"):
+        low = .75 if field=="hold" else 0
+        if not low<=float(value)<=15:
+            raise ValueError(f"Choose a time between {low} and 15 seconds")
+        return float(value)
+    if field=="delivery" and value not in ("early","tight","after_beat"):
+        raise ValueError("Choose early, tight, or after_beat")
+    return value
+
+
+def edit(folder,info,args,root=projects.PROJECTS):
+    raw = [(f,a) for f in (*ROLE,*LINE,*BEAT) if f!="keep" for a in getattr(args,f,[])]
+    for item in getattr(args,"keep",[]):
+        name,_,version = item.partition("@")
+        if not version:
+            if not info.get("published"):
+                raise ValueError("Render a complete movie before keeping a take")
+            version = projects.revision(folder,info,"published").name
+        raw.append(("keep",name+"="+version))
+    forget = getattr(args,"forget_edit",[])
+    if not raw and not forget:
+        return info
+    plan = read_json(projects.revision(folder,info,"origin")/"director.json")
+    shots,lines = lookup(plan)
+    edits = {k:dict(v) for k,v in info["edits"].items()}
+
+    def target(field,key):
+        if field=="wardrobe_from":
+            role,_,beat = key.rpartition("@")
+            if role in plan["state"]["people"] and beat in shots:
+                return role+"@"+shots[beat]
+            raise ValueError("Change a costume from a chosen beat with --wardrobe-from ROLE@BEAT=OUTFIT")
+        if field in ROLE and key in plan["state"]["people"]:
+            return key
+        if field in LINE and key in lines:
+            return lines[key]
+        if field in BEAT and key in shots:
+            return shots[key]
+        raise ValueError(f"Unknown {field} target {key}")
+    for item in forget:
+        field,_,key = item.partition("=")
+        field = field.replace("-","_")
+        name = target(field,key)
+        if field in edits:
+            edits[field].pop(name,None)
+            if not edits[field]:
+                del edits[field]
+    for field,item in raw:
+        key,_,value = item.partition("=")
+        name = target(field,key)
+        changed = _value(field,value,folder,args.library)
+        if field=="crop":
+            if "published" not in info:
+                raise ValueError("Select a finished take before cropping it")
+            selected = read_json(projects.revision(folder,info,"published")/"take-selection.json")
+            take = selected["attempts"][name][selected["selected"][name]]
+            changed = dict(crop=changed,for_take=take["sha256"])
+        edits.setdefault(field,{})[name] = changed
+    for name in edits.get("keep",{}):
+        if any(name in edits.get(field,{}) for field in ("retake","restage")):
+            raise ValueError(f"{name} is kept. Clear its keep or new seed first.")
+    if set(edits.get("portrait",{})) & set(edits.get("cast",{})):
+        raise ValueError("Choose a library actor or a new portrait for a role. Clear the other edit first.")
+    return projects.save_edits(folder,info,edits,root=root) if edits!=info["edits"] else info
+
+
+def plan_for(args):
+    from takefive.screenplay import tag
+    origin,edits = args.saved_project,args.project_edits
+    plan = read_json(origin/"director.json")
+    state = plan["state"]
+    voices = dict(edits.get("voice",{}))
+    # Recasting is independent of the character's speaking voice.
+    for name in edits.get("cast",{}):
+        voices.setdefault(name,state["people"][name]["voice"])
+    sources = cast(plan,args.library,edits.get("cast",{}),voices,origin)
+    for role,asset in edits.get("portrait",{}).items():
+        person = state["people"][role]
+        person.pop("actor",None)
+        person.pop("views",None)
+        for key in list(sources):
+            if key.startswith(("look_"+tag(role)+"_","angle_"+tag(role)+"_")):
+                del sources[key]
+        sources[person["portrait"]] = projects.imported(args.work_folder,asset)
+    state["references"] = {key:checksum(file) for key,file in sources.items()}
+    costumes = dict(edits.get("wardrobe",{}))
+    for shot in plan["shots"]:
+        key = shot["id"]
+        for item,value in edits.get("wardrobe_from",{}).items():
+            role,_,start = item.rpartition("@")
+            if key==start:
+                costumes[role] = value
+        for role,value in costumes.items():
+            state["people"][role]["wardrobe"] = value
+            for group in ("wardrobe","costumes"):
+                if role in shot.get(group,{}):
+                    shot[group][role] = value
+            if shot.get("partner")==role:
+                shot["foreground"] = value
+        if key in edits.get("lens",{}):
+            shot.setdefault("direction",{})["lens"] = str(edits["lens"][key])
+        if key in edits.get("hold",{}):
+            shot["seconds"] = edits["hold"][key]
+        if key in edits.get("sfx_time",{}):
+            shot["sfx_time"] = edits["sfx_time"][key]
+        for line in shot["lines"]:
+            ident = line["id"]
+            if ident in edits.get("line",{}):
+                text = edits["line"][ident]
+                if line.get("cut_before") and not text.endswith(line["cut_before"]):
+                    raise ValueError("Keep the words after the saved reaction cut or direct the new line again.")
+                line["text"] = text
+                line.pop("spoken_text",None)
+            if ident in edits.get("delivery",{}):
+                if line.get("cut_before"):
+                    raise ValueError("Keep the timed reaction cut for this line")
+                line["delivery"] = edits["delivery"][ident]
+    plan["editable_inputs"] = edits
+    for shot in plan["shots"]:
+        if ("sfx_time" in shot and not shot.get("effects") and shot["cue"]=="none"
+                and shot["id"] not in edits.get("sfx",{})):
+            raise ValueError("Choose a sound before editing its start time")
+    return plan,sources
+
+
+def apply_pictures(project, args, stills, motion):
+    """Keep camera bindings intact when the user changes the photographic or acting direction."""
+    edits = args.project_edits
+    for target,prefix in (("photo_prompt",""),("ending_prompt","end_")):
+        for name,text in edits.get(target,{}).items():
+            image = prefix+name
+            if image not in stills["shots"]:
+                raise ValueError(f"No such photograph {image}. Supply a replacement image instead.")
+            stills["shots"][image]["prompt"] += "\nDirector's changes: "+text
+    for name,text in edits.get("motion_prompt",{}).items():
+        take = motion["shots"][name]
+        take["prompt"] += "\nPerformance direction: "+text
+        if take.get("speech_retry"):
+            take["speech_retry"] += "\nPerformance direction: "+text
+    for target,prefix in (("opening",""),("ending","end_")):
+        for name,asset in edits.get(target,{}).items():
+            source = projects.imported(args.work_folder,asset)
+            image = prefix+name
+            if image not in stills["shots"]:
+                raise ValueError(f"{image} is not present. Choose a shot with an ending photograph.")
+            stills["shots"][image]["import_sha256"] = source.stem
+            shutil.copyfile(source,project/"looks"/(image+".png"))
+
+
+def forecast(project, source):
+    rows = read_json(project/"changes.json")["shots"]
+    run = read_json(source/"run.json") if (source/"run.json").is_file() else {}
+    affected = [n for n,r in rows.items() if r["action"] not in ("reuse","keep","omit","edit only")]
+    selected = read_json(source/"take-selection.json") if (source/"take-selection.json").is_file() else {}
+    times = {}
+    for name,index in selected.get("selected",{}).items():
+        n = selected["attempts"][name][index].get("seconds")
+        if n:
+            times[name] = n
+    count = len(rows)
+    estimate = sum(times[n] for n in affected) if all(n in times for n in affected) else None
+    details = dict(shots=rows,possible_motion=affected,prior_motion_seconds=estimate,
+                   baseline=source.name,previous_render_seconds=run.get("seconds_to_render"))
+    dump(project/"forecast.json",details)
+    print(f"Motion to check: {len(affected)} of {count} shots",flush=True)
+    if estimate is not None:
+        print(f"Previous motion for those shots took {estimate:.1f}s. Cached work may be faster.",flush=True)
+    return details
+
+
+def render(folder,info,args):
+    import episodes
+    origin = projects.revision(folder,info,"origin")
+    settings = info["settings"]
+    edits = info["edits"]
+    args.work_folder,args.saved_project,args.project_edits = folder,origin,edits
+    args.edit_reference = projects.revision(folder,info,"published" if "published" in info else "latest")
+    args.series,args.episode = info["series"],info["episode"]
+    args.out = ROOT/"output"/"series"
+    args.previous_revision = projects.revision(folder,info,"previous") if info.get("previous") else None
+    args.defer_publication = True
+    args.director_model = None
+    args.scene_director = args.studio = False
+    args.seed,args.preview = settings["seed"],settings["preview"]
+    args.lip_sync = settings["lip_sync"]
+    args.style = settings.get("style",args.style)
+    if projects.changed_stage(folder,info):
+        args.blend = folder/"stage.blend"
+    key = projects.edit_key(folder,info)
+    previous_run = read_json(origin/"run.json") if (origin/"run.json").is_file() else {}
+    pins = edits.get("keep",{})
+    args.keep = [f"{k}@{v}" for k,v in pins.items()]
+    for field in ("retake","restage"):
+        values = {**previous_run.get(field+"s",{}),**edits.get(field,{})}
+        values = {k:v for k,v in values.items() if k not in pins}
+        setattr(args,field,[f"{k}={v}" for k,v in values.items()])
+    recordings = {k:projects.imported(folder,v) for k,v in edits.get("recording",{}).items()}
+    for item in read_json(origin/"dialogue.json"):
+        if item["source"]=="recording":
+            recordings.setdefault(item["id"],origin/"voices"/(item["id"]+".wav"))
+    args.recording = [f"{k}={v}" for k,v in recordings.items()]
+    args.sounds = {k:projects.imported(folder,v) for k,v in edits.get("sfx",{}).items()}
+    if args.forecast:
+        args.through = "guides"
+    result = episodes.run((origin/"input.txt").read_text(encoding="utf8"),args)
+    if args.sample or args.forecast:
+        print(result)
+        return result
+    projects.accept(folder,info,args.render_folder,key)
+    return result

@@ -44,7 +44,7 @@ def restage(project,runtime,stills):
     kept = read_json(pins)["takes"] if pins.is_file() else {}
     alternate = {}
     for name,info in first.items():
-        if not info["warning"] or name in kept:
+        if not info["warning"] or name in kept or stills["shots"][name].get("import_sha256"):
             continue
         original = stills["shots"][name]
         portrait = ("Tight chest-up portrait. One actor fills most of the image. Show the entire face "

@@ -232,7 +232,11 @@ def main():
     cli.add_argument("--style",default=STYLE,help="Visual direction applied consistently across the film")
     cli.add_argument("--out",type=Path)
     episodes.options(cli)
+    import editable
+    editable.options(cli)
     args = cli.parse_args()
+    if args.project or args.editable or args.from_cut or args.run_director or args.render_changes or args.continue_from:
+        return editable.start(args)
     if args.episode_files is not None:
         from episode_start import start
         return start(args)

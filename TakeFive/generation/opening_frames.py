@@ -56,6 +56,16 @@ def render(project, runtime, replacements=None):
         with ExitStack() as session:
             engine = None
             for name, shot in recipe["shots"].items():
+                if imported := shot.get("import_sha256"):
+                    photo = looks/(name+".png")
+                    if checksum(photo)!=imported:
+                        raise ValueError(f"{name}: replacement photo changed")
+                    receipts[name] = dict(key=imported,sha256=imported,references={},seconds=0,source="import")
+                    if name in references:
+                        shutil.copyfile(photo,inputs/photo.name)
+                        if engine is not None:
+                            shutil.copyfile(photo,engine.inputs/photo.name)
+                    continue
                 if name in kept:
                     photo = looks/(name+".png")
                     if checksum(photo)!=kept[name]["sha256"]:
