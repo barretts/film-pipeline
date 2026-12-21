@@ -16,6 +16,8 @@ Draw from above with a single accessible edge for each wall display or counter. 
 
 Choose **Set → Open the editable floor plan**. Compare with **Show sketch**. The filled route follows the character to numbered stops. The dashed path is the exit. Drag a fixture or tab to it and use the arrow keys. Shift moves farther. Press Enter to edit its label or orientation.
 
+Use **Room width** for the real width of the full drawing in metres. The plan keeps the sketch proportions. Pick a shelf or counter to drag the two white circles along its customer edge. The **Faces** field chooses which side of that edge customers use. Set width, angle, depth or height where those dimensions apply. Doors snap to the nearest wall. Use **Add fixture** to recover a missing landmark, then set its name and type. **Remove** deletes the selected feature. **Undo** steps back through changes in the current browser tab. Save before closing.
+
 - **Save layout** downloads reusable geometry. Attach that JSON to the next script or a fresh interpretation. If you change the furniture, the saved route is hidden until the next rehearsal.
 - **Overlay PNG** exports a transparent illustration aligned with the original pixels. Keep it for discussion or as a layer in your drawing application. Use the original drawing or the saved JSON for direction.
 - [Pump Four example](examples/pump-four/store.layout.json) includes an estimated room with a diagonal counter. The writer's own image is kept out of version control.

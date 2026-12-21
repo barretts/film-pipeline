@@ -29,4 +29,6 @@ Use `--through plan` for an early layout check, `--through guides` for a voiced 
 
 ## Layout file
 
+Open the [example overlay](../../Layouts/Pump-Four/layout.html) on the original workstation. **Show sketch** reveals the drawing under the fixtures. The **Room width** control changes the scale. Select a feature and drag its two round handles to adjust its footprint. **Add fixture** can fill in an unlabelled shelf. Choose **Save layout** to download the JSON and attach it to another script. Changing the browser view leaves current movies and their stages alone.
+
 `features` is an ordered list. Each item has a label, type, line and side. Coordinates run from 0 to 1000 across each axis, with the origin at the upper left and Y increasing downward. A line contains x1, y1, x2 and y2. For a display or counter, draw its public edge and set the visitor’s side to up, down, left or right. For an island or seat, give opposite corners. For an entrance, span the opening. For a mark or sign, repeat the point. A display or island can carry a height in metres as `height_m`. Keep the original text separate from the drawing so the director can stage the same story elsewhere.

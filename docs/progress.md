@@ -42,6 +42,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **Pinned original in a renamed production** · The test copy `folder-trial/e01/cut-01` lost access to its pinned entrance because the renderer searched only the destination series. Permit the exact verified import as well as revisions in this episode. Forecast now keeps shot 1 with a new recording, acting prompt and lens on shot 6. Seven edit tests passed, including a refusal to use an unrelated path.
 
+- **Measured sketch editing** · [Set plan](../TakeFive/Layouts/Pump-Four/layout.html) now includes two-point resizing, room scale, height, adding and removing features and undo. In Chrome the editor exported the 1152 × 720 transparent layer and a test copy at 8.32 × 5.20 m. All nine fixture centers, footprints and orientations agreed with the set builder within 2 mm. [Blender rehearsal](../TakeFive/Projects/measured-store/e01/cut-01/rehearsal.mp4) used the saved 1.548 × 0.712 × 1.07 m island. The writer’s original estimate remains 7.6 × 4.75 m. Independent fresh direction in `folder-trial/e01/cut-02` started with no edits, and all ten files in cut 01 retained their original checksums.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.
