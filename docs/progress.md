@@ -4,7 +4,19 @@
 
 ## December 21, 2026 · Editable production
 
-Follow the [goal](editable-production-plan.md#objective) and [checks](editable-production-checks.md). Changes below apply to the new path.
+**Working locally.** Open [Studio](../TakeFive/Open-Studio.cmd), choose **New story**, paste prose and use **Direct this story**. A floor sketch is optional. Use **Compare** for the movie and Blender together. **Forecast** shows what an edit is likely to regenerate. Running the director again offers a new folder or overwrite.
+
+| Production check | Current evidence |
+|---|---|
+| Write and direct | [Pump Four](editable-production-results.md#prose-only) and [Something Borrowed](editable-production-results.md#new-locations-and-actions) went from prose to vertical video. Dialogue, prop handling and camera cuts are present. Check head direction, hands and apparent sizes. |
+| Return to the same story | [Afterimage](editable-production-results.md#afterimage) has two connected shorts. Episode 3 has a 63.54 s voiced rehearsal. Long films are in progress. |
+| Change one shot | [Moving a payment camera](../TakeFive/Projects/terminal-alt/e01/cut-01/film.mp4) changed only shot 7. [Editing and recovery](editable-production-results.md#editing-and-recovery) covers voice, cuts, footage reuse and interrupted jobs. |
+| Verification | 339 tests passed. Local vision is advisory. Independent partner use and live paid direction still need separate evidence. |
+
+[First-run guide](../TakeFive/STUDIO.md) · [Commands, films and costs](editable-production-results.md) · [Goal](editable-production-plan.md#objective) · [Acceptance checks](editable-production-checks.md)
+
+<details>
+<summary>Implementation log and earlier attempts</summary>
 
 - **0 · Baseline.** At `4763533`, 219 tests passed with the earlier uncommitted practical sound cues in the working tree. The [reference film](../TakeFive/output/series/bakery-camera-check/e01/7d943b075c9f1678/film.mp4) passed review (143 frames, two lines, SHA-256 starts `7418f507`). The saved Pump Four rehearsal still flags two mark gaps and two prop framing issues. [Local measurements](../TakeFive/work/editable/baseline/) include the original hashes, test log, review and matching frames. Use [this unannotated input](../TakeFive/examples/pump-four/01.txt) for the new run. The separate structured draft under `scripts` is historical.
 
@@ -97,6 +109,10 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 - **Signed speaker direction.** The previous face check discarded the side of the nose. For a steady Blender eyeline, the opening now gets one shared correction for a clear reversal or a lens-facing speaker. Pins, imported images and staged turns are protected. Direction of the retained footage is recorded separately. On six earlier films the one reversed speaker in 20 matched visual inspection, including all 58 frames of her reply. Forecast found only shot 6 of 9 in Pump Four. All 339 tests passed.
 
 - **Untouched new scene.** [Something Borrowed](../TakeFive/Projects/something-borrowed/e01/cut-01/film.mp4) took its [plain script](../TakeFive/examples/something-borrowed/01.txt) through local direction and the normal film command in 603 recorded stage seconds and 13.490 Wh. Four shots, three lines, no manual repair. The case closes with a natural extra bracing hand. The woman in navy has the least certain sync. See [tests and film links](editable-production-results.md).
+
+- **Edited the payment camera in Blender.** The new saved view of the card terminal changed shot 7 only, with an 11° orbit and 6° additional tilt. Forecast identified that take, the eight other checksums and all contact and audio cues matched, and the edit used 3.474 Wh. [Before and after](../TakeFive/work/editable/terminal-angles-real.jpg).
+
+</details>
 
 ## December 20, 2026 · Editable production plan
 
