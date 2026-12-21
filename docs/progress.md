@@ -158,6 +158,8 @@
 
 - **Keep an in-flight review compatible.** A queued library edit loaded a newer local vision caller after an older allowance module was already running. Its stills were saved before the error. Load the two together and keep the original call for ordinary reviews. All 364 tests passed. [Pump Four and Lot Nine](editable-production-results.md#camera-angles-through-the-motion) now have synchronized comparison movies checked against the original frames and audio.
 
+- **Preserve separate materials and match each hand to its owner.** A single global swatch made a two-color prop monochrome. Using the original design for the surface, with the mesh controlling shape and a single visible owner in each hand insert, recovered one brass key with a red tag in the three trial photos. [See both experiments](editable-production-results.md#new-locations-and-actions). All 12 transfer tests passed. The moving image needs a separate check.
+
 </details>
 
 ## December 20, 2026 · Editable production plan

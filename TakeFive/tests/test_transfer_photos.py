@@ -27,6 +27,9 @@ class ContinuityTests(unittest.TestCase):
         self.assertIn("Hotel key and fob",shots["prop_brass-key"]["prompt"])
         self.assertNotIn("cylinder",result["objects"]["Brass Key"]["appearance"])
         self.assertEqual(prop["appearance"],"brass cylinder")
+        self.assertIn("colors of the different parts separately",shots["prop_brass-key"]["prompt"])
+        self.assertNotIn("gold Hotel key",shots["prop_brass-key"]["prompt"])
+        self.assertIn("materials and markings only, brass cylinder",shots["prop_brass-key"]["prompt"])
         smaller = dict(prop,model=dict(model,scale=[.5]*3))
         self.assertNotIn(expected,product_views({"shots":[]},{"Brass Key":smaller},shots))
 
@@ -52,6 +55,29 @@ class ContinuityTests(unittest.TestCase):
         self.assertIn("already holding",grip[0])
         self.assertIn("closes fingers",grip[1])
         self.assertNotIn("surface"," ".join(grip))
+
+    def test_hand_only_detail_follows_ownership_and_allows_visible_people(self):
+        clip=dict(op="give",item="Watch",before=dict(holders={"Watch":"Ray"}),
+                  after=dict(holders={"Watch":"Kit"}))
+        shot=dict(physical=clip,clothes={"Ray":"blue suit","Kit":"cream coat"})
+        prop=dict(asset_title="Steel watch")
+        frame=dict(people=dict(Ray=dict(face=[-.3,.4,1.]),Kit=dict(face=[1.3,.4,1.])),
+                   objects={"Watch":[.18,.44,1.]},visible_props={"Watch":[.18,.44,1.]},
+                   prop_bounds={"Watch":[.11,.25,.38,.54]},tilt_deg=19.)
+        def cue(phase):
+            return photos.held_detail(shot,frame,prop,"desk",phase)
+        self.assertIn("left edge, sleeve of a blue suit",cue("before"))
+        self.assertIn("14 percent",cue("before"))
+        self.assertIn("right edge, sleeve of a cream coat",cue("after"))
+        clip.update(op="take")
+        self.assertEqual(cue("before"),"")
+        clip.update(regrip=True)
+        self.assertIn("grip the single Steel watch",cue("before"))
+        frame["people"]["Kit"]["face"][0]=.81
+        self.assertEqual(cue("before"),"")
+        frame["people"]["Kit"]["face"][0]=1.3
+        frame["visible_props"]={}
+        self.assertEqual(cue("before"),"")
 
     def test_press_starts_clear_and_finishes_clear(self):
         row=dict(actor="Jo",op="press",item="Tool",target="Work",action="press")

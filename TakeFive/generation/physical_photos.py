@@ -590,14 +590,17 @@ def product_references(world,photos):
         model = spec["model"]
         if model.get("asset"):
             title = catalog().prop(model["asset"])["name"]
-            label = f"{spec['color']} {title}, matching the supplied object's silhouette and details"
-            objects[name] = dict(spec,appearance=label)
+            # A swatch describes one material. Applying it to the whole model
+            # can turn a contrasting tag, handle or trim into the same material.
+            label = f"{title}, matching the supplied object's silhouette and individual colors"
+            objects[name] = dict(spec,appearance=label,asset_title=title)
             if key in photos:
+                notes=spec.get("appearance")
                 photos[key].update(references=[model_reference(model)],prompt=(
-                    f"Realistic product photo of the single {name} in image 1. {label}. "
-                    "Preserve the exact shape, thin edges, component count, proportions, relative colors "
-                    "and viewpoint. Replace only the simple materials with photoreal textures. "
-                    "Soft studio lighting, plain neutral backdrop. No hands, lettering or extra items."))
+                    f"Studio photograph of the single {title} in image 1. Match the exact colors of the different "
+                    "parts separately. Preserve the shape, thin edges, proportions, attachments, component count "
+                    "and camera. Give each surface a realistic texture. Plain neutral background, no hands or lettering."
+                    +(f" Surface notes for the materials and markings only, {notes}" if notes else "")))
             continue
         if key in photos:
             photos[key]["prompt"] = (
@@ -607,6 +610,37 @@ def product_references(world,photos):
             if "lid_angle" in spec["model"]:
                 photos[key]["prompt"]+=" "+cover_state(name,spec,False)
     return dict(world,objects=objects)
+
+
+def held_detail(shot,frame,prop,support,phase):
+    """An insert shows one owner at a time. The other hand joins during the actual transfer."""
+    c=shot["physical"]
+    if c["op"]!="give" and not c.get("regrip"):
+        return ""
+    item=c["item"]
+    title=prop.get("asset_title")
+    bounds=frame.get("prop_bounds",{}).get(item)
+    if (not title or not bounds or item not in frame.get("visible_props",{})
+            or not position(frame,item) or not 0<=bounds[0]<bounds[1]<=1):
+        return ""
+    person=c[phase]["holders"][item]
+    outfit=shot.get("clothes",{}).get(person)
+    people=frame["people"]
+    if not outfit or person not in people:
+        return ""
+    for actor in people.values():
+        x,y,z=actor["face"]
+        if z>0 and 0<x<1 and 0<y<1:
+            return ""
+    entry=people[person]["face"][0]
+    side="left" if entry<0 else "right" if entry>1 else ""
+    arm=f"One hand enters from the {side} edge" if side else "One visible hand"
+    width=round((bounds[1]-bounds[0])*100)
+    return (f"Photoreal live-action detail. {arm}, sleeve of a {outfit}. The fingers grip the single {title} "
+            f"at {position(frame,item)}. It spans about {width} percent of the picture width. "
+            "Keep the exact viewpoint, pose and scale of image 1. Image 2 shows the design and colors of the "
+            f"object in the hand. The whole object is above the surface. Background only, {support}. "
+            "No other copy, no faces or text. "+angle_note(frame))
 
 
 def dress(stage,stills,motion,projections):
@@ -804,6 +838,11 @@ def dress(stage,stills,motion,projections):
                 if src and dst and src!=dst:
                     move+=f" The {item} starts at {src} and travels to finish at {dst}."
                     final["prompt"]+=f" The previous spot at {src} is now bare."
+        if len(entries)==1 and entries[0]==c["item"]:
+            prop=world["objects"][c["item"]]
+            picture["prompt"]=held_detail(shot,frames[0],prop,support,"before") or picture["prompt"]
+            if final and c["op"]=="give":
+                final["prompt"]=held_detail(shot,frames[-1],prop,support,"after") or final["prompt"]
         for n in entries:
             prop=world["objects"][n]
             picture["prompt"]+=scale_note(n,prop,frames[0])
