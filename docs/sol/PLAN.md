@@ -26,9 +26,7 @@ Save the response body before parsing, HTTP status, request ID, finish reason, r
 
 ### 1C · Build the first editable file
 
-Treat generated Python as untrusted code. Inspect it before execution. Use Blender in an isolated environment with no network, credentials or writable project access beyond a disposable output folder. Factory startup and disabled auto-execution alone do not isolate explicit Python. If safe execution is unavailable, stop with the source and explain the blocker.
-
-Use the installed Blender version, save a new .blend and retain stdout and stderr. Confirm the file opens and its frame range divided by playback rate gives eight seconds. Deliver it to the writer for playback. Stop before rendering. Compare by eye with the local reference only if requested. A first result that misses the chase is a finding to report.
+Review the generated source, then run it in the installed Blender using a fresh output folder. Save a new .blend and retain stdout and stderr. Confirm the file opens and that the inclusive frame count divided by playback rate gives eight seconds. Deliver it to the writer for playback. Stop before rendering. Compare by eye with the local reference only if requested. A first result that misses the chase is a finding to report.
 
 ## Phase 2 — Use Blender's timeline directly
 
@@ -84,10 +82,10 @@ Replace stale launcher instructions with the shortest working path from script t
 
 ## Stopping conditions and risks
 
-The aim is to see the first result quickly. A failed part ends with its saved evidence and one proposed change. No extra paid calls, alternate takes, manual fixes, broad regression suite or video run are bundled into the plan. Model availability, isolated Python execution, unstable output and downstream dependence on old staging data are the main unknowns. A single prompt in a tool-enabled app may involve several internal actions. The inbox includes camera tuning and verification scripts. One chat completion may produce a different result.
+The aim is to see the first result quickly. A failed part ends with its saved evidence and one proposed change. No extra paid calls, alternate takes, manual fixes, broad regression suite or video run are bundled into the plan. Model availability, unstable output and downstream dependence on old staging data are the main unknowns. A single prompt in a tool-enabled app may involve several internal actions. The inbox includes camera tuning and verification scripts. One chat completion may produce a different result.
 
 ## Evaluation and planning estimate
 
 The first decision is whether the writer likes the untouched Blender animation. Spend further effort on extraction only after that decision. The second decision is whether a guided H3 shot follows the moving camera. The last is whether the writer can change a shot and continue the story without assistance.
 
-Rough active engineering estimates assuming usable local Blender isolation and reusable media interfaces are 1–3 hours for phase 1, 2–4 for phase 2, 4–8 for phase 3, 4–8 for phase 4 and 2–4 for phase 5. Re-estimate after the first file and first guided shot. These figures exclude inference waits and new isolation infrastructure. Each part can span several bounded Sol sessions.
+Rough active engineering estimates assuming an installed Blender and reusable media interfaces are 1–3 hours for phase 1, 2–4 for phase 2, 4–8 for phase 3, 4–8 for phase 4 and 2–4 for phase 5. Re-estimate after the first file and first guided shot. These figures exclude inference waits. Each part can span several bounded Sol sessions.
