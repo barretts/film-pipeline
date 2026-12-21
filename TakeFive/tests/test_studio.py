@@ -19,6 +19,7 @@ class StudioTests(unittest.TestCase):
         self.addCleanup(patch.stopall)
         patch.object(studio,"CACHE",base).start()
         patch.object(studio,"SERIES",base/"series").start()
+        patch.object(studio,"DIRECT_RUNS",base/"direct-guide").start()
         self.root=base
         self.http=studio.server()
         self.thread=Thread(target=self.http.serve_forever,daemon=True,kwargs=dict(poll_interval=.02))
@@ -86,9 +87,10 @@ class StudioTests(unittest.TestCase):
         text="  The Jeep goes past Zoë.\r\nThe dinosaur follows.\r\n"
         draft=dict(action="create",text=text)
         args=studio.command(draft)
-        self.assertEqual(Path(args[-2]).name,"direct_guide.py")
+        self.assertEqual(Path(args[3]).name,"make_film.py")
         self.assertNotIn("--submit",args)
-        source=Path(args[-1])
+        self.assertEqual(args[-3:],["--through","film","--preview"])
+        source=Path(args[4])
         self.assertTrue(source.is_relative_to(self.root))
         self.assertEqual(source.read_bytes(),text.encode("utf8"))
         remote=dict(draft,submit=True,budget=".25")
@@ -96,6 +98,10 @@ class StudioTests(unittest.TestCase):
             studio.command(remote)
         self.assertEqual(studio.command(dict(remote,send=True))[-2:],["--submit","--budget-usd=.25"])
         self.assertEqual(studio.command(dict(remote,send=True,uncapped=True))[-2:],["--submit","--uncapped"])
+        guides=studio.command(dict(remote,send=True,through="guides"))
+        self.assertEqual(guides[guides.index("--through")+1],"guides")
+        with self.assertRaisesRegex(ValueError,"how far"):
+            studio.command(dict(draft,through="frames"))
         with self.assertRaises(ValueError):
             self.http.studio.uploaded(".exe",b"bad")
 
@@ -120,7 +126,7 @@ class StudioTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"Choose a project action"):
                 studio.command(dict(sample,action="overwrite"))
             guide=studio.command(dict(sample,action="new"))
-            self.assertEqual(Path(guide[-2]).name,"direct_guide.py")
+            self.assertEqual(Path(guide[3]).name,"make_film.py")
             self.assertNotIn("--project",guide)
             self.assertNotIn("--submit",guide)
             render=studio.command(dict(sample,action="render"))
@@ -128,3 +134,21 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(render[render.index("--project")+1],str(cut))
             self.assertNotIn("--director-model",render)
             self.assertNotIn("--run-director",render)
+
+    def test_new_film_serves_only_the_expected_local_outputs(self):
+        paths=(studio.DIRECT_RUNS/"film-example/film.mp4",studio.DIRECT_RUNS/"build-example/guide.blend",
+               studio.DIRECT_RUNS/"run-example/response.bin",studio.SERIES/"film.mp4")
+        for path in paths:
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(path.name.encode())
+        movie,guide,response,other=paths
+        lines=[f"Last completed movie {movie}\n",f"Editable guide {guide}\n",
+               f"Editable guide {response}\n",f"Last completed movie {other}\n"]
+        with patch.object(studio.subprocess,"Popen") as create:
+            child=create.return_value.__enter__.return_value
+            child.stdout=lines
+            child.wait.return_value=0
+            self.http.studio.process([],dict(action="create",submit=True))
+        self.assertEqual(self.fetch(self.http.studio.status["movie"])[1],b"film.mp4")
+        self.assertEqual(self.fetch(self.http.studio.status["guide"])[1],b"guide.blend")
+        self.assertIsNone(self.http.studio.media(response))

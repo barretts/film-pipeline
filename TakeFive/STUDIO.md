@@ -2,13 +2,13 @@
 
 Double-click [Open-Studio.cmd](Open-Studio.cmd). It opens a private local page for this session. Leave the small launcher window open. Close the page and press Ctrl+C in the window when you are finished. Open the launcher again to find saved productions. To go directly to one, drop its folder or `TakeFive.json` onto Open-Studio.cmd.
 
-## Start a Blender guide
+## Make a film from a script
 
-1. Choose **New Blender guide** and paste your script. Include any creative direction you want DeepSeek to follow.
-2. **Preview request locally** shows the request without sending it. To request direction, choose a paid option and authorize the one call. TakeFive saves the provider's response and any generated Blender Python.
-3. Review the saved Python and pass it to [Build-Blender-Guide.cmd](Build-Blender-Guide.cmd). Open the resulting `guide.blend` in Blender. Edit the world, actions, cameras or timeline there.
+1. Choose **New film** and paste your script, including any creative direction you want DeepSeek to follow.
+2. **Preview request locally** shows the request without sending it. To start production, choose a paid option and authorize one DeepSeek call. **Finished preview film** builds the editable Blender guide and renders its shots through H3. Choose **Editable Blender guide** to stop and edit the world, cameras or cuts in Blender.
+3. Open the finished movie or save the guide from the run log. To render a saved or edited guide with the same script, use `Make-Episode.cmd script.txt --blend guide.blend --preview`. That skips DeepSeek and uses the saved Blender cameras and timing.
 
-The new guide path currently ends at the editable Blender file. Rendering an arbitrary new guide through H3 is the next integration step. Use the player and render controls for productions that already have saved film inputs.
+The new guide workflow uses a staged soundtrack if one is provided. A script with dialogue still needs voice and timing integration in this workflow. Existing episode projects have their saved dialogue and editing controls.
 
 On the latest film, **Compare** shows Blender on the left and the film on the right. The movie controls drive both views and only the movie plays sound. Choose **Contact** to pause both at the action cue. Compare is available when the rehearsal and finished movie share the same revision and cut times. A newer rehearsal or an edit that borrows extra frames across a cut remains available separately in the player menu.
 

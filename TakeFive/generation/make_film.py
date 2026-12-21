@@ -154,12 +154,13 @@ def main():
     cli.add_argument("--episode-files", type=Path, nargs="*", help=argparse.SUPPRESS)
     cli.add_argument("--style", default=STYLE, help="Visual direction for a saved production")
     cli.add_argument("--out", type=Path)
+    cli.add_argument("--blender", type=Path, help="Path to the installed Blender executable")
     episodes.options(cli)
     editable.options(cli)
     direct_guide.options(cli)
     args = cli.parse_args()
 
-    if args.list_actors or (not args.story and args.save_actor and args.series):
+    if args.list_actors or (not args.story and not args.episode_files and args.save_actor and args.series):
         args.out = args.out or ROOT / "output" / "series"
         episodes.library_action(args)
         return
@@ -188,8 +189,10 @@ def main():
             original = [args.project / "source.txt"]
     if args.floor_plan or args.floor_note or args.room_width is not None or args.continue_from:
         cli.error("Put scene and continuity directions directly in your script for the Blender director")
-    if args.guide or args.blend or args.blocking:
-        cli.error("Use the saved-project controls for existing guides and stage edits")
+    if args.guide or args.blocking:
+        cli.error("Use --blend for an editable Blender guide")
+    if args.blend and args.submit:
+        cli.error("Choose the saved Blender guide or submit the script for fresh direction")
     if not original and args.episode_files is not None and sys.stdin.isatty():
         from episode_start import pick
         original = pick()
@@ -205,7 +208,28 @@ def main():
             cli.error(f"Could not read {source} as UTF-8. {exc}")
     else:
         story = input("Paste a script for the Blender director:\n") if sys.stdin.isatty() else sys.stdin.read()
-    direct_guide.from_text(story, args, cli)
+    if not story.strip():
+        cli.error("Supply a nonempty UTF-8 script.")
+    try:
+        if args.blend:
+            blend = args.blend.resolve(strict=True)
+            if blend.suffix.lower() != ".blend" or not blend.is_file():
+                cli.error("Choose an existing .blend file")
+            if args.through == "plan":
+                cli.error("Use --through guides to stop at the editable Blender file")
+        else:
+            source = direct_guide.from_text(story, args, cli)
+            if source is None or args.through == "plan":
+                return
+            from build_direct_guide import build
+            blend = build(source, str(args.blender.resolve(strict=True)) if args.blender else binary("blender"))
+        print(f"Editable guide {blend}", flush=True)
+        if args.through == "guides":
+            return
+        from direct_production import finish_guide
+        finish_guide(blend, story, args)
+    except (OSError, RuntimeError, ValueError) as exc:
+        cli.exit(1, f"{exc}\n")
 
 
 if __name__ == "__main__":

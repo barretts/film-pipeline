@@ -25,9 +25,10 @@ from takefive.script import ROOT, WORK, binary, digest
 
 HERE=Path(__file__).resolve().parent/"studio"
 CACHE=WORK/"studio"
+DIRECT_RUNS=WORK/"direct-guide"
 TYPES={".png":"image/png",".jpg":"image/jpeg",".wav":"audio/wav",".mp4":"video/mp4",
        ".html":"text/html; charset=utf-8",".json":"application/json",".js":"text/javascript; charset=utf-8",
-       ".css":"text/css; charset=utf-8"}
+       ".css":"text/css; charset=utf-8",".blend":"application/octet-stream"}
 UPLOADS=(".png",".jpg",".jpeg",".webp",".wav",".mp3",".json")
 SERIES=ROOT/"output"/"series"
 
@@ -62,7 +63,11 @@ def command(form):
         if not isinstance(text,str) or not text.strip() or len(text)>50000:
             raise ValueError("Start with a nonempty script up to 50,000 characters")
         source=keep(text.encode("utf8"),".txt")
-        args=[sys.executable,"-B","-u",str(ROOT/"generation/direct_guide.py"),str(source)]
+        through=form.get("through","film")
+        if through not in ("plan","guides","film"):
+            raise ValueError("Choose how far to take this script")
+        args=[sys.executable,"-B","-u",str(ROOT/"generation/make_film.py"),str(source),
+              "--through",through,"--preview"]
         if form.get("submit") is True:
             if form.get("send") is not True:
                 raise ValueError("Approve one OpenRouter request before sending the script")
@@ -115,7 +120,14 @@ class Studio:
             return
         file=path.resolve()
         roots=(projects.PROJECTS,SERIES,data.LIBRARY,CACHE/"auditions")
-        if file.suffix.lower() not in TYPES or not any(file.is_relative_to(root.resolve()) for root in roots):
+        direct_root=DIRECT_RUNS.resolve()
+        if file.is_relative_to(direct_root):
+            part=file.relative_to(direct_root).parts
+            kind={"film.mp4":"film","guide.blend":"build"}.get(file.name)
+            if not kind or len(part)!=2 or not part[0].startswith(kind+"-"):
+                return
+        elif (file.suffix.lower() not in TYPES or file.suffix.lower()==".blend"
+              or not any(file.is_relative_to(root.resolve()) for root in roots)):
             return
         stat=file.stat()
         key=digest(str(file),stat.st_size,stat.st_mtime_ns)+file.suffix.lower()
@@ -137,7 +149,8 @@ class Studio:
         rev=None
         phone=None
         result={}
-        preview=[] if form["action"] in ("create","new") and form.get("submit") is not True else None
+        direct=form["action"] in ("create","new")
+        preview=[] if direct and form.get("submit") is not True else None
         try:
             with subprocess.Popen(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=ROOT,stdin=subprocess.DEVNULL,
                                   env=dict(os.environ,PYTHONIOENCODING="utf-8"),text=True,encoding="utf-8",
@@ -156,6 +169,17 @@ class Studio:
                         folder=projects.check_folder(Path(text[len("Production folder "):]))
                     if form["action"]=="export" and text.startswith("Phone export "):
                         phone=Path(text[len("Phone export "):]).resolve()
+                    if direct and preview is None:
+                        for prefix,key,name in (("Last completed movie ","movie","film.mp4"),
+                                                ("Editable guide ","guide","guide.blend")):
+                            if text.startswith(prefix):
+                                output=Path(text[len(prefix):])
+                                if not output.is_absolute():
+                                    continue
+                                output=output.resolve()
+                                if output.is_relative_to(DIRECT_RUNS.resolve()) and output.name==name:
+                                    if route:=self.media(output):
+                                        result[key]=route
                     if text.startswith(("Local ComfyUI job ","Inference log ")):
                         continue
                     with self.lock:

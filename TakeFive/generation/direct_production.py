@@ -1,0 +1,47 @@
+"""Continue from an authored Blender guide to a finished local film."""
+from pathlib import Path
+
+from takefive.casting import read_json
+from takefive.finishing import checksum
+from takefive.production import verify_film
+from takefive.script import WORK, digest, dump
+
+
+def finish_guide(blend, story, args):
+    from export_direct_guide import export
+    from make_film import exclusive
+
+    source_hash = checksum(blend)
+    key = digest("direct-blender-film-v1", source_hash, story, args.preview, args.sample)
+    root = args.out.resolve() if args.out else WORK / "direct-guide"
+    folder = root / ("film-" + key[:16])
+    folder.mkdir(parents=True, exist_ok=True)
+    print(f"Film folder {folder}", flush=True)
+    published = folder / "film.mp4"
+    receipt = folder / "direct-film.json"
+    with exclusive(folder):
+        (folder / "script.txt").write_bytes(story.encode("utf-8"))
+        if args.through == "film" and receipt.is_file() and published.is_file():
+            saved = read_json(receipt)
+            info = saved["media"]
+            if saved["key"] == key and saved["sha256"] == checksum(published):
+                verify_film(published, info["frames"], info["width"], info["height"])
+                print(f"Last completed movie {published}", flush=True)
+                return published
+
+        manifest = export(blend, folder, blender=args.blender, preview=args.preview, shot=args.sample)
+        if checksum(blend) != source_hash:
+            raise ValueError("The Blender guide changed during export. Reopen the saved version.")
+        if args.through == "frames":
+            artifact = folder / "guide-export.json"
+            print(f"Blender shot inputs {artifact}", flush=True)
+            return artifact
+
+        from direct_guide_video import render
+        movie = Path(render(folder, manifest, story))
+        frames = sum(shot["frames"] for shot in manifest["shots"])
+        media = verify_film(movie, frames, manifest["width"], manifest["height"])
+        dump(receipt, {"key": key, "source": str(blend), "source_sha256": source_hash,
+                       "sha256": checksum(movie), "media": media, "guide_manifest": "guide-export.json"})
+        print(f"Last completed movie {movie}", flush=True)
+        return movie

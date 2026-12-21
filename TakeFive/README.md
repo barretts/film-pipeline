@@ -4,13 +4,13 @@
 
 ## Produce a vertical series
 
-The production path is script → animated Blender scene → film. Write your scene as prose and include the creative direction you want DeepSeek to follow. Choose **New Blender guide** in Studio, or preview the request from PowerShell.
+The production path is script → animated Blender scene → film. Write your scene as prose and include the creative direction you want DeepSeek to follow. Choose **New film** in Studio, or preview the request from PowerShell.
 
 ~~~powershell
 .\Make-Episode.cmd .\examples\floodline\direct-guide.txt
 ~~~
 
-The preview keeps the text on your computer. To get Python from DeepSeek, authorize one submission. Review the generated source and run [Build-Blender-Guide.cmd](Build-Blender-Guide.cmd) to get the editable scene. Fresh guides currently stop at Blender. The new scene-to-film connection is pending.
+The preview keeps the text on your computer. Add `--submit --budget-usd <approved amount> --preview` to authorize direction and continue to a locally rendered film. If needed, pass your key file with `--env-file`. Add `--through guides` to stop at the editable Blender scene, or use `--blend <saved guide.blend> --preview` with the same script to render a guide you already have.
 
 Saved projects can still open, play or render their Blender-guided cuts in Studio. The examples below document the older workflow and its original output locations.
 

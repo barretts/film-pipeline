@@ -15,14 +15,14 @@
     <g fill="#f79660"><path d="M3 5h5v26H3zM10 5h5v26h-5zM17 5h5v26h-5zM24 5h5v26h-5z"/><path stroke="#193239" stroke-width="7" d="M2 28L32 8"/><path stroke="#ffcba6" stroke-width="4" d="M2 28L32 8"/></g></svg>TAKEFIVE</a>
   <label class="grow"><span class="sr">Open a saved production</span><select id="projects"><option value="">Project library</option></select></label>
   <button type="button" id="reopen">Refresh</button>
-  <button type="button" class="accent" id="new">New Blender guide</button>
+  <button type="button" class="accent" id="new">New film</button>
 </header>
 <div class="notice" role="status" aria-live="polite" id="notice" hidden></div>
 <details id="progress" hidden><summary id="running">Studio job</summary><pre id="logs"></pre></details>
 <main id="homeView">
   <div class="eyebrow">Production library</div>
   <h1>Your stories</h1>
-  <p>Send a scene to DeepSeek for an editable Blender guide. Open a previous cut to keep working on it.</p>
+  <p>Start a film from your script. DeepSeek directs the Blender scene that guides each shot.</p>
   <div id="cards"></div>
 </main>
 <main id="production" hidden>
@@ -31,7 +31,7 @@
     <div class="actions">
       <button id="folder">Open folder</button>
       <button id="phone" title="Create a stereo MP4 from the latest finished film">Export for phone</button>
-      <button id="redirect">New guide from this script</button>
+      <button id="redirect">Direct this script again</button>
     </div>
   </div>
   <div id="stageInfo"></div>
@@ -78,21 +78,21 @@
   <details><summary>Costs, director and checks</summary><div id="costs"></div></details>
   <details><summary>What is saved between renders</summary>
     <p>Save each control to the current production. A forecast builds the voiced rehearsal and checks dependencies. Sample renders one whole shot with its sound. Missing reference photographs may also be made. Render changes updates the chosen stage. Your last finished movie remains playable until another movie succeeds.</p>
-    <p>Use New guide from this script to develop a new direction in a separate run.</p>
+    <p>Use Direct this script again to start a separate run.</p>
     <label class="check"><input id="refreshRenderer" type="checkbox"> Recheck the same saved direction with the current renderer after an upgrade</label>
   </details>
 </main>
 <dialog id="writing" aria-labelledby="writeTitle">
   <form id="storyForm">
     <div class="band"><div class="eyebrow" id="target"></div><button id="closeWrite" type="button">Close</button></div>
-    <h1 id="writeTitle">New Blender guide</h1>
+    <h1 id="writeTitle">New film</h1>
     <label>Script <textarea id="script" rows="8" maxlength="50000" required placeholder="Describe the scene and how you want it to play."></textarea></label>
     <label>Or load a text file<input type="file" id="storyFile" accept=".txt,.md,text/plain"></label>
     <label>DeepSeek V4.1 Flash 1214<select id="guideMode"><option value="preview">Preview request locally</option><option value="budget">Send one request with a spending cap</option><option value="uncapped">Send one request without a spending cap</option></select></label>
     <div id="remote" hidden>
       <label id="budgetLabel">Maximum API spend in USD<input type="number" id="budget" step="any" min="0"></label>
+      <label>Stop after<select id="newThrough"><option value="film">Finished preview film</option><option value="guides">Editable Blender guide</option><option value="plan">DeepSeek Python</option></select></label>
       <label class="check"><input type="checkbox" id="send"> Authorize one paid OpenRouter request with this script.</label>
-      <p>The request saves DeepSeek’s Python for review before running it in Blender.</p>
     </div>
     <p id="writeError" class="warn" role="alert"></p><button type="submit" id="start" class="primary">Preview request</button>
   </form>

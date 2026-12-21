@@ -52,6 +52,7 @@ def build(source, blender, expected_seconds=None):
     if expected_seconds is not None and not math.isclose(seconds, expected_seconds, abs_tol=1e-6):
         raise ValueError(f"Guide duration is {seconds:g} s. Expected {expected_seconds:g} s. Saved guide at {blend}")
     print(f"Verified {blend} ({metadata['frames']} frames, {seconds:g} seconds)")
+    return blend
 
 
 def main():

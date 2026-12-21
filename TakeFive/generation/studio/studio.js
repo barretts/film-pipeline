@@ -539,7 +539,7 @@ function showControls(){
   if(physical.source)add(el('p','Source · '+physical.source))
   add(el('h3','Original production script'),el('p',film.original,'reading'))
   if(film.original!==film.source)add(el('h3','Rewritten source on disk'),el('p',film.source,'reading'))
-  add(button('New guide from this script',()=>write('new')))
+  add(button('Direct this script again',()=>write('new')))
  }
 }
 
@@ -551,13 +551,14 @@ function guideChoice(){
  $('budget').required=mode==='budget'
  $('send').required=mode!=='preview'
  $('send').checked=false
- $('start').textContent=mode==='preview'?'Preview request':'Send one request'
+ const through=$('newThrough').value
+ $('start').textContent=mode==='preview'?'Preview request':through==='film'?'Make preview film':through==='guides'?'Build Blender guide':'Request DeepSeek Python'
 }
 function write(action){
  writing=action
  $('storyForm').reset();$('writeError').textContent=''
  const redo=action==='new'
- $('writeTitle').textContent=redo?'New guide from this script':'New Blender guide'
+ $('writeTitle').textContent=redo?'Direct this script again':'New film'
  $('target').textContent=redo?film.key:'Blender direction'
  untouchedPrompt=redo?film.source:''
  $('script').value=untouchedPrompt
@@ -569,6 +570,7 @@ on('redirect',()=>write('new'))
 on('closeWrite',()=>$('writing').close())
 on('folder',()=>api('folder',working()))
 $('guideMode').onchange=guideChoice
+$('newThrough').onchange=guideChoice
 $('script').oninput=()=>{untouchedPrompt=undefined}
 $('storyFile').onchange=handle(async()=>{
  const file=$('storyFile').files[0]
@@ -584,7 +586,8 @@ $('storyForm').onsubmit=handle(async e=>{
  try{
   const mode=$('guideMode').value
   await launch({action:writing,...(writing==='new'?working():{}),text:untouchedPrompt??$('script').value,
-   submit:mode!=='preview',uncapped:mode==='uncapped',budget:$('budget').value,send:$('send').checked})
+   submit:mode!=='preview',uncapped:mode==='uncapped',budget:$('budget').value,send:$('send').checked,
+   through:$('newThrough').value})
   $('writing').close()
  }finally{lockButtons()}
 })
@@ -647,11 +650,29 @@ async function poll(){
   $('logs').textContent=job.log.join('\n');$('logs').scrollTop=$('logs').scrollHeight
   if(!running){
    seenJob=job.number
-   if(job.error){$('progress').open=true;return message(job.error,true)}
+   if(job.error){
+    $('progress').open=true
+    if(!job.guide)return message(job.error,true)
+   }
    if(['create','new'].includes(job.action)){
     if(job.request){
      panel('DeepSeek request preview',el('pre',JSON.stringify(job.request,null,2)))
      return message('Request preview ready.')
+    }
+    if(job.movie||job.guide){
+     const outputs=[]
+     for(const [label,route,name] of [['Download film',job.movie,'film.mp4'],['Download Blender guide',job.guide,'guide.blend']]){
+      if(route){
+       const link=el('a',label);link.href=route;link.download=name
+       const line=el('p');line.append(link);outputs.push(line)
+      }
+     }
+     if(job.movie){
+      const video=el('video');video.controls=true;video.playsInline=true;video.src=job.movie
+      outputs.push(video)
+     }
+     panel(job.movie?'Preview film':'Editable Blender guide',...outputs)
+     return message(job.error||(job.movie?'Preview film ready.':'Blender guide ready.'),Boolean(job.error))
     }
     $('progress').open=true
     return message('DeepSeek response saved. See the job log for its folder and Python file.')

@@ -211,6 +211,7 @@ def from_text(prompt, args, parser):
     except (OSError, HTTPException, RuntimeError, ValueError) as exc:
         parser.exit(1, f"{safe_message(exc)}\n")
     print(f"Generated source {source}")
+    return source
 
 
 def main():
