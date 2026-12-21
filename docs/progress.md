@@ -40,6 +40,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **Screen direction and moving props** · In Afterimage the director originally placed a window behind the photographer. Asking which wall was behind each named performer produced the [intended rehearsal](../TakeFive/Projects/afterimage/e01/cut-03/rehearsal.mp4). A first film test revealed copied end poses during lifts and releases, although the Blender envelope moved 53% of the image width. Endpoints now use the destination guide and product. One alternative is allowed when projected travel is at least 0.12 and less than 5% of the photo changes substantially. All four known near-copy pairs trigger the check, including the 4.37% shelf example. Protected photos remain untouched. All 300 tests passed. Actual re-render under review.
 
+- **Pinned original in a renamed production** · The test copy `folder-trial/e01/cut-01` lost access to its pinned entrance because the renderer searched only the destination series. Permit the exact verified import as well as revisions in this episode. Forecast now keeps shot 1 with a new recording, acting prompt and lens on shot 6. Seven edit tests passed, including a refusal to use an unrelated path.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.

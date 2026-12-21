@@ -79,6 +79,17 @@ class EditTests(unittest.TestCase):
         self.change(forget_edit=["retake=shot001"])
         self.assertTrue(projects.up_to_date(self.cut,self.info))
 
+    def test_imported_take_is_available_without_opening_other_series(self):
+        from takefive.reuse import selected_revision
+        args=self.change(keep=["hall"])
+        folder=self.base/"new-series"/"e01"
+        name=args.project_edits["keep"]["shot001"]
+        self.assertEqual(selected_revision(folder,name,"shot001",args.saved_project),self.rev)
+        with self.assertRaisesRegex(ValueError,"No finished"):
+            selected_revision(folder,"f"*16,"shot001",args.saved_project)
+        with self.assertRaisesRegex(ValueError,"this episode"):
+            selected_revision(folder,"../../outputs/"+name,"shot001",args.saved_project)
+
     def test_motion_changes_both_requests_but_not_photo(self):
         args = self.change(motion_prompt=["hall=Looks down."],crop=["hall=0,0,.95,.95"])
         self.assertEqual(self.info["edits"]["crop"]["shot001"]["for_take"],"pinned")

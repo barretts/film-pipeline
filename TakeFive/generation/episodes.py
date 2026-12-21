@@ -485,9 +485,7 @@ def produce(story, args):
             raise ValueError("A kept shot cannot also be a retake, restage, guide change or sample")
         pin_groups = {}
         for name,version in args.keep_sources.items():
-            source = folder/version if version else current(folder)
-            if source.resolve().parent!=folder.resolve() or not (source/"run.json").is_file():
-                raise ValueError(f"No finished {source.name} revision for {name} in this episode")
+            source = reuse.selected_revision(folder,version,name,saved) if version else current(folder)
             pin_groups.setdefault(source,[]).append(name)
         for source,names_to_keep in pin_groups.items():
             pins.update(reuse.keep_from(source,plan,names_to_keep))

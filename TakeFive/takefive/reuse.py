@@ -4,6 +4,19 @@ from .finishing import checksum
 from .script import digest, dump
 
 
+def selected_revision(episode,version,name,origin=None):
+    """A copy made with --from-cut can retain its verified source across series."""
+    if origin is not None and version==origin.name:
+        source=origin
+    else:
+        source=episode/version
+        if source.resolve().parent!=episode.resolve() or source.name!=version:
+            raise ValueError(f"Choose a take from this episode for {name}")
+    if not (source/"run.json").is_file():
+        raise ValueError(f"No finished {source.name} revision for {name} in this episode")
+    return source
+
+
 def checked_take(selection, index, name, expected, project):
     """Locate a recorded take without trusting arbitrary paths in old JSON."""
     from pathlib import Path
