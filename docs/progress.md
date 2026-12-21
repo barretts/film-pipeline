@@ -90,6 +90,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **Hinge direction now follows the lens.** Lot Nine opened cleanly but the catalog image influenced the front edge and added a white cuff. Blender now measures the actual hinge and opposite edge in each camera, including edited angles. For a case on furniture each photo gets its own guide, the measured screen directions, size and empty foreground. A case held in a palm keeps its grip. The forecast changed just shot 1 of 5, projecting the rear at 57.2% across and the front at 41.6%. All 335 tests passed. Checking the rendered result separately.
 
+- **Afterimage episode 3 runs 63.54 seconds in rehearsal.** The first recording timed at 56.21 s. Three lines in the source now connect the date on the wedding order to the funeral. The local director corrected an incomplete gesture request once. Episode 2’s closing actor marks, room, wardrobe, voices and Theo’s grip carry into the opening. Two lines end on listener reactions. Across 80 shots from nine guide revisions, all 240 start, middle and end samples had camera pitch between 4.37° and 47.41°. The smallest spoken face angle was 14.02°. These measurements cover the guides.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.
