@@ -38,6 +38,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **Describe an edit** · The local director turns a note about one shot into proposed edits. A real browser trial asked for a warmer reaction and half a second longer on the clerk. It proposed an acting change plus 12 frames and waited for Save. Navigation stays on the selected cut. Tests for scope, unrecognized changes and invalid proposals are part of the 295 passing checks.
 
+- **Screen direction and moving props** · In Afterimage the director originally placed a window behind the photographer. Asking which wall was behind each named performer produced the [intended rehearsal](../TakeFive/Projects/afterimage/e01/cut-03/rehearsal.mp4). A first film test revealed copied end poses during lifts and releases, although the Blender envelope moved 53% of the image width. Endpoints now use the destination guide and product. One alternative is allowed when projected travel is at least 0.12 and less than 5% of the photo changes substantially. All four known near-copy pairs trigger the check, including the 4.37% shelf example. Protected photos remain untouched. All 300 tests passed. Actual re-render under review.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.

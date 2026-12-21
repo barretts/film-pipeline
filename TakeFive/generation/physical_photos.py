@@ -9,7 +9,10 @@ def background(frame,place):
                 or bounds[3]-bounds[2]<.055 or bounds[1]-bounds[0]<.04):
             continue
         side = (bounds[0]+bounds[1])/2
-        visible.append(landmark+(" at left" if side<.37 else " at right" if side>.63 else " in back"))
+        if bounds[3]<.5 and bounds[2]<.12:
+            visible.append(landmark+" low across the foreground")
+        else:
+            visible.append(landmark+(" at left" if side<.37 else " at right" if side>.63 else " in back"))
     return ", ".join(visible) if visible else f"the unadorned section of {place} shown in the guide"
 
 
@@ -31,6 +34,30 @@ def arrival(c,world,frame,place):
                 ". The camera remains indoors looking out. "+facing)
     return (f"Already well inside {place}, the person has reached the {target}. {facing} "
             f"Fixed landmarks in this framing: {background(frame,place)}.")
+
+
+def departure(c,world,frame,place,picture,actor):
+    """A travelling shot starts at the last station, before its destination comes into view."""
+    role=c["actor"]
+    pose=frame["people"][role]
+    dx=pose["look"][0]-pose["face"][0]
+    if abs(dx)<.14:
+        return
+    refs=picture["references"]
+    ref=next((i for i,r in enumerate(refs,1) if r.startswith(("look_"+tag(role)+"_","face_"+tag(role)))),None)
+    if ref is None or not refs[0].startswith("blocking_"):
+        return
+    station=world["room"]["fixtures"][c["before"]["people"][role]["station"]]
+    direction="right" if dx>0 else "left"
+    picture["prompt"]=(
+        f"Live-action film still inside {place}. Recreate image 1 exactly, including body size, "
+        f"camera angle and background. The person is seen in side profile facing screen {direction}, "
+        f"moving across the frame, parallel to the back wall. Behind the actor is the {station['appearance']}. "
+        f"Place {background(frame,place)}. Copy the actor and outfit in image {ref}, {actor['description']}. "
+        "Photographic textures, natural practical light. No lettering or graphics.")
+    for index,r in enumerate(refs,1):
+        if r.startswith("prop_"):
+            picture["prompt"]+=f" Image {index} supplies the small object in the hand."
 
 
 def single(shot,frame,picture,actor,place,cast):
@@ -67,6 +94,78 @@ def heading(frame,name):
     if not point or point[2]<=0:
         return ""
     return "on the left" if point[0]<.4 else "on the right" if point[0]>.6 else "near center"
+
+
+def position(frame,name):
+    point=frame["objects"].get(name)
+    if not point or point[2]<=0:
+        return ""
+    x,y=point[:2]
+    return (("lower " if y<.41 else "upper " if y>.59 else "middle ")+
+            ("left" if x<.4 else "right" if x>.6 else "center"))
+
+
+def transfer_distance(shot,frames):
+    """Only a staged lift or release whose two visible marks differ can justify a retry."""
+    from math import dist
+    c=shot["physical"]
+    if shot["camera"]["view"]!="insert" or c["op"] not in ("place","take") or len(frames)<2:
+        return 0.
+    points=[f["objects"].get(c["item"]) for f in (frames[0],frames[-1])]
+    if any(not p or p[2]<=0 or min(p[:2])<0 or max(p[:2])>1 for p in points):
+        return 0.
+    return round(dist(points[0][:2],points[1][:2]),4)
+
+
+def compare_photos(looks,key):
+    """Detect a copied photograph. A different photograph alone cannot verify the action."""
+    import numpy as np
+    from PIL import Image
+    def image(name):
+        with Image.open(looks/(name+".png")) as im:
+            return np.asarray(im.convert("RGB").resize((180,320)),dtype=np.float32)
+    diff=np.abs(image(key)-image("end_"+key)).mean(axis=2)
+    changed=float((diff>30).mean())
+    # The shelf failure moved only the fingers (4.37% of the crop) and left the can in place.
+    return dict(changed_area=round(changed,5),near_copy=changed<.05)
+
+
+def review_transfers(project,runtime,stage,stills,projections,protected,render):
+    """Give one near-duplicate destination a fresh seed. Preserve imports and hand-picked endpoints."""
+    from takefive.casting import read_json
+    from takefive.allowance import retry
+    from takefive.script import digest,dump
+    report={}
+    alternate={}
+    recipes=stills["shots"]
+    for shot in stage["shots"]:
+        key=shot["id"]
+        end="end_"+key
+        if end not in recipes:
+            continue
+        distance=transfer_distance(shot,projections.get(key,{}).get("projection",[]))
+        if distance<.12:
+            continue
+        first=compare_photos(project/"looks",key)
+        row=report[key]=dict(distance=distance,original=first,selected=first)
+        spec=recipes[end]
+        if (not first["near_copy"] or key in protected or spec.get("import_sha256")
+                or recipes[key].get("import_sha256")):
+            continue
+        retry("transfer",key)
+        alternate[end]={**spec,"seed":int(digest("transfer",spec["seed"])[:8],16),
+                        "prompt":"Image 1 sets the exact object position. Preserve that position. "+spec["prompt"]}
+        print("Trying a new final pose for",key,"after an almost identical pair of photos.",flush=True)
+    if alternate:
+        before=read_json(project/"opening-takes.json")
+        render(project,runtime,replacements=alternate)
+        for end,recipe in alternate.items():
+            key=end[4:]
+            report[key].update(replaced=before[end],recipe=recipe,selected=compare_photos(project/"looks",key))
+    if report:
+        dump(project/"transfer-review.json",report)
+    return [dict(shot=k,issue="The opening and ending are almost identical. Check object movement.")
+            for k,v in report.items() if v["selected"]["near_copy"]]
 
 
 def direction(clip,objects):
@@ -135,11 +234,13 @@ def dress(stage,stills,motion,projections):
                 picture["prompt"] += " The camera is inside looking toward the outside. Show the actor from behind."
             if c["metres"]>.1:
                 take["cast"] = []
+                if c["op"] in ("carry","walk") and len(shot["actors"])<=2:
+                    departure(c,world,frames[0],place,picture,actor)
                 cargo = [n for n,holder in shot["props"].items() if holder==c["actor"]]
                 if cargo:
                     subject = cargo[0]
                     look = world["objects"][subject]["appearance"]
-                    picture["prompt"] = (f"A {subject} ({look}) is clearly visible in the actor's RIGHT hand "
+                    picture["prompt"] = (f"One {subject} ({look}) is clearly visible in the actor's RIGHT hand "
                                          "at waist height. Keep it visible between the fingers. "+picture["prompt"])
                 take["prompt"] = (
                     "One continuous live-action camera take in the photographed room. "
@@ -213,17 +314,23 @@ def dress(stage,stills,motion,projections):
                 # A two-image edit anchored on the opening often leaves the object on its original
                 # support. Lead with the destination silhouette and give it an explicit screen side.
                 prop=world["objects"][item]
-                src,dst=heading(frames[0],item),heading(frames[-1],item)
+                src,dst=position(frames[0],item),position(frames[-1],item)
                 subject=f"one {item}, {prop['appearance']}"
-                final["references"]=["blocking_end_"+key,"prop_"+tag(item),key]
+                # An image of the actor's original grip tends to overpower the staged release.
+                # Condition on the final Blender view and the identity of the product only.
+                final["references"]=["blocking_end_"+key,"prop_"+tag(item)]
+                state=(f"One right hand visibly grips {subject} in the {dst} of the frame. "
+                       f"The hand has lifted it well above and away from the {support}. {hand}"
+                       if c["op"]=="take" else
+                       f"An unobstructed view of {subject} resting alone on the {support} at {dst}. "
+                       "The entire surface around it is empty, with both hands clear and out of frame.")
                 final["prompt"]=(
-                    f"{form} live action film still. Recreate the camera and pose of image 1 precisely. "
-                    f"Show {subject} {dst}. {end} {hand} Image 2 supplies the design of that single object. "
-                    f"Image 3 supplies clothing, light and materials of the {support} only. "
-                    "Preserve natural scale, exactly one object of that design. No captions.")
+                    f"{form} close-up in a live action film. {state} Recreate the framing and background "
+                    "of image 1 with real materials, keeping exactly its camera and positions. Image 2 is the "
+                    "product reference. Only one object of that design. Natural light. No faces, captions or diagrams.")
                 if src and dst and src!=dst:
-                    move+=f" The {item} starts {src} and travels all the way across to finish {dst}."
-                    final["prompt"]+=f" The previous spot {src} is now bare."
+                    move+=f" The {item} starts at {src} and travels to finish at {dst}."
+                    final["prompt"]+=f" The previous spot at {src} is now bare."
         # Isolated object photos condition FLUX. Asking H3 to place them again can duplicate them.
         take.update(cast=[],locked_camera=True,prompt=(
             f"One unbroken live-action {form.lower()} close-up. Match <Video 1> motion and timing. "

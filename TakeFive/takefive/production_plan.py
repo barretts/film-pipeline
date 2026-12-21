@@ -1,7 +1,10 @@
 """Convert model decisions and a single physical rehearsal into normal portrait episodes."""
 from copy import deepcopy
+import re
+from math import sin,cos
 from . import choreography, voices
-from .production_director import Producer, company, narrative, design, source_units, required, record, choice, TEXT, link_placements
+from .production_director import (Producer, company, narrative, design, source_units, required,
+                                  record, choice, TEXT, link_placements, writing)
 from .screenplay import tag, initial_state
 from .script import WORK, digest
 from .story_audio import performance, RATE
@@ -117,6 +120,102 @@ def shot(index,c,d,cast,state,spec):
     return result
 
 
+def backdrops(producer,units,room,clips):
+    """Locate each scripted backdrop after the actors, furniture and dialogue axis exist."""
+    from .acting import standing
+    from .production_director import COLORS
+    labels=("back","front","left","right")
+    anchors={}
+    for clip in clips:
+        if clip["op"]!="say":
+            continue
+        name=clip["actor"]
+        mark=clip["before"]["people"][name]
+        facing=standing(mark,room["fixtures"])
+        direction=max(zip(labels,(-sin(facing),sin(facing),cos(facing),-cos(facing))),key=lambda v:v[1])[0]
+        anchors.setdefault(name,[])
+        if direction not in anchors[name]:
+            anchors[name].append(direction)
+    types=("plain","glass window","gallery","framed art","shelves","wall panels","pin board")
+    material=record(kind=choice(types),color=choice(COLORS),appearance=TEXT)
+    doorways=[f["wall"] for f in room["fixtures"].values() if f["form"] in ("window","portal")]
+    walls=[k for k in labels if k not in doorways]
+    if not walls:
+        return
+    # Ask for backgrounds by actor first. Carrying over a provisional north/south guess can
+    # swap otherwise correct landmarks when a later layout reverses two people.
+    slots={}
+    for name,directions in anchors.items():
+        for panel in directions:
+            if panel in walls and panel not in slots.values():
+                occupants=[a for a,views in anchors.items() if panel in views]
+                key="Behind "+" and ".join(occupants)
+                if key in slots:
+                    key+=" after moving to "+panel
+                slots[key]=panel
+    for panel in walls:
+        if panel not in slots.values():
+            slots["Other wall "+panel]=panel
+    task=(
+        "You are the set decorator. Work out the specific background directly BEHIND each named person. "
+        "The audience sees that background while looking at that person's face. Follow explicit descriptions "
+        "of what hangs above them, is behind them, or lights them from behind. The other walls complete one room. "
+        "Choose a treatment and color for each entry. Avoid duplicating a window, display or landmark on the "
+        "reverse angle. Omitted walls already contain an opening. Use plain for an unadorned surface. "
+        "Appearance is a short physical description of just this wall with its colors. No names or actor directions.")
+    data=dict(writing=writing(units),backgrounds=list(slots),treatments=types,colors=COLORS)
+    result=producer.ask("backdrops",task,data,record(**{k:material for k in slots}),tokens=800)
+    values={slots[k]:v for k,v in result.items()}
+    room["backdrops"]=values
+    room["walls"].update({k:v["appearance"] for k,v in values.items()})
+
+
+def reaction_cuts(producer,shots,clips,units):
+    """Choose the listener's moment. The clock aligns a single uninterrupted recording to the chosen word."""
+    if sum(bool(s["lines"]) for s in shots)<4:
+        return []
+    cuts=[]
+    for first in range(0,len(shots),12):
+        options={}
+        for i in range(first,min(first+12,len(shots)-1)):
+            shot,reverse=shots[i:i+2]
+            if not shot["lines"] or not reverse["lines"] or shot["visible"]==reverse["visible"]:
+                continue
+            if cuts and cuts[-1]["to"]==shot["id"]:
+                continue
+            text=shot["lines"][0]["text"]
+            words=list(re.finditer(r"\S+",text))
+            duration=clips[i]["samples"]/RATE
+            for n in range(1,min(6,len(words)-2)):
+                tail=duration*n/len(words)
+                if not (.5<=tail<=1.65 and duration-tail>=1.15):
+                    continue
+                at=words[-n].start()
+                options["p"+str(len(options)+1)]=dict(shot=i,speaker=shot["visible"][0],
+                    speaker_on_camera=text[:at].rstrip(),listener_hears=text[at:],listener=reverse["visible"][0],
+                    reply=reverse["lines"][0]["text"])
+        if not options:
+            continue
+        prompt=("Edit an exchange using a single L-cut. Choose the moment when seeing the listener understand "
+                "a revelation would be more expressive than watching the speaker finish. The voice continues "
+                "uninterrupted over the listener, who stays silent until their reply. Choose one listed option. "
+                "Prefer the dramatic phrase at the end of a sentence. Select hold only if the writing explicitly "
+                "asks to stay on the speaker or the conversation has no meaningful reaction. Briefly state why.")
+        result=producer.ask("reaction-"+str(first//12+1),prompt,
+            dict(source=writing(units),options=options),record(reason=TEXT,pick=choice([*options,"hold"])),tokens=180)
+        if result["pick"]=="hold":
+            continue
+        op=options[result["pick"]]
+        i=op["shot"]
+        shot=shots[i]
+        shot["uncut_seconds"]=shot["seconds"]
+        shot["seconds"]=.75
+        shot["lines"][0].update(delivery="across_cut",cut_before=op["listener_hears"])
+        cuts.append({"from":shot["id"],"to":shots[i+1]["id"],"suffix":op["listener_hears"],
+                     "speaker":op["speaker"],"listener":op["listener"]})
+    return cuts
+
+
 def prior_context(prior):
     if not prior:
         return {}
@@ -218,11 +317,14 @@ def plan_production(story,producer,prior=None,performers=None,overrides=None,*,l
     room,clips = choreography.block(spec,events,previous_set)
     if not clips:
         raise ValueError("No playable events were found")
+    if not previous_set and any(c["op"]=="say" for c in clips):
+        backdrops(producer,units,room,clips)
     place["floor"] = room
     place["marks"] = deepcopy(clips[-1]["after"]["people"])
     profile(state["people"],clips)
     views = coverage(producer,clips,cast,room)
     shots = [shot(i,c,views[c["id"]],cast,state,spec) for i,c in enumerate(clips,1)]
+    cuts = reaction_cuts(producer,shots,clips,units)
     for k,owner in clips[-1]["after"]["holders"].items():
         state["props"][k].update(owner=owner,location=location)
     state["history"].append(dict(title=cast["title"],place=location,end=cast["ending"],
@@ -231,6 +333,8 @@ def plan_production(story,producer,prior=None,performers=None,overrides=None,*,l
                       coverage=views,evidence=producer.evidence(),source_hash=digest(story))
     if context:
         production["continuation"]=dict(same_moment=same_moment,matches=matches,marks=marks)
+    if cuts:
+        production["reaction_cuts"]=cuts
     if room.get("sketch"):
         production["layout"] = layout or room["sketch"]
     return dict(title=cast["title"],state=state,shots=shots,production=production,follow_blender=True)

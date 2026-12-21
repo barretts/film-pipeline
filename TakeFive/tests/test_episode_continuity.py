@@ -67,6 +67,38 @@ def previous():
 
 
 class Continuity(unittest.TestCase):
+    def test_wrapped_room_uses_the_wall_behind_each_cast_mark(self):
+        class Design:
+            def ask(self,unit,prompt,inputs,schema,tokens):
+                self.behind=inputs["backgrounds"]
+                return {"Behind Ned":dict(kind="gallery",color="black",appearance="family portraits"),
+                        "Behind Eva":dict(kind="glass window",color="teal",appearance="narrow window")}
+        location=previous()["places"]["Archive"]
+        scenes=[dict(op="say",actor=name,before=dict(people=location["marks"])) for name in ("Eva","Ned")]
+        designer=Design()
+        plan.backdrops(designer,[],location["floor"],scenes)
+        self.assertEqual(designer.behind[:2],["Behind Eva","Behind Ned"])
+        self.assertEqual(location["floor"]["walls"]["front"],"narrow window")
+        self.assertEqual(location["floor"]["walls"]["back"],"family portraits")
+
+    def test_listener_cut_uses_only_existing_words_and_leaves_the_reply_separate(self):
+        class Selector:
+            def ask(self,unit,prompt,inputs,schema,tokens):
+                options=inputs["options"]
+                pick=next(k for k,v in options.items() if v["listener_hears"]=="my sister.")
+                return dict(reason="The listener realizes who was responsible",pick=pick)
+        texts=["Give it back.","Your visitor was actually my sister.","Oh.","Stay."]
+        shots=[dict(id=f"s{i}",lines=[dict(text=text,delivery="early")],seconds=3.6,
+                    visible=["Eva" if i%2 else "Ned"]) for i,text in enumerate(texts)]
+        clips=[dict(samples=3*plan.RATE) for _ in shots]
+        result=plan.reaction_cuts(Selector(),shots,clips,[])
+        self.assertEqual((result[0]["from"],result[0]["to"]),("s1","s2"))
+        self.assertEqual(shots[1]["lines"][0]["cut_before"],"my sister.")
+        self.assertEqual(shots[1]["uncut_seconds"],3.6)
+        self.assertEqual([s["lines"][0]["text"] for s in shots],texts)
+        self.assertEqual(shots[2]["lines"][0]["delivery"],"early")
+        self.assertEqual(plan.reaction_cuts(None,shots[:3],clips,[]),[])
+
     @patch.object(plan,"profile")
     def test_new_words_reuse_physical_set_people_and_prop(self,_):
         original=previous()

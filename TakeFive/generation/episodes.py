@@ -672,6 +672,13 @@ def produce(story, args):
             with measure(project,"stills") as photos:
                 opening_frames.render(project,runtime)
                 review = performance.restage(project,runtime,stills) if review_faces else []
+                if stage.get("world"):
+                    from physical_photos import review_transfers
+                    protected=set(pins)
+                    if saved:
+                        for field in ("ending","ending_prompt"):
+                            protected.update(args.project_edits.get(field,{}))
+                    watch.extend(review_transfers(project,runtime,stage,stills,projections,protected,opening_frames.render))
             freeze(project,plan,assets)
             reuse.check_openings(project,baseline)
             library_action(args,project)
