@@ -12,6 +12,17 @@ from takefive.casting import read_json
 
 
 class ContinuityTests(unittest.TestCase):
+    def test_handoff_and_tightening_a_grip_never_describe_another_pickup(self):
+        clip=dict(actor="Ira",op="give",item="token",target="Lee",action="hands it over")
+        start,move,end=photos.direction(clip,{})
+        self.assertIn("Only Ira",start)
+        self.assertIn("the same object",move)
+        self.assertIn("Only Lee",end)
+        grip=photos.direction(dict(clip,op="take",actor="Lee",regrip=True,action="closes fingers"),{})
+        self.assertIn("already holding",grip[0])
+        self.assertIn("closes fingers",grip[1])
+        self.assertNotIn("surface"," ".join(grip))
+
     def test_press_starts_clear_and_finishes_clear(self):
         row=dict(actor="Jo",op="press",item="Tool",target="Work",action="press")
         start,move,end=photos.direction(row,{"Work":{},"Tool":{}})

@@ -36,6 +36,35 @@ def specimen():
 
 
 class ActionTest(unittest.TestCase):
+    def test_small_handoff_stays_in_hand_and_has_two_reachable_grips(self):
+        small=dict(form="key",asset="build",color="gold",start="A",use="handheld")
+        small["model"]=workshop.blueprint(small)
+        spec=dict(size="compact",walls={},initial={n:dict(station="Desk",side=side)
+                  for n,side in (("A","behind"),("B","front"))},
+                  fixtures=dict(Desk=dict(form="worktop",area="center")),objects=dict(token=small))
+        events=[dict(id=str(i),op=op,actor=actor,at="Desk",item=item,target=target,
+                     action=op,cue="none") for i,(op,actor,item,target) in enumerate((
+                        ("give","A","token","B"),("say","A","none","none"),("take","B","token","none")))]
+        room,clips=movement.block(spec,events)
+        world=dict(room=room,objects=spec["objects"])
+        shots=[dict(id=c["id"],frames=45,start=i*45,physical=c) for i,c in enumerate(clips)]
+        acting.prepare_contacts(world,shots)
+        contacts=acting.check_contacts(world,shots)
+        self.assertEqual(contacts[0]["recipient"],"B")
+        self.assertEqual(contacts[0]["receiving_hands"]["R"]["point"],contacts[0]["hands"]["R"]["point"])
+        self.assertTrue(clips[-1]["regrip"])
+        for i,t in ((0,1),(1,0),(1,.5),(2,0),(2,1)):
+            sample=acting.sample(world,clips[i],t)
+            self.assertEqual(sample["people"]["B"]["hands"]["R"]["prop"],"token")
+            self.assertGreater(sample["items"]["token"]["xyz"][2],1.1)
+        away=deepcopy(shots)
+        away[0]["physical"]["before"]["people"]["B"]["xy"]=[2.,2.]
+        with self.assertRaisesRegex(ValueError,"cannot reach"):
+            acting.check_contacts(world,away)
+        spec["objects"]["token"]["start"]="B"
+        with self.assertRaisesRegex(ValueError,"different recipient"):
+            movement.block(spec,events)
+
     def test_attention_does_not_reset_at_reverse_cuts_or_move_the_actor(self):
         from math import atan2,pi
         people=dict(A=dict(xy=[.215,.595],yaw=-pi/2),B=dict(xy=[-.215,-.595],yaw=pi/2))

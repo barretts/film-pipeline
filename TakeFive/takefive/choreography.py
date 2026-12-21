@@ -245,6 +245,8 @@ def block(spec,events,room=None):
                 raise ValueError(f"{e['id']} cannot pick up {item} at {at}. Last at {possessions[item]}.")
             possessions[item] = actor
         elif op=="give":
+            if possessions.get(item)!=actor or e["target"] not in people or e["target"]==actor:
+                raise ValueError(f"{e['id']} needs {actor} holding {item} and a different recipient")
             possessions[item] = e["target"]
         elif op=="place" or e.get("release"):
             if possessions.get(item)!=actor:

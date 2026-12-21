@@ -102,7 +102,7 @@ def grip_offset(spec,angle):
     return offset((0,0),angle,*spec["model"]["anchors"]["grip"])
 
 
-def item_at(world,name,support,people):
+def item_at(world,name,support,people,held=False):
     obj = world["objects"][name]
     if support not in people:
         f = world["room"]["fixtures"][support]
@@ -113,7 +113,8 @@ def item_at(world,name,support,people):
     angle = yaw-pi/2
     if obj["form"]=="hand_tool":
         pos = offset(actor["xy"],yaw,.208,-.305,1.128)
-    elif obj["form"] in ("flat_card","phone","key") or obj["use"]=="carried" and obj["form"] not in ("can","cylinder","bottle"):
+    elif not held and (obj["form"] in ("flat_card","phone","key") or
+                       obj["use"]=="carried" and obj["form"] not in ("can","cylinder","bottle")):
         # Personal belongings stay at the hip unless being used.
         pos = offset(actor["xy"],yaw,.022,-.157,.957)
     else:
@@ -141,16 +142,20 @@ def sample(world,c,t):
     active = people[actor]
     for name,prop in world["objects"].items():
         old,new = c["before"]["holders"][name],c["after"]["holders"][name]
-        start,angle = item_at(world,name,old,people)
-        finish,end = item_at(world,name,new,people)
+        held=name in c.get("in_hand",())
+        start,angle = item_at(world,name,old,people,held)
+        finish,end = item_at(world,name,new,people,held)
         old_holder,new_holder = old in people,new in people
         change = old!=new
         progress = ease(t,hit,hit+.35) if new_holder else ease(t,hit-.215,hit)
         if old_holder and new_holder and change:
-            progress = ease(t,hit-.25,hit+.25)
+            span=min(.25,hit,1.-hit)
+            progress = ease(t,hit-span,hit+span)
         xyz = mix(start,finish,progress)
         if change:
             xyz[2] += .07*sin(pi*progress)
+        elif subject==name and c.get("regrip"):
+            xyz[2] += .082*ease(t,0.,hit)*(1-ease(t,hit,.96))
         out["items"][name] = dict(xyz=xyz,yaw=turn(angle,end,progress),
                                    holder=new if t>=hit else old,signal=False)
     for cue in c.get("ready",[]):
@@ -201,7 +206,7 @@ def sample(world,c,t):
                 reach(out,world,name,old,1-ease(t,hit+.015,min(1.,hit+.17)))
             if new in people:
                 reach(out,world,name,new,ease(t,max(0.,hit-.34),hit-.03))
-        elif old in people and (prop["form"]=="hand_tool" or
+        elif old in people and (name in c.get("in_hand",()) or prop["form"]=="hand_tool" or
                 (prop["form"] not in ("flat_card","phone","key") and prop["use"]!="carried")):
             reach(out,world,name,old,1.)
     if op in ("enter","exit"):
@@ -227,8 +232,20 @@ def sample(world,c,t):
 
 
 def prepare_contacts(world,shots):
+    # An explicit handoff or pickup keeps even a small personal object in the hand
+    # across cuts. Items used only for a tap can stay at the hip until drawn.
+    held={s["physical"]["item"] for s in shots if s["physical"]["op"] in ("give","take","place","carry")}
+    held=sorted(n for n in held if n in world["objects"] and (
+                world["objects"][n]["form"] in ("key","phone","flat_card") or world["objects"][n]["use"]=="carried"))
     for shot in shots:
-        shot["physical"]["ready"] = []
+        c=shot["physical"]
+        c["ready"] = []
+        c.pop("in_hand",None)
+        c.pop("regrip",None)
+        if held:
+            c["in_hand"]=held
+        if c["op"]=="take" and c["before"]["holders"].get(c["item"])==c["actor"]:
+            c["regrip"]=True
     for i,shot in enumerate(shots):
         c = shot["physical"]
         if (c["op"]=="touch" and c["before"]["holders"].get(c["item"])==c["actor"]
@@ -255,12 +272,20 @@ def check_contacts(world,shots):
         hands = at["people"][c["actor"]]["hands"]
         row = dict(id=c["id"],shot=shot["id"],operation=c["op"],actor=c["actor"],
                    frame=shot["start"]+round((shot["frames"]-1)*c["contact"]),hands=hands)
-        for side,hand in hands.items():
-            actor = at["people"][c["actor"]]
-            shoulder = offset(actor["xy"],actor["yaw"],0,.235 if side=="L" else -.235,1.43)
-            gap = dist(shoulder,hand["point"])
-            if gap>.79 and hand["prop"] in world["objects"] and hand["weight"]>.8:
-                raise ValueError(f'{shot["id"]} {c["actor"]} cannot reach {hand["prop"]} at {gap:.2f} m')
+        participants=[c["actor"]]
+        if c["op"]=="give":
+            participants.append(c["target"])
+            row.update(recipient=c["target"],receiving_hands=at["people"][c["target"]]["hands"])
+        for participant in participants:
+            actor = at["people"][participant]
+            if c["op"]=="give" and not any(h["prop"]==c["item"] and h["weight"]>.99
+                                             for h in actor["hands"].values()):
+                raise ValueError(f'{shot["id"]} {participant} has no grip on {c["item"]} at handoff')
+            for side,hand in actor["hands"].items():
+                shoulder = offset(actor["xy"],actor["yaw"],0,.235 if side=="L" else -.235,1.43)
+                gap = dist(shoulder,hand["point"])
+                if gap>.79 and hand["prop"] in world["objects"] and hand["weight"]>.8:
+                    raise ValueError(f'{shot["id"]} {participant} cannot reach {hand["prop"]} at {gap:.2f} m')
         if c["op"] in ("aim","touch","press") and c["target"] in at["items"]:
             item,target = (at["items"][c[k]] for k in ("item","target"))
             row.update(target=c["target"],tool=c["item"],tool_xyz=item["xyz"],target_xyz=target["xyz"])

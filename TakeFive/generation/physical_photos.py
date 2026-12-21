@@ -159,7 +159,8 @@ def continuity(shot,frames,picture,take,world):
     for name,point in sorted(marks.items(),key=lambda v:owners[v[0]]!=actor):
         prop=world["objects"][name]
         owner=owners[name]
-        if prop["use"]=="carried" or owner in clip["before"]["people"] and owner!=actor:
+        if ((prop["use"]=="carried" and name not in clip.get("in_hand",()))
+                or owner in clip["before"]["people"] and owner!=actor):
             continue
         pose="in the actor's right hand" if owner==actor else "resting on the "+owner
         where=position({"objects":marks},name)
@@ -190,7 +191,7 @@ def transfer_distance(shot,frames):
     """Only a staged lift or release whose two visible marks differ can justify a retry."""
     from math import dist
     c=shot["physical"]
-    if shot["camera"]["view"]!="insert" or c["op"] not in ("place","take") or len(frames)<2:
+    if shot["camera"]["view"]!="insert" or c["op"] not in ("place","take","give") or len(frames)<2:
         return 0.
     points=[f["objects"].get(c["item"]) for f in (frames[0],frames[-1])]
     if any(not p or p[2]<=0 or min(p[:2])<0 or max(p[:2])>1 for p in points):
@@ -254,6 +255,10 @@ def direction(clip,objects):
     subject = clip["item"]
     target = clip["target"]
     kind = clip["op"]
+    if kind=="take" and clip.get("regrip"):
+        return (f"One hand is already holding the {subject}.",
+                f"{clip['action']}. The fingers tighten around the same {subject} and raise it slightly.",
+                f"The same hand keeps its hold on the {subject} throughout.")
     if kind=="take":
         return (f"The {subject} rests on the {clip['at']}, fully visible before contact. A single hand approaches.",
                 f"{name}'s right hand wraps fingers around this one {subject} and lifts it away from the {clip['at']}.",
@@ -278,7 +283,10 @@ def direction(clip,objects):
         return (f"One hand holds {subject}.",f"The hand sets {subject} down.",
                 f"Only the {subject} on the surface as the fingers withdraw.")
     if kind=="give":
-        return (f"{name} holds {subject}.",clip["action"],f"{target} now holds {subject}.")
+        return (f"Only {name} holds the {subject}. The hand of {target} is empty.",
+                f"{name} offers the {subject} to {target}. Both briefly touch the same object, "
+                f"then the giving fingers release and withdraw empty.",
+                f"Only {target} now holds the {subject}.")
     return (clip["action"],clip["action"],"Keep the final pose in the guide.")
 
 
@@ -391,6 +399,13 @@ def dress(stage,stills,motion,projections):
                          f"{world['objects'][n]['appearance']}." for i,n in enumerate(entries))
         form = angle_note(frames[0])
         hand = f"The hand belongs to {c['actor']}, {actor['description']}. Match skin tone and sleeve. "
+        if c["op"]=="give":
+            recipient=c["target"]
+            costume=shot.get("clothes",{}).get(recipient,"")
+            receiving=f"{recipient}, {stage['cast'][recipient]['description']}. {costume}"
+            hand=(f"Giving hand at {position(frames[0],c['item'])} belongs to {c['actor']}, {actor['description']}. "
+                  f"Receiving hand belongs to {receiving}. Keep the sleeves distinct.")
+            move+=" "+hand
         support = world["room"]["fixtures"].get(c["at"],{}).get("appearance",c["at"])
         picture["references"] = [layout,*["prop_"+tag(n) for n in entries]]
         picture["prompt"] = (
@@ -411,7 +426,15 @@ def dress(stage,stills,motion,projections):
                 f"{end} Preserve object shape, size, color, the actual surface, skin tone and camera. "
                 "No additional objects or hands, no text. Live action.")
             final["prompt"] += " ".join(f" Keep the {n} {world['objects'][n]['color']}." for n in entries)
-            if c["op"] in ("take","place"):
+            if c["op"]=="give":
+                item=c["item"]
+                final["references"]=["blocking_end_"+key,"prop_"+tag(item)]
+                final["prompt"]=(
+                    f"{form} Recreate the exact final pose in image 1 in live action. Image 2 supplies the "
+                    f"only {item}. One hand belonging to {receiving} grips the {item} at "
+                    f"{position(frames[-1],item)}. The giving hand has withdrawn. Keep the {support} fixed. "
+                    "Match the viewpoint and scale in image 1. No faces or captions.")
+            if c["op"] in ("take","place") and not c.get("regrip"):
                 item=c["item"]
                 # A two-image edit anchored on the opening often leaves the object on its original
                 # support. Lead with the destination silhouette and give it an explicit screen side.
@@ -441,7 +464,7 @@ def dress(stage,stills,motion,projections):
             if upright(prop):
                 move+=f" The {n} stays vertical, top up, at its original small size. No tipping or rolling."
         fixture=world["room"]["fixtures"].get(c["at"],{})
-        if c["op"]=="take" and fixture.get("form") in DISPLAYS:
+        if c["op"]=="take" and not c.get("regrip") and fixture.get("form") in DISPLAYS:
             look=f"look_{tag(c['actor'])}_{digest(clothes)[:10]}"
             earlier=list(photos)[:list(photos).index(key)]
             if look not in earlier:
