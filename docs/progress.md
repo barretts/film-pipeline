@@ -4,7 +4,7 @@
 
 ## December 21, 2026 · Editable production
 
-**Current authoring route.** New and revised scripts go through the direct DeepSeek Blender guide launcher. An eight-second guide has been built and reopened without hand editing. Studio continues to open saved cuts. The new guide-to-H3 handoff remains to be connected. [Sol handoff](sol/START.md)
+**Current authoring route.** New and revised scripts use DeepSeek, Blender and H3. The normal launcher read four camera cuts from the editable Jeep guide and rendered an eight-second local film. Each H3 clip used its Blender guide and preserved the cut length. The new path needs dialogue and continuity work. Studio continues to open saved cuts. [Movie](../TakeFive/work/direct-guide/film-74e84114783b370c/film.mp4) · [Sol handoff](sol/START.md)
 
 The results below document the earlier editable-film pipeline and its saved movies.
 
