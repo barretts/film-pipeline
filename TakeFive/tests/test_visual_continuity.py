@@ -144,6 +144,30 @@ class VisualReview(unittest.TestCase):
         frame["people"]["A"]["look"][2]=1.8
         self.assertFalse(attempt())
 
+    def test_out_of_frame_pickup_does_not_reappear_as_two_empty_hands(self):
+        def sample(x):
+            person=dict(face=[.44,.62,1.],look=[.34,.6,1.],wrists=[[x,.14,1.],[.81,-.18,1.]])
+            return dict(people={"Pat":person})
+        world=dict(objects={"parcel":dict(use="handheld",appearance="blue packet",color="blue")})
+        source=dict(holders={"parcel":"Pat"},people={"Pat":{},"Lee":{}})
+        shot=dict(physical=dict(before=source,actor="Pat",op="say"))
+        def stage(middle):
+            picture=dict(prompt="Close portrait",references=["guide","actor"])
+            take=dict(prompt="A single nod.",speech_retry="Speak.")
+            physical_photos.continuity(shot,[sample(-.26),middle,sample(-.14)],picture,take,world)
+            return picture,take
+        picture,take=stage(sample(-.18))
+        self.assertIn("outside the crop",picture["prompt"])
+        for line in take.values():
+            self.assertIn("Both hands stay outside",line)
+        self.assertNotIn("outside the crop",stage(sample(.35))[0]["prompt"])
+        self.assertNotIn("outside the crop",stage(sample(-.02))[0]["prompt"])
+        earlier=sample(-.27)
+        del earlier["people"]["Pat"]["wrists"]
+        self.assertNotIn("outside the crop",stage(earlier)[0]["prompt"])
+        source["holders"]["parcel"]="Lee"
+        self.assertNotIn("outside the crop",stage(sample(-.2))[0]["prompt"])
+
     def test_contact_angles_offer_depth_and_never_flat_lay(self):
         from takefive.production_plan import coverage
         class Observer:

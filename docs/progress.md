@@ -9,9 +9,9 @@
 | Production check | Current evidence |
 |---|---|
 | Write and direct | [Pump Four](editable-production-results.md#prose-only) and [Something Borrowed](editable-production-results.md#new-locations-and-actions) went from prose to vertical video. Dialogue, prop handling and camera cuts are present. Check head direction, hands and apparent sizes. |
-| Return to the same story | [Afterimage](editable-production-results.md#afterimage) has two connected shorts. Episode 3 has a 63.54 s voiced rehearsal. Long films are in progress. |
+| Return to the same story | [Afterimage](editable-production-results.md#afterimage) has two connected shorts and a [63.54 s third movie](../TakeFive/Projects/afterimage/e03/cut-02/film.mp4) with 18 lines and two mid-line cuts. Episode 4 is in production. |
 | Change one shot | [Moving a payment camera](../TakeFive/Projects/terminal-alt/e01/cut-01/film.mp4) changed only shot 7. [Editing and recovery](editable-production-results.md#editing-and-recovery) covers voice, cuts, footage reuse and interrupted jobs. |
-| Verification | 339 tests passed. Local vision is advisory. Independent partner use and live paid direction still need separate evidence. |
+| Verification | 352 tests passed. Local vision is advisory. Independent partner use and live paid direction still need separate evidence. |
 
 [First-run guide](../TakeFive/STUDIO.md) · [Commands, films and costs](editable-production-results.md) · [Goal](editable-production-plan.md#objective) · [Acceptance checks](editable-production-checks.md)
 
@@ -135,6 +135,8 @@
 - **Flat object scale and position.** The original height measure saw only the 5 mm thickness of a letter lying on the counter. Blender now projects the eight corners of each prop in an insert. For a flin the hand or placement, each photo gets its own width, height, hand side and background from the actual camera. Compared 48 start and end projections from six films with an independent measurement of the saved scenes. All edges matched to within 0.10 pixel at 1080 × 1920. The first photo trial of Afterimage 3 enlarged the letter 2.43× at pickup and 2.78× on release. Film compliance still needs a separate test. All 350 tests passed.
 
 - **Listen before the first word.** Of 43 shots checked locally, seven of twenty with a wide mouth in the opening photo measured over four frames of possible lag in either direction. None of the six with a relaxed mouth did. These measurements suggest a test and do not establish the cause. New dialogue photos ask for relaxed lips if a speaker has at least three quiet frames. A line already in progress keeps its own pose. The actual speech stem and H3 timing are unchanged. All 351 tests passed.
+
+- **Afterimage 3.** The first complete cut runs 1,525 frames at 24 fps and used 88.377 Wh. Both actors, both voices, the set and the red envelope match the prior episode. The handoff, [listener reactions](../TakeFive/work/editable/a3-listener-bridges.jpg) and current timing issues are in [the trial record](editable-production-results.md#afterimage). In shot 18 the camera could see neither wrist. The generated film showed Mara empty-handed after the pickup. New shots preserve that crop if both hands and the held object stay outside it. The [second forecast](../TakeFive/output/series/afterimage/e03/2c183c1f4df33a5c/forecast.json) limits work to five shots. All 352 tests passed.
 
 </details>
 

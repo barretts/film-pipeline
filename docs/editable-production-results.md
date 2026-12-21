@@ -121,6 +121,7 @@ Silver Street Photo is a continuous exchange at a cream counter. Theo Park and M
 |---|---:|---:|---:|---|
 | [1](../TakeFive/Projects/afterimage/e01/cut-06/film.mp4) · [text](../TakeFive/examples/afterimage/01.txt) · [frames](../TakeFive/work/editable/af1c-whole-review.jpg) | 24.33 | 7 | 35.840 | The envelope goes from Theo to the counter to Mara. Her words “last April” carry over Theo's reaction. The window stays on her side. Theo's sleeves and the finish of the counter vary. Review shot 4 for speech timing and shot 5 for a slight camera shift. |
 | [2](../TakeFive/Projects/afterimage/e02/cut-02/film.mp4) · [text](../TakeFive/examples/afterimage/02.txt) · [grip](../TakeFive/work/editable/af2-grip-live.jpg) | 24.00 | 8 | 40.466 | Mara holds the envelope, puts it down and Theo picks it up. He reacts while she finishes “that code.” The grip is visible. The third shot drifts and her mouth opens early during the [fourth shot](../TakeFive/work/editable/af2-at-code.jpg). |
+| [3](../TakeFive/Projects/afterimage/e03/cut-02/film.mp4) · [text](../TakeFive/examples/afterimage/03.txt) · [20 shots](../TakeFive/work/editable/af3-first-movie.jpg) · [rehearsal](../TakeFive/Projects/afterimage/e03/cut-02/rehearsal.mp4) | 63.54 | 20 | 88.377 | Theo gives up the envelope as Mara pieces together who took the last picture. The cut moves to the listener during “in her coat?” and “the camera had to be.” Watch Theo's glance toward the camera in shot 2 and the moving backdrop when he [puts the envelope down](../TakeFive/work/editable/a3-transfer-position.jpg). |
 
 Episode 1 revision `cd28cac97e0a85a9`, SHA-256 prefix `38c3a154f4`, has 584 frames, five lines and minimum audio match 0.9989. Five shots use first takes. The automatic second choices replaced shots 4 and 5. The speech timing estimate for shot 4 was still seven frames from zero. Rendering stages took 1,279 seconds out of 3,832 wall seconds including queueing. [Review observations](../TakeFive/work/editable/review-cd28cac97e0a85a9.json) include the exact film hash.
 
@@ -129,9 +130,14 @@ The [first episode 2 export](../TakeFive/Projects/afterimage/e02/cut-01/film.mp4
 ~~~powershell
 .\Make-Episode.cmd --editable .\examples\afterimage\01.txt --series afterimage --preview --director-model local
 .\Make-Episode.cmd --editable .\examples\afterimage\02.txt --continue-from .\Projects\afterimage\e01\cut-06 --preview --director-model local
+.\Make-Episode.cmd --editable .\examples\afterimage\03.txt --continue-from .\Projects\afterimage\e02\cut-02 --preview --director-model local
 ~~~
 
 For a new run, give each sequel the actual folder of its predecessor. The cut numbers below identify retained trials on this machine.
+
+Episode 3 took the selected episode 2 folder as its predecessor. The [first complete film](../TakeFive/output/series/afterimage/e03/d4b6ef17b417ed0b/film.mp4) has 1,525 frames and 18 spoken lines. Recorded stages ran for 2,781 seconds, 4,922 elapsed with the queue. The automatic second take won for shot 9. The first won for shot 5, where a timing concern remains. [Movie inspection](../TakeFive/work/editable/review-d4b6ef17b417ed0b.json) found a minimum voice-track match of 0.9984. Full-track correlation with the intended mix was 0.99946. Recognition omitted two short “I” sounds and normalized numbers and a contraction. The [mouth check](../TakeFive/work/editable/a3-voice-onsets.log) found early movement in shots 3 and 5. In [shot 19](../TakeFive/work/editable/a3-line19.jpg), the short answer “I know” had a large estimated offset, though the lip movement tracked the word in the finished cut.
+
+The [original set-down](../TakeFive/work/editable/flat-matte.jpg) enlarged the envelope and changed a shelf to a bright window. In [shot 18](../TakeFive/work/editable/a3-guide-vs-actual.jpg), Blender cropped out both wrists after the [pickup](../TakeFive/work/editable/a3-mara-pickup.jpg). The generated portrait showed empty hands. The next production uses the projected corners of flat objects and the actual wrist positions for framing. The original movie is preserved.
 
 ## Editing and recovery
 

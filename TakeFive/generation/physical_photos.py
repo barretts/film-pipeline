@@ -244,6 +244,15 @@ def supported_cover(key,clip,prop,frames,picture,final,support,person):
             f"the same way. {person} The foreground stays clear. Only one hand in the shot. ")
 
 
+def wrists_cropped(frames,actor):
+    """Require both animated wrists comfortably outside the crop in every sample."""
+    for frame in frames:
+        wrists=frame["people"][actor].get("wrists",[])
+        if len(wrists)!=2 or any(z>0 and -.06<x<1.06 and -.06<y<1.06 for x,y,z in wrists):
+            return False
+    return bool(frames)
+
+
 def continuity(shot,frames,picture,take,world):
     """Keep visible objects and the direction of attention across a cut to a speaking actor."""
     from takefive.acting import gaze_at_prop
@@ -263,6 +272,14 @@ def continuity(shot,frames,picture,take,world):
                         f"slightly toward screen {side}. Natural blinks and small head movements.")
     marks=frames[0].get("visible_props",{})
     owners=clip["before"]["holders"]
+    if clip["op"]=="say" and wrists_cropped(frames,actor):
+        held=[n for n,owner in owners.items() if owner==actor and
+              (world["objects"][n]["use"]=="handheld" or n in clip.get("in_hand",()))]
+        if held and all(n not in f.get("visible_props",{}) for f in frames for n in held):
+            # Showing a pair of empty hands here would silently undo a pickup.
+            picture["prompt"]=("Tight chest-up portrait. Both wrists and hands are outside the crop "
+                               "as in image 1. "+picture["prompt"])
+            line.append("Maintain the tight crop. Both hands stay outside the picture.")
     for name,point in sorted(marks.items(),key=lambda v:owners[v[0]]!=actor):
         prop=world["objects"][name]
         owner=owners[name]

@@ -533,6 +533,9 @@ def measure_composition(scene, camera, shot, first):
                             "top":project(rig.matrix_world @ head.tail),
                             "shoulders":[project(rig.matrix_world @ rig.pose.bones["upper_arm."+arm].head)
                                          for arm in ("L","R")]}
+            if shot.get("physical",{}).get("op")=="say":
+                people[name]["wrists"]=[project(rig.matrix_world @ rig.pose.bones["forearm."+arm].tail)
+                                         for arm in ("L","R")]
         objects = {o["story_prop"]:project(o.matrix_world.translation) for o in scene.objects
                    if o.get("story_prop") in shot["props"] or o.get("story_prop") in shot.get("objects",{})}
         frame = dict(frame=t,people=people,objects=objects,walls=projected_walls(landmarks,project),
