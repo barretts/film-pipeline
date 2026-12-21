@@ -58,9 +58,21 @@ An additional direction check is independent of the image model. The [wrong-way 
 
 ## Prose only
 
+[Pump Four, cut 07](../TakeFive/Projects/pumps-at-sunset/e01/cut-07/film.mp4) · [Actions](../TakeFive/work/editable/p1-cut07-events.jpg) · [Reply correction](../TakeFive/work/editable/p1-eyeline-correction.jpg) · [Conversation in motion](../TakeFive/work/editable/p1-new-dialogue.jpg) · [Measurements](../TakeFive/work/editable/review-68b39f43c35b883a.json)
+
+The director’s two sides of the counter now agree with the finished scene. The clerk faces screen right for 49 frames and the customer faces screen left for 58. The new check asked for one replacement opening photo in shot 6. The other eight takes, all contacts, dialogue, effects and audio mix kept their previous hashes. The cut is 26.46 s with estimated mouth offsets of +1 and −2 frames. The 12.9–17.78 s dialogue window transcribes as written, including the pump number. The new revision `68b39f43c35b883a` took 221 recorded stage seconds and 3.994 Wh. Wall time was 1,645 seconds including the render queue.
+
+### Earlier Pump Four take
+
 [Pump Four, cut 06](../TakeFive/Projects/pumps-at-sunset/e01/cut-06/film.mp4) · [Guide and actual contacts](../TakeFive/work/editable/p1-06-events.jpg) · [Tap](../TakeFive/work/editable/p1-better-reader-h3.jpg) · [Exit](../TakeFive/work/editable/p1-better-exit-h3.jpg) · [Timing](../TakeFive/work/editable/review-92214a0dacc08523.json)
 
 The [previous payment](../TakeFive/work/editable/p1-at-reader.jpg) obscured the reader. A [camera move](../TakeFive/work/editable/measure-table-angle.jpg) increased the projected gap between it and the standing drink from −3.88 to +9.67 px in the guide. A new exit uses the opening grip. Revision `92214a0dacc08523` kept seven shots, recording 361 stage seconds and 7.691 Wh after `64bb1f5cd1e805c1` took 1,203 and 35.130 Wh. The cut lasts 26.46 s. Both door bells, scan and payment are within half a frame of the contact markers. The estimated mouth offsets are +1 and −1 frames, with a minimum voice match of 0.9988. Full-film Whisper hallucinated repeated words in the quiet ending. The isolated dialogue matched, and the decoded ending matched the intended mix at 0.99995. Review the size of the can and the direction of the reply.
+
+### Paraphrase with a different cast
+
+[Script](../TakeFive/examples/alternate-stop/01.txt) · [The Filling Station](../TakeFive/Projects/last-stop-test/e01/cut-05/film.mp4) · [Guide and filmed action](../TakeFive/work/editable/p2-cut05-events.jpg) · [Dialogue and timing](../TakeFive/work/editable/review-8b901bc622ed10db.json)
+
+The unedited angled run `8b901bc622ed10db` made nine shots in 24.50 s. It used 1,224 recorded stage seconds, 2,974 seconds elapsed, 34.780 Wh and one automatic second take of shot 8. Both lines and the pump number are correct. The minimum voice match was 0.9989. Head direction agreed throughout both lines. Estimated lip offsets were +2 and −2 frames. The four action sounds were within half a frame of their cues. The [payment](../TakeFive/work/editable/p2-view-tap.jpg) has a visible contact and green response. Maya obscures the moment she sets the can down. A [teal finish](../TakeFive/work/editable/p2-view-scan.jpg) replaces the silver body after scanning. A [second person's hand](../TakeFive/work/editable/p2-view-retrieve.jpg) appears at the pickup. The [door](../TakeFive/work/editable/p2-exit-door-contrast.jpg) changes from glass to wood and the can changes sides at the exit. Keep this example as a failed continuity test.
 
 ## Pump Four with the supplied drawing
 

@@ -436,17 +436,50 @@ def direction(clip,objects):
 
 
 def carrying_side(frames,subject,actor):
-    """Use a screen direction only when the item stays clear of the same side of the actor."""
+    """Allow an intervening occlusion only if both visible ends and the 3D path agree."""
     positions=[]
-    for frame in frames:
+    hidden=False
+    for index,frame in enumerate(frames):
         point=frame.get("visible_props",{}).get(subject)
+        if not point and 0<index<len(frames)-1:
+            point=frame.get("objects",{}).get(subject)
+            hidden=True
         if not point:
             return ""
         positions.append(point[0]-frame["people"][actor]["face"][0])
     if positions and (min(positions)>.06 or max(positions)<-.06):
         side="right" if positions[0]>0 else "left"
+        if hidden:
+            return f" The {subject} is on screen {side} of the body at both ends of the shot."
         return f" The {subject} stays on screen {side} of the body, visible beside the hip."
     return ""
+
+
+def doorway_reference(entrances,shot,frame,world,picture):
+    """Reuse the filmed entrance when the same doorway is in this camera's view."""
+    c=shot["physical"]
+    if c["op"] not in ("enter","exit"):
+        return
+    fixture=world["room"]["fixtures"][c["at"]]
+    mark=fixture.get("label") or fixture["appearance"]
+    bounds=frame.get("walls",{}).get(mark)
+    if not bounds or bounds[1]-bounds[0]<.10:
+        return
+    door=shot["set"],c["at"]
+    if c["op"]=="enter":
+        entrances[door]=shot["id"]
+        return
+    prior=entrances.get(door)
+    refs=picture["references"]
+    if not prior or prior in refs or len(refs)>=4:
+        return
+    refs.append(prior)
+    center=(bounds[0]+bounds[1])*.5
+    location="left" if center<.37 else "right" if center>.63 else "center"
+    picture["prompt"]=(
+        f"At {location} in image 1 is the same entrance as in image {len(refs)}. "
+        "Reproduce only its architecture, the frame, handle and clear glass with daylight beyond. "
+        "All people and their poses come from image 1. "+picture["prompt"])
 
 
 def exit_grip(key,clip,frames,subject,prop,final,take,destination):
@@ -482,6 +515,7 @@ def dress(stage,stills,motion,projections):
     from takefive.script import digest
     world = stage["world"]
     photos = stills["shots"]
+    entrances={}
     for name,spec in world["objects"].items():
         key = "prop_"+tag(name)
         if key in photos:
@@ -518,6 +552,7 @@ def dress(stage,stills,motion,projections):
                                       "outside the door, in exterior daylight with pavement behind.")
             elif c["op"]=="exit":
                 picture["prompt"] += " The camera is inside looking toward the outside. Show the actor from behind."
+            doorway_reference(entrances,shot,frames[0],world,picture)
             view_note=angle_note(frames[0])
             if c["metres"]<=.1:
                 for field in ("prompt","speech_retry"):

@@ -122,6 +122,8 @@
 
 - **Check the exact gesture.** Blender now traces rays at the action marker as well as start, middle and end. It recognizes renamed parts of a fixture. A one-frame sign over the drink triggered a camera change with 0 m prop drift. Moving the payment machine out of reach instead produced a staging error. Rechecked 24 real inserts across ten stages. 342 tests passed.
 
+- **Store shots.** [Prose cut 07](../TakeFive/Projects/pumps-at-sunset/e01/cut-07/film.mp4) corrected one reversed reply and retained the other eight takes. In the alternate story the door changed material. Reuse the first view of the same entrance when it is in frame, and preserve grip direction when only the middle image obscures the hand. The [earlier cut](../TakeFive/Projects/last-stop-test/e01/cut-05/film.mp4) remains available. The new forecast keeps six takes. 343 tests passed.
+
 </details>
 
 ## December 20, 2026 · Editable production plan

@@ -78,6 +78,30 @@ class VisualReview(unittest.TestCase):
         self.assertIn("screen left",hint([projected(.34),projected(.38)],"box","A"))
         for end in [None,.52,.3]:
             self.assertEqual(hint([projected(.7),projected(end)],"box","A"),"")
+        hidden=dict(projected(None),objects={"box":[.62,.5,2.]})
+        cue=hint([projected(.7),hidden,projected(.65)],"box","A")
+        self.assertIn("both ends",cue)
+        self.assertNotIn("visible beside",cue)
+        hidden["objects"]["box"][0]=.35
+        self.assertFalse(hint([projected(.7),hidden,projected(.65)],"box","A"))
+
+    def test_return_to_a_visible_door_uses_its_photo_without_changing_the_camera(self):
+        entrances={}
+        fixture=dict(appearance="brass and wood frame",label="Entry")
+        world=dict(room=dict(fixtures={"a":fixture,"b":fixture}))
+        def attempt(op,place="shop",at="a",visible=True,count=3):
+            frame=dict(walls={"Entry":[.6,1.,.7,.8]} if visible else {})
+            photo=dict(prompt="Rear view.",references=["guide","actor","bottle","other"][:count])
+            shot=dict(id="initial" if op=="enter" else "last",set=place,physical=dict(op=op,at=at))
+            physical_photos.doorway_reference(entrances,shot,frame,world,photo)
+            return photo
+        self.assertEqual(len(attempt("enter")["references"]),3)
+        final=attempt("exit")
+        self.assertEqual(final["references"],["guide","actor","bottle","initial"])
+        self.assertIn("right in image 1",final["prompt"])
+        self.assertIn("image 4",final["prompt"])
+        for change in (dict(at="b"),dict(place="office"),dict(visible=False),dict(count=4)):
+            self.assertNotIn("initial",attempt("exit",**change)["references"])
 
     def test_rear_exit_carries_the_actual_grip_instead_of_a_frontal_portrait(self):
         clip=dict(actor="A",door_hand="L",contact=.64)
