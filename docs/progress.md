@@ -2,6 +2,22 @@
 
 [Start with a text file](../TakeFive/WRITING.md) · [Exact commands](../TakeFive/README.md#produce-a-vertical-series) · [Render costs and checks](production.md) · [Original plan](implementation-plan.md)
 
+## December 20, 2026 · Camera continuity and project skills
+
+Use [the four project skills](../README.md#use-the-project-skills-in-codex) or add `Follow Blender: yes` to the [screenplay header](../TakeFive/WRITING.md#make-each-camera-follow-blender). [Last Caller](../.agents/skills/takefive-script/assets/last-caller/) demonstrates a moving pair, opposing shoulder shots, a mid-line reaction and a continuing key. The [20.17-second rehearsal](../TakeFive/Watch/last-caller-rehearsal/01-blender.mp4) matched all eight guide sources. The sequel was checked as a draft.
+
+[The Deposit](../TakeFive/output/series/bakery-camera-check/e01/7d943b075c9f1678/film.mp4) · [Blender, initial test and final test together](../TakeFive/Watch/bakery-camera-check/Blender-camera-comparison.mp4) · [Frame comparison](../TakeFive/work/skill-check/bakery-anchored.png)
+
+This separate six-second test reuses the two Second Slice actors. In the [original episode](../TakeFive/work/skill-check/bakery-review.png) the opening photo relocated the window, and the foreground shoulder disappeared during a guided shot. The new test uses the projected camera view as its layout. I revised one opening photo for an awkward arm before comparing motion settings. The [first test](../TakeFive/output/series/bakery-camera-check/e01/593d3bbd1781ae51/film.mp4) still zoomed. The second test added the same opening photo at the end of each locked shot and reused the speech, guides and seeds. The wide shot's measured peak scale fell from 1.608× to 1.000×. Mara's shoulder shot went from 1.593× to 1.001×. All three stayed within 0.7% of their initial scale in the new cut. The window stays on Mara's side, shelves appear behind Cal and both foreground shoulders stay in frame.
+
+Reproduce locally in `TakeFive` using the saved actor versions. Append `--through guides` or `--through frames` for earlier stops.
+
+~~~powershell
+.\Make-Film.cmd .\tests\bakery-camera.txt --series bakery-camera-check --episode 1 --seed 4101 --preview --follow-blender --lip-sync native --speech-handles all --cast Mara=second-slice-mara@884abce0ee4e3170 --cast Cal=second-slice-cal@06008d674bcafc5f
+~~~
+
+All 219 tests passed. The revised cut used first takes for all three shots. Its receipt records 282 seconds of motion rendering and 7.7 Wh of GPU board energy with cached photos. The initial run used 382 seconds for motion and 10.1 Wh including a second take. The revised film replayed from cache with an identical checksum. Both lines were audible and mouths moved. The automatic lag estimates were two and three frames in magnitude. The model can still change gestures and details. Check the actual movie before approving a take.
+
 ## December 20, 2026 · Library staging
 
 **No Vacancy** · [A Late Arrival](../TakeFive/Watch/no-vacancy/01-preview.mp4)

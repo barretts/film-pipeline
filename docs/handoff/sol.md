@@ -2,6 +2,10 @@
 
 Read the [working notes](film-direction-working-notes.md) first. The owner wants to bring a film specification, run commands, and review the result at the stage they requested. Terra remains the pipeline planner when Sol operates the CLI.
 
+## Current vertical workflow
+
+For script-driven episodes see the [project skills](../../README.md#use-the-project-skills-in-codex) and [camera continuity results](../progress.md#december-20-2026--camera-continuity-and-project-skills). Use `Follow Blender: yes` for new scripts. Keep the room connected as the actors move. Check camera positions, opposing looks, foreground shoulders and wall landmarks in the rehearsal, generated photos and final film. The six-second bakery comparison and moving desk rehearsal are separate tests. The older crossing below remains available.
+
 ## Where to resume
 
 The [film](../../TakeFive/films/signal-in-the-snow/crossing-first/film.json) and [finished crossing](../../TakeFive/films/signal-in-the-snow/crossing-first/takes/429f483a7a304ae583c4844bb6a2124e/cross/guided-h3/video.mp4) are the baseline from commit `70a35ea`. The [review page](../../TakeFive/films/signal-in-the-snow/crossing-first/takes/429f483a7a304ae583c4844bb6a2124e/cross/guided-h3/review.html) shows the inputs. H3 rendered the six-second crossing in about 53 minutes. The sealed hatch looks raised in both the room asset and the video.
