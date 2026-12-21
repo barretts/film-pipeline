@@ -2,6 +2,7 @@ runtime/
 work/
 output/
 Watch/
+Projects/
 __pycache__/
 *.pyc
 *.blend1

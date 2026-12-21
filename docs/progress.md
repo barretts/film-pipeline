@@ -8,6 +8,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **0 · Baseline.** At `4763533`, 219 tests passed with the earlier uncommitted practical sound cues in the working tree. The [reference film](../TakeFive/output/series/bakery-camera-check/e01/7d943b075c9f1678/film.mp4) passed review (143 frames, two lines, SHA-256 starts `7418f507`). The saved Pump Four rehearsal still flags two mark gaps and two prop framing issues. [Local measurements](../TakeFive/work/editable/baseline/) include the original hashes, test log, review and matching frames. Use [this unannotated input](../TakeFive/examples/pump-four/01.txt) for the new run. The separate structured draft under `scripts` is historical.
 
+- **1 · Working folders.** Nine local tests covered creation, verified replay, isolated new folders, deliberate replacement, interruption before and between swaps, foreign files, saved imports, concurrent edits and predecessor protection. Imported The Deposit into `Projects/bakery-camera-check/e01/cut-01`. Reopening returned the exact original film without starting generation. A completed movie and editable Blender copy live in the working folder. The selected renderer revisions under `output` supply the original direction and take evidence.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.
