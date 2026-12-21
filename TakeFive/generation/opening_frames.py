@@ -97,10 +97,10 @@ def render(project, runtime, replacements=None):
                 if not take:
                     if engine is None:
                         engine = session.enter_context(private_engine(machine,runtime/"generation-models",scratch,runs))
-                    print("Generating photographic opening",name,flush=True)
                     started = time.monotonic()
                     from takefive.allowance import job
                     with job("photo",name,18):
+                        print("Generating photographic opening",name,flush=True)
                         result = engine.run(graph, {output:("look",name)})[("look",name)]
                     take = accept(result,cache,"look",name,{})
                     seconds = round(time.monotonic()-started,2)

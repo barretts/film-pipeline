@@ -67,6 +67,7 @@ def library(media):
 
 
 def costs(rev):
+    from .review import recorded_stages
     run=optional(rev,"run",{})
     prod=optional(rev,"production",{})
     evidence=prod.get("evidence",{})
@@ -77,6 +78,7 @@ def costs(rev):
         fees[rec.get("id") or entry.get("request")]=rec.get("usage",{}).get("cost")
     usd=sum(fees.values()) if fees and all(isinstance(v,(int,float)) for v in fees.values()) else None
     return dict(provider=evidence.get("provider"),receipt_usd=usd,seconds=run.get("seconds_to_render"),
+                recorded_stages=recorded_stages(rev),
                 board_wh=run.get("gpu_board_wh"),peak_mib=run.get("peak_board_mib"),
                 local_seconds=allowance.get("seconds"),limit=allowance.get("seconds_limit"),
                 corrections=allowance.get("corrections",[]),sync=run.get("lip_sync"),

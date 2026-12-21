@@ -79,6 +79,22 @@ class EpisodeTests(unittest.TestCase):
             self.assertIsNone(missing["run_stage_seconds"])
             self.assertIsNone(missing["run_board_wh"])
 
+    def test_interrupted_and_completed_stages_count_once_without_guessing_missing_energy(self):
+        from takefive import studio_data
+        from takefive.review import recorded_stages
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            self.assertIsNone(recorded_stages(root))
+            log=root/"costs.jsonl"
+            log.write_text('{"seconds":12.3,"board_wh":1.2345,"finished":false}\n'
+                           '{"seconds":10,"board_wh":0.8,"finished":true}\n',encoding="utf8")
+            self.assertEqual(studio_data.costs(root)["recorded_stages"],
+                             dict(stages=2,interrupted=1,seconds=22.3,board_wh=2.0345,missing=0))
+            with log.open("ab") as out:
+                out.write(b'{"seconds":2,"board_wh":null,"finished":true}\n{"stage":')
+            self.assertEqual(recorded_stages(root),
+                             dict(stages=3,interrupted=1,seconds=24.3,board_wh=None,missing=2))
+
     def test_preflight_alternate_is_an_edit_even_if_the_shot_recipe_matched(self):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)

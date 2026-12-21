@@ -221,10 +221,16 @@ function showCosts(){
  for(const row of [film.costs,film.movie_costs].filter(Boolean)){
   body.append(el('p',row.provider||'Existing direction · director receipt unavailable'))
   const v=[row.seconds!=null?(row.seconds/60).toFixed(1)+' minutes wall time':null,
-   row.board_wh!=null?row.board_wh.toFixed(2)+' GPU Wh':null,row.peak_mib?row.peak_mib+' MiB peak':null,
+   row.board_wh!=null?row.board_wh.toFixed(2)+' GPU Wh on last film run':null,row.peak_mib?row.peak_mib+' MiB peak':null,
    row.sync?row.sync+' lip sync':null,row.receipt_usd==null?'API fees unverified':'$'+row.receipt_usd.toFixed(4)+' on saved direction receipts',
    row.local_seconds!=null?(row.local_seconds/60).toFixed(1)+' of '+(row.limit/60).toFixed(1)+' local inference minutes':null]
   body.append(el('p',v.filter(Boolean).join('  ·  ')))
+  const total=row.recorded_stages
+  if(total){
+   const energy=total.board_wh==null?'Energy readings incomplete':total.board_wh.toFixed(2)+' GPU Wh'
+   const stops=total.interrupted?' · '+total.interrupted+' interrupted':''
+   body.append(el('p',energy+' across all recorded stages of this revision'+stops))
+  }
   if(row.corrections.length)body.append(el('p','Automatic corrections included '+row.corrections.join(', ')))
   for(const f of row.flags)body.append(button(f.shot+' · '+f.issue,()=>{section='Picture';selectShot(film.shots.findIndex(s=>s.id===f.shot),true)}))
  }

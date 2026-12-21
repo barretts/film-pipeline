@@ -2,6 +2,7 @@
 import argparse
 from fractions import Fraction
 import json
+import math
 from pathlib import Path
 import re
 import subprocess
@@ -124,6 +125,38 @@ def legacy_photo_cost(folder,expected):
     return None
 
 
+def recorded_stages(project):
+    """Sum this revision's recorded GPU stages, including work stopped before a movie was saved."""
+    path = project/"costs.jsonl"
+    if not path.is_file():
+        return None
+    seconds, energy, interrupted, missing = [], [], 0, 0
+    for line in path.read_bytes().splitlines():
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+            duration, wh = row["seconds"], row["board_wh"]
+            if (type(duration) not in (float,int) or duration < 0 or not math.isfinite(duration)
+                    or type(row["finished"]) is not bool):
+                raise ValueError
+        except (ValueError, TypeError, KeyError, OverflowError):
+            # A partial write or missing reading cannot justify a zero-cost claim.
+            missing += 1
+            continue
+        seconds.append(duration)
+        interrupted += int(not row["finished"])
+        if type(wh) in (float,int) and 0 <= wh < math.inf:
+            energy.append(wh)
+        else:
+            missing += 1
+    if not seconds and not missing:
+        return None
+    return dict(stages=len(seconds),interrupted=interrupted,missing=missing,
+                seconds=round(sum(seconds),2) if seconds else None,
+                board_wh=None if missing else round(sum(energy),4))
+
+
 def costs(project, run, delivery=None, *, photos=ROOT/"work"/"opening-frames", motion=WORK/"story-motion"/"shot-cache"):
     """Distinguish the price of the selected jobs from the work on the last completed run."""
     selection = read_json(project/"take-selection.json")
@@ -159,7 +192,7 @@ def costs(project, run, delivery=None, *, photos=ROOT/"work"/"opening-frames", m
         "speech":seconds("speech", {k:v for k,v in speech.items() if v["action"]!="original"}),
     }
     durations = [run.get(k) for k in ("frames_seconds","motion_seconds","performance_seconds")]
-    return {"selected_job_seconds":selected,"missing_job_times":missing,
+    return {"selected_job_seconds":selected,"missing_job_times":missing,"recorded_stages":recorded_stages(project),
             "motion_reused":sum(t["source"]!="generated" for t in takes.values()),
             "run_stage_seconds":round(sum(durations), 2) if None not in durations else None,
             "run_board_wh":run.get("gpu_board_wh"), "export_seconds":delivery["seconds"] if delivery else None}

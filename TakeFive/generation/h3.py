@@ -326,7 +326,6 @@ def render_takes(job, plan, models, nodes, selected, *, activity=None,session=No
             print("Inference log", engine.log, flush=True)
             for name in missing:
                 shot = plan["shots"][name]
-                print(f"Generating {name} with MiniMax H3, {shot['guide_frames']} frames", flush=True)
                 started = time.monotonic()
                 from takefive.allowance import job as budgeted
                 width=plan["direction"].get("camera_width",360)
@@ -336,6 +335,7 @@ def render_takes(job, plan, models, nodes, selected, *, activity=None,session=No
                 if capture:
                     targets[capture["output"]]=("full",name)
                 with budgeted("motion",name,estimate):
+                    print(f"Generating {name} with MiniMax H3, {shot['guide_frames']} frames", flush=True)
                     pictures=engine.run(shot["graph"],targets)
                     result=pictures[("picture",name)]
                 seconds = round(time.monotonic()-started,2)
