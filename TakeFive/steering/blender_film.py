@@ -484,8 +484,25 @@ def measure_composition(scene, camera, shot, first):
                                          for arm in ("L","R")]}
         objects = {o["story_prop"]:project(o.matrix_world.translation) for o in scene.objects
                    if o.get("story_prop") in shot["props"] or o.get("story_prop") in shot.get("objects",{})}
-        samples.append(dict(frame=t,people=people,objects=objects,walls=projected_walls(landmarks,project),
-                            camera=[round(c,5) for row in camera.matrix_world for c in row]+[round(camera.data.lens,4)]))
+        frame = dict(frame=t,people=people,objects=objects,walls=projected_walls(landmarks,project),
+                     camera=[round(c,5) for row in camera.matrix_world for c in row]+[round(camera.data.lens,4)])
+        if shot.get("physical") and shot["camera"]["view"]=="insert":
+            # An on-screen projection may still be hidden behind an actor's head or a fixture.
+            frame["obstructions"] = {}
+            graph = bpy.context.evaluated_depsgraph_get()
+            eye = camera.matrix_world.translation.copy()
+            for ob in scene.objects:
+                key = ob.get("story_prop")
+                if key not in objects:
+                    continue
+                aim = ob.matrix_world.translation+Vector((0,0,.02))
+                ray = aim-eye
+                hit,_,_,_,front,_ = scene.ray_cast(graph,eye,ray.normalized(),distance=ray.length)
+                if hit and front and not front.hide_render and (
+                        front.name.startswith(tuple(k+" / " for k in people)) and
+                        any(word in front.name for word in ("Hair","Bob","Head","Parka","Lock","Collar"))):
+                    frame["obstructions"][key] = front.name
+        samples.append(frame)
     return samples
 
 

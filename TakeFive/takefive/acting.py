@@ -174,15 +174,21 @@ def sample(world,c,t):
         f = fixtures[c["at"]]
         direction = -1 if op=="enter" else 1
         span = .22 if op=="enter" else 1-hit
-        phase = ease(t,max(0.,hit-.04),hit+span*.42)
+        phase = ease(t,hit,hit+span*.52)
         if op=="enter":
             phase *= 1-ease(t,hit+.27,hit+.48)
         angle = phase*direction*1.53
         out["doors"][c["at"]] = angle
-        if hit-.06<=t<=hit+.17:
+        if hit-.10<=t<=hit+.17:
             pivot = local(f,-.557,0.)
-            knob = offset(pivot,f["yaw"]+angle,.876,0,1.16)
-            active["hands"]["L"] = dict(point=knob,weight=ease(t,hit-.06,hit)*(1-ease(t,hit+.04,hit+.17)),prop=c["at"])
+            grip = .876 if op=="enter" else .43
+            knob = offset(pivot,f["yaw"]+angle,grip,-direction*.061,1.16)
+            shoulder = offset(active["xy"],active["yaw"],0,.235,1.43)
+            gap = dist(shoulder,knob)
+            # The leaf keeps swinging on its hinges after the pushing hand releases.
+            power = ease(t,max(0.,hit-.10),hit)*(1-ease(t,hit+.02,hit+.10))*(1-ease(gap,.63,.72))
+            if power>.001:
+                active["hands"]["L"] = dict(point=knob,weight=power,prop=c["at"])
     return out
 
 

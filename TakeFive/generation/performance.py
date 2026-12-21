@@ -40,6 +40,10 @@ def restage(project,runtime,stills):
     """One closer alternative for an untrackable single. Leave listeners untouched."""
     from opening_frames import render
     first = check_openings(project,runtime)
+    if (project/"production.json").is_file():
+        from visual_review import check_cast
+        check_cast(project,stills,first,"opening")
+        dump(project/"visible-faces.json",first)
     pins = project/"kept.json"
     kept = read_json(pins)["takes"] if pins.is_file() else {}
     alternate = {}
@@ -57,6 +61,9 @@ def restage(project,runtime,stills):
     first_receipts = read_json(project/"opening-takes.json")
     render(project,runtime,replacements=alternate)
     final = check_openings(project,runtime)
+    if (project/"production.json").is_file():
+        check_cast(project,stills,final,"selected")
+        dump(project/"visible-faces.json",final)
     dump(project/"restaging.json",{"before":first,"after":final,"recipes":alternate,
                                 "replaced":{n:first_receipts[n] for n in alternate}})
     return [name for name in alternate if final[name]["warning"]]

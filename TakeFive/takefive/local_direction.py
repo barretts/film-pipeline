@@ -23,14 +23,17 @@ def installation():
 
 
 class LocalDirector:
-    def __init__(self,exe,model):
+    def __init__(self,exe,model,*,projector=None,cpu=False):
         if not exe.is_file() or not model.is_file():
             raise ValueError("Set TAKEFIVE_LLAMA_SERVER and TAKEFIVE_PRODUCTION_MODEL to existing local files")
         self.exe,self.model = exe.resolve(),model.resolve()
+        self.projector,self.cpu = projector,cpu
         self.thinking = int(os.environ.get("TAKEFIVE_THINKING_TOKENS","0"))
         if not 0<=self.thinking<=4096:
             raise ValueError("Use a reasoning allowance between 0 and 4096 tokens")
         self.signature = [file_stamp(self.exe),file_stamp(self.model)]
+        if projector:
+            self.signature.extend([file_stamp(projector),"cpu" if cpu else "gpu"])
         if self.thinking:
             self.signature.append(self.thinking)
         self.child = None
@@ -58,10 +61,13 @@ class LocalDirector:
         env = dict(os.environ,PATH=str(libs)+os.pathsep+os.environ["PATH"])
         self.log = tempfile.TemporaryFile()
         cmd = [str(self.exe),"-m",str(self.model),"--host","127.0.0.1","--port",str(self.port),
-               "--api-key",self.key,"--no-webui","--no-mmproj","-np","1","-ngl","99","-fa","on",
+               "--api-key",self.key,"--no-webui","-np","1","-ngl","0" if self.cpu else "99","-fa","on",
                "-c","16384","--reasoning","on" if self.thinking else "off",
                "--reasoning-budget",str(self.thinking),
                "--chat-template-kwargs",json.dumps({"enable_thinking":bool(self.thinking)})]
+        cmd.extend(["--mmproj",str(self.projector)] if self.projector else ["--no-mmproj"])
+        if self.cpu:
+            cmd.extend(["--device","none","--no-mmproj-offload","-t","6"])
         try:
             self.child = subprocess.Popen(cmd,env=env,stdout=self.log,stderr=subprocess.STDOUT,
                                           creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))

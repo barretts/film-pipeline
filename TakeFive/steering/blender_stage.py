@@ -75,6 +75,10 @@ def build_rig(name, colors):
             part("Bob",(-.069,0,1.62),(.094,.122,.178),"hair","head")
             for sign in (-1,1):
                 part("Bob side",(.014,.098*sign,1.623),(.062,.025,.141),"hair","head")
+        if colors.get("long_hair"):
+            part("Hair back",(-.119,0,1.48),(.078,.158,.257),"hair","head")
+            for sign in (-1,1):
+                part("Lock",(.043,.13*sign,1.477),(.074,.046,.226),"hair","head")
     if colors.get("bun"):
         part("Hair bun",(-.112,0,1.72),(.07,.065,.067),"hair","head")
     if colors.get("glasses"):

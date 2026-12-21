@@ -43,6 +43,8 @@ def scene_order(plan, roles, shot=None):
 def framing_error(shot, samples):
     camera = shot["camera"]
     for sample in samples:
+        if sample.get("obstructions") and camera["view"]=="insert":
+            return "contact hidden by "+next(iter(sample["obstructions"].values()))
         if set(shot.get("props",{}))-sample["objects"].keys():
             return "missing prop in the camera projection"
         for name,point in sample["objects"].items():

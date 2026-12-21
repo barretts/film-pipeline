@@ -2,6 +2,44 @@
 from takefive.screenplay import tag
 
 
+def background(frame,place):
+    visible = []
+    for landmark,bounds in frame.get("walls",{}).items():
+        if len(bounds)!=4 or min(bounds[:2])>1 or max(bounds[:2])<0:
+            continue
+        side = (bounds[0]+bounds[1])/2
+        visible.append(landmark+(" at left" if side<.37 else " at right" if side>.63 else " in back"))
+    return (place+", "+", ".join(visible)) if visible else place+", the plain surfaces visible in the guide"
+
+
+def single(shot,frame,picture,actor,place,cast):
+    """A listener named in the prose is quite often added to a reverse single by the photo model."""
+    name = shot["physical"]["actor"]
+    subject = frame["people"][name]
+    direction = "left" if subject["look"][0]<subject["face"][0] else "right"
+    cam = shot["camera"]
+    other = cam.get("partner")
+    listener = "Alone in frame. The conversation partner is entirely offscreen."
+    if other:
+        listener = ("Only a narrow out-of-focus edge of the listener's shoulder and hair at the "
+                    f"{direction} edge of frame. Back turned. Listener appearance: {cast[other]['description']}. "
+                    "Their face is completely outside the frame.")
+    # Keep the shot-dependent wardrobe, including changes later in the performance.
+    ref = next((r for r in picture["references"] if r.startswith(("look_","face_"))),None)
+    if not ref:
+        return
+    front = next(r for r in picture["references"] if r.startswith("blocking_"))
+    picture["references"] = [front,ref]
+    picture["prompt"] = (
+        f"One visible face, the actor from image 2. {actor['description']}. "
+        "Copy the real face, age, hairstyle, proportions and costume in image 2 precisely. "
+        "Recreate the camera and silhouette of the stand-in in image 1 as a realistic live action film still. "
+        f"The subject is turned just slightly toward screen {direction}, both eyes and lips clearly visible. "
+        f"Looking a little to the {direction} of the lens in conversation. {listener} "
+        f"Behind the subject: {background(frame,place)}. Preserve its exact walls. "
+        "Soft practical illumination, cinematic 35mm color, shallow focus. No lettering or graphics.")
+
+
 def heading(frame,name):
     point = frame["objects"].get(name)
     if not point or point[2]<=0:
@@ -53,12 +91,21 @@ def dress(stage,stills,motion,projections):
         picture = photos[key]
         final = photos.get("end_"+key)
         layout = "blocking_"+key
-        background = stage["sets"][shot["set"]]["description"]
+        place = shot["set"]
         frames = projections[key]["projection"]
+        actor = stage["cast"][c["actor"]]
         if shot["camera"]["view"]!="insert":
             # The stand-in controls composition. Any entrance, window or shelf outside the frustum stays out.
-            picture["prompt"] += (" Keep the pictured fixtures fixed to the room. Natural materials. "
-                                   "Match the reference clothes exactly. "+background)
+            if shot["camera"].get("framing") in ("close","medium","shoulder") and c["metres"]<.1:
+                single(shot,frames[0],picture,actor,place,stage["cast"])
+            else:
+                picture["prompt"] += (" Keep the pictured fixtures fixed to the room. Natural materials. "
+                                      "Match the reference clothes exactly. "+background(frames[0],place))
+            if c["op"]=="enter":
+                picture["prompt"] += (" We are INSIDE, looking out through the entrance. The actor is still "
+                                      "outside the door, in exterior daylight with pavement behind.")
+            elif c["op"]=="exit":
+                picture["prompt"] += " The camera is inside looking toward the outside. Show the actor from behind."
             if c["metres"]>.1:
                 take["cast"] = []
                 take["prompt"] = (
@@ -75,11 +122,21 @@ def dress(stage,stills,motion,projections):
                         "Photorealistic final view of one continuous walk. Image 1 supplies the real person, "
                         "outfit, architecture and light. Image 2 supplies the DIFFERENT camera and position "
                         "at the end of the movement. Match the viewpoint and composition of image 2 exactly. "
-                        +shot["script"]+" "+background+" No duplicate people, lettering or diagrams.")
+                        +shot["script"]+" "+background(frames[-1],place)+" No duplicate people, lettering or diagrams.")
+                    if c["op"]=="exit":
+                        final["prompt"] += " The person is on the pavement outdoors, seen from behind."
+                    for other,face in frames[-1]["people"].items():
+                        x,y,z = face["face"]
+                        if other==c["actor"] or z<=0 or not (.04<x<.96 and 0<y<1):
+                            continue
+                        ref = next((r for r in photos if r.startswith("look_"+tag(other)+"_")),None)
+                        if ref and ref not in final["references"] and len(final["references"])<4:
+                            final["references"].append(ref)
+                            final["prompt"] += (f" Image {len(final['references'])} supplies the second actor "
+                                                f"at the {'left' if x<.5 else 'right'}, {stage['cast'][other]['description']}.")
                     if c.get("release"):
                         final["prompt"] += f" The same {c['item']} now rests on the {c['at']}."
             continue
-        actor = stage["cast"][c["actor"]]
         start,move,end = direction(c,world["objects"])
         entries = list(shot["props"])
         label = " ".join(f"Image {i+2} supplies the {n} {heading(frames[0],n)}, "
@@ -93,11 +150,19 @@ def dress(stage,stills,motion,projections):
             f"keeping its exact viewpoint, scale and relative positions. {label} {start} {hand}"
             f"Show only the objects, forearm and hand in this crop. No heads or portraits. Background is the "
             f"{support}. Soft practical lighting, cinematic color, believable scale. No captions.")
+        if c["op"]=="aim" and c["target"] in frames[0]["objects"]:
+            dst = frames[0]["objects"][c["target"]][0]
+            src = frames[0]["objects"][c["item"]][0]
+            aim = "right" if dst>src else "left"
+            picture["prompt"] += (f" The working end of the {c['item']} points to screen {aim}, directly "
+                                  f"at the {c['target']}. Show the emitter and the target in the same view.")
+            move += f" A brief narrow red light from the working end falls on the {c['target']}."
         if final:
             final["prompt"] = (
                 "Edit the real close-up in image 1 to the final hand position in image 2. "
                 f"{end} Preserve object shape, size, color, the actual surface, skin tone and camera. "
                 "No additional objects or hands, no text. Live action.")
+            final["prompt"] += " ".join(f" Keep the {n} {world['objects'][n]['color']}." for n in entries)
         # Isolated object photos condition FLUX. Asking H3 to place them again can duplicate them.
         take.update(cast=[],locked_camera=True,prompt=(
             f"One unbroken live-action {form.lower()} close-up. Match <Video 1> motion and timing. "

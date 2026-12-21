@@ -1,20 +1,31 @@
 """Bind the continuous room and performance to the measured audio clock for Blender."""
+import re
 from takefive.script import digest
 from steering.blocking import validate
 
 
-def stage_plan(plan,timing,events):
+def costume(person):
+    """Give the acting double the silhouette and colors in the approved cast card."""
     from steering.episode import color,skin_tone
+    desc = person["appearance"]
+    hair = next((s for s in re.split(r"[,.;]",desc.lower())
+                 if re.search(r"\b(hair|locks|waves|braids|curls|bob|bun|bald|shaved|ponytail)\b",s)),"")
+    long = bool(re.search(r"\b(long|shoulder.length|flowing|braids|ponytail)\b",hair))
+    return dict(description=desc,coat=color(person["wardrobe"],"777980"),production=True,
+                skin=skin_tone(desc),hair=color(hair,"422B24"),cap=None,bare_hands=True,
+                bob=long or "bob" in hair,long_hair=long,bun="bun" in hair,
+                shaved=bool(re.search(r"\b(bald|shaved)\b",hair)),
+                glasses=bool(re.search(r"\b(eyeglasses|glasses|spectacles)\b",desc,re.I)),
+                pants="385177",boots="302B2A")
+
+
+def stage_plan(plan,timing,events):
+    from steering.episode import color
     production = plan["production"]
     spec = production["set"]
     state = plan["state"]
     place = production["cast"]["place"]
-    cast = {}
-    for name in spec["initial"]:
-        p = state["people"][name]
-        cast[name] = dict(description=p["appearance"],coat=color(p["wardrobe"],"777980"),production=True,
-                          skin=skin_tone(p["appearance"]),hair="422B24",cap=None,bare_hands=True,
-                          pants="385177",boots="302B2A")
+    cast = {name:costume(state["people"][name]) for name in spec["initial"]}
     objects = spec["objects"]
     props = {k:dict(appearance=p["appearance"],shade=p["model"]["color"]) for k,p in objects.items()}
     sets = {place:dict(kind="interior",kit="production",description=state["places"][place]["appearance"])}

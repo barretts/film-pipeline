@@ -98,15 +98,31 @@ def camera_pose(shot,world,samples,t):
         high = Vector(tuple(max(p[k] for p in points) for k in range(3)))
         target = (low+high)*.5+Vector((0,0,.063))
         extent = (high-low).length
-        distance = max(.68,min(1.67,extent*1.48+.44))
+        distance = max(.68,min(1.83,extent*1.48+.44))
+        fixture = world["room"]["fixtures"].get(c["at"],{})
+        theta = fixture.get("yaw",0.)
+        tangent = Vector((cos(theta),sin(theta),0))
+        frontage = Vector((sin(theta),-cos(theta),0))
         if view=="overhead":
-            axis = Vector((.003,-.075,1))
+            # Rotate the portrait sensor with the counter, putting the working axis
+            # along the long edge. A global camera azimuth can hide a moving grip.
+            axis = frontage*.08+Vector((0,0,1))
         elif c["op"] in ("aim","touch","press"):
-            axis = Vector((-1,-.19,.66))
+            # Look along the worktop from the end next to the operating hand.
+            side = -1 if c["before"]["people"][name]["side"]=="behind" else 1
+            axis = side*tangent+frontage*.08+Vector((0,0,.84))
         else:
             a = actor["yaw"]
             axis = Vector((sin(a)*.88-cos(a)*.38,-cos(a)*.88-sin(a)*.38,.34))
-        return target+axis.normalized()*distance,target
+        # Fit the whole sweep to a portrait frame, including the tool and its receiver.
+        axis.normalize()
+        right = Vector((-axis.y,axis.x,0)).normalized()
+        up = axis.cross(right)
+        for point in points:
+            lateral = abs(right.dot(point-target))+.065
+            high = abs(up.dot(point-target))+.11
+            distance = max(distance,axis.dot(point-target)+cam["lens"]*max(lateral/9.,high/16.))
+        return target+axis*distance,target
     if view in ("wide","follow") and c["metres"]>.0:
         if c["op"] in ("enter","exit"):
             f = world["room"]["fixtures"][c["at"]]
@@ -137,8 +153,13 @@ def camera_pose(shot,world,samples,t):
         return target+across*3.53+Vector((0,0,.29)),target
     target = origin+Vector((0,0,.015 if view=="close" else -.05))
     if view=="shoulder":
-        pos = partner+front*.73+across*.64+Vector((0,0,.134))
-        return pos,target+across*.085
+        # Project the back shoulder just inside the portrait safe area. Match the
+        # angle to the actual lens and actor spacing instead of a fixed offset.
+        distance = (partner-origin).length
+        rim = .25+.73*10.125/cam["lens"]*.58
+        lateral = rim+(.73/max(.45,distance))*(rim-.045)
+        pos = partner+front*.73+across*lateral+Vector((0,0,.134))
+        return pos,target+across*.045
     d = 1.15 if view=="close" else 1.63
     pos = origin+(front*.76+across*.65).normalized()*d+Vector((0,0,.101))
     return pos,target+across*.038
