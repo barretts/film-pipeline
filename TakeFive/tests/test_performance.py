@@ -61,7 +61,7 @@ from pathlib import Path
 sys.path.insert(0,sys.argv[1])
 from review_sync import check_turns,speaking_sides
 rows=[]
-for middle in ([.12]*34,[.10]*17,[.095]*12+[np.nan]+[.09]*12,[-.2]*20):
+for middle in ([.12]*34,[.10]*17,[.095]*12+[np.nan]+[.09]*12,[-.2]*20,[.19]*28,[.25]*32):
     row={}
     check_turns(row,[-.45]*31+[-v for v in middle]+[-.45]*24,"left")
     rows.append(row)
@@ -80,13 +80,22 @@ print(json.dumps([rows,speaking_sides(Path(sys.argv[2]),fixed=True)]))
             dump(root/"blocking"/"timeline.json",dict(held=steady,moving=steady,front=dict(projection=[pose(4)]*3),
                 turn=dict(projection=[pose(41),pose(12),pose(41)])))
             out=subprocess.check_output([ROOT/"runtime/sync/python.exe","-I","-B","-c",code,ROOT/"generation",root])
-        (held,brief,incomplete,opposite),sides=json.loads(out)
+        (held,brief,incomplete,opposite,partial,offset),sides=json.loads(out)
         self.assertEqual(sides,{"held":"left"})
         self.assertEqual((held["direction_start"],held["direction_frames"]),(31,34))
         self.assertIn("lens",held["direction_warning"])
         self.assertIn("listener",opposite["direction_warning"])
-        for sample in brief,incomplete:
+        self.assertEqual(partial["direction_frames"],28)
+        for sample in brief,incomplete,offset:
             self.assertNotIn("direction_warning",sample)
+
+    def test_two_failed_eyelines_prefer_the_shorter_unintended_turn(self):
+        from inspect_take import rank
+        def graded(frames,retry=True):
+            return rank(dict(black=False,frozen=False,possible_cuts=[],
+                             dialogue=dict(direction_frames=frames,direction_retry=retry)))
+        self.assertLess(graded(22),graded(36))
+        self.assertFalse(any(graded(36,False)))
 
     def test_gaze_retry_preserves_the_guide_and_reports_one_finding(self):
         import make_film

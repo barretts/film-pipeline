@@ -65,4 +65,6 @@ def rank(assessment):
         camera = assessment["camera"]
         drift = max(abs(camera.get(k,1)-1) for k in ("min","max"))
     area = assessment.get("camera",{}).get("changed_area_p90",0) if "change in stationary insert" in issues else 0.
-    return (*defects(assessment),len(issues),int("speech timing" in issues),area,drift)
+    # A retry may shorten the turn toward the lens without eliminating it.
+    turn = assessment["dialogue"].get("direction_frames",0) if "screen direction" in issues else 0
+    return (*defects(assessment),len(issues),int("speech timing" in issues),area,drift,turn)

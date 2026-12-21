@@ -98,7 +98,10 @@ def check_turns(report,turns,side):
     # The same frontal pose can have a small bias from perspective or the face
     # model. Only use a wider tolerance when this very take starts clearly turned.
     opening=float(np.median(beginning)) if len(beginning)>=4 else 0.
-    limit=min(.15,.4*opening) if opening>.25 else .035
+    # In a three-quarter view the eyes can turn to the lens while the
+    # nose is still displaced. Look for a loss of half the original turn,
+    # capped so an extreme profile does not penalize a normal oblique pose.
+    limit=min(.23,.5*opening) if opening>.25 else .035
     length=longest=start=0
     for i,offset in enumerate(signed):
         length=length+1 if offset<limit else 0  # Missing faces break the run.

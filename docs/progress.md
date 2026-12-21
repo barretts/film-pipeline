@@ -11,7 +11,7 @@
 | Write and direct | [Pump Four](editable-production-results.md#prose-only) and [Something Borrowed](editable-production-results.md#new-locations-and-actions) went from prose to vertical video. Dialogue, prop handling and camera cuts are present. The [sketch version](../TakeFive/Watch/pump-four-store/01-preview.mp4) keeps the drink upright in her right hand. Check the door push, apparent size and backgrounds. |
 | Return to the same story | [Afterimage](editable-production-results.md#afterimage) has two connected shorts and a [63.54 s third movie](../TakeFive/Projects/afterimage/e03/cut-02/film.mp4) with 18 lines and two mid-line cuts. Episode 4 is in production. |
 | Change one shot | [Moving a payment camera](../TakeFive/Projects/terminal-alt/e01/cut-01/film.mp4) changed only shot 7. [Editing and recovery](editable-production-results.md#editing-and-recovery) covers voice, cuts, footage reuse and interrupted jobs. |
-| Verification | 366 tests passed. Local vision is advisory. Independent partner use and live paid direction still need separate evidence. |
+| Verification | 367 tests passed. Local vision is advisory. Independent partner use and live paid direction still need separate evidence. |
 
 [First-run guide](../TakeFive/STUDIO.md) · [Commands, films and costs](editable-production-results.md) · [Goal](editable-production-plan.md#objective) · [Acceptance checks](editable-production-checks.md)
 
@@ -161,6 +161,8 @@
 - **Preserve separate materials and match each hand to its owner.** A single global swatch made a two-color prop monochrome. Using the original design for the surface, with the mesh controlling shape and a single visible owner in each hand insert, recovered one brass key with a red tag in the three trial photos. [See both experiments](editable-production-results.md#new-locations-and-actions). All 12 transfer tests passed. The moving image needs a separate check.
 
 - **Physical props and reach.** A built envelope now has a paper body, two seams and a short-edge grip. The first test placed the far grip 82 cm from Theo’s shoulder. [The revised stage](../TakeFive/work/editable/paper-guide.jpg) passes contact checks at both sides of the counter. The earlier episode stays available. The 20 shots kept a side angle and 4.33°–40.60° of tilt at 60 samples. The same check passed at 111 positions in [episode 4](../TakeFive/output/series/afterimage/e04/cd646df612b1bb69/blocking/preview.mp4).
+
+- **Camera and performance checks.** Two saved Blender pairs kept every actor transform across the camera and cut edits. A 5,355-frame replay of fixed dialogue angles found one additional unintended turn. The selector now prefers the shorter sustained deviation if both takes miss an eyeline and other checks tie. [Results and limitations](editable-production-results.md#afterimage) include the second 63.83 s film and the [red-tagged key](../TakeFive/work/editable/curtain-tag-compare.jpg).
 
 </details>
 
