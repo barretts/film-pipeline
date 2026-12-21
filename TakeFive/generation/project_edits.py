@@ -331,23 +331,40 @@ def endpoint_warnings(project, source=None):
 
 
 def forecast(project, source):
-    rows = read_json(project/"changes.json")["shots"]
+    from takefive.reuse import checked_take
+    comparison = read_json(project/"changes.json")
+    rows = comparison["shots"]
     run = read_json(source/"run.json") if (source/"run.json").is_file() else {}
-    affected = [n for n,r in rows.items() if r["action"] not in ("reuse","keep","omit","edit only")]
     selected = read_json(source/"take-selection.json") if (source/"take-selection.json").is_file() else {}
-    times = {}
-    for name,index in selected.get("selected",{}).items():
-        n = selected["attempts"][name][index].get("seconds")
-        if n:
-            times[name] = n
+    times,unverified = {},[]
+    for name,row in rows.items():
+        if row["action"] in ("omit","keep"):
+            continue
+        old=comparison.get("previous_names",{}).get(name,name)
+        index=selected.get("selected",{}).get(old)
+        attempts=selected.get("attempts",{}).get(old,[])
+        take=attempts[index] if type(index) is int and 0<=index<len(attempts) else {}
+        if take.get("seconds"):
+            times[name]=take["seconds"]
+        if row["action"] in ("reuse","edit only"):
+            # A rehearsal can have identical inputs but no footage. A sample can
+            # cover just one shot. Never promise a prior take we cannot verify.
+            if not take.get("sha256") or not checked_take(selected,index,old,take["sha256"],source):
+                unverified.append(name)
+                row["action"]="check render cache"
+                row.setdefault("why",[]).append("no verified prior take")
+    affected = [n for n,r in rows.items() if r["action"] not in ("reuse","keep","omit","edit only")]
     count = len(rows)
     estimate = sum(times[n] for n in affected) if all(n in times for n in affected) else None
     warnings = endpoint_warnings(project,source)
     for warning in warnings:
         print("Check",warning["shot"],warning["issue"],flush=True)
-    details = dict(shots=rows,possible_motion=affected,prior_motion_seconds=estimate,photo_warnings=warnings,
+    details = dict(shots=rows,possible_motion=affected,unverified_motion=unverified,
+                   prior_motion_seconds=estimate,photo_warnings=warnings,
                    baseline=source.name,previous_render_seconds=run.get("seconds_to_render"))
     dump(project/"forecast.json",details)
+    if unverified:
+        print("No verified prior take for",", ".join(unverified)+". Matching cached clips can still be reused.",flush=True)
     print(f"Motion to check: {len(affected)} of {count} shots",flush=True)
     if estimate is not None:
         print(f"Previous motion for those shots took {estimate:.1f}s. Cached work may be faster.",flush=True)

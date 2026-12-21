@@ -120,8 +120,32 @@ class EditTests(unittest.TestCase):
     def test_forecast_separates_mix_and_motion(self):
         dump(self.rev/"changes.json",dict(shots={"shot001":{"action":"reuse"},
             "shot002":{"action":"edit only"},"shot003":{"action":"check render cache"}}))
+        # Both unchanged clips are actually available in the saved production.
+        (self.rev/"kept").mkdir()
+        takes={"selected":{},"attempts":{},"plans":["old"]}
+        for name in ("shot001","shot002"):
+            path=self.rev/"kept"/(name+".mp4")
+            path.write_bytes(name.encode())
+            takes["selected"][name]=0
+            takes["attempts"][name]=[dict(source="kept",sha256=checksum(path))]
+        dump(self.rev/"take-selection.json",takes)
         estimate = edits.forecast(self.rev,self.rev)
         self.assertEqual(estimate["possible_motion"],["shot003"])
+        self.assertIsNone(estimate["prior_motion_seconds"])
+        self.assertFalse(estimate["unverified_motion"])
+        path.write_bytes(b"stale")
+        self.assertEqual(edits.forecast(self.rev,self.rev)["unverified_motion"],["shot002"])
+
+    def test_rehearsal_does_not_promise_unchanged_clips_are_free(self):
+        (self.rev/"take-selection.json").unlink()
+        (self.rev/"run.json").unlink()
+        dump(self.rev/"changes.json",dict(shots={"shot001":{"action":"reuse","why":[]},
+             "shot002":{"action":"edit only","why":["post crop"]},"shot003":{"action":"keep"}}))
+        estimate=edits.forecast(self.rev,self.rev)
+        self.assertEqual(estimate["possible_motion"],["shot001","shot002"])
+        self.assertEqual(estimate["unverified_motion"],estimate["possible_motion"])
+        self.assertIn("no verified prior take",estimate["shots"]["shot002"]["why"])
+        self.assertEqual(read_json(self.rev/"changes.json")["shots"]["shot001"]["action"],"reuse")
         self.assertIsNone(estimate["prior_motion_seconds"])
 
     def test_locked_photo_jump_warns_without_replacing_either_import(self):

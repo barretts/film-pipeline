@@ -68,6 +68,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **G2, G3 · Visible hands.** In the [angled store film](../TakeFive/Projects/pump-four-store/e01/cut-04/film.mp4) the upright can changed hands on exit. The new moving camera checks the carrying side against furniture along the route. The free hand reaches the door at frame 566 instead of opening it from a distance. In Afterimage 2, [Mara's hand](../TakeFive/work/editable/after02-grip-rehearsal.jpg) now brings the envelope inside the lens. Only camera 1 changed. All 321 tests passed.
 
+- **G5 · Forecast checks.** Studio now verifies unchanged clips before claiming reuse and explains missing footage. The store rehearsal alone showed nine checks, the completed cut three changed recipes and the protected camera edit just shot 7. Confirmed a corrupted clip loses its reuse prediction. All 322 tests passed.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.
