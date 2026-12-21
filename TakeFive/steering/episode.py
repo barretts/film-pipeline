@@ -352,6 +352,9 @@ def render(project, stage, blend=None):
         if not changed:
             raise ValueError("Unexpected Blender preflight result")
         print("Correcting occluded angles before rendering",", ".join(changed),flush=True)
+        from takefive.allowance import retry
+        for name in changed:
+            retry("camera",name)
         dump(project/"blocking.json",stage)
         base,report = build(stage,cache,soundtrack=project/"mix.wav",preflight=True)
         if base is None:

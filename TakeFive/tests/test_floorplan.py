@@ -69,6 +69,29 @@ class FloorPlan(unittest.TestCase):
         self.assertEqual([q["nearest"] for q in result["labels"]],["a","b"])
         self.assertEqual(floorplan.at_distance([230,0],[0,0,90,0]),140)
 
+    def test_director_reserves_working_stations_before_adding_details(self):
+        class Reader:
+            def ask(self,unit,prompt,data,schema,check,tokens):
+                self.prompt=prompt
+                self.choice=data["options"]
+                mapping=dict(Arch="1",Case="2",Desk="3")
+                check(mapping)
+                return mapping
+        reader=Reader()
+        strokes={"1":dict(kind="gap",line=[250,25,340,25]),
+                 "2":dict(kind="edge",line=[10,190,210,191]),
+                 "3":dict(kind="edge",line=[530,350,620,490]),
+                 "4":dict(kind="point",line=[660,360,660,360])}
+        labels=[dict(text="entry",nearest="1",center=[302,40]),dict(text="books",nearest="2",center=[100,155]),
+                dict(text="librarian",nearest="4",center=[660,378])]
+        sketch=dict(survey=dict(strokes=strokes,labels=labels),notes="")
+        spec=dict(fixtures={k:dict(form=f) for k,f in (("Arch","portal"),("Case","shelf"),("Desk","desk"))})
+        assigned=floorplan.reserve(reader,sketch,spec)
+        self.assertIn("rough hand-drawn sketch",reader.prompt)
+        self.assertEqual(assigned["3"],("Desk","counter"))
+        self.assertNotIn("4",reader.choice["Desk"])
+        self.assertEqual(reader.choice["Case"],["2"])
+
     def test_binds_to_a_different_script_and_preserves_supplementary_geometry(self):
         class Company:
             def ask(self,unit,prompt,data,schema,check,tokens):

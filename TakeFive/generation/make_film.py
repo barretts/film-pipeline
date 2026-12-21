@@ -166,6 +166,8 @@ def _choose_takes(project,runtime,direction,seed,only,sharing):
         print("Automatic second takes after picture and dialogue checks:",", ".join(flagged),flush=True)
         alternate = deepcopy(direction)
         for name in flagged:
+            from takefive.allowance import retry
+            retry("motion",name)
             retry_shot(alternate["shots"][name],attempts[name][0]["inspection"],seed,name)
         altjob, altplan = h3.prepare(project,looks,alternate,jobs,machine)
         plans.append(altjob)

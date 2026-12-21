@@ -91,6 +91,11 @@ class LocalDirector:
     def ask(self,system,user,schema,seed,tokens,path):
         if path.is_file():
             return json.loads(path.read_text(encoding="utf8"))
+        from .allowance import job
+        with job("vision" if self.projector else "director",path.parent.name+"-"+path.stem,8):
+            return self._infer(system,user,schema,seed,tokens,path)
+
+    def _infer(self,system,user,schema,seed,tokens,path):
         if self.child is None:
             self.start()
         if self.child.poll() is not None:

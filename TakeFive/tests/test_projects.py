@@ -65,6 +65,15 @@ class Projects(unittest.TestCase):
         self.assertEqual(projects.revision(self.cut,update,"origin"),self.a)
         self.assertEqual(projects.revision(self.cut,update),self.b)
 
+    def test_overwrite_preserves_edits_made_while_directing(self):
+        old = self.read(self.cut)
+        before = projects.working_copy(self.cut)
+        (self.cut/"source.txt").write_text("Rewrite during a long render")
+        with self.assertRaisesRegex(ValueError,"changed during rendering"):
+            self.create(self.b,overwrite=(self.cut,old),guard=before)
+        self.assertEqual((self.cut/"source.txt").read_text(),"Rewrite during a long render")
+        self.assertEqual(self.read(self.cut),old)
+
     def test_fresh_sibling_preserves_manual_edits_and_episode(self):
         (self.cut/"stage.blend").write_bytes(b"my camera")
         before = {p.name:checksum(p) for p in self.cut.iterdir()}

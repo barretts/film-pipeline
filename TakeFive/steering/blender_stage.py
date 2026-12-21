@@ -216,6 +216,8 @@ def outputs(scene, destination, near, far, actor_count=0):
         tree.links.new(dot.outputs["Value"], light.inputs[0])
         emission = tree.nodes.new("ShaderNodeEmission")
         emission.inputs[0].default_value = mat.diffuse_color
+        if mat.get("changing_costume"):
+            tree.links.new(tree.nodes.new("ShaderNodeObjectInfo").outputs["Color"],emission.inputs[0])
         tree.links.new(light.outputs[0], emission.inputs[1])
         tree.links.new(emission.outputs[0], tree.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
     tree = bpy.data.node_groups.new("Clay and camera depth", "CompositorNodeTree")

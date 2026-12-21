@@ -322,7 +322,11 @@ def render_takes(job, plan, models, nodes, selected, *, activity=None,session=No
                 shot = plan["shots"][name]
                 print(f"Generating {name} with MiniMax H3, {shot['guide_frames']} frames", flush=True)
                 started = time.monotonic()
-                result = engine.run(shot["graph"], {shot["output"]: ("picture", name)})[("picture", name)]
+                from takefive.allowance import job as budgeted
+                width=plan["direction"].get("camera_width",360)
+                estimate=round((18+.95*shot["guide_frames"])*(width/360)**1.7)
+                with budgeted("motion",name,estimate):
+                    result = engine.run(shot["graph"], {shot["output"]: ("picture", name)})[("picture", name)]
                 seconds = round(time.monotonic()-started,2)
                 if activity is not None:
                     activity[name] = {"source":"generated","seconds":seconds}

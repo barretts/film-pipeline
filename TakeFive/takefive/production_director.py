@@ -49,7 +49,8 @@ class Producer:
         self.cloud = self.local = None
         if self.model=="local" and (all(p.is_file() for p in local_direction.installation()) or
                                   "TAKEFIVE_PRODUCTION_MODEL" in os.environ):
-            self.local = local_direction.LocalDirector(*local_direction.installation())
+            self.local = local_direction.LocalDirector(*local_direction.installation(),
+                            cpu=os.environ.get("TAKEFIVE_DIRECTION_DEVICE","").lower()=="cpu")
         if self.model not in ("local","compact"):
             if self.model not in REMOTE:
                 raise ValueError("Select local or one of the supported text directors")
@@ -86,6 +87,9 @@ class Producer:
         print(f"Directing {unit} with {self.backend}",flush=True)
         errors = []
         for attempt in range(2):
+            if attempt:
+                from .allowance import retry
+                retry("direction",unit)
             message = user
             if errors:
                 message += "\nCorrect the previous response. "+errors[-1][:400]+"\nUse the original material. Return a complete corrected object."

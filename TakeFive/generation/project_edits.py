@@ -3,25 +3,26 @@ from pathlib import Path
 import re
 import shutil
 
-from takefive import projects
+from takefive import projects,stage_edits
 from takefive.casting import cast, load_actor, read_json
 from takefive.finishing import checksum
 from takefive.script import ROOT, dump
-from takefive.story_audio import VOICES
+from takefive.story_audio import VOICES,CUES
 
 # User-facing changes attach to roles, original line IDs, and stable beats.
 FILES = {"recording":(".wav",".mp3"), "portrait":(".png",), "opening":(".png",),
-         "ending":(".png",), "sfx":(".wav",)}
-ROLE = ("cast","voice","portrait","wardrobe","wardrobe_from")
-LINE = ("recording","line","delivery")
+         "ending":(".png",), "sfx":(".wav",),"music":(".wav",".mp3"),"prop_photo":(".png",)}
+ROLE = ("cast","voice","portrait","wardrobe","wardrobe_from","appearance")
+LINE = ("recording","line","delivery","line_voice","pause","cut_before")
 BEAT = ("motion_prompt","photo_prompt","ending_prompt","opening","ending","retake","restage",
-        "lens","hold","sfx","sfx_time","crop","keep")
-TEXT = ("wardrobe","line","delivery","motion_prompt","photo_prompt","ending_prompt")
+        "lens","hold","sfx","sfx_time","crop","keep","sound",*stage_edits.SHOTS)
+OTHER = ("music","gain",*stage_edits.PROPS,*stage_edits.FIXTURES)
+FIELDS = (*ROLE,*LINE,*BEAT,*OTHER)
 
 
 def options(cli):
     group = cli.add_argument_group("Edits to a saved production")
-    for name in (*ROLE,*LINE,*BEAT):
+    for name in FIELDS:
         if name not in ("cast","voice","recording","retake","restage","keep"):
             group.add_argument("--"+name.replace("_","-"),action="append",default=[],metavar="NAME=VALUE")
     group.add_argument("--forget-edit",action="append",default=[],metavar="FIELD=NAME",
@@ -47,10 +48,20 @@ def _value(field, value, folder, library):
         raise ValueError("An edit needs a nonempty value up to 4000 characters")
     if field=="keep" and not re.fullmatch("[0-9a-f]{16}",value):
         raise ValueError("Choose a retained 16-character revision ID for this take")
-    if field=="voice" and value not in VOICES:
+    if field in ("voice","line_voice") and value not in VOICES:
         raise ValueError(f"Unknown voice {value}. Choose an installed voice.")
     if field=="cast":
         return load_actor(library,value)[0]
+    if field=="gain":
+        if not 0<=float(value)<=3:
+            raise ValueError("Use gain between 0 and 3")
+        return float(value)
+    if field=="pause":
+        if not 0<=float(value)<=8:
+            raise ValueError("Use 0 to 8 seconds for a pause before a line")
+        return float(value)
+    if field=="sound" and value not in CUES:
+        raise ValueError("Choose a cue from "+", ".join(CUES))
     if field in FILES:
         if ".png" in FILES[field]:
             from PIL import Image
@@ -79,11 +90,11 @@ def _value(field, value, folder, library):
         return float(value)
     if field=="delivery" and value not in ("early","tight","after_beat"):
         raise ValueError("Choose early, tight, or after_beat")
-    return value
+    return stage_edits.setting(field,value)
 
 
 def edit(folder,info,args,root=projects.PROJECTS):
-    raw = [(f,a) for f in (*ROLE,*LINE,*BEAT) if f!="keep" for a in getattr(args,f,[])]
+    raw = [(f,a) for f in FIELDS if f!="keep" for a in getattr(args,f,[])]
     for item in getattr(args,"keep",[]):
         name,_,version = item.partition("@")
         if not version:
@@ -110,6 +121,13 @@ def edit(folder,info,args,root=projects.PROJECTS):
             return lines[key]
         if field in BEAT and key in shots:
             return shots[key]
+        if field=="music" and key=="film" or field=="gain" and key in ("music","speech","effects"):
+            return key
+        production=plan.get("production",{})
+        if field in stage_edits.PROPS and key in production.get("set",{}).get("objects",{}):
+            return key
+        if field in stage_edits.FIXTURES and key in production.get("room",{}).get("fixtures",{}):
+            return key
         raise ValueError(f"Unknown {field} target {key}")
     for item in forget:
         field,_,key = item.partition("=")
@@ -135,6 +153,15 @@ def edit(folder,info,args,root=projects.PROJECTS):
             raise ValueError(f"{name} is kept. Clear its keep or new seed first.")
     if set(edits.get("portrait",{})) & set(edits.get("cast",{})):
         raise ValueError("Choose a library actor or a new portrait for a role. Clear the other edit first.")
+    if edits.get("cut_before"):
+        for i,s in enumerate(plan["shots"]):
+            for line in s["lines"]:
+                k=line["id"]
+                if k in edits["cut_before"]:
+                    tail=edits["cut_before"][k]
+                    if (i+1==len(plan["shots"]) or line!=s["lines"][-1] or
+                            not edits.get("line",{}).get(k,line["text"]).endswith(tail)):
+                        raise ValueError("Cut on the exact final words of a line followed by a listener angle")
     return projects.save_edits(folder,info,edits,root=root) if edits!=info["edits"] else info
 
 
@@ -148,6 +175,20 @@ def plan_for(args):
     for name in edits.get("cast",{}):
         voices.setdefault(name,state["people"][name]["voice"])
     sources = cast(plan,args.library,edits.get("cast",{}),voices,origin)
+    for name,text in edits.get("appearance",{}).items():
+        state["people"][name]["appearance"] = text
+        for key in list(sources):
+            if key.startswith(("look_"+tag(name)+"_","angle_"+tag(name)+"_")):
+                del sources[key]
+        if name not in edits.get("cast",{}):
+            sources.pop(state["people"][name]["portrait"],None)
+            state["people"][name].pop("actor",None)
+        state["people"][name].pop("views",None)
+    for name,key in edits.get("prop_photo",{}).items():
+        sources["prop_"+tag(name)]=projects.imported(args.work_folder,key)
+    for name in edits.get("prop_description",{}):
+        if name not in edits.get("prop_photo",{}):
+            sources.pop("prop_"+tag(name),None)
     for role,asset in edits.get("portrait",{}).items():
         person = state["people"][role]
         person.pop("actor",None)
@@ -177,8 +218,23 @@ def plan_for(args):
             shot["seconds"] = edits["hold"][key]
         if key in edits.get("sfx_time",{}):
             shot["sfx_time"] = edits["sfx_time"][key]
+        if key in edits.get("sound",{}):
+            cue=edits["sound"][key]
+            if shot.get("effects"):
+                shot["effects"][0]["cue"]=cue
+            elif shot.get("interval"):
+                shot["effects"]=[dict(event=shot["interval"],cue=cue)]
+            else:
+                shot["cue"]=cue
         for line in shot["lines"]:
             ident = line["id"]
+            if ident in edits.get("line_voice",{}):
+                line["voice"]=edits["line_voice"][ident]
+            if ident in edits.get("pause",{}):
+                line["pause"]=edits["pause"][ident]
+            if ident in edits.get("cut_before",{}):
+                line.update(delivery="across_cut",cut_before=edits["cut_before"][ident])
+                shot["seconds"]=.75
             if ident in edits.get("line",{}):
                 text = edits["line"][ident]
                 if line.get("cut_before") and not text.endswith(line["cut_before"]):
@@ -189,6 +245,7 @@ def plan_for(args):
                 if line.get("cut_before"):
                     raise ValueError("Keep the timed reaction cut for this line")
                 line["delivery"] = edits["delivery"][ident]
+    stage_edits.apply(plan,edits)
     plan["editable_inputs"] = edits
     for shot in plan["shots"]:
         if ("sfx_time" in shot and not shot.get("effects") and shot["cue"]=="none"
@@ -274,6 +331,10 @@ def render(folder,info,args):
             recordings.setdefault(item["id"],origin/"voices"/(item["id"]+".wav"))
     args.recording = [f"{k}={v}" for k,v in recordings.items()]
     args.sounds = {k:projects.imported(folder,v) for k,v in edits.get("sfx",{}).items()}
+    if "music" in edits:
+        args.sounds["music"]=projects.imported(folder,edits["music"]["film"])
+    if "gain" in edits:
+        args.sounds["gain"]=edits["gain"]
     if args.forecast:
         args.through = "guides"
     result = episodes.run((origin/"input.txt").read_text(encoding="utf8"),args)

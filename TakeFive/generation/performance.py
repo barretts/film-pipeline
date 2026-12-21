@@ -50,6 +50,8 @@ def restage(project,runtime,stills):
     for name,info in first.items():
         if not info["warning"] or name in kept or stills["shots"][name].get("import_sha256"):
             continue
+        from takefive.allowance import retry
+        retry("photo",name)
         original = stills["shots"][name]
         portrait = ("Tight chest-up portrait. One actor fills most of the image. Show the entire face "
                     "nearly front-on. Both eyes and unobstructed lips in focus. Hands below the chest. ")

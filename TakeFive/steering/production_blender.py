@@ -3,7 +3,7 @@ import json
 from math import atan2, cos, pi, sin
 
 import bpy
-from mathutils import Vector
+from mathutils import Quaternion,Vector
 from takefive import stage, acting
 from blender_stage import build_rig, apply_pose, outputs
 import physical_sets
@@ -51,9 +51,19 @@ def animate_actor(rig_data,name,value,shot,frame,t,phase,levels):
         down = acting.ease(phase,0,.26)*(1-acting.ease(phase,.8,1.))
     nod = (max(0.,sin(phase*pi*2-.7))*.4 if speak else 0.)+down*.8
     gesture = dict(nod=nod,lean=down*.22,talk=.19*sin(pi*phase) if speak else 0.)
+    choice = c.get("gesture") if acting_here else None
+    if choice=="nod":
+        gesture["nod"]=sin(pi*phase)**2
+    if choice=="glance down":
+        gesture["nod"]=1.38*acting.ease(phase,.09,.38)*(1-acting.ease(phase,.65,.96))
+    if choice=="still":
+        gesture={}
     apply_pose(rig,(*value["xy"],0),value["yaw"],value["distance"],value["gait"],
                gesture=gesture,seated=c["op"]=="sit" and acting_here)
-    if len(shot["actors"])==2 and not active and c["metres"]<.01:
+    if choice=="shake head":
+        head=rig.pose.bones["head"]
+        head.rotation_quaternion=Quaternion((0,1,0),.25*sin(phase*pi*4)*sin(phase*pi))@head.rotation_quaternion
+    if len(shot["actors"])==2 and not active and c["metres"]<.01 and choice!="still":
         other = next(n for n in shot["actors"] if n!=name)
         partner = c["before"]["people"][other]["xy"]
         dx,dy = (a-b for a,b in zip(partner,value["xy"]))
@@ -76,7 +86,8 @@ def animate_actor(rig_data,name,value,shot,frame,t,phase,levels):
             target.keyframe_insert(data_path="location",frame=frame,group="Grip target")
     speech.value = levels[shot["id"]][t] if speak and levels else 0.
     speech.keyframe_insert(data_path="value",frame=frame)
-    smile.value = (.71*sin(pi*phase) if acting_here and any(e["op"]=="react" for e in c["also"]) else 0.)
+    smile.value = (.71*sin(pi*phase) if choice=="smile" or acting_here and not choice
+                   and any(e["op"]=="react" for e in c["also"]) else 0.)
     smile.keyframe_insert(data_path="value",frame=frame)
 
 
@@ -175,12 +186,18 @@ def camera_for(shot,world,samples,scene,first,walls):
     camera["interval"] = shot["beat_id"]
     marker = scene.timeline_markers.new(shot["id"]+" / "+shot["set"],frame=first)
     marker.camera = camera
-    moving = shot["physical"]["metres"]>0 and cam["framing"] in ("follow","wide")
+    moving = cam["move"]!="still"
     bounds = world["room"]
     positions = []
     if moving:
         for i in range(len(samples)):
-            p,q = camera_pose(shot,world,samples,i)
+            p,q = camera_pose(shot,world,samples,i) if cam["move"]=="track" else (pos.copy(),target.copy())
+            phase = acting.ease(i/(len(samples)-1))
+            if cam["move"]=="push":
+                p = p.lerp(q,.13*phase)
+            elif cam["move"] in ("left","right"):
+                right=(q-p).cross(Vector((0,0,1))).normalized()
+                p += right*(.19*phase*(1 if cam["move"]=="right" else -1))
             positions.append(p)
             camera.location=p
             camera.rotation_euler=(q-p).to_track_quat('-Z','Y').to_euler()
@@ -200,6 +217,27 @@ def camera_for(shot,world,samples,scene,first,walls):
     return camera
 
 
+def costume_changes(plan,rigs):
+    for name,(rig,*_) in rigs.items():
+        colors = [s["costumes"][name] for s in plan["shots"]]
+        if len(set(colors))<2:
+            continue
+        garment = bpy.data.materials.new(name+" / Wardrobe")
+        garment["changing_costume"] = True
+        stage.MATERIALS[garment.name]=garment
+        pieces = [child for child in rig.children if child.name.split(" / ")[-1].startswith(
+                  ("upper_arm","Parka","Collar")) and child.material_slots]
+        for part in pieces:
+            part.material_slots[0].material=garment
+        for shot,color in zip(plan["shots"],colors):
+            garment.diffuse_color=stage.color(color)
+            for frame in (shot["start"],shot["start"]+shot["frames"]-1):
+                garment.keyframe_insert(data_path="diffuse_color",frame=frame)
+                for part in pieces:
+                    part.color=stage.color(color)
+                    part.keyframe_insert(data_path="color",frame=frame)
+
+
 def bake(plan,dest):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     stage.MESHES.clear()
@@ -216,6 +254,7 @@ def bake(plan,dest):
         if c["op"]=="aim" and tool and tool["form"]=="hand_tool" and tool["response"]=="scanner":
             rays[shot["id"]] = stage.cyl(shot["id"]+" • Read light",(0,0,0),.004,.2,"FF2114")
     rigs = {k:character(k,v) for k,v in plan["cast"].items()}
+    costume_changes(plan,rigs)
     for index,(rig,*_) in enumerate(rigs.values(),1):
         for child in rig.children:
             child.pass_index = index

@@ -317,10 +317,16 @@ def studio_options(args):
 
 def run(story,args):
     from takefive.director import acceleration
+    from takefive import allowance
     if getattr(args,"studio",False):
         args = studio_options(args)
-    with acceleration(getattr(args,"gpu_layers",0)):
-        return produce(story,args)
+    with acceleration(getattr(args,"gpu_layers",0)),allowance.enable(args,story):
+        try:
+            return produce(story,args)
+        finally:
+            project=getattr(args,"render_folder",None)
+            if project and not (project/"run.json").is_file():
+                allowance.snapshot(project)
 
 
 def photo_candidates(stage, explicit):
@@ -501,7 +507,8 @@ def produce(story, args):
                        [checksum(ROOT/"takefive"/file) for file in ("screenplay.py","casting.py","extension.py","voices.py","alignment.py",
                             "prop_library.py","placement.py","prop_tracks.py","prop_direction.py","prop_photos.py")])
     if saved:
-        signature = digest(signature,checksum(Path(project_edits.__file__)),checksum(saved/"director.json"))
+        signature = digest(signature,checksum(Path(project_edits.__file__)),checksum(saved/"director.json"),
+                           checksum(ROOT/"takefive/stage_edits.py"))
     if plan.get("production"):
         signature = digest(signature,[checksum(ROOT/file) for file in (
             "takefive/production_plan.py","takefive/choreography.py","takefive/workshop.py","steering/production_stage.py",
@@ -650,6 +657,9 @@ def produce(story, args):
 
         queue = WORK/"story-gpu"
         queue.mkdir(parents=True,exist_ok=True)
+        from takefive import allowance
+        watch = []
+        editable = bool(getattr(args,"editable",False) or saved)
         with exclusive(queue):
             with measure(project,"stills") as photos:
                 opening_frames.render(project,runtime)
@@ -661,7 +671,9 @@ def produce(story, args):
                 from takefive.dailies import write
                 print("Review",write(project),flush=True)
                 print("Check the opening faces for",", ".join(review),flush=True)
-                if args.through=="film" and (not args.sample or args.sample in review):
+                if args.through=="film" and editable:
+                    watch.extend(dict(shot=n,issue="Check the actor, wardrobe and visibility of the mouth") for n in review)
+                elif args.through=="film" and (not args.sample or args.sample in review):
                     raise ValueError("Use a closer single or --restage for "+", ".join(review))
             if args.through=="frames":
                 return project/"looks"
@@ -671,15 +683,30 @@ def produce(story, args):
             if flagged:
                 from takefive.dailies import write
                 print("Review",write(project),flush=True)
-                raise ValueError("Review the two saved takes and change --retake or --restage for "+", ".join(flagged))
+                if not editable:
+                    raise ValueError("Review the two saved takes and change --retake or --restage for "+", ".join(flagged))
+                watch.extend(dict(shot=n,issue="Check motion and visible speech in both retained takes") for n in flagged)
             with measure(project,"speech") as acting:
                 takes = performance.perform(project,takes,runtime,sync)
+            stages = [photos,motion,acting]
+            if plan.get("production"):
+                from visual_review import check_performance
+                with measure(project,"review") as critique:
+                    print("Comparing staged action to retained video locally.",flush=True)
+                    watch.extend(check_performance(project,takes))
+                stages.append(critique)
             reuse.selected(project)
-            costs = [stage["board_wh"] for stage in (photos,motion,acting)]
+            costs = [stage["board_wh"] for stage in stages]
             energy = round(sum(costs),3) if None not in costs else None
-            peak = max((stage["peak_mib"] or 0 for stage in (photos,motion,acting))) or None
+            peak = max((stage["peak_mib"] or 0 for stage in stages)) or None
         if args.sample:
             return sample(project,args.sample,takes[args.sample])
+        if watch:
+            for issue in watch:
+                issue["frame"]=timing["starts"][names.index(issue["shot"])]
+            dump(project/"review-flags.json",watch)
+            print("Draft for review. Check",", ".join(dict.fromkeys(i["shot"] for i in watch)),flush=True)
+        allowance.snapshot(project)
         if base:
             timing = prepend(base,project,previous)
         for name,row in framing.items():
@@ -706,6 +733,7 @@ def produce(story, args):
                 "performance_seconds":acting["seconds"],"lip_sync":"musetalk" if sync else "native",
                 "peak_board_mib":peak,
                 "shots":len(shot_hashes),"edit_sha256":shot_hashes,"edit":cut.relative_to(project).as_posix(),
+                "review_flags":watch,
                 "retakes":retakes,"restages":restages})
             os.replace(ready,movie)
             os.replace(temp/"run.json",receipt)

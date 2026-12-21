@@ -33,10 +33,13 @@ class LocalEngine:
             raise RuntimeError(f"Local ComfyUI HTTP {exc.code}: "+exc.read(5000).decode(errors="replace")) from exc
 
     def run(self, graph, outputs):
+        from takefive.allowance import checkpoint
+        checkpoint()
         ticket = self.api("/prompt", {"prompt":graph,"client_id":str(uuid.uuid4())})
         job = ticket["prompt_id"]
         print(f"Local ComfyUI job {job}",flush=True)
         while True:
+            checkpoint()
             history = self.api("/history/"+job).get(job)
             if history:
                 if history.get("status",{}).get("status_str")=="error":

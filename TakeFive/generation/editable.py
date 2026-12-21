@@ -18,11 +18,17 @@ def options(cli):
     start.add_argument("--project", type=Path, help="Open a saved production without running the director")
     g.add_argument("--run-director", choices=("new","overwrite"),help="Fresh direction in a sibling folder or replace this production")
     g.add_argument("--render-changes", action="store_true",help="Render from this project's saved decisions")
+    g.add_argument("--refresh",action="store_true",
+                   help="Rebuild with updated renderer code without asking the director to rewrite the scene")
     g.add_argument("--continue-from", type=Path, metavar="PROJECT",help="Choose a completed production as the preceding episode")
     g.add_argument("--floor-plan",type=Path,metavar="FILE",
                    help="Optional top-down sketch (PNG, JPEG, WebP or saved layout JSON) for prose")
     g.add_argument("--floor-note",default="",metavar="TEXT",help="Explain a symbol or an important relationship on the sketch")
     g.add_argument("--room-width",type=float,metavar="METRES",help="Approximate real width from left to right across the sketch")
+    g.add_argument("--gpu-minutes",type=float,default=240,metavar="MIN",
+                   help="Cumulative local inference allowance for this direction or change (default 240 minutes)")
+    g.add_argument("--max-corrections",type=int,default=48,metavar="COUNT",
+                   help="Total automatic corrections in addition to individual one-retry limits")
 
 
 def describe(folder):
@@ -65,8 +71,11 @@ def _prior(folder):
 def _launch(args,source,old=None):
     import episodes
     from episode_start import scripts
+    guard = None
     if old:
         folder,info = old
+        if args.run_director=="overwrite":
+            guard = projects.working_copy(folder)
         name,number = info["series"],info["episode"]
         previous = projects.revision(folder,info,"previous") if info.get("previous") else None
         if args.run_director=="overwrite" and source.resolve().is_relative_to(folder.resolve()) and source!=folder/"source.txt":
@@ -103,10 +112,13 @@ def _launch(args,source,old=None):
         args.speech_handles = ["all"]
     episodes.run(text,args)
     return projects.create(args.render_folder,series=name,episode=number,settings=settings,
-                           source_text=text,previous=previous,overwrite=old if args.run_director=="overwrite" else None)
+                           source_text=text,previous=previous,overwrite=old if args.run_director=="overwrite" else None,
+                           guard=guard)
 
 
 def start(args):
+    if args.refresh and not (args.render_changes and args.project):
+        raise ValueError("Use --refresh with --project and --render-changes")
     if args.floor_plan and not (args.editable or args.run_director):
         raise ValueError("Use --editable or a fresh director run to attach a new floor plan")
     if (args.floor_note or args.room_width is not None) and not (args.floor_plan or args.run_director):
@@ -135,7 +147,7 @@ def start(args):
             raise ValueError("Use saved project controls, edit stage.blend in the folder, or start a fresh director pass.")
         info = edit(folder,info,args)
         if args.render_changes or args.forecast or args.sample:
-            if not args.sample and not args.forecast and projects.up_to_date(folder,info,args.through):
+            if not args.sample and not args.forecast and not args.refresh and projects.up_to_date(folder,info,args.through):
                 print("Reused verified project. No direction or generation required.")
             else:
                 render(folder,info,args)

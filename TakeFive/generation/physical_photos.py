@@ -95,10 +95,15 @@ def dress(stage,stills,motion,projections):
         place = shot["set"]
         frames = projections[key]["projection"]
         actor = stage["cast"][c["actor"]]
+        clothes = shot.get("clothes",{}).get(c["actor"])
+        if clothes:
+            actor = dict(actor,description=actor["description"]+". Wearing "+clothes)
         if shot["camera"]["view"]!="insert":
             # The stand-in controls composition. Any entrance, window or shelf outside the frustum stays out.
             if shot["camera"].get("framing") in ("close","medium","shoulder") and c["metres"]<.1:
-                single(shot,frames[0],picture,actor,place,stage["cast"])
+                company = {k:dict(person,description=person["description"]+". Wearing "+shot.get("clothes",{}).get(k,""))
+                           for k,person in stage["cast"].items()}
+                single(shot,frames[0],picture,actor,place,company)
             else:
                 picture["prompt"] += (" Keep the pictured fixtures fixed to the room. Natural materials. "
                                       "Match the reference clothes exactly. "+background(frames[0],place))

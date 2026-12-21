@@ -153,6 +153,12 @@ def up_to_date(folder, info, through="film"):
     return True
 
 
+def working_copy(folder):
+    """Protect in-place writer and Blender changes while a fresh pass is rendering."""
+    return {name:checksum(folder/name) for name in ("source.txt","stage.blend","layout.json","stage.blend1")
+            if (folder/name).is_file() and not _redirect(folder/name)}
+
+
 def _check_replace(folder, previous):
     if _inspect(folder)!=previous:
         raise ValueError("The project changed during this operation. Reopen it and try again.")
@@ -196,7 +202,7 @@ def _new_path(parent, root):
 
 
 def create(source, *, series, episode, settings=None, previous=None, overwrite=None,
-           root=PROJECTS, source_text=None):
+           root=PROJECTS, source_text=None, guard=None):
     """Import a revision or publish a fresh direction. Never inherit an earlier edit."""
     source = Path(source).resolve()
     plan,render,receipt,phase = _revision_info(source)
@@ -239,6 +245,8 @@ def create(source, *, series, episode, settings=None, previous=None, overwrite=N
             film(ready,info)
         info["saved_key"] = edit_key(ready,info)
         dump(ready/INDEX,info)
+        if old and guard is not None and working_copy(target)!=guard:
+            raise ValueError("The script, layout or Blender file changed during rendering. Kept this folder intact.")
         _swap(target,ready,old)
         return target
 

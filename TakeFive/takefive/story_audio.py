@@ -182,7 +182,9 @@ def _schedule(shots,output,cache,seed,recordings,synthesize,align_words,sounds=N
             delay = .78 if line["delivery"]=="after_beat" else .32
             if not j and shot["cue"]=="knock" and line["delivery"]=="after_beat":
                 delay = KNOCKS[-1]+.16
-            if line["delivery"]=="tight":
+            if "pause" in line:
+                onset = max(first,end)+round(line["pause"]*RATE)
+            elif line["delivery"]=="tight":
                 onset = max(first+2*FRAME, end+3*FRAME if end else 0)
             else:
                 onset = max(first+round(delay*RATE),end+round((.25 if j==0 else delay)*RATE))
@@ -219,12 +221,14 @@ def _schedule(shots,output,cache,seed,recordings,synthesize,align_words,sounds=N
 
     rng = np.random.default_rng(seed)
     mix = np.convolve(rng.normal(0,.009,first),np.ones(24)/24,mode="same")
+    levels = (sounds or {}).get("gain",{})
     for event in events:
         signal = audio[event["id"]]
         if event["mode"]=="radio":
             low = np.convolve(signal,np.ones(6)/6,mode="same")
             signal = .5*np.tanh(3*(low-np.convolve(low,np.ones(92)/92,mode="same")))
-        add_audio(mix,signal,event["at_sample"])
+        add_audio(mix,signal,event["at_sample"],levels.get("speech",1.))
+    before_effects = mix.copy() if "effects" in levels else None
     effects = []
     for shot,start,length in zip(shots,starts,lengths,strict=True):
         custom = (sounds or {}).get(shot["id"])
@@ -252,6 +256,21 @@ def _schedule(shots,output,cache,seed,recordings,synthesize,align_words,sounds=N
                 practical(mix,dict(shot,cue=cue["cue"]),start*FRAME,length*FRAME,rng,offset)
             effects.append(dict(shot=shot["id"],cue=cue["cue"],event=cue.get("event"),
                                 at_sample=start*FRAME+offset if offset is not None else None))
+    if before_effects is not None:
+        mix = before_effects+(mix-before_effects)*levels["effects"]
+    if (sounds or {}).get("music"):
+        music = sounds["music"]
+        fmt = music.suffix.lower().lstrip(".")
+        audio_track = subprocess.run([binary("ffmpeg"),"-nostdin","-v","error","-xerror",
+            "-f",fmt,"-i",music,"-map","0:a:0","-t",str(first/RATE),"-ac","1","-ar",str(RATE),
+            "-f","s16le","pipe:1"],capture_output=True,timeout=100)
+        samples = np.frombuffer(audio_track.stdout,dtype="<i2").astype(float)/32768
+        if not len(samples) or audio_track.returncode:
+            raise ValueError("Unable to decode the music track. Supply WAV or MP3 audio.")
+        fade = min(len(samples)//2,round(.35*RATE))
+        if fade:
+            samples[-fade:] *= np.linspace(1.,0.,fade)
+        add_audio(mix,samples,0,levels.get("music",.16))
     dump(output/"effects.json",effects)
     for shot,start,length in zip(shots,starts,lengths,strict=True):
         guide = np.zeros(length*FRAME)

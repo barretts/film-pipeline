@@ -95,3 +95,81 @@ def check_cast(project,stills,faces,phase,model=None):
         if owned and model:
             model.close()
         dump(report,results)
+
+
+def frames_for(c,frames):
+    last = frames-1
+    hit = min(last-1,max(1,round(last*c["contact"])))
+    if c["op"] in ("say","react","look","gesture"):
+        hit = last//2
+    return sorted({0,hit,last//2,last})
+
+
+def strip(clip,target,frames):
+    """Show actual retained video frames in time order. Do not draw the answer on the image."""
+    import subprocess
+    from takefive.script import binary
+    test="+".join(f"eq(n\\,{i})" for i in frames)
+    vf=f"select={test},scale=192:-2,tile={len(frames)}x1:padding=3:color=black"
+    subprocess.run([binary("ffmpeg"),"-v","error","-nostdin","-y","-i",clip,"-vf",vf,
+                    "-frames:v","1","-q:v","2",target],check=True,timeout=75)
+
+
+def check_performance(project,takes,*,model=None):
+    """Compare the recorded action with its required evidence and leave a review trail for the editor."""
+    import subprocess
+    if not (project/"production.json").exists():
+        return []
+    report = project/"performance-review.json"
+    stage = read_json(project/"blocking.json")
+    rows,flags={},[]
+    review = {"shots":rows,"status":"unavailable","note":"Advisory observations. Review moving footage for acceptance."}
+    owned = model is None
+    try:
+        model = model or engine()
+        if model is None:
+            print("Local visual review unavailable. Check the picture and action by eye.",flush=True)
+            return [{"shot":next(iter(takes)),"issue":"Local visual comparison unavailable. Review the full draft."}]
+        review.update(model=model.model.name,status="partial")
+        evidence=project/"visual"
+        evidence.mkdir(exist_ok=True)
+        last = None
+        for shot in stage["shots"]:
+            name,c=shot["id"],shot["physical"]
+            if name not in takes:
+                continue
+            indices=frames_for(c,shot["frames"])
+            target=evidence/(name+".jpg")
+            strip(takes[name],target,indices)
+            current=[target]
+            prior=""
+            if last:
+                prior=("Image one is the previous shot for context. Image two is the current take. "
+                       "If comparable, mention a change in a visible person's clothing or important object. ")
+                current.insert(0,last)
+            last=target
+            focus=c["item"] if c["item"]!="none" else c["actor"]
+            question=(prior+"Each strip reads left to right. For the current take, briefly describe the first, "
+                      "middle and last visible states, and any continuity issue. State only visible observations. "
+                      "Then compare your observations to the director's intention: "+str(c["action"])+
+                      ". Focus on "+focus+". Choose mismatch only for a clearly contradicted action or missing "
+                      "required object, uncertain for an ambiguous or unseen detail. Do not assess sound.")
+            fields=schema(beginning=None,middle=None,end=None,continuity=None,comparison=MATCH)
+            row = observe(model,current,question,fields)
+            rows[name] = dict(**row,frames=indices,start=shot["start"],take=checksum(takes[name]),
+                              strip=target.relative_to(project).as_posix(),intention=c["action"])
+            if row["observed"]["comparison"]!="match":
+                flags.append(dict(shot=name,issue="Action "+row["observed"]["comparison"]+
+                                  ". "+row["observed"]["continuity"][:170]))
+            dump(report,review)
+        review["status"]="inspected"
+    except (RuntimeError,ValueError,KeyError,TimeoutError,OSError,subprocess.SubprocessError) as exc:
+        review.update(status="incomplete",error=str(exc)[:280])
+        flags.append(dict(shot=next((n for n in takes if n not in rows),next(iter(takes))),
+                          issue="Local action review unfinished. Inspect moving footage."))
+        print("Local action review incomplete.",str(exc)[:260],flush=True)
+    finally:
+        if owned and model:
+            model.close()
+        dump(report,review)
+    return flags

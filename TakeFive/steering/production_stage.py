@@ -44,6 +44,8 @@ def stage_plan(plan,timing,events):
                                 start_frame=0,end_frame=count-1)
         camera = dict(view=shot["camera"],lens=int(shot["direction"]["lens"]),framing=view,
                       focus=subject,move="track" if view=="follow" or view=="wide" and clip["metres"]>0 else "still")
+        if shot["direction"].get("move"):
+            camera["move"]=shot["direction"]["move"]
         if shot.get("coverage"):
             camera["coverage"] = shot["coverage"]
         if shot.get("partner"):
@@ -53,6 +55,7 @@ def stage_plan(plan,timing,events):
                           source_frames=count,source_actors=digest(actors),actors=actors,dialogue=dialogue,
                           props=shot["props"],placement="world",use_guide=True,physical=clip,
                           costumes={k:color(v,cast[k]["coat"]) for k,v in shot["costumes"].items()},
+                          clothes=shot["costumes"],
                           expected=list(dict.fromkeys([*shot["visible"],*([shot["partner"]] if shot.get("partner") else [])]))))
     stage = dict(version=1,title=plan["title"],width=216,height=384,fps=24,shots=shots,props=props,
                  cast=cast,sets=sets,world=dict(room=production["room"],objects=objects))

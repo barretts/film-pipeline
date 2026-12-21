@@ -164,15 +164,65 @@ def reconcile(survey,semantic):
     return result+annotations
 
 
+def reserve(producer,sketch,spec):
+    """Assign required stations before filling spare walls. Preserve the assignment in exported plans."""
+    from .production_director import record,choice
+    from .choreography import DISPLAYS,SURFACES
+    survey = sketch["survey"]
+    strokes = survey["strokes"]
+    labels = {n:[s["text"] for s in survey["labels"] if s["nearest"]==n] for n in strokes}
+    options,forms = {},{}
+    points = [s["center"] for s in survey["labels"] if strokes[s["nearest"]]["kind"]=="point"]
+    geometry = {}
+    for key,item in strokes.items():
+        x,y,u,v = item["line"]
+        span = round(dist((x,y),(u,v)))
+        geometry[key] = dict(item,label=labels[key],span=span)
+        if points and item["kind"]=="edge":
+            geometry[key]["distance_from_person_label"] = round(min(at_distance(p,item["line"]) for p in points))
+            geometry[key]["distance_from_person_mark"] = round(min(
+                at_distance(strokes[s["nearest"]]["line"][:2],item["line"]) for s in survey["labels"]
+                if strokes[s["nearest"]]["kind"]=="point"))
+    for name,entry in spec["fixtures"].items():
+        form = entry["form"]
+        target = ("counter" if form in SURFACES else "display" if form in DISPLAYS else
+                  "entrance" if form=="portal" else "mark" if form=="open" else form)
+        kinds = {"counter":("edge","outline"),"entrance":("gap",),"display":("edge","outline"),
+                 "mark":("point",),"window":("gap","edge"),"seat":("point","outline")}[target]
+        keys = [k for k,f in strokes.items() if f["kind"] in kinds]
+        if target=="entrance" and any(labels[k] for k in keys):
+            keys = [k for k in keys if labels[k]]
+        if target=="display" and any(labels[k] for k in keys):
+            keys = [k for k in keys if labels[k]]
+        if not keys:
+            raise ValueError(f"The measured drawing has no {target} for {name}. Check the gaps, labels and outlines.")
+        options[name]=keys
+        forms[name]=target
+    def check(mapping):
+        if len(set(mapping.values()))!=len(mapping):
+            raise ValueError("Choose a different physical line for each station")
+    prompt=SYSTEM+(
+        " Before dressing the set, assign each required station its best stroke number from the supplied options. "
+        "A service counter is the continuous edge IN FRONT of the person staffing it, not their dot. It can "
+        "be unlabelled and diagonal. Consider which side staff can stand on. An edge with merchandise labels "
+        "is more likely shelving. Prefer a long obvious matching display next to the entrance for a pickup. "
+        "Do not steal a labelled display to use as a desk. A door spans the opening between its sides.")
+    context=dict(required=spec["fixtures"],sketch=geometry,options=options,notes=sketch["notes"])
+    choices=producer.ask("match-floor-plan",prompt,context,record(**{k:choice(v) for k,v in options.items()}),check,300)
+    return {key:(name,forms[name]) for name,key in choices.items()}
+
+
 def interpret(producer,sketch,spec):
     """The same director that planned the action assigns meaning to the measured surfaces."""
     from .production_director import choice,record,TEXT
     rows = sketch["survey"]["strokes"]
+    allocated = reserve(producer,sketch,spec)
     fields = {}
     for index,row in rows.items():
         kinds = {"outline":["island","seat","counter"],"gap":["entrance","window"],
                  "point":["mark","sign"]}.get(row["kind"],["display","counter","wall","window"])
-        fields[index] = record(label=TEXT,type=choice([*kinds,"ignore"]),side=choice(SIDES))
+        choices = [allocated[index][1]] if index in allocated else [*kinds,"ignore"]
+        fields[index] = record(label=TEXT,type=choice(choices),side=choice(SIDES))
     prompt = SYSTEM+(
         " Choose the meaning of EACH measured stroke using the nearest text labels, coordinates and story. "
         "Do not invent entrances beyond those explicitly shown. Use ignore for redundant strokes, unlabeled "
@@ -184,7 +234,7 @@ def interpret(producer,sketch,spec):
         "label Unused. Side is up, down, left or right where the PUBLIC stands to use each fixture. "
         "Top fixtures face down, left ones face right, right ones face left, bottom ones face up. "
         "Keep the measured positions even if your earlier idea for the room differed.")
-    context = dict(sketch=sketch["survey"],note=sketch["notes"],required=spec["fixtures"],
+    context = dict(sketch=sketch["survey"],note=sketch["notes"],required=spec["fixtures"],reserved=allocated,
                    choices={k:v["properties"]["type"]["enum"] for k,v in fields.items()})
     def check(result):
         from .choreography import DISPLAYS,SURFACES
@@ -197,6 +247,8 @@ def interpret(producer,sketch,spec):
         if used.count("entrance")>max(1,forms.count("portal")):
             raise ValueError("Too many doors. Use the labelled visitor entrance and ignore unlabelled gaps.")
     semantic = producer.ask("read-floor-plan",prompt,context,record(**fields),check,2200)
+    for key,(station,_) in allocated.items():
+        semantic[key]["station"]=station
     features = reconcile(sketch["survey"],semantic)
     result = {k:v for k,v in sketch.items() if k!="survey"}
     result["features"] = features
@@ -363,6 +415,9 @@ def bind(producer,spec,plan):
         kinds = (("entrance",) if form=="portal" else ("counter",) if form in SURFACES else
                  ("display","island") if form in DISPLAYS else ("mark",) if form=="open" else (form,))
         options = [key for key,f in rows.items() if f["type"] in kinds]
+        pinned = [key for key in options if rows[key].get("station")==name]
+        if pinned:
+            options = pinned
         if not options:
             raise ValueError(f"Your plan needs a {' or '.join(kinds)} for {name}. See the interpreted layout.")
         if len(options)==1:
