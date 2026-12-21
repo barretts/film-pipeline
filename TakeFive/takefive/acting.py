@@ -1,0 +1,236 @@
+"""Sample all performers in one continuous world before putting a lens on the action."""
+from math import atan2, sin, cos, pi, dist
+from .choreography import DISPLAYS, SURFACES, along, local
+
+TAU = 2*pi
+
+
+def ease(t,a=0.,b=1.):
+    x = min(1.,max(0.,(t-a)/(b-a)))
+    return x*x*(3-2*x)
+
+
+def mix(a,b,p):
+    return [x+(y-x)*p for x,y in zip(a,b)]
+
+
+def turn(a,b,p):
+    return a+p*atan2(sin(b-a),cos(b-a))
+
+
+def offset(xy,yaw,x,y,z):
+    return [xy[0]+x*cos(yaw)-y*sin(yaw),xy[1]+x*sin(yaw)+y*cos(yaw),z]
+
+
+def standing(mark,fixtures):
+    f = fixtures[mark["station"]]
+    return f["yaw"]+(-pi/2 if mark["side"] in ("behind","outside") else 0 if mark["side"]=="beside" else pi/2)
+
+
+def body(world,c,name,t):
+    marks = world["room"]["fixtures"]
+    a = c["before"]["people"][name]
+    b = c["after"]["people"][name]
+    start,end = standing(a,marks),standing(b,marks)
+    walking = c["actor"]==name and c["metres"]>.001
+    if not walking:
+        return dict(xy=a["xy"],yaw=start,gait=0.,distance=0.)
+    # Ease just the first and last half stride to keep the foot speed credible.
+    stop = .69 if c.get("release") else .96
+    start_walk = .095 if c["op"]=="enter" else .067
+    at = min(1.,max(0.,(t-start_walk)/(stop-start_walk)))
+    p = at*at/.18 if at<.09 else (1-(1-at)**2/.18 if at>.91 else at-.045)
+    if at>.91:
+        p -= .09
+    p = min(1.,p/.91)
+    xy,_ = along(c["path"],p)
+    past = along(c["path"],p-.08)[0]
+    next_ = along(c["path"],p+.08)[0]
+    heading = atan2(next_[1]-past[1],next_[0]-past[0])
+    yaw = turn(start,heading,ease(t,0,.14))
+    yaw = turn(yaw,end,ease(t,stop-.12,stop+.045 if stop<.95 else 1))
+    gait = ease(at,0,.12)*(1-ease(at,.88,1))
+    return dict(xy=xy,yaw=yaw,gait=gait,distance=c["metres"]*p)
+
+
+def surface(f,obj):
+    """Position the base on the working side of a fixture, with instruments clear of the main target."""
+    shape = obj["model"]
+    h = shape["size"][2]
+    if f["form"] in DISPLAYS:
+        return local(f,0,-f["local_depth"]/2+min(.105,shape["size"][1]/2+.03),1.085)
+    if f["form"]=="portal":
+        return local(f,.23,-.08,2.05)
+    if f["form"]=="open":
+        return local(f)
+    top = f["size"][2]
+    x,y = -.036,-.075
+    if obj["use"]=="fixed" or obj["form"] in ("reader","screen"):
+        x,y = .148,-.163
+    elif obj["form"]=="hand_tool":
+        x,y = -.09,.15
+    return local(f,x,y,top)
+
+
+def grip_offset(spec,angle):
+    return offset((0,0),angle,*spec["model"]["anchors"]["grip"])
+
+
+def item_at(world,name,support,people):
+    obj = world["objects"][name]
+    if support not in people:
+        f = world["room"]["fixtures"][support]
+        return surface(f,obj),f["yaw"]+(pi if obj["form"]=="hand_tool" else 0.)
+    actor = people[support]
+    yaw = actor["yaw"]
+    z = 1.20+.018*sin(actor["distance"]*6.05)*actor["gait"]
+    angle = yaw-pi/2
+    if obj["form"]=="hand_tool":
+        pos = offset(actor["xy"],yaw,.208,-.305,1.128)
+    elif obj["form"] in ("flat_card","phone","key") or obj["use"]=="carried" and obj["form"] not in ("can","cylinder","bottle"):
+        # Personal belongings stay at the hip unless being used.
+        pos = offset(actor["xy"],yaw,.022,-.157,.957)
+    else:
+        pos = offset(actor["xy"],yaw,.298,-.232,z)
+    return [a-b for a,b in zip(pos,grip_offset(obj,angle))],angle
+
+
+def reach(sample,world,name,actor,power,side="R"):
+    item = sample["items"][name]
+    a = grip_offset(world["objects"][name],item["yaw"])
+    xyz = [x+y for x,y in zip(item["xyz"],a)]
+    hands = sample["people"][actor]["hands"]
+    if side not in hands or hands[side]["weight"]<power:
+        hands[side] = dict(point=xyz,weight=power,prop=name)
+
+
+def sample(world,c,t):
+    """Return the state of every moving element at a fractional instant in an interval."""
+    fixtures = world["room"]["fixtures"]
+    people = {name:dict(body(world,c,name,t),hands={}) for name in c["before"]["people"]}
+    actor = c["actor"]
+    op,subject,receiver = c["op"],c["item"],c["target"]
+    out = dict(people=people,items={},doors={},contact=c["contact"])
+    hit = c["contact"]
+    active = people[actor]
+    for name,prop in world["objects"].items():
+        old,new = c["before"]["holders"][name],c["after"]["holders"][name]
+        start,angle = item_at(world,name,old,people)
+        finish,end = item_at(world,name,new,people)
+        old_holder,new_holder = old in people,new in people
+        change = old!=new
+        progress = ease(t,hit,hit+.35) if new_holder else ease(t,hit-.215,hit)
+        if old_holder and new_holder and change:
+            progress = ease(t,hit-.25,hit+.25)
+        xyz = mix(start,finish,progress)
+        if change:
+            xyz[2] += .07*sin(pi*progress)
+        out["items"][name] = dict(xyz=xyz,yaw=turn(angle,end,progress),
+                                   holder=new if t>=hit else old,signal=False)
+    for cue in c.get("ready",[]):
+        # Draw a personal item before the insert, put it away after it, all on the same clock.
+        item = out["items"][cue["item"]]
+        target = out["items"][cue["target"]]
+        axis = people[cue["actor"]]["yaw"]
+        z = target["xyz"][2]+world["objects"][cue["target"]]["model"]["size"][2]
+        near = offset(target["xyz"],axis,-.154,.088,z+.165)
+        weight = ease(t,.62,.97) if cue["phase"]=="draw" else 1-ease(t,0,.23) if cue["phase"]=="stow" else 1.
+        item["xyz"] = mix(item["xyz"],near,weight)
+        item["yaw"] = turn(item["yaw"],axis-.32,weight)
+        if cue["phase"]!="use":
+            reach(out,world,cue["item"],cue["actor"],weight)
+    for name,value in out["items"].items():
+        prop = world["objects"][name]
+        old,new = c["before"]["holders"][name],c["after"]["holders"][name]
+        if name==subject and op in ("aim","touch","press") and receiver in out["items"]:
+            target = out["items"][receiver]
+            center = target["xyz"]
+            model = world["objects"][receiver]["model"]
+            point = offset(center,target["yaw"],*model["anchors"]["target"])
+            point[2] += center[2]
+            approach = ease(t,.085,hit-.03)*(1-ease(t,hit+.13,.94))
+            if op=="aim":
+                # The emitter faces local +Y. The object being read stays still.
+                point = offset(center,active["yaw"],-.20,0,model["size"][2]*.59)
+                point[2] = max(center[2]+.033,point[2]-prop["model"]["size"][2]*.61)
+            else:
+                point[2] += .008
+            value["xyz"] = mix(value["xyz"],point,approach)
+            value["xyz"][2] += .118*sin(pi*approach)
+            value["signal"] = hit-.045<=t<=hit+.14
+            target["signal"] = hit<=t<=hit+.32
+            reach(out,world,name,actor,1. if old==actor and (prop["form"]=="hand_tool" or op=="touch")
+                  else ease(t,0,.19)*(1-ease(t,.84,1.)))
+            continue
+        if old!=new:
+            if old in people:
+                reach(out,world,name,old,1-ease(t,hit+.015,min(1.,hit+.17)))
+            if new in people:
+                reach(out,world,name,new,ease(t,max(0.,hit-.34),hit-.03))
+        elif old in people and (prop["form"]=="hand_tool" or
+                (prop["form"] not in ("flat_card","phone","key") and prop["use"]!="carried")):
+            reach(out,world,name,old,1.)
+    if op in ("enter","exit"):
+        f = fixtures[c["at"]]
+        direction = -1 if op=="enter" else 1
+        span = .22 if op=="enter" else 1-hit
+        phase = ease(t,max(0.,hit-.04),hit+span*.42)
+        if op=="enter":
+            phase *= 1-ease(t,hit+.27,hit+.48)
+        angle = phase*direction*1.53
+        out["doors"][c["at"]] = angle
+        if hit-.06<=t<=hit+.17:
+            pivot = local(f,-.557,0.)
+            knob = offset(pivot,f["yaw"]+angle,.876,0,1.16)
+            active["hands"]["L"] = dict(point=knob,weight=ease(t,hit-.06,hit)*(1-ease(t,hit+.04,hit+.17)),prop=c["at"])
+    return out
+
+
+def prepare_contacts(world,shots):
+    for shot in shots:
+        shot["physical"]["ready"] = []
+    for i,shot in enumerate(shots):
+        c = shot["physical"]
+        if (c["op"]=="touch" and c["before"]["holders"].get(c["item"])==c["actor"]
+                and c["target"] in world["objects"]):
+            for j,phase in ((i-1,"draw"),(i,"use"),(i+1,"stow")):
+                if 0<=j<len(shots):
+                    shots[j]["physical"]["ready"].append(dict(item=c["item"],target=c["target"],actor=c["actor"],phase=phase))
+
+
+def check_contacts(world,shots):
+    """Contact evidence is derived from the stage mechanics before either camera or photo selection."""
+    evidence = []
+    previous = None
+    for shot in shots:
+        c = shot["physical"]
+        if previous:
+            for group,key in (("items","xyz"),("people","xy")):
+                now = sample(world,c,0.)[group]
+                for name,value in now.items():
+                    gap = dist(previous[group][name][key],value[key])
+                    if gap>.012:
+                        raise ValueError(f'{shot["id"]} breaks {name} continuity by {gap:.3f} m')
+        at = sample(world,c,c["contact"])
+        hands = at["people"][c["actor"]]["hands"]
+        row = dict(id=c["id"],shot=shot["id"],operation=c["op"],actor=c["actor"],
+                   frame=shot["start"]+round((shot["frames"]-1)*c["contact"]),hands=hands)
+        for side,hand in hands.items():
+            actor = at["people"][c["actor"]]
+            shoulder = offset(actor["xy"],actor["yaw"],0,.235 if side=="L" else -.235,1.43)
+            gap = dist(shoulder,hand["point"])
+            if gap>.79 and hand["prop"] in world["objects"] and hand["weight"]>.8:
+                raise ValueError(f'{shot["id"]} {c["actor"]} cannot reach {hand["prop"]} at {gap:.2f} m')
+        if c["op"] in ("aim","touch","press") and c["target"] in at["items"]:
+            item,target = (at["items"][c[k]] for k in ("item","target"))
+            row.update(target=c["target"],tool=c["item"],tool_xyz=item["xyz"],target_xyz=target["xyz"])
+            if c["op"]=="touch":
+                target_anchor = world["objects"][c["target"]]["model"]["anchors"]["target"]
+                point = offset(target["xyz"],target["yaw"],*target_anchor)
+                point[2] += target["xyz"][2]
+                row["clearance_m"] = round(dist(item["xyz"],point),4)
+                if row["clearance_m"]>.035:
+                    raise ValueError(f'{shot["id"]} contact misses the declared target')
+        evidence.append(row)
+        previous = sample(world,c,1.)
+    return evidence

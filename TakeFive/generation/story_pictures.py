@@ -259,6 +259,8 @@ def camera_layout(shot,frames,labels):
                 "Daylight window":"daylight window","Reverse paneling":"walnut paneling"}
     anchors = []
     for key,(left,right,_,_) in opening.get("walls",{}).items():
+        if shot.get("interval") and key not in features and right-left>.055:
+            features[key] = key
         if key in features and right-left>.02:
             where = "at the left edge" if right<.45 else "at the right edge" if left>.55 else "across the background"
             anchors.append(f"{features[key]} {where}")

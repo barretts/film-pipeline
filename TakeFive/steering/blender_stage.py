@@ -86,14 +86,24 @@ def build_rig(name, colors):
                 attach(stage.bar("Eyeglass frame",(.119,y+.036*math.cos(alpha),1.67+.029*math.sin(alpha)),
                                  (.119,y+.036*math.cos(beta),1.67+.029*math.sin(beta)),.005,colors["boots"]),"head")
     for side, sign in (("L", 1), ("R", -1)):
-        for bone, color, radius in (("thigh", "pants", .095), ("shin", "pants", .075),
-                                    ("upper_arm", "coat", .081), ("forearm", "coat", .066)):
+        limbs = (("thigh", "pants", .095), ("shin", "pants", .075),
+                 ("upper_arm", "coat", .081), ("forearm", "coat", .066))
+        if colors.get("production"):
+            limbs = (*limbs[:2],("upper_arm","coat",.065),("forearm","skin",.046))
+        for bone, color, radius in limbs:
             key = bone+"."+side
             a, b, _ = bones[key]
             attach(stage.bar(bone, a, b, radius, colors[color]), key)
             part(bone+" joint", a, (radius, radius, radius), color, key)
         if colors.get("bare_hands"):
-            part("Hand", (.010, sign*.235, .843), (.051, .047, .075), "skin", "forearm."+side)
+            if colors.get("production"):
+                hand = "forearm."+side
+                part("Hand", (.010,sign*.235,.844),(.036,.039,.047),"skin",hand)
+                for finger in range(4):
+                    part("Finger", (.015,sign*(.212+finger*.015),.807),(.010,.009,.029),"skin",hand)
+                part("Thumb", (.032,sign*.207,.831),(.012,.011,.034),"skin",hand)
+            else:
+                part("Hand", (.010, sign*.235, .843), (.051, .047, .075), "skin", "forearm."+side)
         else:
             part("Glove", (.010, sign*.235, .843), (.051, .047, .075), "boots", "forearm."+side)
         part("Boot", (.055, sign*.11, .012), (.151, .078, .073), "boots", "boot."+side)

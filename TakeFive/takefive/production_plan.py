@@ -107,7 +107,6 @@ def shot(index,c,d,cast,state,spec):
         result["coverage"] = "angled"
     if words or (not insert and c["metres"]<.1):
         result["direction"]["override"] = "free"
-        result["end_frame_note"] = "free"
     if words:
         result["speech_handles"] = True
     cues = []

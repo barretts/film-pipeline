@@ -36,6 +36,8 @@ def options(cli):
     group.add_argument("--director-model",choices=["local","deepseek/deepseek-v4-flash-0731","qwen/qwen3.8-flash"],
                        help="Use local Qwen, or a budgeted OpenRouter model for text direction")
     group.add_argument("--gpu-layers",type=int,default=0,help="Layers to offload in a GPU-enabled llama-completion build")
+    group.add_argument("--production-director",action="store_true",
+                       help="Plan the physical performance and layout from prose. Included in --editable.")
     group.add_argument("--scene-director",action="store_true",help="Plan acting, coverage and pacing from screenplay beats")
     group.add_argument("--follow-blender",action="store_true",
                        help="Use Blender cameras, projected eyelines and motion guides for all new shots")
@@ -163,6 +165,10 @@ def compile_script(story, args, previous, offset=0):
             for shot in plan["shots"]:
                 if not shot.get("camera_lock") and any(l["mode"]=="onscreen" for l in shot["lines"]):
                     shot["camera"] = "medium" if int(digest(shot["beat_id"])[:4],16)%3==1 else "close"
+    elif getattr(args,"production_director",False):
+        from takefive.production_plan import direct
+        story,prior = prose
+        plan = direct(story,args,prior,performers,voices)
     else:
         story,prior = prose
         context = None if not prior else {k:prior[k] for k in ("people","places","history","props")}
@@ -175,7 +181,8 @@ def compile_script(story, args, previous, offset=0):
             performers.setdefault(role,{})["voice"] = voice
         planned = draft(story,args.shots,args.seed,WORK/"story-plans",continuity=context or {},performers=performers)
         plan = from_draft(planned,prior,offset=offset)
-    reverse_views(plan,args.seed,WORK/"story-plans",use_planner=prose is not None)
+    if "production" not in plan:
+        reverse_views(plan,args.seed,WORK/"story-plans",use_planner=prose is not None)
     sources = cast(plan,args.library,assigned,voices,previous)
     assign_views(plan,sources,getattr(args,"turnaround",[]) or portraits,pairs(getattr(args,"actor_view",[])))
     if previous:
@@ -351,7 +358,7 @@ def produce(story, args):
     if getattr(args,"reuse_unchanged",False) and not args.reuse_direction:
         args.reuse_direction = current(folder)/"director.json"
     def planning_slot():
-        if not LAYERS.get():
+        if not LAYERS.get() and not getattr(args,"production_director",False):
             return nullcontext()
         queue = WORK/"story-gpu"
         queue.mkdir(parents=True,exist_ok=True)
@@ -391,6 +398,8 @@ def produce(story, args):
                 notes[name].setdefault("ending",shot["action"])
                 shot.pop("end_frame_note",None)
                 written_ends.add(name)
+    elif "production" in plan:
+        notes = {s["id"]:s["direction"] for s in plan["shots"]}
     elif getattr(args,"scene_director",False):
         from takefive.scene_director import direct
         if args.reuse_direction and args.director_model and args.director_model!="local":
@@ -428,7 +437,7 @@ def produce(story, args):
         blocking.apply_cuts(plan,edited)
     # Resolve physical state before validating reuse or starting audio and Blender.
     from takefive.prop_tracks import endpoints, stage_objects
-    if not saved:
+    if not saved and "production" not in plan:
         with planning_slot():
             stage_objects(plan,args)
         endpoints(plan,notes,written_ends)
@@ -491,6 +500,10 @@ def produce(story, args):
                             "prop_library.py","placement.py","prop_tracks.py","prop_direction.py","prop_photos.py")])
     if saved:
         signature = digest(signature,checksum(Path(project_edits.__file__)),checksum(saved/"director.json"))
+    if plan.get("production"):
+        signature = digest(signature,[checksum(ROOT/file) for file in (
+            "takefive/production_plan.py","takefive/choreography.py","takefive/workshop.py","steering/production_stage.py",
+            "steering/production_blender.py","steering/physical_sets.py","takefive/acting.py","generation/physical_photos.py")])
     key = digest("episode-v1",story,plan,args.seed,style,args.preview,signature,retakes,restages,guide_hashes,
                  blocking.version(),edited,checksum(args.blend) if args.blend else None,sorted(forced),
                  base[0]["sha256"] if base else None,
@@ -519,6 +532,8 @@ def produce(story, args):
         (project/"input.txt").write_text(story,encoding="utf-8")
         materialize(project,sources)
         dump(project/"director.json",plan)
+        if "production" in plan:
+            dump(project/"production.json",plan["production"])
         if "scene_direction" in plan:
             from takefive.scene_director import shot_list
             (project/"direction.md").write_text(shot_list(plan),encoding="utf8")
@@ -535,6 +550,9 @@ def produce(story, args):
         if pins:
             reuse.stage_kept(project,pins,timing,plan)
         stage = blocking.revise(blocking.stage_plan(plan,timing,events),edited)
+        if stage.get("world"):
+            from takefive.acting import check_contacts
+            dump(project/"contacts.json",check_contacts(stage["world"],stage["shots"]))
         if plan.get("quiet_guide"):
             stage["clay_mouth_flap"] = False
         for shot in stage["shots"]:
@@ -580,6 +598,9 @@ def produce(story, args):
             from takefive import prop_photos
             prop_photos.render(project,plan)
             match_blocking(project,stage,stills,notes,direction,equivalents,projections)
+            if stage.get("world"):
+                from physical_photos import dress
+                dress(stage,stills,direction,projections)
         episode_guides(project,direction,timing,guides,guide_hashes)
         if plan.get("follow_blender") and args.through!="plan":
             from story_pictures import follow_camera

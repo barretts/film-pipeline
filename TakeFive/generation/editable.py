@@ -86,6 +86,7 @@ def _launch(args,source,old=None):
     args.out = args.out or ROOT/"output"/"series"
     args.series,args.episode,args.previous_revision = tag(name),number,previous
     args.defer_publication = True
+    args.production_director = True
     args.seed = args.seed if args.seed is not None else (info["settings"]["seed"]+1 if old else 4100+number)
     if not 0<=args.seed<=2147483647:
         raise ValueError("Choose a seed between 0 and 2147483647")

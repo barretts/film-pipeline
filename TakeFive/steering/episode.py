@@ -40,6 +40,9 @@ def camera_move(words, walking):
 
 
 def stage_plan(plan, timing, events):
+    if plan.get("production"):
+        from steering.production_stage import stage_plan as perform
+        return perform(plan,timing,events)
     from steering.furniture import seat_mark
     state = plan["state"]
     cast,sets,shots = {},{},[]
@@ -322,7 +325,11 @@ def verify_framing(stage, timeline, allow_fallback):
             continue
         if not allow_fallback or cam.get("coverage")!="shoulder":
             raise ValueError(f"{shot['id']} {error}. Restage this shot before generation.")
-        del shot["actors"][cam["partner"]]
+        if shot.get("physical"):
+            cam["framing"] = "medium"
+            shot["expected"] = [cam["focus"]]
+        else:
+            del shot["actors"][cam["partner"]]
         cam["coverage"] = "angled"
         cam["fallback"] = error
         shot["source_actors"] = digest(shot["actors"])

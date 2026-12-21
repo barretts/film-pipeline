@@ -70,8 +70,9 @@ def audit(dest, plan):
         expected = set(shot["actors"])
         if visible-expected:
             raise ValueError(f"{shot['id']}: unexpected visible character IDs {visible-expected}")
-        if expected-visible:
-            report["warnings"].append(f"{shot['id']}: no visible pixels from {', '.join(sorted(expected-visible))}")
+        required = set(shot.get("expected",expected))
+        if required-visible:
+            report["warnings"].append(f"{shot['id']}: no visible pixels from {', '.join(sorted(required-visible))}")
         keyframes = {}
         for name,b in shot["actors"].items():
             for k in b["poses"]:
@@ -99,6 +100,9 @@ def build(plan, out, blend=None, *, soundtrack=None, preflight=False):
     version = subprocess.check_output([blender,"--version"],text=True).splitlines()[0]
     sources = [HERE/n for n in ("film.py","guide_bundle.py","sets.py","rooms.py","blender_film.py","blender_stage.py","prop_rig.py")]
     sources += [ROOT/"takefive"/n for n in ("stage.py","prop_library.py","placement.py")]
+    if plan.get("world"):
+        sources.extend([HERE/"production_blender.py",HERE/"physical_sets.py",ROOT/"takefive"/"acting.py",
+                        ROOT/"takefive"/"choreography.py",ROOT/"takefive"/"workshop.py"])
     levels = {}
     if soundtrack:
         from takefive.audio import read_wav

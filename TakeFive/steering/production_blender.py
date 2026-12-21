@@ -1,0 +1,242 @@
+"""Blender implementation of a staged performance. Each shot observes the same animated objects."""
+import json
+from math import atan2, cos, pi, sin
+
+import bpy
+from mathutils import Vector
+from takefive import stage, acting
+from blender_stage import build_rig, apply_pose, outputs
+import physical_sets
+
+
+def character(name,appearance):
+    rig = build_rig(name,appearance)
+    rig["performer"] = name
+    controls = {}
+    for side in ("L","R"):
+        target = stage.empty(name+" • Reach "+side)
+        target.empty_display_type = "SPHERE"
+        target.empty_display_size = .035
+        joint = rig.pose.bones["forearm."+side]
+        joint.ik_stretch = .42
+        rig.pose.bones["upper_arm."+side].ik_stretch = .42
+        ik = joint.constraints.new("IK")
+        ik.name = "Reach "+side
+        ik.target = target
+        ik.chain_count = 2
+        ik.use_tail = True
+        ik.use_stretch = True
+        controls[side] = target,ik
+    mouth = next(o for o in rig.children if o.name.startswith(name+" / Mouth"))
+    mouth.shape_key_add(name="Rest")
+    smile = mouth.shape_key_add(name="Smile")
+    for point in smile.data:
+        corner = (point.co.y/.024)**2
+        point.co.y *= 1.48
+        point.co.z += .017*corner-.003
+    speech = mouth.shape_key_add(name="Speech")
+    for point in speech.data:
+        point.co.z = 1.593+(point.co.z-1.601)*3.5
+    return rig,controls,speech,smile
+
+
+def animate_actor(rig_data,name,value,shot,frame,t,phase,levels):
+    rig,controls,speech,smile = rig_data
+    c = shot["physical"]
+    acting_here = c["actor"]==name
+    speak = acting_here and c["op"]=="say"
+    active = acting_here and c["op"] in ("take","place","aim","touch","press","give","carry")
+    down = 0.
+    if active:
+        down = acting.ease(phase,0,.26)*(1-acting.ease(phase,.8,1.))
+    nod = (max(0.,sin(phase*pi*2-.7))*.4 if speak else 0.)+down*.8
+    gesture = dict(nod=nod,lean=down*.22,talk=.19*sin(pi*phase) if speak else 0.)
+    apply_pose(rig,(*value["xy"],0),value["yaw"],value["distance"],value["gait"],
+               gesture=gesture,seated=c["op"]=="sit" and acting_here)
+    if len(shot["actors"])==2 and not active and c["metres"]<.01:
+        other = next(n for n in shot["actors"] if n!=name)
+        partner = c["before"]["people"][other]["xy"]
+        dx,dy = (a-b for a,b in zip(partner,value["xy"]))
+        move = acting.turn(value["yaw"],atan2(dy,dx),1)-value["yaw"]
+        if abs(move)<1.1:
+            rig.rotation_euler.z += move*.64*min(1.,sin(pi*phase)*4)
+    for attr in ("location","rotation_euler"):
+        rig.keyframe_insert(data_path=attr,frame=frame,group="Performance")
+    for pb in rig.pose.bones:
+        pb.keyframe_insert(data_path="rotation_quaternion",frame=frame,group=pb.name)
+    for side,(target,ik) in controls.items():
+        grip = value["hands"].get(side)
+        ik.influence = grip["weight"] if grip else 0.
+        ik.keyframe_insert(data_path="influence",frame=frame,group="Hand contacts")
+        if grip:
+            shoulder = Vector(acting.offset(value["xy"],value["yaw"],0,.235 if side=="L" else -.235,1.43))
+            point = Vector(grip["point"])
+            wrist = point+(shoulder-point).normalized()*.045
+            target.location = wrist
+            target.keyframe_insert(data_path="location",frame=frame,group="Grip target")
+    speech.value = levels[shot["id"]][t] if speak and levels else 0.
+    speech.keyframe_insert(data_path="value",frame=frame)
+    smile.value = (.71*sin(pi*phase) if acting_here and any(e["op"]=="react" for e in c["also"]) else 0.)
+    smile.keyframe_insert(data_path="value",frame=frame)
+
+
+def camera_pose(shot,world,samples,t):
+    """Choose an eye line on one side of the action axis. Lens changes affect the projection only."""
+    c = shot["physical"]
+    name = c["actor"]
+    cam = shot["camera"]
+    view = cam["framing"]
+    actor = samples[t]["people"][name]
+    origin = Vector((*actor["xy"],1.48))
+    if view in ("detail","overhead"):
+        # Frame the whole swept contact volume. Moving an actor to fit the insert would break continuity.
+        points = [Vector(samples[i]["items"][n]["xyz"]) for n in shot["props"]
+                  for i in (0,round(c["contact"]*(len(samples)-1)),len(samples)-1)]
+        if not points:
+            raise ValueError(shot["id"]+" has no object to photograph")
+        low = Vector(tuple(min(p[k] for p in points) for k in range(3)))
+        high = Vector(tuple(max(p[k] for p in points) for k in range(3)))
+        target = (low+high)*.5+Vector((0,0,.063))
+        extent = (high-low).length
+        distance = max(.68,min(1.67,extent*1.48+.44))
+        if view=="overhead":
+            axis = Vector((.003,-.075,1))
+        elif c["op"] in ("aim","touch","press"):
+            axis = Vector((-1,-.19,.66))
+        else:
+            a = actor["yaw"]
+            axis = Vector((sin(a)*.88-cos(a)*.38,-cos(a)*.88-sin(a)*.38,.34))
+        return target+axis.normalized()*distance,target
+    if view in ("wide","follow") and c["metres"]>.0:
+        if c["op"] in ("enter","exit"):
+            f = world["room"]["fixtures"][c["at"]]
+            normal = Vector((sin(f["yaw"]),-cos(f["yaw"]),0))
+            lateral = Vector((cos(f["yaw"]),sin(f["yaw"]),0))
+            axis = (normal-lateral*.31).normalized()
+            target = Vector((*actor["xy"],1.04))
+            # An approaching subject stays at a readable size in portrait.
+            return target+axis*3.05+Vector((0,0,.43)),target
+        delta = Vector((*c["path"][-1],0))-Vector((*c["path"][0],0))
+        side = Vector((delta.y,-delta.x,0)).normalized()
+        if side.x>0:
+            side = -side
+        target = Vector((*actor["xy"],1.14))
+        return target+side*2.38+delta.normalized()*.47+Vector((0,0,.27)),target
+    others = [v for k,v in samples[t]["people"].items() if k!=name]
+    forward = Vector((cos(actor["yaw"]),sin(actor["yaw"]),0))
+    partner = Vector((*others[0]["xy"],1.48)) if others else origin+forward*1.3
+    front = (partner-origin).normalized()
+    if (partner-origin).length<.35:
+        front = forward
+    across = Vector((-front.y,front.x,0.))
+    if across.x>.01 or abs(across.x)<.01 and across.y>0:
+        across=-across
+    if view in ("pair","wide"):
+        target = (origin+partner)/2 if others else origin.copy()
+        target.z=1.17
+        return target+across*3.53+Vector((0,0,.29)),target
+    target = origin+Vector((0,0,.015 if view=="close" else -.05))
+    if view=="shoulder":
+        pos = partner+front*.73+across*.64+Vector((0,0,.134))
+        return pos,target+across*.085
+    d = 1.15 if view=="close" else 1.63
+    pos = origin+(front*.76+across*.65).normalized()*d+Vector((0,0,.101))
+    return pos,target+across*.038
+
+
+def camera_for(shot,world,samples,scene,first,walls):
+    cam = shot["camera"]
+    pos,target = camera_pose(shot,world,samples,0)
+    camera = stage.camera(shot["id"]+" / "+cam["framing"],pos,target,cam["lens"])
+    camera["interval"] = shot["beat_id"]
+    marker = scene.timeline_markers.new(shot["id"]+" / "+shot["set"],frame=first)
+    marker.camera = camera
+    moving = shot["physical"]["metres"]>0 and cam["framing"] in ("follow","wide")
+    bounds = world["room"]
+    positions = []
+    if moving:
+        for i in range(len(samples)):
+            p,q = camera_pose(shot,world,samples,i)
+            positions.append(p)
+            camera.location=p
+            camera.rotation_euler=(q-p).to_track_quat('-Z','Y').to_euler()
+            for attr in ("location","rotation_euler"):
+                camera.keyframe_insert(data_path=attr,frame=first+i,group="Camera path")
+    else:
+        positions = [pos]
+    # A wall outside the view frustum may be between a wide camera and the set.
+    for wall,root in walls.items():
+        k = 0 if wall in ("left","right") else 1
+        wall_dist = (bounds["width"] if k==0 else bounds["depth"])/2
+        sign = 1 if wall in ("right","back") else -1
+        omit = any(sign*point[k]>=wall_dist-.14 for point in positions)
+        for child in root.children:
+            child.hide_render=omit
+            child.keyframe_insert(data_path="hide_render",frame=first)
+    return camera
+
+
+def bake(plan,dest):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    stage.MESHES.clear()
+    stage.MATERIALS.clear()
+    scene = bpy.context.scene
+    scene.render.resolution_x,scene.render.resolution_y = plan["width"],plan["height"]
+    scene.render.resolution_percentage,scene.render.fps = 100,plan["fps"]
+    world = plan["world"]
+    doors,props,signals,walls = physical_sets.build(world)
+    rays = {}
+    for shot in plan["shots"]:
+        c = shot["physical"]
+        tool = world["objects"].get(c["item"])
+        if c["op"]=="aim" and tool and tool["form"]=="hand_tool" and tool["response"]=="scanner":
+            rays[shot["id"]] = stage.cyl(shot["id"]+" • Read light",(0,0,0),.004,.2,"FF2114")
+    rigs = {k:character(k,v) for k,v in plan["cast"].items()}
+    for index,(rig,*_) in enumerate(rigs.values(),1):
+        for child in rig.children:
+            child.pass_index = index
+    levels = json.loads((dest/"levels.json").read_text()) if (dest/"levels.json").is_file() else {}
+    outputs(scene,dest,.3,7.,len(rigs))
+    first = 0
+    for shot in plan["shots"]:
+        c,n = shot["physical"],shot["frames"]
+        samples = [acting.sample(world,c,i/(n-1)) for i in range(n)]
+        camera = camera_for(shot,world,samples,scene,first,walls)
+        if first==0:
+            scene.camera = camera
+        contact = first+round(c["contact"]*(n-1))
+        scene.timeline_markers.new("Action / "+shot["beat_id"]+" / "+c["op"],frame=contact)
+        for t,state in enumerate(samples):
+            frame = first+t
+            for name,rig in rigs.items():
+                animate_actor(rig,name,state["people"][name],shot,frame,t,t/(n-1),levels)
+            for name,obj in props.items():
+                pose = state["items"][name]
+                obj.location = pose["xyz"]
+                obj.rotation_euler.z = pose["yaw"]
+                for attr in ("location","rotation_euler"):
+                    obj.keyframe_insert(data_path=attr,frame=frame,group="Possession and contact")
+                if name in signals:
+                    signals[name].hide_render = not pose["signal"]
+                    signals[name].keyframe_insert(data_path="hide_render",frame=frame)
+            for name,door in doors.items():
+                door.rotation_euler.z = state["doors"].get(name,0.)
+                door.keyframe_insert(data_path="rotation_euler",frame=frame)
+            for key,beam in rays.items():
+                enabled = key==shot["id"] and state["items"][c["item"]]["signal"]
+                beam.hide_render = not enabled
+                beam.keyframe_insert(data_path="hide_render",frame=frame)
+                if enabled:
+                    tool,target = (state["items"][c[k]] for k in ("item","target"))
+                    a = world["objects"][c["item"]]["model"]["anchors"]["target"]
+                    point = acting.offset(tool["xyz"],tool["yaw"],*a)
+                    point[2] += tool["xyz"][2]
+                    end = target["xyz"].copy()
+                    end[2] += world["objects"][c["target"]]["model"]["size"][2]*.6
+                    stage.between(beam,point,end,.005)
+                    for attr in ("location","rotation_quaternion","scale"):
+                        beam.keyframe_insert(data_path=attr,frame=frame)
+        first += n
+    scene.frame_start,scene.frame_end = 0,first-1
+    scene.frame_set(0)
+    return scene

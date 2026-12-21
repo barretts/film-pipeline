@@ -240,6 +240,9 @@ def make_camera(shot, room, actors, props):
 
 
 def bake(plan, dest):
+    if plan.get("world"):
+        from production_blender import bake as perform
+        return perform(plan,dest)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     # The factory reset also removes data blocks from an earlier episode in this process.
     stage.MESHES.clear()
@@ -452,6 +455,8 @@ def measure_composition(scene, camera, shot, first):
     prefix = shot["set"]+" / "
     landmarks = []
     for obj in scene.objects:
+        if obj.get("landmark") and shot.get("physical"):
+            landmarks.append((obj["landmark"],obj))
         if obj.name.startswith(prefix) and not obj.hide_render:
             label = obj.name[len(prefix):].split(".")[0]
             if label in {"Window","Night window","Daylight window","Reverse shelving","Reverse paneling",

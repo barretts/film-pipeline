@@ -1,0 +1,97 @@
+"""Physical positions are evaluated in metres, independently of images or camera descriptions."""
+from copy import deepcopy
+from math import dist
+import unittest
+
+from takefive import acting, choreography as movement, workshop
+
+
+def specimen():
+    cast = {"Iris":dict(station="Arch",side="outside"),"Ben":dict(station="Bench",side="behind")}
+    design = dict(initial=cast,size="medium",walls={"back":"painting","left":"clock","right":"large window"},
+                  fixtures={"Arch":dict(form="portal",area="near left"),
+                            "Case":dict(form="display",area="back"),"Bench":dict(form="worktop",area="near right")})
+    props = {}
+    for label,form,owner,use in (("Bottle","can","Case","handheld"),("Badge","flat_card","Iris","carried"),
+                             ("Meter","hand_tool","Ben","handheld"),("Pad","reader","Bench","fixed")):
+        model = workshop.blueprint(dict(form=form,color="green"))
+        props[label] = dict(form=form,model=model,use=use,start=owner)
+    design["objects"] = props
+    steps = []
+    def event(actor,op,at,item="none",target="none"):
+        steps.append(dict(id=str(len(steps)),actor=actor,op=op,at=at,item=item,target=target,cue="none",action=op))
+    event("Iris","enter","Arch")
+    event("Iris","take","Case","Bottle")
+    event("Iris","carry","Bench","Bottle")
+    event("Ben","aim","Bench","Meter","Bottle")
+    event("Iris","say","none")
+    event("Iris","touch","Bench","Badge","Pad")
+    event("Iris","take","Bench","Bottle")
+    event("Iris","exit","Arch")
+    room,clips = movement.block(design,steps)
+    shots = [dict(id="shot"+str(i),frames=50,start=i*50,physical=c,camera=dict(lens=42)) for i,c in enumerate(clips)]
+    world = dict(room=room,objects=props)
+    acting.prepare_contacts(world,shots)
+    return world,shots
+
+
+class ActionTest(unittest.TestCase):
+    def test_continuity_between_sweeps(self):
+        world,shots = specimen()
+        contacts = acting.check_contacts(world,shots)
+        self.assertAlmostEqual(contacts[5]["clearance_m"],.008)
+        self.assertEqual(contacts[5]["frame"],276)
+        self.assertEqual(contacts[5]["actor"],"Iris")
+        self.assertEqual(shots[-1]["physical"]["after"]["holders"]["Bottle"],"Iris")
+        for a,b in zip(shots,shots[1:]):
+            tail = acting.sample(world,a["physical"],1)
+            head = acting.sample(world,b["physical"],0)
+            for name in tail["items"]:
+                self.assertLess(dist(tail["items"][name]["xyz"],head["items"][name]["xyz"]),1e-4)
+
+    def test_lens_and_framing_do_not_move_the_subjects(self):
+        world,shots = specimen()
+        before = acting.check_contacts(world,shots)
+        for shot in shots:
+            shot["camera"] = dict(lens=70,framing="overhead")
+        self.assertEqual(acting.check_contacts(world,shots),before)
+
+    def test_missing_or_displaced_placement_fails(self):
+        world,shots = specimen()
+        world["room"]["fixtures"]["Bench"]["xy"][0] += 1.25
+        with self.assertRaisesRegex(ValueError,"cannot reach"):
+            acting.check_contacts(world,shots)
+        world,shots = specimen()
+        shots[6]["physical"]["after"]["holders"]["Bottle"]="Case"
+        with self.assertRaisesRegex(ValueError,"continuity"):
+            acting.check_contacts(world,shots)
+
+    def test_only_hand_and_instrument_move_during_measurement(self):
+        world,shots = specimen()
+        c = shots[3]["physical"]
+        beginning = acting.sample(world,c,0)
+        middle = acting.sample(world,c,c["contact"])
+        self.assertEqual(beginning["items"]["Bottle"]["xyz"],middle["items"]["Bottle"]["xyz"])
+        self.assertNotEqual(beginning["items"]["Meter"]["xyz"],middle["items"]["Meter"]["xyz"])
+        self.assertEqual(middle["people"]["Ben"]["hands"]["R"]["prop"],"Meter")
+        self.assertEqual(middle["people"]["Iris"]["hands"],{})
+
+    def test_contact_returns_personal_item_to_actor(self):
+        world,shots = specimen()
+        c = shots[5]["physical"]
+        saved = deepcopy(c)
+        for f in (0,.5,1):
+            state = acting.sample(world,c,f)
+            self.assertEqual(state["items"]["Badge"]["holder"],"Iris")
+            self.assertEqual(state["people"]["Iris"]["hands"]["R"]["prop"],"Badge")
+        self.assertEqual(c,saved)
+
+    def test_cue_frame_is_held_in_both_directions(self):
+        world,shots = specimen()
+        for shot in (shots[0],shots[-1]):
+            c = shot["physical"]
+            door = c["at"]
+            at_rest = acting.sample(world,c,0.)["doors"][door]
+            open_angle = acting.sample(world,c,c["contact"]+.12)["doors"][door]
+            self.assertEqual(at_rest,0.)
+            self.assertGreater(abs(open_angle),1.)

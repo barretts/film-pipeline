@@ -54,6 +54,8 @@ def framing_error(shot, samples):
             continue
         people = sample["people"]
         for name,body in people.items():
+            if shot.get("physical") and name!=camera["focus"]:
+                continue
             if camera["coverage"]=="shoulder" and name==camera["partner"]:
                 continue
             x,y,z = body["face"]
