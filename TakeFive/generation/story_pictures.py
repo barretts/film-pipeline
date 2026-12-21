@@ -322,6 +322,21 @@ def returns_to_opening(shot,frames):
     return True
 
 
+def pickup_pause(shot):
+    """Let a stationary actor wait until the planned reach before taking a prop."""
+    from takefive.acting import reach_start
+    clip=shot.get("physical",{})
+    if (clip.get("op")!="take" or clip.get("regrip") or clip.get("metres")!=0 or
+            clip.get("gesture") or clip.get("also") or shot.get("dialogue") or clip.get("spoken")
+            or clip.get("contact",0)<=.5):
+        return 0
+    item=clip["item"]
+    if (clip["before"]["holders"][item]!=clip["at"] or
+            clip["after"]["holders"][item]!=clip["actor"]):
+        return 0
+    return round(reach_start(clip["contact"])*(shot["frames"]-1))
+
+
 def follow_camera(shot,frames,take,*,allow_anchor=True):
     """Lock the camera separately from the performance, including the speech retry."""
     cam = shot["camera"]
@@ -338,6 +353,13 @@ def follow_camera(shot,frames,take,*,allow_anchor=True):
         # No intermediate photo while an actor is speaking or gesturing.
         last = take.get("head",0)+shot["frames"]+take.get("tail",0)-1
         take["photo_frames"] = [0,last]
+    elif (allow_anchor and not moving and "end_frame" in take and take.get("photo_frames")==[0]
+          and not take.get("head") and not take.get("hold_opening")):
+        # One rest pose before the reach. Repeating it after the hand starts
+        # moving can pull the actor back to the shelf.
+        pause=pickup_pause(shot)
+        if 8<=pause<take["end_frame"]-8:
+            take["photo_frames"]=[0,pause]
     for field in ("prompt","speech_retry"):
         if field in take:
             take[field] = note+"\n"+take[field]

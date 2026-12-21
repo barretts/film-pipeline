@@ -157,6 +157,11 @@ def gaze_at_prop(clip,objects):
                     return beat[field]
 
 
+def reach_start(contact):
+    """Fraction of the action when a receiving hand starts to extend."""
+    return max(0.,contact-.34)
+
+
 def sample(world,c,t):
     """Return the state of every moving element at a fractional instant in an interval."""
     fixtures = world["room"]["fixtures"]
@@ -247,7 +252,7 @@ def sample(world,c,t):
             if old in people:
                 reach(out,world,name,old,1-ease(t,hit+.015,min(1.,hit+.17)),hand)
             if new in people:
-                reach(out,world,name,new,ease(t,max(0.,hit-.34),hit-.03),hand)
+                reach(out,world,name,new,ease(t,reach_start(hit),hit-.03),hand)
         elif old in people and (name in c.get("in_hand",()) or prop["form"]=="hand_tool" or
                 (prop["form"] not in ("flat_card","phone","key") and prop["use"]!="carried")):
             reach(out,world,name,old,1.)

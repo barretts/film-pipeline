@@ -357,6 +357,13 @@ def planning_uses_gpu(args,layers):
             os.environ.get("TAKEFIVE_VISION") not in ("cpu","no","off","0"))
 
 
+def same_anchored_guide(previous,take):
+    """A manual Blender edit owns the pose unless this exact clip already used anchors."""
+    source=take.get("guide",{}).get("source")
+    return bool(source and source==previous.get("guide",{}).get("source") and
+                len(previous.get("photo_frames",()))>1)
+
+
 def produce(story, args):
     from contextlib import nullcontext
     from takefive.director import LAYERS
@@ -641,7 +648,10 @@ def produce(story, args):
                 frames = projections.get(name,{}).get("projection",[])
                 if not take.get("guide") or len(frames)!=3 or take.get("model")=="fl2va":
                     raise ValueError(f"{name} needs its Blender camera and motion guide before rendering")
-                follow_camera(shot,frames,take,allow_anchor=name not in written_ends and bool(saved or not args.blend and not edited))
+                automatic=not args.blend and (saved or not edited)
+                if args.blend and saved:
+                    automatic=same_anchored_guide(original.get(name,{}),take)
+                follow_camera(shot,frames,take,allow_anchor=name not in written_ends and bool(automatic))
         for name in args.refmod:
             role = plan["shots"][names.index(name)]["visible"][0]
             portrait = plan["state"]["people"][role]["portrait"]

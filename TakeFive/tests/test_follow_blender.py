@@ -103,12 +103,44 @@ class BlenderCameraTests(unittest.TestCase):
         self.assertIn("Locked tripod",take["prompt"])
         self.assertEqual(take["guide"]["source"],"guide")
 
+    def test_hand_edited_guides_do_not_inherit_automatic_holds_from_a_different_motion(self):
+        prior=dict(guide=dict(source="original"),photo_frames=[0,14])
+        take=dict(guide=dict(source="revised"))
+        self.assertFalse(episodes.same_anchored_guide(prior,take))
+        self.assertFalse(episodes.same_anchored_guide({},take))
+        self.assertFalse(episodes.same_anchored_guide(dict(take,photo_frames=[0]),take))
+        self.assertTrue(episodes.same_anchored_guide(prior,dict(guide=dict(source="original"))))
+
     def test_moving_camera_is_never_called_a_tripod(self):
         for move,positions in [("track",[0,0,0]),("still",[0,.2,0])]:
             take = dict(prompt="walk")
             follow_camera({"camera":{"move":move}},[{"camera":[x]} for x in positions],take)
             self.assertFalse(take["locked_camera"])
             self.assertNotIn("tripod",take["prompt"])
+
+    def test_only_a_delayed_stationary_pickup_holds_the_start_until_the_reach(self):
+        camera=dict(move="still",view="insert")
+        clip=dict(op="take",item="bag",actor="Pat",at="chair",metres=0,contact=.61,
+                  before=dict(holders={"bag":"chair"}),after=dict(holders={"bag":"Pat"}))
+
+        def poses(*,allow=True,move="still",ends=True,anchors=None,line=False,**extra):
+            take=dict(prompt="reach",photo_frames=anchors or [0])
+            if ends:
+                take["end_frame"]=52
+            shot=dict(camera=dict(camera,move=move),frames=53,physical=dict(clip,**extra),
+                      dialogue=["Line"] if line else [])
+            follow_camera(shot,[{"camera":[0]}]*3,take,allow_anchor=allow)
+            return take["photo_frames"]
+
+        self.assertEqual(poses(),[0,14])
+        for reason in (dict(contact=.43),dict(metres=.25),dict(move="track"),
+                       dict(regrip=True),dict(op="place"),dict(gesture="nod"),
+                       dict(also=[{"op":"look"}]),dict(allow=False),dict(ends=False),
+                       dict(line=True),dict(before=dict(holders={"bag":"Rae"})),
+                       dict(after=dict(holders={"bag":"chair"}))):
+            with self.subTest(**reason):
+                self.assertEqual(poses(**reason),[0])
+        self.assertEqual(poses(anchors=[0,11]),[0,11])
 
     def test_matching_stationary_ends_anchor_beyond_speech_but_inside_model_grid(self):
         actor = {"action":"talk","from":"carry","to":"carry","poses":[{"pose":"talk"}]}
