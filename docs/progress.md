@@ -120,6 +120,8 @@
 
 - **Prop finish.** In Last Stop, “slim silver aluminum cylinder with teal branding” became “keep the can teal” on the last photo of the scan. Preserve the full material and accent description in the closing picture and during dialogue. The regression failed before this change. 341 tests pass. [Original scan](../TakeFive/work/editable/p2-view-scan.jpg) and [approved tap](../TakeFive/work/editable/p2-view-tap.jpg).
 
+- **Check the exact gesture.** Blender now traces rays at the action marker as well as start, middle and end. It recognizes renamed parts of a fixture. A one-frame sign over the drink triggered a camera change with 0 m prop drift. Moving the payment machine out of reach instead produced a staging error. Rechecked 24 real inserts across ten stages. 342 tests passed.
+
 </details>
 
 ## December 20, 2026 · Editable production plan

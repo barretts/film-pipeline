@@ -482,6 +482,24 @@ def visible_props(scene,camera,shot,project):
     return items
 
 
+def insert_obstructions(scene,camera,objects,people):
+    """Trace camera rays to the staged props at the current animation frame."""
+    from rooms import blocks_insert
+    graph=bpy.context.evaluated_depsgraph_get()
+    eye=camera.matrix_world.translation.copy()
+    hidden={}
+    for ob in scene.objects:
+        key=ob.get("story_prop")
+        if key not in objects:
+            continue
+        aim=ob.matrix_world.translation+Vector((0,0,.02))
+        ray=aim-eye
+        hit,_,_,_,front,_=scene.ray_cast(graph,eye,ray.normalized(),distance=ray.length)
+        if hit and blocks_insert(front,people):
+            hidden[key]=front.name
+    return hidden
+
+
 def measure_composition(scene, camera, shot, first):
     """Project actual animated rig points, including the listener and moving props."""
     samples = []
@@ -554,22 +572,14 @@ def measure_composition(scene, camera, shot, first):
                 top=project(root.matrix_world@Vector((0,0,root["story_size"][2])))
                 frame["prop_heights"][key]=round(abs(top[1]-base[1]),4)
         if shot.get("physical") and shot["camera"]["view"]=="insert":
-            # An on-screen projection may still be hidden behind an actor's head or a fixture.
-            frame["obstructions"] = {}
-            graph = bpy.context.evaluated_depsgraph_get()
-            eye = camera.matrix_world.translation.copy()
-            for ob in scene.objects:
-                key = ob.get("story_prop")
-                if key not in objects:
-                    continue
-                aim = ob.matrix_world.translation+Vector((0,0,.02))
-                ray = aim-eye
-                hit,_,_,_,front,_ = scene.ray_cast(graph,eye,ray.normalized(),distance=ray.length)
-                if hit and front and not front.hide_render and (
-                        front.name.startswith(("Shelf","Rack back","Rack end","Top panel","Fascia","Divider")) or
-                        (front.name.startswith(tuple(k+" / " for k in people)) and
-                         any(word in front.name for word in ("Hair","Bob","Head","Parka","Lock","Collar")))):
-                    frame["obstructions"][key] = front.name
+            frame["obstructions"]=insert_obstructions(scene,camera,objects,people)
+            # The gesture can peak before or after the middle image. Keep the usual
+            # three projections for review, but also check the exact action marker.
+            contact=round(shot["physical"]["contact"]*(shot["frames"]-1))
+            if t==shot["frames"]//2 and contact not in (0,t,shot["frames"]-1):
+                scene.frame_set(first+contact)
+                frame["contact_frame"]=contact
+                frame["contact_obstructions"]=insert_obstructions(scene,camera,objects,people)
         samples.append(frame)
     return samples
 

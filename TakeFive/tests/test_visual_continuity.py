@@ -201,6 +201,22 @@ class VisualReview(unittest.TestCase):
         self.assertNotIn("Tom",photo["prompt"])
         self.assertIn("screen right",photo["prompt"])
 
+    def test_named_fixture_at_contact_is_detected_even_when_midpoint_is_clear(self):
+        from steering.rooms import blocks_insert,framing_error
+        def piece(name,parent=None,**tags):
+            return SimpleNamespace(name=name,parent=parent,hide_render=False,get=tags.get)
+        screen=piece("Seasonal sign",piece("Stand",piece("Booth",fixture="A")))
+        self.assertTrue(blocks_insert(screen,["Pat"]))
+        screen.hide_render=True
+        self.assertFalse(blocks_insert(screen,["Pat"]))
+        self.assertFalse(blocks_insert(piece("Pat / Finger.004"),["Pat"]))
+        self.assertFalse(blocks_insert(piece("Rim",piece("Mug",story_prop="Mug")),["Pat"]))
+        shot=dict(camera=dict(view="insert"),props={"tool":"Pat"})
+        frame=dict(objects={"tool":[.5,.5,1.]},obstructions={})
+        middle=dict(frame,contact_frame=8,contact_obstructions={"tool":"Seasonal sign"})
+        self.assertIn("Seasonal sign",framing_error(shot,[frame,middle,frame]))
+        self.assertIsNone(framing_error(shot,[frame]*3))
+
     def test_actor_obscuring_contact_changes_camera_once_and_never_moves_the_hand(self):
         shot=dict(id="a",camera=dict(view="insert",framing="detail"),props={"key":"person"},
                   physical={"contact":.48},actors={})

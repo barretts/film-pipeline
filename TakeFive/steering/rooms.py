@@ -40,11 +40,30 @@ def scene_order(plan, roles, shot=None):
     return [n for n in plan["state"]["people"] if n in roles]
 
 
+def blocks_insert(front, people):
+    """Recognize a fixture by its scene hierarchy, even after renaming its parts."""
+    if front is None or front.hide_render:
+        return False
+    node=front
+    while node is not None:
+        if node.get("story_prop"):
+            return False  # An intentional overlap, for example card on reader.
+        if node.get("fixture"):
+            return True
+        node=node.parent
+    # Earlier scenes may have unparented shelf parts. Leave fingers and sleeves free
+    # to pass in front of the object they are manipulating.
+    return (front.name.startswith(("Shelf","Rack back","Rack end","Top panel","Fascia","Divider")) or
+            (front.name.startswith(tuple(k+" / " for k in people)) and
+             any(word in front.name for word in ("Hair","Bob","Head","Parka","Lock","Collar"))))
+
+
 def framing_error(shot, samples):
     camera = shot["camera"]
     for sample in samples:
-        if sample.get("obstructions") and camera["view"]=="insert":
-            return "contact hidden by "+next(iter(sample["obstructions"].values()))
+        hidden=sample.get("contact_obstructions") or sample.get("obstructions")
+        if hidden and camera.get("view")=="insert":
+            return "contact hidden by "+next(iter(hidden.values()))
         if set(shot.get("props",{}))-sample["objects"].keys():
             return "missing prop in the camera projection"
         for name,point in sample["objects"].items():
