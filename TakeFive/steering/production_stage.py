@@ -60,6 +60,9 @@ def stage_plan(plan,timing,events):
     stage = dict(version=1,title=plan["title"],width=216,height=384,fps=24,shots=shots,props=props,
                  cast=cast,sets=sets,world=dict(room=production["room"],objects=objects))
     from takefive.acting import prepare_contacts
+    from takefive.sightlines import fit
     prepare_contacts(stage["world"],shots)
+    for shot,choice in zip(shots,plan["shots"],strict=True):
+        fit(stage["world"],shot,locked=bool(choice.get("manual_lens")))
     validate(stage)
     return stage

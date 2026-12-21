@@ -436,6 +436,8 @@ def projected_walls(landmarks,project):
     """Screen bounds of set features in the camera frustum, before actor occlusion."""
     bounds = {}
     for label,obj in landmarks:
+        if obj.hide_render:
+            continue
         corners = [project(obj.matrix_world @ Vector(p)) for p in obj.bound_box]
         if min(c[2] for c in corners)<=0:
             continue
@@ -499,8 +501,9 @@ def measure_composition(scene, camera, shot, first):
                 ray = aim-eye
                 hit,_,_,_,front,_ = scene.ray_cast(graph,eye,ray.normalized(),distance=ray.length)
                 if hit and front and not front.hide_render and (
-                        front.name.startswith(tuple(k+" / " for k in people)) and
-                        any(word in front.name for word in ("Hair","Bob","Head","Parka","Lock","Collar"))):
+                        front.name.startswith(("Shelf","Rack back","Rack end","Top panel","Fascia","Divider")) or
+                        (front.name.startswith(tuple(k+" / " for k in people)) and
+                         any(word in front.name for word in ("Hair","Bob","Head","Parka","Lock","Collar")))):
                     frame["obstructions"][key] = front.name
         samples.append(frame)
     return samples

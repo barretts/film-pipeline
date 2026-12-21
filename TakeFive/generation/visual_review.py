@@ -39,6 +39,7 @@ def engine():
 
 def observe(model,images,question,fields,cache=WORK/"visual-review"):
     hashes = {p.name:checksum(p) for p in images}
+    budget=460 if "continuity" in fields["properties"] else 230
     recipe = digest(SYSTEM,question,fields,model.signature,list(hashes.items()))
     cache.mkdir(parents=True,exist_ok=True)
     reply = cache/(recipe+".json")
@@ -48,7 +49,7 @@ def observe(model,images,question,fields,cache=WORK/"visual-review"):
             kind = "image/png" if image.suffix==".png" else "image/jpeg"
             url = f"data:{kind};base64,"+b64encode(image.read_bytes()).decode("ascii")
             data.append({"type":"image_url","image_url":{"url":url}})
-    response = model.ask(SYSTEM,data,fields,217,230,reply)
+    response = model.ask(SYSTEM,data,fields,217,budget,reply)
     values = json.loads(response["content"])
     if not isinstance(values,dict) or values.keys()!=fields["properties"].keys():
         raise ValueError("Incomplete visual review")
@@ -153,16 +154,23 @@ def check_performance(project,takes,*,model=None):
                       "middle and last visible states, and any continuity issue. State only visible observations. "
                       "Then compare your observations to the director's intention: "+str(c["action"])+
                       ". Focus on "+focus+". Choose mismatch only for a clearly contradicted action or missing "
-                      "required object, uncertain for an ambiguous or unseen detail. Do not assess sound.")
+                      "required object, uncertain for an ambiguous or unseen detail. Use at most eight words "
+                      "per field. Report concrete visual changes only. Do not assess sound or speech.")
             fields=schema(beginning=None,middle=None,end=None,continuity=None,comparison=MATCH)
-            row = observe(model,current,question,fields)
+            try:
+                row = observe(model,current,question,fields)
+            except (json.JSONDecodeError,KeyError) as exc:
+                rows[name] = dict(frames=indices,start=shot["start"],take=checksum(takes[name]),
+                                  strip=target.relative_to(project).as_posix(),error=str(exc)[:150])
+                flags.append(dict(shot=name,issue="Visual review did not return a full observation. Inspect the frames."))
+                continue
             rows[name] = dict(**row,frames=indices,start=shot["start"],take=checksum(takes[name]),
                               strip=target.relative_to(project).as_posix(),intention=c["action"])
             if row["observed"]["comparison"]!="match":
                 flags.append(dict(shot=name,issue="Action "+row["observed"]["comparison"]+
                                   ". "+row["observed"]["continuity"][:170]))
             dump(report,review)
-        review["status"]="inspected"
+        review["status"]="incomplete" if any("error" in r for r in rows.values()) else "inspected"
     except (RuntimeError,ValueError,KeyError,TimeoutError,OSError,subprocess.SubprocessError) as exc:
         review.update(status="incomplete",error=str(exc)[:280])
         flags.append(dict(shot=next((n for n in takes if n not in rows),next(iter(takes))),

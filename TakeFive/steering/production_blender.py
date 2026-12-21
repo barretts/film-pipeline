@@ -114,7 +114,19 @@ def camera_pose(shot,world,samples,t):
         theta = fixture.get("yaw",0.)
         tangent = Vector((cos(theta),sin(theta),0))
         frontage = Vector((sin(theta),-cos(theta),0))
-        if view=="overhead":
+        if fixture.get("form") in acting.DISPLAYS and c["op"] in ("take","place"):
+            # Shoot into the open shelf bay from the working hand's side.
+            # A top-down view sees the shelf above it, and a reverse sees the torso.
+            if view=="overhead":
+                axis = tangent*.48+frontage*.84+Vector((0,0,.95))
+            else:
+                # Shoot from the side the hand swings toward, along the open bay.
+                # Otherwise a pivot at the end can put the torso in front of the item.
+                grip = samples[-1 if c["op"]=="take" else 0]
+                reach = Vector(grip["items"][c["item"]]["xyz"])-Vector((*grip["people"][name]["xy"],0))
+                side = -1 if tangent.dot(reach)<0 else 1
+                axis = tangent*side+frontage*.39+Vector((0,0,.15))
+        elif view=="overhead":
             # Rotate the portrait sensor with the counter, putting the working axis
             # along the long edge. A global camera azimuth can hide a moving grip.
             axis = frontage*.08+Vector((0,0,1))
@@ -142,6 +154,8 @@ def camera_pose(shot,world,samples,t):
             axis = (normal-lateral*.31).normalized()
             target = Vector((*actor["xy"],1.04))
             # An approaching subject stays at a readable size in portrait.
+            if "track_offset" in cam:
+                return target+Vector(cam["track_offset"]),target
             return target+axis*3.05+Vector((0,0,.43)),target
         delta = Vector((*c["path"][-1],0))-Vector((*c["path"][0],0))
         side = Vector((delta.y,-delta.x,0)).normalized()
@@ -151,6 +165,8 @@ def camera_pose(shot,world,samples,t):
         if c["item"] in samples[t]["items"]:
             prop = Vector(samples[t]["items"][c["item"]]["xyz"])
             target.xy = target.xy.lerp(prop.xy,.32)
+        if "track_offset" in cam:
+            return target+Vector(cam["track_offset"]),target
         return target+side*2.56+delta.normalized()*.59+Vector((0,0,.68)),target
     others = [v for k,v in samples[t]["people"].items() if k!=name]
     forward = Vector((cos(actor["yaw"]),sin(actor["yaw"]),0))
@@ -179,7 +195,7 @@ def camera_pose(shot,world,samples,t):
     return pos,target+across*.038
 
 
-def camera_for(shot,world,samples,scene,first,walls):
+def camera_for(shot,world,samples,scene,first,walls,doors):
     cam = shot["camera"]
     pos,target = camera_pose(shot,world,samples,0)
     camera = stage.camera(shot["id"]+" / "+cam["framing"],pos,target,cam["lens"])
@@ -211,7 +227,13 @@ def camera_for(shot,world,samples,scene,first,walls):
         wall_dist = (bounds["width"] if k==0 else bounds["depth"])/2
         sign = 1 if wall in ("right","back") else -1
         omit = any(sign*point[k]>=wall_dist-.14 for point in positions)
-        for child in root.children:
+        parts=list(root.children)
+        for key,hinge in doors.items():
+            if bounds["fixtures"][key].get("wall")==wall:
+                # The camera can travel behind a removable set wall. Its jamb,
+                # trim and handle must leave the sight line along with that wall.
+                parts.extend(hinge.parent.children_recursive)
+        for child in parts:
             child.hide_render=omit
             child.keyframe_insert(data_path="hide_render",frame=first)
     return camera
@@ -264,7 +286,7 @@ def bake(plan,dest):
     for shot in plan["shots"]:
         c,n = shot["physical"],shot["frames"]
         samples = [acting.sample(world,c,i/(n-1)) for i in range(n)]
-        camera = camera_for(shot,world,samples,scene,first,walls)
+        camera = camera_for(shot,world,samples,scene,first,walls,doors)
         if first==0:
             scene.camera = camera
         contact = first+round(c["contact"]*(n-1))

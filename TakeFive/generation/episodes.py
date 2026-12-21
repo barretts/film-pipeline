@@ -366,6 +366,9 @@ def produce(story, args):
     if getattr(args,"reuse_unchanged",False) and not args.reuse_direction:
         args.reuse_direction = current(folder)/"director.json"
     def planning_slot():
+        if (not LAYERS.get() and os.environ.get("TAKEFIVE_DIRECTION_DEVICE")=="cpu" and
+                os.environ.get("TAKEFIVE_VISION") in ("cpu","no","off","0")):
+            return nullcontext()
         if not LAYERS.get() and not getattr(args,"production_director",False):
             return nullcontext()
         queue = WORK/"story-gpu"
@@ -513,7 +516,8 @@ def produce(story, args):
         signature = digest(signature,[checksum(ROOT/file) for file in (
             "takefive/production_plan.py","takefive/choreography.py","takefive/workshop.py","steering/production_stage.py",
             "steering/production_blender.py","steering/physical_sets.py","takefive/acting.py","generation/physical_photos.py",
-            "generation/visual_review.py","takefive/floorplan.py","takefive/layout_view.py","takefive/layout.html")])
+            "generation/visual_review.py","takefive/floorplan.py","takefive/layout_view.py","takefive/layout.html",
+            "takefive/sightlines.py")])
     key = digest("episode-v1",story,plan,args.seed,style,args.preview,signature,retakes,restages,guide_hashes,
                  blocking.version(),edited,checksum(args.blend) if args.blend else None,sorted(forced),
                  base[0]["sha256"] if base else None,

@@ -9,6 +9,7 @@ from time import monotonic
 
 from steering.openrouter_client import CloudPlanner, OpenRouter, check_shape
 from . import director, local_direction
+from .allowance import LimitReached
 from .director import TEXT, choice, items, record
 from .script import WORK, digest, dump, file_stamp
 
@@ -106,6 +107,8 @@ class Producer:
                     data = director.ask(system,message,schema,self.seed+attempt,self.root/"local",
                                         tokens,validate,attempts=1)
                 validate(data)
+            except LimitReached:
+                raise
             except (ValueError,KeyError,TypeError) as exc:
                 error = str(exc)
                 if self.cloud and "invalid plan" not in error:
@@ -249,6 +252,20 @@ def required(events,people):
     return stations,objects
 
 
+def first_support(name,events):
+    """The typed performance constrains what is on a surface before the first interaction."""
+    for e in events:
+        if name==e["target"] and e["op"] in TARGET_OPS:
+            return None
+        if name!=e["item"] or e["op"] not in ITEM_OPS:
+            continue
+        if e["op"] in ("place","give","carry"):
+            return e["actor"]
+        if e["op"]=="take" and e["at"]!="none":
+            return e["at"]
+        return None
+
+
 def design(producer,units,cast,events,previous=None):
     from .workshop import blueprint,check_model
     from .prop_library import catalog
@@ -305,6 +322,10 @@ def design(producer,units,cast,events,previous=None):
                       allowed_assets=offers,stations=list(stations),cast=people,required=objects)
         result["objects"] = producer.ask("props",prompt,inputs,record(**specs),tokens=2050)
         for name,spec in result["objects"].items():
+            start=first_support(name,events)
+            if start and start!=spec["start"] and start in (*stations,*people):
+                spec["proposed_start"]=spec["start"]
+                spec["start"]=start
             spec["model"] = check_model(blueprint(spec,library))
     return result
 
@@ -379,12 +400,17 @@ def narrative(producer,units,cast):
     for i in range(0,len(silent),10):
         group = silent[i:i+10]
         a,b = units.index(group[0]),units.index(group[-1])
-        inputs = dict(allowed_op=OPS,allowed_cue=SOUNDS,
-                      material=writing(units[max(0,a-2):b+3]),actors=cast["people"],speakers=spoken,
-                      sources=[r["id"] for r in group],last_actions=list(rows.values())[-2:])
+        material=units[max(0,a-2):b+3] if len(silent)<=10 else units[a:b+1]
+        inputs = dict(allowed_op=OPS,allowed_cue=SOUNDS,material=writing(material),
+                      actors=cast["people"],speakers=spoken,sources=[r["id"] for r in group],
+                      last_actions=list(rows.values())[-2:])
+        unit_prompt=prompt
+        if len(silent)>10:
+            unit_prompt+=(" This is a window of the story. last_actions were already performed. Never repeat them. "
+                          "Dialogue attributions alone require no body action. If nothing moves here return an empty list.")
         shape = record(source=choice(list(inputs["sources"])),action=TEXT,actor=actor_names,
                        op=choice(OPS),at=TEXT,item=TEXT,target=TEXT,cue=choice(SOUNDS))
-        results = producer.ask(f"performance-{i//10+1}",prompt,inputs,
+        results = producer.ask(f"performance-{i//10+1}",unit_prompt,inputs,
                                record(actions=items(shape,0 if spoken else 1,24)),check,3600)
         rows.update({r["id"]:[] for r in group})
         for row in results["actions"]:

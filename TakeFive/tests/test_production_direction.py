@@ -9,6 +9,30 @@ from takefive.production_plan import shot
 
 
 class ProductionTests(unittest.TestCase):
+    def test_prior_support_is_implied_by_first_physical_operation(self):
+        start=dict(actor="Ira",op="place",at="desk",item="letter",target="none")
+        second=dict(start,actor="Lea",op="take")
+        self.assertEqual(d.first_support("letter",[start,second]),"Ira")
+        self.assertEqual(d.first_support("letter",[second]),"desk")
+        read=dict(start,op="aim",item="lamp",target="letter")
+        self.assertIsNone(d.first_support("letter",[read,second]))
+
+    def test_script_chunks_receive_nonoverlapping_silent_actions(self):
+        class Capture:
+            def __init__(self):
+                self.inputs=[]
+            def ask(self,unit,prompt,inputs,*_):
+                self.inputs.append(inputs["material"])
+                return dict(actions=[])
+        writer=Capture()
+        units=d.source_units(" ".join("Action "+str(i)+"." for i in range(12))+' “Goodbye.”')
+        events=d.narrative(writer,units,dict(people=[dict(name="Ira")],speakers={"Q13":"Ira"}))
+        self.assertEqual(len(writer.inputs),2)
+        self.assertIn("[S10]",writer.inputs[0])
+        self.assertNotIn("[S10]",writer.inputs[1])
+        self.assertNotIn("[S11]",writer.inputs[0])
+        self.assertEqual(events[0]["line"],"Goodbye.")
+
     def test_quotes_survive_contractions_and_sentence_boundaries(self):
         story = 'A child opens the notebook. “I can’t draw. You do it!”\nIts owner says "All right."'
         units = d.source_units(story)

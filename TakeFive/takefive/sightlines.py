@@ -1,0 +1,97 @@
+"""Fit one continuous travelling camera to a furnished room before baking it in Blender."""
+from math import cos, sin, hypot, radians
+
+from .choreography import blocked, PASSAGE
+
+
+def furniture(room):
+    for key,f in room["fixtures"].items():
+        if f["form"] in ("open","portal","window"):
+            continue
+        high=f["size"][2]
+        if high>1.02:
+            yield key,high,(*f["xy"],f["local_width"]/2+.052,f["local_depth"]/2+.052,f["yaw"])
+
+
+def obstruction(eye,focus,boxes):
+    """Clip an eye-to-subject segment at each shelf height and oriented footprint."""
+    for name,top,rect in boxes:
+        if min(eye[2],focus[2])>top+.04:
+            continue
+        a,b=eye,focus
+        if max(eye[2],focus[2])>top+.04:
+            fraction=(top+.04-eye[2])/(focus[2]-eye[2])
+            hit=tuple(v+fraction*(u-v) for v,u in zip(eye,focus))
+            if eye[2]>top+.04:
+                a=hit
+            else:
+                b=hit
+        if blocked(a,b,rect):
+            return name
+
+
+def choose(room,marks,offset,lens,locked=False):
+    """One angle and focal length for the whole move. Keep the subject scale when dollying in."""
+    boxes=list(furniture(room))
+    dx,dy,dz=offset
+    choices=[]
+    for factor in (1.,.94,.86,.78,.71,.64,.57,.50):
+        if not locked and round(lens*factor)<18:
+            continue
+        for azimuth in (0,9,-9,17,-17,28,-28,44,-44,62,-62):
+            for lift in (0.,.27,.54):
+                choices.append(((1-factor)*45+abs(azimuth)*.72+lift*37,azimuth,factor,lift))
+    conflict=None
+    for _,azimuth,factor,lift in sorted(choices):
+        angle=radians(azimuth)
+        move=(factor*(dx*cos(angle)-dy*sin(angle)),factor*(dx*sin(angle)+dy*cos(angle)),factor*dz+lift)
+        for target,points in marks:
+            eye=tuple(v+delta for v,delta in zip(target,move))
+            issue=next((name for point in points if (name:=obstruction(eye,point,boxes))),None)
+            if issue:
+                conflict=conflict or issue
+                break
+        else:
+            if not conflict:
+                return {}
+            return dict(track_offset=[round(v,6) for v in move],lens=lens if locked else round(lens*factor),
+                        clearance=dict(obstacle=conflict,original_lens=lens,turn=azimuth,scale=factor,lift=lift))
+    raise ValueError(f"No clear travelling camera past {conflict}. Move the fixture or change the walk.")
+
+
+def fit(world,shot,locked=False):
+    from .acting import sample
+    c,cam=shot["physical"],shot["camera"]
+    if cam["move"]!="track" or c["metres"]<=.01:
+        return
+    room=world["room"]
+    passage=c["op"] in PASSAGE
+    if passage:
+        theta=room["fixtures"][c["at"]]["yaw"]
+        dx,dy=sin(theta)-.31*cos(theta),-cos(theta)-.31*sin(theta)
+        mult=3.05/hypot(dx,dy)
+        offset=(mult*dx,mult*dy,.43)
+    else:
+        a,b=c["path"][0],c["path"][-1]
+        dx,dy=b[0]-a[0],b[1]-a[1]
+        length=hypot(dx,dy)
+        if length<.001:
+            return
+        across=(-1 if dy>0 else 1)*2.56
+        offset=((dy*across+dx*.59)/length,(-dx*across+dy*.59)/length,.68)
+    marks=[]
+    for frame in range(shot["frames"]):
+        state=sample(world,c,frame/(shot["frames"]-1))
+        x,y=state["people"][c["actor"]]["xy"]
+        points=[(x,y,1.58),(x,y,1.28)]
+        px,py=x,y
+        for item in shot["props"]:
+            if item not in state["items"] or world["objects"][item]["use"]=="carried":
+                continue
+            u,v,z=state["items"][item]["xyz"]
+            if not passage and item==c["item"]:
+                px,py=x+.32*(u-x),y+.32*(v-y)
+            if z>1.04:
+                points.append((u,v,z+.07))
+        marks.append(((px,py,1.04 if passage else 1.14),points))
+    cam.update(choose(room,marks,offset,cam["lens"],locked))

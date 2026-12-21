@@ -26,6 +26,8 @@ Follow the [goal](editable-production-plan.md#objective) and [checks](editable-p
 
 - **Sketch layer and physical carry** · [Edit Pump Four](../TakeFive/Layouts/Pump-Four/layout.html) or [place the transparent 1152 × 720 overlay](../TakeFive/Layouts/Pump-Four/layer.png) over the drawing. A hidden Chrome session exported the RGBA layer, moved a shelf by keyboard and downloaded the edited JSON. Script-only photography now names the location, labels stock racks and follows the projected turn. The exit faces along the outbound path, verified in the paraphrase rehearsal. 272 local tests passed.
 
+- **Physical continuity and shot clearance** · The automatic [sketch rehearsal](../TakeFive/Projects/pump-four-drawing/e01/cut-02/rehearsal.mp4) clears shelves in shots 1, 3 and 9 by bringing the camera forward with a wider lens. The room, cast and timing stay fixed and an explicit lens edit wins. The first photo-shop script exposed a duplicated action between groups and an envelope starting on a surface before a placement. Updated the group boundaries and initial support from the physical operations. All 281 tests passed. The earlier [second prose cut](../TakeFive/Projects/pumps-at-sunset/e01/cut-03/film.mp4) keeps the speakers but loses the shop during travel. Its appearance and exit remain comparison failures.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.

@@ -213,6 +213,8 @@ def plan_for(args):
             if shot.get("partner")==role:
                 shot["foreground"] = value
         if key in edits.get("lens",{}):
+            if plan.get("production"):
+                shot["manual_lens"]=True
             shot.setdefault("direction",{})["lens"] = str(edits["lens"][key])
         if key in edits.get("hold",{}):
             shot["seconds"] = edits["hold"][key]

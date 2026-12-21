@@ -13,6 +13,10 @@ from .script import dump,WORK,digest
 ACTIVE = ContextVar("takefive_allowance",default=None)
 
 
+class LimitReached(ValueError):
+    """An exhausted allowance isn't an invalid model response to retry."""
+
+
 def current():
     return ACTIVE.get()
 
@@ -54,13 +58,13 @@ class Allowance:
     def correction(self,kind,key):
         code=kind+"/"+key
         if code not in self.retries and len(self.retries)>=self.corrections:
-            raise ValueError(f"Correction budget reached before {code}. Review the retained material or raise --max-corrections.")
+            raise LimitReached(f"Correction budget reached before {code}. Review the retained material or raise --max-corrections.")
         self.retries.add(code)
         self.save()
 
     def checkpoint(self):
         if self.begin is not None and time.monotonic()-self.begin>=self.remaining:
-            raise ValueError(f"Local time allowance spent on {self.batch}. Reuse the saved work with a higher --gpu-minutes limit.")
+            raise LimitReached(f"Local time allowance spent on {self.batch}. Reuse the saved work with a higher --gpu-minutes limit.")
 
     @contextmanager
     def run(self,kind,key,reserve):
@@ -72,7 +76,7 @@ class Allowance:
         self.load()
         self.remaining = self.seconds-self.elapsed()
         if reserve>self.remaining:
-            raise ValueError(f"{kind} {key} needs an estimated {reserve:.0f} s. Only {max(0,self.remaining):.0f} s "
+            raise LimitReached(f"{kind} {key} needs an estimated {reserve:.0f} s. Only {max(0,self.remaining):.0f} s "
                              "remain. Verified work is retained. Raise --gpu-minutes to continue.")
         code = uuid4().hex
         row=self.rows[code]=dict(kind=kind,key=key,seconds=reserve,status="reserved")
