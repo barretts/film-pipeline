@@ -1,6 +1,20 @@
 # DeepSeek directs Blender, TakeFive produces the film
 
-**Draft for review.** This proposal revises the direction in [PLAN.md](PLAN.md). Implementation and rendering are pending.
+**Partially implemented.** This revises the direction in [PLAN.md](PLAN.md). The photographic reference connection has had one preview. Full production integration remains open.
+
+### Last Gear preview, 2026-12-21
+
+Blender owns camera, composition and movement. TakeFive's photographs own appearance. The direct route now exports neutral guides, uses the existing episode portrait, wardrobe, location and prop recipes, and starts FLUX from fresh noise for both endpoints. Reference images still influence composition. The camera match is **not yet acceptable**.
+
+From the TakeFive directory, the preview command was
+
+```powershell
+./Make-Film.cmd examples/floodline/last-gear.txt --blend ../inbox/deepseek_jungle_chase/jungle_jeep_allosaurus_guide.blend --blender 'F:\ue\Blender 5.2\blender.exe' --preview
+```
+
+Output in `work/direct-guide/film-51cb6118502dc179/film.mp4`. The 192-frame edit and native H3 audio last eight seconds. The seven photographic assets persisted across shots. The opening lost the aerial angle and duplicated the driver. Lena appears outside the Jeep in the final shot. The next investigation should compare projected screen positions with the old episode layout conditioning before another render. Preserve the existing preview.
+
+This trial used a marked screenplay with one beat per cut. Free prose currently gets a shared scene photograph. Automatic role and cut binding for arbitrary scripts, dialogue preparation on the direct path and full project editing remain open.
 
 ## Objective
 

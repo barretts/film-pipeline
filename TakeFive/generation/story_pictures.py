@@ -533,7 +533,7 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None,
 
 
 def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=None, *,
-                    dialogue_model=None, guided=(), projections=None, photo_retries=()):
+                    dialogue_model=None, guided=(), projections=None, photo_retries=(), authored=False):
     """Bind names to the actual images used by both FLUX and H3."""
     state = plan["state"]
     people = state["people"]
@@ -594,6 +594,12 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
     for i,shot in enumerate(plan["shots"]):
         roles = scene_order(plan,groups[i],shot)
         key = shot["id"]
+        if authored and not shot.get("place"):
+            # A free-form brief can supply a shared photographic look without a cast sheet.
+            ref = still("scene_photo", "One live-action location photograph with the principal "
+                        "subjects in their costumes and environment. " + shot["action"])
+            motion["shots"][key] = {"cast": [], "references": [ref], "labels": ["scene appearance"]}
+            continue
         location = "set_"+tag(shot["place"])
         setting = state["places"][shot["place"]]["appearance"]
         frames = (projections or {}).get(key,{}).get("projection",[])
@@ -649,6 +655,11 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
             labels.append((prop_photos.description(p,pose) if pose else p["appearance"])+holder)
         for ref in cast:
             motion["cast_crops"][ref] = [0,0,1,1]
+        if authored:
+            # The exported cameras own composition. Only borrow the episode's photographs.
+            motion["shots"][key] = {"cast": cast, "references": [location, *cast],
+                                    "labels": [setting, *labels]}
+            continue
         framing = CAMERAS[shot["camera"]]
         if len(shot["visible"])==1:
             side = roles.index(shot["visible"][0])%2

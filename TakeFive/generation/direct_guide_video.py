@@ -8,12 +8,14 @@ import h3
 import opening_frames
 from episode_guides import episode_guides
 from make_film import exclusive
+from story_pictures import episode_recipes, SERIAL_STYLE, STYLE
+from takefive.casting import freeze, materialize
 from takefive.finishing import checksum, normalize, write_shot_list
 from takefive.production import assemble, ffmpeg
 from takefive.script import ROOT, WORK, digest, dump, shot_ids
 
 
-def prepare(folder, manifest, story):
+def prepare(folder, manifest, story, plan, sources, args):
     shots = manifest["shots"]
     names = shot_ids(manifest)
     width, height = manifest["width"], manifest["height"]
@@ -26,45 +28,56 @@ def prepare(folder, manifest, story):
         "fps": 24, "rate": 48000, "lengths": lengths,
         "starts": list(accumulate(lengths, initial=0))[:-1], "frames": sum(lengths),
     }
-    photos = {"width": width, "height": height, "shots": {}}
-    direction = {
-        "camera_width": width, "camera_height": height, "steps": 4, "sparsity": .75,
-        "bridge_alpha": .15, "shift_video": 6.0, "shift_audio": 3.0, "cast_crops": {},
-        "engine": "batch", "shots": {}, "generate_audio": True,
-    }
+    if plan is None:
+        plan = dict(title="Blender-guided film", state=dict(people={}, places={}, props={}, references={}),
+                    shots=[dict(id=n, place="", visible=[], lines=[], action=story.strip()) for n in names])
+    elif args.sample:
+        plan = dict(plan, shots=[s for s in plan["shots"] if s["id"] in names])
+    if len(plan["shots"]) == 1 and len(names) > 1:
+        plan = dict(plan, shots=[dict(plan["shots"][0], id=n) for n in names])
+    if shot_ids(plan) != names:
+        raise ValueError("The screenplay beats and authored camera cuts differ. Check the shot assignments.")
+    materialize(folder, sources)
+    look = SERIAL_STYLE if args.style == STYLE else args.style
+    photos, direction, assets = episode_recipes(
+        plan, timing, [], args.seed if args.seed is not None else 4101, look, args.preview, authored=True)
+    photos.update(width=width, height=height)
+    direction.update(camera_width=width, camera_height=height, engine="batch", generate_audio=True)
     looks = folder / "looks"
     looks.mkdir(exist_ok=True)
     guides = {}
-    brief = story.strip()
-    for name, shot in zip(names, shots, strict=True):
+    for name, shot, beat in zip(names, shots, plan["shots"], strict=True):
+        binding = direction["shots"][name]
+        refs, labels = binding["references"], binding["labels"]
+        brief = " ".join([beat["action"], *(line["text"] for line in beat["lines"])])
         guides[name] = folder / shot["guide"]
         opening, ending = f"blocking_{name}", f"blocking_end_{name}"
         for endpoint, ref in (("opening", opening), ("ending", ending)):
             shutil.copyfile(folder / shot[endpoint], looks / (ref + ".png"))
-        style = (
-            "Realize this exact Blender camera frame as a polished film still. Preserve the camera "
-            "angle, composition, subject identities, positions, poses and screen direction. "
-            "Use the brief for appearance, lighting and mood. Depict only the action visible in this frame."
-        )
-        if brief:
-            style += "\nFilm brief:\n" + brief
+        style = (f"{look} Photograph the action on location. Use image 1 only as a spatial diagram "
+                 "for camera angle, scale, positions, poses and occlusion. Replace all proxy shapes "
+                 "with real subjects and detailed natural materials. Match the photographs exactly. "
+                 + " ".join(f"Image {i}: {label}." for i,label in enumerate(labels, 2))
+                 + f" {brief} Single full-frame photograph, no lettering or borders.")
         photos["shots"][name] = {
-            "references": [opening], "prompt": style, "start_from_layout": True,
+            "references": [opening, *refs], "prompt": style,
             "seed": int(digest("blender-guide-photo", shot, brief)[:8], 16),
         }
         if shot["frames"] > 1:
             photos["shots"]["end_" + name] = {
-                "references": [ending, name], "start_from_layout": True,
-                "prompt": style + "\nUse the first reference for the exact end framing and pose. "
-                          "Keep the people, wardrobe, environment and style of the opening reference.",
+                "references": [ending, *refs, name],
+                "prompt": style + " The final image supplies continuity with the opening photograph. "
+                          "Follow image 1 for the new framing at the end of the action.",
                 "seed": int(digest("blender-guide-end", shot, brief)[:8], 16),
             }
         direction["shots"][name] = {
-            "cast": [], "model": "ref2va", "photo_frames": [0],
+            "cast": binding["cast"], "model": "ref2va", "photo_frames": [0],
             "prompt": (
                 "A continuous cinematic shot. Follow <Video 1> for the exact camera movement, "
-                "world layout, blocking, action timing and poses. Use <Picture 1> for the finished "
-                "appearance. Keep the same characters and scene throughout. No added cuts. "
+                "world layout, blocking, action timing and poses only. Preserve photographic realism. "
+                + (" ".join(f"<Picture {i}> {label}." for i,label in enumerate(labels[1:], 1))
+                   if binding["cast"] else "Match the opening photograph <Picture 1>.")
+                + " Keep the same characters and scene throughout. No added cuts. "
                 "Generate natural location sound and synchronized sound effects for the visible action."
                 + ("\nFilm brief:\n" + brief if brief else "")
             ),
@@ -74,25 +87,26 @@ def prepare(folder, manifest, story):
             direction["shots"][name]["end_frame"] = shot["frames"] - 1
 
     (folder / "input.txt").write_text(story, encoding="utf-8")
-    dump(folder / "scene.json", {"title": "Blender-guided film", "shots": [{"id": name} for name in names]})
+    dump(folder / "scene.json", {"title": plan["title"], "shots": plan["shots"]})
     dump(folder / "render.json", {"format": 1, "width": width, "height": height, "timing": timing, "shot_keys": {}})
     dump(folder / "opening-frames.json", photos)
     write_shot_list(folder, names, lengths)
     episode_guides(folder, direction, timing, guides, {name: checksum(path) for name, path in guides.items()})
     dump(folder / "motion.json", direction)
-    return names, timing, direction
+    return names, timing, direction, plan, assets
 
 
-def render(folder, manifest, story):
+def render(folder, manifest, story, plan, sources, args):
     """Generate one set of takes and assemble them at the Blender shot lengths."""
     folder = Path(folder).resolve()
     runtime = ROOT / "runtime"
-    names, timing, direction = prepare(folder, manifest, story)
+    names, timing, direction, plan, assets = prepare(folder, manifest, story, plan, sources, args)
     queue = WORK / "story-gpu"
     queue.mkdir(parents=True, exist_ok=True)
     activity = {}
     with exclusive(queue):
         opening_frames.render(folder, runtime)
+        freeze(folder, plan, assets)
         job, plan = h3.prepare(folder, folder / "looks", direction, WORK / "story-motion",
                                h3.read(Path(__file__).with_name("machine.json")))
         dump(folder / "h3-generation.json", plan)

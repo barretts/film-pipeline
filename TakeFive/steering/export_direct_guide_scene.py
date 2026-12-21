@@ -70,7 +70,9 @@ def setup_picture(scene, directory, preview):
     render.engine = "BLENDER_WORKBENCH"
     render.filepath = str(directory / "frame-####")
     scene.display.shading.light = "STUDIO"
-    scene.display.shading.color_type = "MATERIAL"
+    # Export shape and motion without the proxy materials or costume colors.
+    scene.display.shading.color_type = "SINGLE"
+    scene.display.shading.single_color = (0.65, 0.65, 0.65)
     scene.display.shading.show_cavity = True
     scene.frame_step = 1
     return width, height

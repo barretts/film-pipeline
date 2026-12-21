@@ -136,7 +136,7 @@ def library_action(args, project=None):
         print("Saved",save_actor(project or current(episode_root(args)),args.library,role,actor))
 
 
-def compile_script(story, args, previous, offset=0):
+def compile_script(story, args, previous, offset=0, *, authored=False):
     prior = read_json(previous/"continuity.json") if previous else None
     story,requested,portraits = casting_notes(story)
     assigned, voices = {**requested,**pairs(args.cast)}, pairs(args.voice)
@@ -157,13 +157,13 @@ def compile_script(story, args, previous, offset=0):
             voices.setdefault(role,plan["state"]["people"][role]["voice"])
         # Old saved direction includes the original ordinal-dependent default lens.
         saved = read_json(args.reuse_direction).get("scene_direction",{}) if getattr(args,"reuse_direction",None) else {}
-        if not getattr(args,"classic_timing",False) and (not saved or (saved.get("version",1)>1 and not saved.get("legacy_seeds"))):
+        if not authored and not getattr(args,"classic_timing",False) and (not saved or (saved.get("version",1)>1 and not saved.get("legacy_seeds"))):
             for shot in plan["shots"]:
                 if not shot.get("camera_lock") and any(l["mode"]=="onscreen" for l in shot["lines"]):
                     shot["camera"] = "medium" if int(digest(shot["beat_id"])[:4],16)%3==1 else "close"
     else:
         raise ValueError("Send prose to the Blender guide director. This reader accepts marked scene files.")
-    if "production" not in plan:
+    if not authored and "production" not in plan:
         reverse_views(plan,args.seed,WORK/"story-plans",use_planner=prose is not None)
     sources = cast(plan,args.library,assigned,voices,previous)
     assign_views(plan,sources,getattr(args,"turnaround",[]) or portraits,pairs(getattr(args,"actor_view",[])))

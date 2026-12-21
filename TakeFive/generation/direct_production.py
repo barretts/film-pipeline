@@ -1,5 +1,6 @@
 """Continue from an authored Blender guide to a finished local film."""
 from pathlib import Path
+import re
 
 from takefive.casting import read_json
 from takefive.finishing import checksum
@@ -12,7 +13,13 @@ def finish_guide(blend, story, args):
     from make_film import exclusive
 
     source_hash = checksum(blend)
-    key = digest("direct-blender-film-v2-h3-audio", source_hash, story, args.preview, args.sample)
+    plan, sources = None, {}
+    if (args.through == "film" and re.search(r"(?im)^\s*(INT|EXT)\.\s+", story)
+            and re.search(r"(?im)^\s*(Cast|Actor|Location|Prop)\s+[^:\n]+:", story)):
+        from episodes import compile_script
+        plan, sources = compile_script(story, args, None, authored=True)
+    key = digest("direct-blender-film-v3-photos", source_hash, story, args.preview, args.sample,
+                 plan, args.seed, args.style)
     root = args.out.resolve() if args.out else WORK / "direct-guide"
     folder = root / ("film-" + key[:16])
     folder.mkdir(parents=True, exist_ok=True)
@@ -38,7 +45,7 @@ def finish_guide(blend, story, args):
             return artifact
 
         from direct_guide_video import render
-        movie = Path(render(folder, manifest, story))
+        movie = Path(render(folder, manifest, story, plan, sources, args))
         frames = sum(shot["frames"] for shot in manifest["shots"])
         media = verify_film(movie, frames, manifest["width"], manifest["height"])
         dump(receipt, {"key": key, "source": str(blend), "source_sha256": source_hash,
