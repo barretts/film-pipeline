@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id)
 const player=$('player')
 const rehearsal=$('stagePlayer')
 let catalog,film,index=0,section='Camera',writing='create',shotOnly=false,stageTiming,seenJob=null,running=false
+let untouchedPrompt
 const message=(text='',warn=false)=>{
  const where=$('notice')
  where.textContent=text;where.classList.toggle('warn',warn);where.hidden=!text
@@ -78,7 +79,6 @@ async function library(){
  const options=catalog.projects.map(p=>[p.key,p.title+'  ·  '+p.key])
  $('projects').replaceChildren(...choose([['','Project library'],...options],film?.key).children)
  $('projects').value=film?.key||''
- $('prior').replaceChildren(...choose([['','Start a new series'],...options.filter(v=>catalog.projects.some(p=>p.key===v[0]&&p.published))]).children)
  const cards=$('cards')
  cards.replaceChildren()
  for(const row of catalog.projects){
@@ -87,7 +87,7 @@ async function library(){
               el('small',(row.published?'Movie saved  ·  ':'')+row.phase+'  ·  '+new Date(row.changed*1000).toLocaleDateString()))
   cards.append(card)
  }
- if(!catalog.projects.length)cards.append(button('Write your first story',()=>write('create'),'primary'))
+ if(!catalog.projects.length)cards.append(button('Make your first guide',()=>write('create'),'primary'))
 }
 function home(){
  compareStage(false)
@@ -112,7 +112,6 @@ async function openProject(key,preserve=false){
  $('production').hidden=false;$('homeView').hidden=true
  $('title').textContent=film.title
  $('lineage').textContent=film.key.replaceAll('/','   /   ')+(film.prior?'   ·   follows '+film.prior:'')
- $('continue').disabled=!film.published
  $('phone').hidden=!film.published
  stageInfo()
  const sources=[]
@@ -327,43 +326,6 @@ function showEdits(){
  panel('Saved changes',body)
 }
 on('changes',showEdits)
-function describeEdit(){
- const selected=shot(),from=working(),area=el('textarea'),result=el('div')
- area.rows=3;area.maxLength=1000;area.id='noteText'
- const label=el('label','What should change in '+selected.id+'?')
- label.htmlFor=area.id
- area.placeholder='Make the reaction warmer and hold it half a second longer.'
- result.setAttribute('aria-live','polite')
- const ask=button('Preview changes',async()=>{
-  if(!area.value.trim())throw Error('Describe a change to this shot.')
-  ask.disabled=area.readOnly=true
-  result.replaceChildren(el('p','Reading your note locally. This may take a minute.'))
-  try{
-   const advice=await api('suggest',{...from,shot:selected.id,request:area.value})
-   result.replaceChildren(el('p',advice.reason))
-   for(const c of advice.changes){
-    const previous=film.edits[c.field]?.[c.target]
-    result.append(el('b',c.target+' · '+c.field.replaceAll('_',' ')),
-      el('p',(previous==null?'':showValue(previous)+' → ')+c.value))
-   }
-   for(const warning of advice.warnings)result.append(el('p',warning,'tag'))
-   if(advice.intent==='direct'){
-    result.append(button('Choose director options',()=>{$('panel').close();write('new')}))
-   }else if(advice.changes.length){
-    result.append(button('Save proposed edits',async()=>{
-     if(film.key!==from.key||film.token!==from.token)throw Error('The project changed. Review a fresh proposal.')
-     await save(advice.changes)
-     $('panel').close()
-    },'primary'))
-   }
-  }catch(e){result.replaceChildren(el('p',e.message,'warn'))}finally{ask.disabled=area.readOnly=false}
- })
- area.oninput=()=>result.replaceChildren()
- panel('Describe an edit',el('p',selected.action),label,area,
-  el('p','The local director suggests edits to this shot. Review each change before saving. Nothing renders automatically.','tag'),ask,result)
- area.focus()
-}
-on('note',describeEdit)
 function field(field,target,title,original='',choices=null,multiline=false,hint=''){
  const row=el('div',null,'row')
  const saved=lineKey(field,target)
@@ -519,7 +481,7 @@ function showControls(){
   }
  }else if(section==='Set'){
   add(el('h3',s.place))
-  if(film.layout)add(anchor('Open the editable floor plan',film.layout),el('p','Save the new layout and attach it to a fresh director pass. For a smaller move, shift a fixture below.'))
+  if(film.layout)add(anchor('Open the editable floor plan',film.layout),el('p','Move a fixture in this saved production using the controls below.'))
   const fixtures=Object.keys(film.fixtures)
   if(!fixtures.includes(fixture))fixture=fixtures.includes(physical.at)?physical.at:fixtures[0]
   if(fixture){
@@ -577,73 +539,52 @@ function showControls(){
   if(physical.source)add(el('p','Source · '+physical.source))
   add(el('h3','Original production script'),el('p',film.original,'reading'))
   if(film.original!==film.source)add(el('h3','Rewritten source on disk'),el('p',film.source,'reading'))
-  add(button('Direct a revised script',()=>write('new')))
+  add(button('New guide from this script',()=>write('new')))
  }
 }
 
 
-function setPrior(){
- const previous=$('prior').value
- $('series').disabled=!!previous
- if(previous)$('series').value=previous.split('/')[0]
-}
-function directionChoice(){
- $('consequence').textContent=$('fork').value==='new'
-  ?'The director starts a separate cut for this episode. Your saved changes stay here.'
-  :'This replaces '+film.key+' and all its working edits after a successful run. External originals and other cuts remain intact.'
-}
-function providerChoice(){
- const remote=$('provider').value!=='local'
- $('remote').hidden=!remote
- $('budget').required=$('send').required=remote
+function guideChoice(){
+ const mode=$('guideMode').value
+ $('remote').hidden=mode==='preview'
+ $('budgetLabel').hidden=mode!=='budget'
+ $('budget').required=mode==='budget'
+ $('send').required=mode!=='preview'
  $('send').checked=false
+ $('start').textContent=mode==='preview'?'Preview request':'Send one request'
 }
 function write(action){
  writing=action
  $('storyForm').reset();$('writeError').textContent=''
  const redo=action==='new'
- $('destination').hidden=redo;$('choice').hidden=!redo
- $('series').required=!redo
- $('writeTitle').textContent=redo?'Run director again':action==='continue'?'Next episode':'New story'
- $('target').textContent=redo?film.key:'A text script to a vertical film'
- $('script').value=redo?film.source:''
- $('prior').value=action==='continue'?film.key:''
- $('size').disabled=redo
- if(redo)$('size').value=film.settings.preview?'preview':'full'
- $('floorKeep').textContent=redo&&film.floor?'The saved layout will be used unless you supply another file.':''
- $('preview').hidden=true
- setPrior();providerChoice();directionChoice()
+ $('writeTitle').textContent=redo?'New guide from this script':'New Blender guide'
+ $('target').textContent=redo?film.key:'Blender direction'
+ untouchedPrompt=redo?film.source:''
+ $('script').value=untouchedPrompt
+ guideChoice()
  $('writing').showModal()
 }
 on('new',()=>write('create'))
-on('continue',()=>write('continue'))
 on('redirect',()=>write('new'))
 on('closeWrite',()=>$('writing').close())
 on('folder',()=>api('folder',working()))
-$('provider').onchange=providerChoice
-$('prior').onchange=setPrior
-$('fork').onchange=directionChoice
-$('storyFile').onchange=handle(async()=>{const file=$('storyFile').files[0];if(file)$('script').value=await file.text()})
-$('floor').onchange=()=>{
- const file=$('floor').files[0],image=$('preview')
- if(image.src)URL.revokeObjectURL(image.src)
- image.hidden=!file||!file.type.startsWith('image/')
- if(!image.hidden)image.src=URL.createObjectURL(file)
-}
+$('guideMode').onchange=guideChoice
+$('script').oninput=()=>{untouchedPrompt=undefined}
+$('storyFile').onchange=handle(async()=>{
+ const file=$('storyFile').files[0]
+ if(file){
+  untouchedPrompt=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer())
+  $('script').value=untouchedPrompt
+ }
+})
 $('storyForm').onsubmit=handle(async e=>{
  e.preventDefault()
- const action=writing==='new'?$('fork').value:'create'
- if(action==='overwrite'&&!confirm('Replace the production '+film.key+' and discard its working edits when this run succeeds?'))return
  $('writeError').textContent=''
  $('start').disabled=true
  try{
-  const floor=$('floor').files[0]
-  if(!floor&&!$('floorKeep').textContent&&($('width').value||$('note').value))throw Error('Attach a drawing or saved floor plan.')
-  await launch({action,...(writing==='new'?working():{}),series:$('series').value,prior:$('prior').value,
-   text:$('script').value,confirm:action==='overwrite'?film.key:'',director:$('provider').value,
-   budget:$('budget').value,send:$('send').checked,through:$('until').value,preview:$('size').value==='preview',
-   minutes:$('localMinutes').value,width:$('width').value,note:$('note').value,
-   floor:floor?await upload(floor):null})
+  const mode=$('guideMode').value
+  await launch({action:writing,...(writing==='new'?working():{}),text:untouchedPrompt??$('script').value,
+   submit:mode!=='preview',uncapped:mode==='uncapped',budget:$('budget').value,send:$('send').checked})
   $('writing').close()
  }finally{lockButtons()}
 })
@@ -683,13 +624,15 @@ function showForecast(f){
  }
 }
 async function launch(form){
- if(running)throw Error('A render is in progress.')
+ if(running)throw Error('A job is in progress.')
  const job=await api('run',form)
  $('progress').hidden=false;$('running').textContent='Starting '+form.action+'…'
  $('progress').open=false;$('logs').textContent=''
  $('estimate').hidden=true
  running=true;seenJob=job.number-1
- lockButtons();message(form.action==='export'?'Preparing the stereo phone copy locally.':'Rendering locally. You can continue watching the saved footage.')
+ lockButtons()
+ if(['create','new'].includes(form.action))message(form.submit?'Requesting Blender Python from DeepSeek.':'Preparing the request preview.')
+ else message(form.action==='export'?'Preparing the stereo phone copy locally.':'Rendering locally. You can continue watching the saved footage.')
 }
 for(const action of ['forecast','render','sample'])on(action,()=>launch({
  ...working(),action,through:$('through').value,shot:shot().id,minutes:$('minutes').value,refresh:$('refreshRenderer').checked}))
@@ -705,6 +648,14 @@ async function poll(){
   if(!running){
    seenJob=job.number
    if(job.error){$('progress').open=true;return message(job.error,true)}
+   if(['create','new'].includes(job.action)){
+    if(job.request){
+     panel('DeepSeek request preview',el('pre',JSON.stringify(job.request,null,2)))
+     return message('Request preview ready.')
+    }
+    $('progress').open=true
+    return message('DeepSeek response saved. See the job log for its folder and Python file.')
+   }
    if(!$('writing').open){
     await library()
     if(job.key)await openProject(job.key,true)

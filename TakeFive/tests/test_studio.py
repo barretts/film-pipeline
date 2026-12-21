@@ -83,23 +83,19 @@ class StudioTests(unittest.TestCase):
                 data.lookup(key)
 
     def test_explicit_remote_authorization_and_filename_isolation(self):
-        draft=dict(action="create",series="First",text="Story from a writer.",floor="sketch")
-        with self.assertRaisesRegex(ValueError,"drawing|PNG"):
-            studio.command(draft,{})
-        upload=self.http.studio.uploaded(".png",b"test upload")["upload"]
-        uploads=self.http.studio.uploads
-        draft["floor"]=upload
-        args=studio.command(draft,uploads)
-        self.assertIn("local",args)
-        self.assertNotIn("--director-budget",args)
-        self.assertIn(str(uploads[upload]),args)
-        self.assertTrue(uploads[upload].is_relative_to(self.root))
-        remote=dict(draft,director=studio.REMOTE[0],budget=.25)
-        with self.assertRaisesRegex(ValueError,"approve"):
-            studio.command(remote,uploads)
-        with self.assertRaises(ValueError):
-            studio.command(dict(remote,send=True,budget=float("nan")),uploads)
-        self.assertIn("--director-budget",studio.command(dict(remote,send=True),uploads))
+        text="  The Jeep goes past Zoë.\r\nThe dinosaur follows.\r\n"
+        draft=dict(action="create",text=text)
+        args=studio.command(draft)
+        self.assertEqual(Path(args[-2]).name,"direct_guide.py")
+        self.assertNotIn("--submit",args)
+        source=Path(args[-1])
+        self.assertTrue(source.is_relative_to(self.root))
+        self.assertEqual(source.read_bytes(),text.encode("utf8"))
+        remote=dict(draft,submit=True,budget=".25")
+        with self.assertRaisesRegex(ValueError,"Approve"):
+            studio.command(remote)
+        self.assertEqual(studio.command(dict(remote,send=True))[-2:],["--submit","--budget-usd=.25"])
+        self.assertEqual(studio.command(dict(remote,send=True,uncapped=True))[-2:],["--submit","--uncapped"])
         with self.assertRaises(ValueError):
             self.http.studio.uploaded(".exe",b"bad")
 
@@ -109,23 +105,26 @@ class StudioTests(unittest.TestCase):
         with patch.object(data,"fresh",return_value=(folder,{})), patch.object(data,"revision"), \
              patch.object(data.projects,"up_to_date",return_value=True) as ready:
             for choice,flag in ((False,"--score"),(True,"--social"),("false","--score")):
-                args=studio.command(dict(form,captions=choice),{})
+                args=studio.command(dict(form,captions=choice))
                 self.assertEqual(args[-3:],["--project",str(folder),flag])
                 self.assertNotIn("--render-changes",args)
                 self.assertNotIn("--run-director",args)
             ready.return_value=False
             with self.assertRaisesRegex(ValueError,"Render the saved changes"):
-                studio.command(form,{})
+                studio.command(form)
 
-    def test_overwrite_names_folder_render_never_directs(self):
+    def test_revised_script_starts_a_guide_and_saved_render_never_directs(self):
         cut=data.projects.PROJECTS/"first/e01/cut-10"
         sample=dict(key="first/e01/cut-10",token="test",text="A new idea.")
         with patch.object(data,"fresh",return_value=(cut,{})):
-            with self.assertRaisesRegex(ValueError,"exact production"):
-                studio.command(dict(sample,action="overwrite",confirm="first/e01/cut-01"),{})
-            ready=studio.command(dict(sample,action="overwrite",confirm=sample["key"]),{})
-            self.assertIn("--run-director",ready)
-            render=studio.command(dict(sample,action="render"),{})
+            with self.assertRaisesRegex(ValueError,"Choose a project action"):
+                studio.command(dict(sample,action="overwrite"))
+            guide=studio.command(dict(sample,action="new"))
+            self.assertEqual(Path(guide[-2]).name,"direct_guide.py")
+            self.assertNotIn("--project",guide)
+            self.assertNotIn("--submit",guide)
+            render=studio.command(dict(sample,action="render"))
             self.assertIn("--render-changes",render)
+            self.assertEqual(render[render.index("--project")+1],str(cut))
             self.assertNotIn("--director-model",render)
             self.assertNotIn("--run-director",render)

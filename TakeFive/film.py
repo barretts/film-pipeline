@@ -8,12 +8,14 @@ from takefive.production import assemble, render
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     cmd=p.add_subparsers(dest="action",required=True)
-    film=cmd.add_parser("render",help="Render a prose scene or a previously saved scene.json")
+    film=cmd.add_parser("render",help="Open a script in the Blender director or render a saved scene.json")
     film.add_argument("script",type=Path)
     film.add_argument("--out",type=Path,default=Path(__file__).resolve().parent/"output")
     film.add_argument("--width",type=int,default=1280)
     film.add_argument("--fresh",action="store_true",help="Render fresh picture from the saved inputs")
     film.add_argument("--reuse",type=Path,help="Reuse matching voices and approved takes from this bundle")
+    from generation import direct_guide
+    direct_guide.options(film)
     cut=cmd.add_parser("assemble",help="Rebuild the exact edit from a finished bundle")
     cut.add_argument("bundle",type=Path)
     cut.add_argument("output",type=Path)
@@ -42,6 +44,10 @@ def main():
         assemble(options.bundle.resolve(),options.output.resolve())
         print(options.output.resolve())
     elif options.action=="render":
+        if options.script.suffix.lower() != ".json":
+            return direct_guide.from_text(options.script.read_bytes().decode("utf-8"), options, film)
+        if options.submit:
+            film.error("Supply a screenplay to submit it to the Blender guide director")
         result=render(options.script,options.out,options.width,options.fresh,options.reuse)
         print(result/"film.mp4")
     elif options.action=="finish":

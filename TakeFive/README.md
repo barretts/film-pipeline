@@ -1,17 +1,18 @@
 # TakeFive
 
-[Open the local Studio](Open-Studio.cmd) to paste a script, add a sketch, direct an editable film or change a saved cut. [Studio walkthrough](STUDIO.md) · [Write an episode](WRITING.md)
+[Open Studio](Open-Studio.cmd) to start a Blender guide or work on a saved cut. [Studio walkthrough](STUDIO.md) · [Sol handoff](../docs/sol/START.md)
 
 ## Produce a vertical series
 
-**From Explorer** — Drop numbered scripts onto [Make-Episode.cmd](Make-Episode.cmd). Choose **1** for a quick movie, **2** for the voiced Blender cut or **3** for full production. To use local AI direction choose **4**, **5** or **6** for the same three stages. Press **W** to watch, **R** to review individual shots or **E** to open the project. The [writing guide](WRITING.md) includes a copyable prompt and revision controls.
-
-**From PowerShell** — The same launcher takes scripts in any order. It uses the folder name as the show name, saves actors under names such as `spare-key-june` and writes phone copies to `Watch\spare-key`.
+The production path is script → animated Blender scene → film. Write your scene as prose and include the creative direction you want DeepSeek to follow. Choose **New Blender guide** in Studio, or preview the request from PowerShell.
 
 ~~~powershell
-.\Make-Episode.cmd .\examples\spare-key\01.txt .\examples\spare-key\02.txt --preview
-.\Make-Episode.cmd .\examples\spare-key\03.txt .\examples\spare-key\04.txt --score
+.\Make-Episode.cmd .\examples\floodline\direct-guide.txt
 ~~~
+
+The preview keeps the text on your computer. To get Python from DeepSeek, authorize one submission. Review the generated source and run [Build-Blender-Guide.cmd](Build-Blender-Guide.cmd) to get the editable scene. Fresh guides currently stop at Blender. The new scene-to-film connection is pending.
+
+Saved projects can still open, play or render their Blender-guided cuts in Studio. The examples below document the older workflow and its original output locations.
 
 ### Stage a recurring object
 

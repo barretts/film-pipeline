@@ -1,9 +1,7 @@
 """A retry or interrupted local job must leave a recoverable receipt."""
 from pathlib import Path
-import os
 import sys
 import tempfile
-from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -14,7 +12,6 @@ from takefive.script import dump
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"generation"))
 import h3
 import opening_frames
-import episodes
 
 
 class Limits(unittest.TestCase):
@@ -74,20 +71,6 @@ class Limits(unittest.TestCase):
             self.assertEqual(record["corrections"],["motion/b"])
             self.assertEqual(next(iter(record["jobs"].values()))["status"],"reserved")
         self.assertEqual(len(self.value.rows),1)
-
-    def test_cpu_script_and_json_layout_do_not_block_other_movies(self):
-        args=SimpleNamespace(production_director=True)
-        with patch.dict(os.environ,TAKEFIVE_DIRECTION_DEVICE="cpu",TAKEFIVE_VISION="auto"):
-            self.assertFalse(episodes.planning_uses_gpu(args,0))
-            self.assertTrue(episodes.planning_uses_gpu(args,1))
-            args.floor_plan=Path("example.layout.JSON")
-            self.assertFalse(episodes.planning_uses_gpu(args,0))
-            args.floor_plan=Path("drawing.png")
-            self.assertTrue(episodes.planning_uses_gpu(args,0))
-            os.environ["TAKEFIVE_VISION"]="cpu"
-            self.assertFalse(episodes.planning_uses_gpu(args,0))
-            os.environ["TAKEFIVE_DIRECTION_DEVICE"]="auto"
-            self.assertTrue(episodes.planning_uses_gpu(args,0))
 
     def test_cached_director_repair_works_with_no_new_corrections(self):
         from takefive import production_director as director

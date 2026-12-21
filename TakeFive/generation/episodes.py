@@ -24,8 +24,7 @@ from takefive.story_audio import write_performances
 
 def options(cli):
     group = cli.add_argument_group("Vertical episodes")
-    group.add_argument("--studio",action="store_true",
-                       help="Direct locally with speech handles and installed word timing")
+    cli.set_defaults(studio=False, scene_director=False, director_model=None)
     group.add_argument("--align-words",action="store_true",help="Time word cuts and caption phrases with local Whisper")
     group.add_argument("--engine",choices=["safe","batch"],help="Group H3 jobs with batch (preview default), or release between shots with safe")
     group.add_argument("--guided-quality",choices=["standard","detail"],default="standard",help="Six-step guided dialogue experiment")
@@ -33,15 +32,10 @@ def options(cli):
     group.add_argument("--quiet-guide",action="store_true",help="Keep proxy lips at rest in Blender steering")
     group.add_argument("--bookends",action="store_true",
                        help="Use both Blender camera endpoints for each shot, including local-only runs")
-    group.add_argument("--director-model",choices=["local","deepseek/deepseek-v4-flash-0731","qwen/qwen3.8-flash"],
-                       help="Use local Qwen, or a budgeted OpenRouter model for text direction")
-    group.add_argument("--gpu-layers",type=int,default=0,help="Layers to offload in a GPU-enabled llama-completion build")
-    group.add_argument("--production-director",action="store_true",
-                       help="Plan the physical performance and layout from prose. Included in --editable.")
-    group.add_argument("--scene-director",action="store_true",help="Plan acting, coverage and pacing from screenplay beats")
+
     group.add_argument("--follow-blender",action="store_true",
                        help="Use Blender cameras, projected eyelines and motion guides for all new shots")
-    group.add_argument("--director-budget",type=float,default=0.,help="Cumulative USD limit for scene direction including prior camera receipts")
+
     group.add_argument("--sample-lora",type=Path,help="Compare one local H3 .safetensors adapter on --sample only")
     group.add_argument("--keep",action="append",default=[],metavar="BEAT[@REVISION]",
                        help="Keep a verified performance from this episode, defaulting to its current revision")
@@ -51,7 +45,7 @@ def options(cli):
                        help="Render extra animation around native dialogue and trim to the edit. Use a shot, beat or all.")
     group.add_argument("--reuse-unchanged",action="store_true",help="Keep matching saved decisions and replan affected beats locally")
     group.add_argument("--reuse-direction",type=Path,help="Keep lenses and pose notes from a previous director.json with matching cuts")
-    group.add_argument("--director-key-file",type=Path,help="OpenRouter key or env file")
+
     group.add_argument("--vertical", action="store_true",help="Direct a paragraph as a portrait episode")
     group.add_argument("--series",help="Series name. Reuse the preceding episode's cast and sets.")
     group.add_argument("--episode",type=int,default=1,help="Episode number, starting at 1")
@@ -167,22 +161,8 @@ def compile_script(story, args, previous, offset=0):
             for shot in plan["shots"]:
                 if not shot.get("camera_lock") and any(l["mode"]=="onscreen" for l in shot["lines"]):
                     shot["camera"] = "medium" if int(digest(shot["beat_id"])[:4],16)%3==1 else "close"
-    elif getattr(args,"production_director",False):
-        from takefive.production_plan import direct
-        story,prior = prose
-        plan = direct(story,args,prior,performers,voices)
     else:
-        story,prior = prose
-        context = None if not prior else {k:prior[k] for k in ("people","places","history","props")}
-        if context:
-            context["history"] = context["history"][-2:]
-            context["props"] = {n:{k:p[k] for k in ("appearance","owner")} for n,p in context["props"].items()}
-            # A stored camera plate is not an extra location or a script fact.
-            context["places"] = {k:{"appearance":v["appearance"]} for k,v in context["places"].items()}
-        for role,voice in voices.items():
-            performers.setdefault(role,{})["voice"] = voice
-        planned = draft(story,args.shots,args.seed,WORK/"story-plans",continuity=context or {},performers=performers)
-        plan = from_draft(planned,prior,offset=offset)
+        raise ValueError("Send prose to the Blender guide director. This reader accepts marked scene files.")
     if "production" not in plan:
         reverse_views(plan,args.seed,WORK/"story-plans",use_planner=prose is not None)
     sources = cast(plan,args.library,assigned,voices,previous)
@@ -262,29 +242,7 @@ def seeds(values, names):
     return result
 
 
-def camera_notes(plan,args):
-    from steering.openrouter_client import OpenRouter, CloudPlanner
-    from takefive.director import record,choice,TEXT
-    import json
-    director = CloudPlanner(OpenRouter(args.director_key_file),args.director_model)
-    fields,beats = {},[]
-    for shot in plan["shots"]:
-        lenses = {"wide":["31","32","35"],"medium":["40","44","48"],
-                  "close":["52","56","58"],"insert":["39","41","43"]}
-        fields[shot["id"]] = record(lens=choice(lenses[shot["camera"]]),ending=TEXT)
-        beats.append({k:shot.get(k) for k in ("id","place","visible","camera","view","lens","action")})
-    def check(data):
-        if any(not 3<=len(row["ending"])<=420 for row in data.values()):
-            raise ValueError("Expected a concise physical end pose for each cut")
-    prompt = ("Direct this vertical drama for Blender. Return a focal length in mm and one short visual sentence "
-              "describing the final pose for each cut. Keep lenses constant on returning angles. Preserve positions, "
-              "background landmarks, clothing, skin tones and eyelines, only the camera changes sides. "
-              "Use only visible people. Inserts show hands and object only. No dialogue or camera instructions in ending.")
-    text = json.dumps({"shots":beats,"locations":{k:v["appearance"] for k,v in plan["state"]["places"].items()}})
-    result = director.ask(prompt,text,record(**fields),args.seed,WORK/"camera-notes",2048,check,
-                          budget=getattr(args,"director_budget",0.))
-    print("Camera plan usage",director.receipts[-1]["usage"].get("cost"),flush=True)
-    return result
+
 
 
 def saved_direction(plan, path):
@@ -296,31 +254,12 @@ def saved_direction(plan, path):
     return {s["id"]:{k:s["direction"][k] for k in ("ending","lens")} for s in previous}
 
 
-def studio_options(args):
-    """Use the normal episode path and make local direction a single opt-in choice."""
-    from copy import copy
-    from takefive import alignment
-    opts = copy(args)
-    opts.scene_director = True
-    if opts.director_model and opts.director_model!="local":
-        raise ValueError("The studio preset uses local direction. Remove --studio to select a remote director.")
-    if not opts.reuse_direction or opts.reuse_unchanged:
-        opts.director_model = "local"
-    if not opts.speech_handles and opts.lip_sync!="musetalk":
-        opts.speech_handles = ["all"]
-    if not opts.align_words:
-        opts.align_words = (alignment.HOME/"base.en.pt").is_file()
-    print("Studio director",opts.director_model or "saved","/ word timing",
-          "Whisper" if opts.align_words else "reference reading",flush=True)
-    return opts
+
 
 
 def run(story,args):
-    from takefive.director import acceleration
     from takefive import allowance
-    if getattr(args,"studio",False):
-        args = studio_options(args)
-    with acceleration(getattr(args,"gpu_layers",0)),allowance.enable(args,story):
+    with allowance.enable(args,story):
         try:
             return produce(story,args)
         finally:
@@ -329,32 +268,7 @@ def run(story,args):
                 allowance.snapshot(project)
 
 
-def photo_candidates(stage, explicit):
-    """Only automatically guided, stationary singles may drop the guide on retry."""
-    result = set()
-    for shot in stage["shots"]:
-        camera = shot["camera"]
-        if (shot["id"] in explicit or not shot["use_guide"] or shot["props"]
-                or camera["view"] not in ("medium","close") or camera["move"]!="still"
-                or len(shot["actors"])!=1):
-            continue
-        actor = next(iter(shot["actors"].values()))
-        if actor["action"]=="talk" and actor["from"]==actor["to"] and not actor.get("typing"):
-            result.add(shot["id"])
-    return result
 
-
-def planning_uses_gpu(args,layers):
-    """Only raster floor plans can ask the vision model for help during direction."""
-    if layers:
-        return True
-    if not getattr(args,"production_director",False):
-        return False
-    if os.environ.get("TAKEFIVE_DIRECTION_DEVICE","").lower()!="cpu":
-        return True
-    sketch = getattr(args,"floor_plan",None)
-    return (bool(sketch) and Path(sketch).suffix.lower()!=".json" and
-            os.environ.get("TAKEFIVE_VISION") not in ("cpu","no","off","0"))
 
 
 def same_anchored_guide(previous,take):
@@ -365,14 +279,13 @@ def same_anchored_guide(previous,take):
 
 
 def produce(story, args):
-    from contextlib import nullcontext
-    from takefive.director import LAYERS
+
     from episode_guides import episode_guides
     from make_film import choose_takes, exclusive, inputs_signature
     # Direction and rehearsal can take a long time. Load the cooperating
     # photo modules together, before a change on disk can split their versions.
     from takefive import prop_photos
-    from physical_photos import dress, review_transfers
+    from physical_photos import dress
     started = time.monotonic()
     runtime = ROOT/"runtime"
     folder = episode_root(args)
@@ -385,26 +298,14 @@ def produce(story, args):
     else:
         previous = current(folder.parent/f"e{args.episode-1:02}") if args.episode>1 else None
         base = None
-    if getattr(args,"director_model",None)=="local":
-        args.scene_director = True
-    if getattr(args,"reuse_unchanged",False) and not args.reuse_direction:
-        args.reuse_direction = current(folder)/"director.json"
-    def planning_slot():
-        if not planning_uses_gpu(args,LAYERS.get()):
-            return nullcontext()
-        queue = WORK/"story-gpu"
-        queue.mkdir(parents=True,exist_ok=True)
-        return exclusive(queue)
     saved = getattr(args,"saved_project",None)
-    if saved:
-        import project_edits
-        plan,sources = project_edits.plan_for(args)
-        args.align_words = plan.get("align_words",False)
-        args.guided_quality = plan.get("guided_quality","standard")
-        args.engine = args.engine or plan.get("engine")
-    else:
-        with planning_slot():
-            plan, sources = compile_script(story,args,previous,len(base[2]["shots"]) if base else 0)
+    if not saved:
+        raise ValueError("Use the Blender guide director for a new screenplay. Rendering here requires a saved project.")
+    import project_edits
+    plan,sources = project_edits.plan_for(args)
+    args.align_words = plan.get("align_words",False)
+    args.guided_quality = plan.get("guided_quality","standard")
+    args.engine = args.engine or plan.get("engine")
     framing = bind_shots(plan,args)
     if saved:
         framing.update(args.project_edits.get("crop",{}))
@@ -430,20 +331,7 @@ def produce(story, args):
                 notes[name].setdefault("ending",shot["action"])
                 shot.pop("end_frame_note",None)
                 written_ends.add(name)
-    elif "production" in plan:
-        notes = {s["id"]:s["direction"] for s in plan["shots"]}
-    elif getattr(args,"scene_director",False):
-        from takefive.scene_director import direct
-        if args.reuse_direction and args.director_model and args.director_model!="local":
-            raise ValueError("Choose saved direction or a model")
-        with planning_slot():
-            notes = direct(plan,args)
-    elif getattr(args,"reuse_direction",None):
-        if getattr(args,"director_model",None):
-            raise ValueError("Choose either --reuse-direction or --director-model")
-        notes = saved_direction(plan,args.reuse_direction)
-    else:
-        notes = camera_notes(plan,args) if getattr(args,"director_model",None) else {}
+
     if getattr(args,"classic_timing",False):
         plan["legacy_seeds"] = True
     if getattr(args,"quiet_guide",False):
@@ -468,11 +356,7 @@ def produce(story, args):
     if edited is not None:
         blocking.apply_cuts(plan,edited)
     # Resolve physical state before validating reuse or starting audio and Blender.
-    from takefive.prop_tracks import endpoints, stage_objects
-    if not saved and "production" not in plan:
-        with planning_slot():
-            stage_objects(plan,args)
-        endpoints(plan,notes,written_ends)
+
     names = [s["id"] for s in plan["shots"]]
     if args.sample and args.sample not in names:
         raise ValueError(f"Choose a shot from this script to sample. Received {args.sample}")
@@ -516,7 +400,7 @@ def produce(story, args):
     forced = {k for k,v in requests.items() if v=="blender"}
     disabled = {k for k,v in requests.items() if v=="off"}
     if disabled:
-        plan["disabled_guides"] = sorted(disabled)
+        raise ValueError("Blender motion guides are required for rendering shots.")
     if set(requests)-set(names):
         raise ValueError("Unknown guide shots: "+", ".join(sorted(set(requests)-set(names))))
     guides = {k:Path(v).resolve() for k,v in requests.items() if k not in forced|disabled}
@@ -535,7 +419,7 @@ def produce(story, args):
                            checksum(ROOT/"takefive/stage_edits.py"),checksum(ROOT/"takefive/handles.py"))
     if plan.get("production"):
         signature = digest(signature,[checksum(ROOT/file) for file in (
-            "takefive/production_plan.py","takefive/choreography.py","takefive/workshop.py","steering/production_stage.py",
+            "takefive/choreography.py","takefive/workshop.py","steering/production_stage.py",
             "steering/production_blender.py","steering/physical_sets.py","takefive/acting.py","generation/physical_photos.py",
             "generation/visual_review.py","takefive/floorplan.py","takefive/layout_view.py","takefive/layout.html",
             "takefive/sightlines.py")])
@@ -597,8 +481,7 @@ def produce(story, args):
         if plan.get("quiet_guide"):
             stage["clay_mouth_flap"] = False
         for shot in stage["shots"]:
-            if shot["id"] in requests:
-                shot["use_guide"] = shot["id"] in forced
+            shot["use_guide"] = True
         dump(project/"blocking.json",stage)
         guided = {s["id"] for s in stage["shots"] if s["use_guide"]}
         equivalents = {}
@@ -618,23 +501,15 @@ def produce(story, args):
                     source["coverage"] = "angled"
                     source["fallback"] = staged["camera"]["fallback"]
                     dump(project/"director.json",plan)
-            # Even an edited .blend can contribute the opening layout while
-            # the writer asks H3 to perform a short line without a motion clip.
-            guided.update(generated.keys()-disabled)
+            guided.update(generated)
             for name,path in generated.items():
-                if name not in guides and name not in disabled:
+                if name not in guides:
                     guides[name] = path
                     guide_hashes[name] = checksum(path)
         timeline = project/"blocking"/"timeline.json"
         projections = read_json(timeline) if args.through!="plan" and timeline.is_file() else {}
-        photo_retries = set()
-        if ("scene_direction" in plan and not args.blend and edited is None
-                and not plan.get("quiet_guide") and plan["guided_quality"]=="standard"
-                and not plan.get("sample_lora") and not plan.get("legacy_seeds")):
-            photo_retries = photo_candidates(stage,set(requests)|set(args.refmod))
         stills,direction,assets = episode_recipes(plan,timing,events,args.seed,style,args.preview,retakes,
-                              dialogue_model=dialogue_model,guided=guided|guides.keys(),projections=projections,
-                              photo_retries=photo_retries)
+                              dialogue_model=dialogue_model,guided=guided|guides.keys(),projections=projections)
         direction.update(engine=plan["engine"],guided_quality=plan["guided_quality"])
         if args.through!="plan":
             prop_photos.render(project,plan,stage.get("world",{}).get("objects",{}),stills["shots"])
@@ -642,6 +517,10 @@ def produce(story, args):
             if stage.get("world"):
                 dress(stage,stills,direction,projections)
         episode_guides(project,direction,timing,guides,guide_hashes)
+        if args.through!="plan":
+            missing = set(names) - set(guides) - set(pins)
+            if missing:
+                raise ValueError("Missing Blender motion guides for " + ", ".join(sorted(missing)))
         if plan.get("follow_blender") and args.through!="plan":
             from story_pictures import follow_camera
             for shot in stage["shots"]:
@@ -675,11 +554,8 @@ def produce(story, args):
         baseline = args.edit_reference if saved else current(folder) if (folder/"current.json").exists() else None
         reuse.compare(project,baseline if baseline!=project else None,base)
         shifts=plan.get("editable_inputs",{}).get("cut_shift",{})
-        protected=set(pins)|set(restages)
         if saved:
-            for field in ("opening","photo_prompt","ending","ending_prompt"):
-                protected.update(args.project_edits.get(field,{}))
-            project_edits.forecast(project,baseline,protected)
+            project_edits.forecast(project,baseline)
             if shifts:
                 from takefive import handles
                 handles.cuts(names,timing,shifts,handles.retained(baseline))
@@ -699,24 +575,17 @@ def produce(story, args):
         with exclusive(queue):
             with measure(project,"stills") as photos:
                 opening_frames.render(project,runtime)
-                review = performance.restage(project,runtime,stills) if review_faces else []
-                if stage.get("world"):
-                    watch.extend(review_transfers(project,runtime,stage,stills,projections,protected,opening_frames.render))
-                if saved:
-                    for warning in project_edits.endpoint_warnings(project):
-                        print("Check",warning["shot"],warning["issue"],flush=True)
-                        watch.append(warning)
+                if review_faces:
+                    faces = performance.check_openings(project,runtime)
+                    for name,face in faces.items():
+                        if name in names and face.get("warning"):
+                            watch.append(dict(shot=name,issue=face["warning"]))
+                for warning in project_edits.endpoint_warnings(project):
+                    print("Check",warning["shot"],warning["issue"],flush=True)
+                    watch.append(warning)
             freeze(project,plan,assets)
             reuse.check_openings(project,baseline)
             library_action(args,project)
-            if review:
-                from takefive.dailies import write
-                print("Review",write(project),flush=True)
-                print("Check the opening faces for",", ".join(review),flush=True)
-                if args.through=="film" and editable:
-                    watch.extend(dict(shot=n,issue="Check the actor, wardrobe and visibility of the mouth") for n in review)
-                elif args.through=="film" and (not args.sample or args.sample in review):
-                    raise ValueError("Use a closer single or --restage for "+", ".join(review))
             if args.through=="frames":
                 # Surface photo issues while the filmmaker can still change
                 # an endpoint without paying for any motion.
@@ -729,9 +598,7 @@ def produce(story, args):
             if flagged:
                 from takefive.dailies import write
                 print("Review",write(project),flush=True)
-                if not editable:
-                    raise ValueError("Review the two saved takes and change --retake or --restage for "+", ".join(flagged))
-                watch.extend(dict(shot=n,issue="Check motion and visible speech in both retained takes") for n in flagged)
+                watch.extend(dict(shot=n,issue="Check motion and visible speech in the selected take") for n in flagged)
             with measure(project,"speech") as acting:
                 takes = performance.perform(project,takes,runtime,sync)
             stages = [photos,motion,acting]

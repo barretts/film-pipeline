@@ -4,8 +4,7 @@ import re
 
 from takefive import projects
 from takefive.casting import read_json
-from takefive.screenplay import tag
-from takefive.script import ROOT
+
 
 
 def options(cli):
@@ -13,10 +12,10 @@ def options(cli):
     edit_options(cli)
     g = cli.add_argument_group("Editable productions")
     start = g.add_mutually_exclusive_group()
-    start.add_argument("--editable", action="store_true", help="Make a new editable production from the text file")
+    start.add_argument("--editable", action="store_true", help="Send a new script to the Blender guide director")
     start.add_argument("--from-cut", type=Path, metavar="REVISION", help="Open an existing revision in a new production folder")
     start.add_argument("--project", type=Path, help="Open a saved production without running the director")
-    g.add_argument("--run-director", choices=("new","overwrite"),help="Fresh direction in a sibling folder or replace this production")
+    g.add_argument("--run-director", choices=("new",),help="Direct the saved script into a separate guide run")
     g.add_argument("--render-changes", action="store_true",help="Render from this project's saved decisions")
     g.add_argument("--refresh",action="store_true",
                    help="Rebuild with updated renderer code without asking the director to rewrite the scene")
@@ -62,58 +61,7 @@ def from_cut(source,series=None,episode=None):
     return projects.create(source,series=show,episode=number,previous=previous)
 
 
-def _prior(folder):
-    info = projects.open_project(folder)
-    projects.film(folder,info)
-    return info,projects.revision(folder,info,"published")
 
-
-def _launch(args,source,old=None):
-    import episodes
-    from episode_start import scripts
-    guard = None
-    if old:
-        folder,info = old
-        if args.run_director=="overwrite":
-            guard = projects.working_copy(folder)
-        name,number = info["series"],info["episode"]
-        previous = projects.revision(folder,info,"previous") if info.get("previous") else None
-        if args.run_director=="overwrite" and source.resolve().is_relative_to(folder.resolve()) and source!=folder/"source.txt":
-            raise ValueError("Keep the new script outside the production being overwritten")
-        args.preview = args.preview or info["settings"]["preview"]
-        if args.director_model is None:
-            args.director_model = info["settings"].get("director_model")
-        if not args.floor_plan and (folder/"layout.json").is_file():
-            args.floor_plan = folder/"layout.json"
-    else:
-        [(name,number,source)] = scripts([source],args.series,args.episode)
-        previous = None
-    if args.continue_from:
-        prior,previous = _prior(args.continue_from.resolve())
-        if old and (prior["series"]!=name or prior["episode"]+1!=number):
-            raise ValueError("Choose the preceding episode in this series")
-        name,number = prior["series"],prior["episode"]+1
-    if number>1 and previous is None:
-        raise ValueError("Choose the last finished episode with --continue-from")
-    text = source.read_text(encoding="utf-8-sig")
-    if not text.strip():
-        raise ValueError("Start with a nonempty story")
-    args.out = args.out or ROOT/"output"/"series"
-    args.series,args.episode,args.previous_revision = tag(name),number,previous
-    args.defer_publication = True
-    args.production_director = True
-    args.seed = args.seed if args.seed is not None else (info["settings"]["seed"]+1 if old else 4100+number)
-    if not 0<=args.seed<=2147483647:
-        raise ValueError("Choose a seed between 0 and 2147483647")
-    if args.sample or args.extend or args.keep or args.reuse_direction or args.reuse_unchanged:
-        raise ValueError("A fresh director pass needs a whole script without saved takes or direction")
-    settings = dict(seed=args.seed,preview=args.preview,director_model=args.director_model)
-    if not args.speech_handles and args.lip_sync!="musetalk":
-        args.speech_handles = ["all"]
-    episodes.run(text,args)
-    return projects.create(args.render_folder,series=name,episode=number,settings=settings,
-                           source_text=text,previous=previous,overwrite=old if args.run_director=="overwrite" else None,
-                           guard=guard)
 
 
 def start(args):
@@ -144,10 +92,8 @@ def start(args):
 def _start(args):
     if args.refresh and not (args.render_changes and args.project):
         raise ValueError("Use --refresh with --project and --render-changes")
-    if args.floor_plan and not (args.editable or args.run_director):
-        raise ValueError("Use --editable or a fresh director run to attach a new floor plan")
-    if (args.floor_note or args.room_width is not None) and not (args.floor_plan or args.run_director):
-        raise ValueError("Supply a --floor-plan with its note or scale")
+    if args.floor_plan or args.floor_note or args.room_width is not None:
+        raise ValueError("Put scene directions in the new guide script.")
     sources = list(args.episode_files or [])
     if args.story is not None:
         sources.append(args.story)
@@ -160,8 +106,7 @@ def _start(args):
         if folder.name==projects.INDEX:
             folder = folder.parent
         info = projects.open_project(folder)
-        if args.run_director:
-            return describe(_launch(args,sources[0] if sources else folder/"source.txt",(folder,info)))
+
         if sources or args.continue_from:
             raise ValueError("Use --run-director new or overwrite to reinterpret a script")
         from project_edits import edit,render
@@ -183,6 +128,4 @@ def _start(args):
         if sources:
             raise ValueError("Choose a single existing revision to import")
         return describe(from_cut(args.from_cut,args.series,args.episode))
-    if not sources:
-        raise ValueError("Choose a text file for the new production")
-    return describe(_launch(args,sources[0]))
+    raise ValueError("Choose a saved project or import a saved cut.")

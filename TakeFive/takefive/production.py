@@ -12,7 +12,7 @@ import uuid
 from PIL import Image, ImageDraw
 
 from .audio import mix, saved_speech, speech, timeline
-from .script import FPS, ROOT, SHOTS, WORK, binary, digest, dump, file_stamp, from_prose, validate
+from .script import FPS, ROOT, SHOTS, WORK, binary, digest, dump, file_stamp, validate
 
 
 @contextmanager
@@ -116,6 +116,8 @@ def shot_key(i,plan,timing,speeches,width,renderer):
 def render(src,out,width=1280,fresh=False,reuse=None):
     begin=time.monotonic()
     src,out=src.resolve(),out.resolve()
+    if src.suffix.lower() != ".json":
+        raise ValueError("Use Make-Blender-Guide.cmd to direct a new script. This renderer takes a saved scene.json.")
     if width < 320 or width>2560 or width%32:
         raise ValueError("Width must be 320–2560 and divisible by 32.")
     out.mkdir(parents=True,exist_ok=True)
@@ -123,7 +125,7 @@ def render(src,out,width=1280,fresh=False,reuse=None):
     cache.mkdir(parents=True,exist_ok=True)
     source=src.read_text(encoding="utf-8-sig")
     print("Reading scene on this computer...",flush=True)
-    plan=validate(json.loads(source)) if src.suffix.lower()==".json" else from_prose(source,cache)
+    plan=validate(json.loads(source))
     if reuse is None and src.name=="scene.json" and (src.parent/"render.json").is_file():
         reuse=src.parent
     old_plan=json.loads((reuse/"scene.json").read_text(encoding="utf-8")) if reuse else {}

@@ -208,43 +208,17 @@ print(json.dumps([teeth,glare,outside,small,check([11,12,13]),check([11,12,14]),
         for report in (gap,silent):
             self.assertNotIn("speech_warning",report)
 
-    def test_photo_retry_is_limited_to_automatic_static_speaking_singles(self):
-        import episodes
-        from copy import deepcopy
-        start = dict(id="shot001",use_guide=True,props={},camera=dict(view="close",move="still"),
-                     actors={"Ann":{"action":"talk","from":"desk","to":"desk"}})
-        def eligible(**changed):
-            return episodes.photo_candidates({"shots":[dict(start,**changed)]},set())
-        self.assertEqual(eligible(),{"shot001"})
-        self.assertFalse(episodes.photo_candidates({"shots":[start]},{"shot001"}))
-        self.assertFalse(eligible(camera=dict(view="medium",move="push")))
-        self.assertFalse(eligible(use_guide=False))
-        self.assertFalse(eligible(props={"letter":"Ann"}))
-        self.assertFalse(eligible(actors={**start["actors"],"Bo":{}}))
-        moving = deepcopy(start["actors"])
-        moving["Ann"]["to"] = "door"
-        self.assertFalse(eligible(actors=moving))
-
-    def test_photo_retry_keeps_the_recording_clock_and_respects_explicit_guides(self):
+    def test_quiet_mouth_retry_keeps_the_blender_guide_and_recording_clock(self):
         import make_film
-        from copy import deepcopy
-        original = dict(model="ref2va",prompt="Follow the guide",seed=84,head=3,tail=6,
-                        photo_frames=[0],guide={"frames":73},speech_retry="Guided dialogue",
-                        photo_retry=dict(model="fl2va",prompt="Use the photo",locked_camera=True))
-        flash = dict(dialogue=dict(mouth_flash_frame=0,speech_warning="bright patch"))
-        retry = deepcopy(original)
-        make_film.retry_shot(retry,flash,200,"shot001")
-        self.assertEqual(retry,dict(model="fl2va",seed=84,head=3,tail=6,photo_frames=[0],
-                                    prompt="Use the photo",locked_camera=True))
-        for change,check in (({"photo_retry":None},flash),({"refmod":"Ann"},flash),
-                             ({"adapter":{"name":"trial"}},flash),({"end_frame":15},flash),
-                             ({},dict(dialogue={"speech_warning":"no motion"}))):
-            guided = dict(original,**change)
-            make_film.retry_shot(guided,check,200,"shot001")
-            self.assertEqual(guided["model"],"ref2va")
-            self.assertEqual(guided["guide"],original["guide"])
-            self.assertEqual(guided["prompt"],"Guided dialogue")
-            self.assertNotEqual(guided["seed"],84)
+        original = dict(model="ref2va", prompt="Follow the guide", seed=84, head=3, tail=6,
+                        photo_frames=[0], guide={"frames":73}, speech_retry="Guided dialogue",
+                        photo_retry=dict(model="fl2va", prompt="Use the photo", locked_camera=True))
+        flash = dict(dialogue=dict(mouth_flash_frame=0, speech_warning="bright patch"))
+        retry = dict(original)
+        make_film.retry_shot(retry, flash, 200, "shot001")
+        self.assertEqual(retry.pop("prompt"), "Guided dialogue")
+        self.assertNotEqual(retry.pop("seed"), 84)
+        self.assertEqual(retry, {k:v for k,v in original.items() if k not in ("prompt", "seed")})
 
     def test_keeping_a_recovered_take_preserves_its_camera_review(self):
         import make_film

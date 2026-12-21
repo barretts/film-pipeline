@@ -311,35 +311,7 @@ def revise(auto, edited):
     return edited
 
 
-def verify_framing(stage, timeline, allow_fallback):
-    changed = []
-    for shot in stage["shots"]:
-        cam = shot["camera"]
-        if not cam.get("coverage") and not (shot.get("props") and cam["view"]=="insert"):
-            continue
-        samples = timeline[shot["id"]].get("projection",[])
-        if len(samples)!=3:
-            raise ValueError(f"{shot['id']} missing projection checks")
-        error = framing_error(shot,samples)
-        if not error:
-            continue
-        if allow_fallback and shot.get("physical") and cam["view"]=="insert" and not cam.get("fallback"):
-            cam["framing"] = "high-angle" if cam["framing"]=="detail" else "detail"
-            cam["fallback"] = error
-            changed.append(shot["id"])
-            continue
-        if not allow_fallback or cam.get("coverage")!="shoulder":
-            raise ValueError(f"{shot['id']} {error}. Restage this shot before generation.")
-        if shot.get("physical"):
-            cam["framing"] = "medium"
-            shot["expected"] = [cam["focus"]]
-        else:
-            del shot["actors"][cam["partner"]]
-        cam["coverage"] = "angled"
-        cam["fallback"] = error
-        shot["source_actors"] = digest(shot["actors"])
-        changed.append(shot["id"])
-    return changed
+
 
 
 def render(project, stage, blend=None, *, previous_mix=None):
@@ -347,33 +319,15 @@ def render(project, stage, blend=None, *, previous_mix=None):
     cache = WORK/"episode-blocking"
     started = time.monotonic()
     sound = dict(soundtrack=project/"mix.wav",previous_mix=previous_mix)
-    base,report = build(stage,cache,preflight=not blend,**sound)
-    if base is None:
-        changed = verify_framing(stage,report["projection"],True)
-        if not changed:
-            raise ValueError("Unexpected Blender preflight result")
-        print("Correcting occluded angles before rendering",", ".join(changed),flush=True)
-        from takefive.allowance import retry
-        for name in changed:
-            retry("camera",name)
-        dump(project/"blocking.json",stage)
-        base,report = build(stage,cache,preflight=True,**sound)
-        if base is None:
-            verify_framing(stage,report["projection"],False)
-            raise ValueError("Blender preflight failed again")
-    take = base
-    if blend:
-        take,report = build(stage,cache,blend,**sound)
+    take,report = build(stage,cache,blend,**sound)
     timeline = read_json(take/"timeline.json")
-    changed_angles = verify_framing(stage,timeline,blend is None)
-    if changed_angles:
-        print("Trying angled singles for",", ".join(changed_angles),flush=True)
-        base,report = build(stage,cache,**sound)
-        take = base
-        verify_framing(stage,read_json(take/"timeline.json"),False)
-        dump(project/"blocking.json",stage)
+    for shot in stage["shots"]:
+        samples = timeline[shot["id"]].get("projection",[])
+        if samples:
+            warning = framing_error(shot,samples)
+            if warning:
+                print("Check camera",shot["id"],warning,flush=True)
     shots = read_json(take/"guides.json")["shots"]
-    before = read_json(base/"guides.json")["shots"]
     output = project/"blocking"
     (output/"guides").mkdir(exist_ok=True,parents=True)
     for rel in report["media"]:
@@ -388,8 +342,7 @@ def render(project, stage, blend=None, *, previous_mix=None):
     used = {}
     for shot in stage["shots"]:
         name = shot["id"]
-        changed = before[name]["picture_sha256"]!=shots[name]["picture_sha256"]
-        if changed or shot["use_guide"]:
+        if blend or shot["use_guide"]:
             used[name] = output/shots[name]["picture"]
     dump(output/"review.json",{"take":take.name,"seconds":round(time.monotonic()-started,2),
          "frames":report["settings"]["frames"],"warnings":report["warnings"],"steering":list(used)})

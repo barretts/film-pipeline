@@ -15,14 +15,14 @@
     <g fill="#f79660"><path d="M3 5h5v26H3zM10 5h5v26h-5zM17 5h5v26h-5zM24 5h5v26h-5z"/><path stroke="#193239" stroke-width="7" d="M2 28L32 8"/><path stroke="#ffcba6" stroke-width="4" d="M2 28L32 8"/></g></svg>TAKEFIVE</a>
   <label class="grow"><span class="sr">Open a saved production</span><select id="projects"><option value="">Project library</option></select></label>
   <button type="button" id="reopen">Refresh</button>
-  <button type="button" class="accent" id="new">New story</button>
+  <button type="button" class="accent" id="new">New Blender guide</button>
 </header>
 <div class="notice" role="status" aria-live="polite" id="notice" hidden></div>
-<details id="progress" hidden><summary id="running">Local render</summary><pre id="logs"></pre></details>
+<details id="progress" hidden><summary id="running">Studio job</summary><pre id="logs"></pre></details>
 <main id="homeView">
   <div class="eyebrow">Production library</div>
   <h1>Your stories</h1>
-  <p>Write a scene, see the blocking and make a vertical film. Open a previous cut to keep working on it.</p>
+  <p>Send a scene to DeepSeek for an editable Blender guide. Open a previous cut to keep working on it.</p>
   <div id="cards"></div>
 </main>
 <main id="production" hidden>
@@ -31,8 +31,7 @@
     <div class="actions">
       <button id="folder">Open folder</button>
       <button id="phone" title="Create a stereo MP4 from the latest finished film">Export for phone</button>
-      <button id="redirect">Run director again</button>
-      <button id="continue">Next episode</button>
+      <button id="redirect">New guide from this script</button>
     </div>
   </div>
   <div id="stageInfo"></div>
@@ -63,7 +62,7 @@
       <div class="caption" id="caption"></div>
     </section>
     <section id="desk" aria-label="Change this production" tabindex="-1">
-      <div class="band"><h2 id="take"></h2><span id="cutTime"></span><button id="note">Describe an edit</button></div>
+      <div class="band"><h2 id="take"></h2><span id="cutTime"></span></div>
       <nav id="tabs" aria-label="Editing sections"></nav>
       <article id="controls"></article>
     </section>
@@ -79,46 +78,23 @@
   <details><summary>Costs, director and checks</summary><div id="costs"></div></details>
   <details><summary>What is saved between renders</summary>
     <p>Save each control to the current production. A forecast builds the voiced rehearsal and checks dependencies. Sample renders one whole shot with its sound. Missing reference photographs may also be made. Render changes updates the chosen stage. Your last finished movie remains playable until another movie succeeds.</p>
-    <p>Use Run director again for a rewritten script. A new folder keeps the original. Overwrite replaces the selected production and its local edits when the new pass succeeds. Use Next episode to continue from the last finished film in this folder.</p>
+    <p>Use New guide from this script to develop a new direction in a separate run.</p>
     <label class="check"><input id="refreshRenderer" type="checkbox"> Recheck the same saved direction with the current renderer after an upgrade</label>
   </details>
 </main>
 <dialog id="writing" aria-labelledby="writeTitle">
   <form id="storyForm">
     <div class="band"><div class="eyebrow" id="target"></div><button id="closeWrite" type="button">Close</button></div>
-    <h1 id="writeTitle">New story</h1>
-    <div id="destination" class="pair">
-      <label>Series name<input id="series" maxlength="80" required></label>
-      <label>Continue from<select id="prior"></select></label>
-    </div>
-    <div id="choice" hidden>
-      <label>Where should this version go?<select id="fork"><option value="new">Make a new folder</option><option value="overwrite">Overwrite this folder</option></select></label>
-      <p id="consequence"></p>
-    </div>
-    <label>Script <textarea id="script" rows="8" maxlength="50000" required placeholder="Describe the scene and write the dialogue in quotation marks. Use names where the speaker changes."></textarea></label>
+    <h1 id="writeTitle">New Blender guide</h1>
+    <label>Script <textarea id="script" rows="8" maxlength="50000" required placeholder="Describe the scene and how you want it to play."></textarea></label>
     <label>Or load a text file<input type="file" id="storyFile" accept=".txt,.md,text/plain"></label>
-    <details id="sketchBlock">
-      <summary>Optional floor sketch</summary>
-      <p>Draw the room from above. Mark doors, accessible edges and labels. Leave open floor for walking. One approximate width gives the drawing scale. The reader smooths rough lines and adds depth. The original picture stays local.</p>
-      <div class="pair"><label>Drawing or saved layout<input type="file" id="floor" accept=".png,.jpg,.jpeg,.webp,.json"></label>
-      <label>Room width in metres<input type="number" id="width" step=".01" min="2" max="40" placeholder="Estimate automatically"></label></div>
-      <img id="preview" alt="Attached floor sketch" hidden>
-      <label>What do the marks mean?<input id="note" maxlength="1200" placeholder="The red arrow points toward the restroom."></label>
-      <p id="floorKeep"></p>
-    </details>
-    <div class="pair">
-      <label>Director<select id="provider"><option value="local">Local · no API cost</option><option value="deepseek/deepseek-v4-flash-0731">DeepSeek V4 Flash · paid</option><option value="qwen/qwen3.8-flash">Qwen 3.8 Flash · paid</option></select></label>
-      <label>Stop after<select id="until"><option value="film">Film</option><option value="guides">Voiced rehearsal</option><option value="frames">Photographs</option><option value="plan">Production plan</option></select></label>
-    </div>
+    <label>DeepSeek V4.1 Flash 1214<select id="guideMode"><option value="preview">Preview request locally</option><option value="budget">Send one request with a spending cap</option><option value="uncapped">Send one request without a spending cap</option></select></label>
     <div id="remote" hidden>
-      <label>Maximum API spend in USD<input type="number" id="budget" step=".01" min=".01" max="50"></label>
-      <label class="check"><input type="checkbox" id="send"> Send text, including plot, staging, sketch labels and descriptions, to the selected provider on OpenRouter.</label>
+      <label id="budgetLabel">Maximum API spend in USD<input type="number" id="budget" step="any" min="0"></label>
+      <label class="check"><input type="checkbox" id="send"> Authorize one paid OpenRouter request with this script.</label>
+      <p>The request saves DeepSeek’s Python for review before running it in Blender.</p>
     </div>
-    <div class="pair">
-      <label>Picture size<select id="size"><option value="preview">360 × 640 · draft</option><option value="full">576 × 1024</option></select></label>
-      <label>Local inference minutes<input type="number" id="localMinutes" min="1" max="1440" value="240" required></label>
-    </div>
-    <p id="writeError" class="warn" role="alert"></p><button type="submit" id="start" class="primary">Direct this story</button>
+    <p id="writeError" class="warn" role="alert"></p><button type="submit" id="start" class="primary">Preview request</button>
   </form>
 </dialog>
 <dialog id="panel" aria-labelledby="panelTitle"><div class="band"><h2 id="panelTitle"></h2><button id="closePanel">Close</button></div><div id="panelBody"></div></dialog>

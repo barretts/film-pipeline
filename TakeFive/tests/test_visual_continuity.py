@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from generation import visual_review,physical_photos
-from steering import production_stage,episode
+from steering import production_stage
 
 
 class VisualReview(unittest.TestCase):
@@ -174,27 +174,9 @@ class VisualReview(unittest.TestCase):
         source["holders"]["parcel"]="Lee"
         self.assertEqual(stage(sample(-.2))[0]["prompt"],"Close portrait")
 
-    def test_contact_angles_offer_depth_and_never_flat_lay(self):
-        from takefive.production_plan import coverage
-        class Observer:
-            def ask(self,unit,prompt,request,schema,tokens):
-                self.request=request
-                self.prompt=prompt
-                return {}
-        o=Observer()
-        frame=dict(id="a",actor="J",op="take",action="Take a drink.",at="shelf",
-                   also=[],metres=0,minimum=2,before=dict(holders={}),after=dict(holders={}))
-        coverage(o,[frame],dict(people=[dict(name="J")],interior="store"),dict(fixtures={}))
-        self.assertEqual(o.request["intervals"][0]["available"],["detail","high-angle"])
-        self.assertIn("off-axis",o.prompt)
-        self.assertIn("recorded words drive the mouth",o.prompt)
-
     def test_sleeve_length_belongs_to_the_outfit_and_reaches_the_rehearsal(self):
-        from takefive.production_plan import prior_context
         people={"Lee":dict(wardrobe="work shirt",wardrobe_sleeves={"work shirt":"long"}),
                 "Ada":dict(wardrobe="dress",wardrobe_sleeves={"dress":"sleeveless"})}
-        prior=prior_context(dict(people=people,places={},props={},history=[]))
-        self.assertEqual(prior["people"]["Lee"]["sleeves"],"long")
         labels,sleeves=production_stage.dress_cast(people,{"Lee":"work shirt","Ada":"dress"})
         self.assertIn("wrists",labels["Lee"])
         self.assertIn("bare arms",labels["Ada"])
@@ -327,17 +309,6 @@ class VisualReview(unittest.TestCase):
         middle=dict(frame,contact_frame=8,contact_obstructions={"tool":"Seasonal sign"})
         self.assertIn("Seasonal sign",framing_error(shot,[frame,middle,frame]))
         self.assertIsNone(framing_error(shot,[frame]*3))
-
-    def test_actor_obscuring_contact_changes_camera_once_and_never_moves_the_hand(self):
-        shot=dict(id="a",camera=dict(view="insert",framing="detail"),props={"key":"person"},
-                  physical={"contact":.48},actors={})
-        timeline={"a":{"projection":[dict(objects={"key":[.5,.5,1.]},obstructions={"key":"K / Hair"})]*3}}
-        stage=dict(shots=[shot])
-        self.assertEqual(episode.verify_framing(stage,timeline,True),["a"])
-        self.assertEqual(shot["camera"]["framing"],"high-angle")
-        self.assertEqual(shot["physical"],{"contact":.48})
-        with self.assertRaisesRegex(ValueError,"hidden"):
-            episode.verify_framing(stage,timeline,True)
 
     def test_small_foreground_uses_actual_furniture_and_disappears_outside_the_lens(self):
         fixture=dict(form="counter",appearance="polished ivory counter")

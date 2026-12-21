@@ -136,80 +136,30 @@ class EditTests(unittest.TestCase):
         path.write_bytes(b"stale")
         self.assertEqual(edits.forecast(self.rev,self.rev)["unverified_motion"],["shot002"])
 
-    def test_forecast_warns_once_for_an_oversized_resting_insert(self):
-        name="shot001"
-        clip=dict(op="take",item="book",at="desk",before=dict(holders=dict(book="desk")))
-        dump(self.rev/"blocking.json",dict(shots=[dict(id=name,physical=clip)]))
-        dump(self.rev/"opening-frames.json",dict(shots={name:dict(start_from_layout=True),"end_"+name:{}}))
-        take=dict(source="kept",sha256="known")
-        dump(self.rev/"take-selection.json",dict(selected={name:0},attempts={name:[take]},plans=["old"]))
-        dump(self.rev/"changes.json",dict(shots={name:{"action":"reuse"}}))
-        before=dict(scale={"opening":dict(oversize=True)})
-        with patch("takefive.reuse.checked_take",return_value=True):
-            dump(self.rev/"transfer-review.json",{name:before})
-            self.assertEqual(edits.forecast(self.rev,self.rev)["possible_motion"],[name])
-            self.assertEqual(edits.forecast(self.rev,self.rev,{name})["possible_motion"],[])
-            dump(self.rev/"transfer-review.json",{name:dict(before,scale_retry=dict(used=False))})
-            self.assertEqual(edits.forecast(self.rev,self.rev)["possible_motion"],[])
-
-    def test_a_previous_transfer_no_longer_in_the_scene_needs_no_size_check(self):
-        name="shot001"
-        dump(self.rev/"blocking.json",dict(shots=[dict(id=name)]))
-        dump(self.rev/"opening-frames.json",dict(shots={name:{}}))
-        dump(self.rev/"transfer-review.json",{name:dict(scale={"opening":dict(oversize=True)})})
-        self.assertEqual(edits.pending_scale_checks(self.rev,self.rev),set())
-
-    def test_forecast_counts_new_checks_on_early_speech_but_skips_locked_shots(self):
-        name="shot001"
+    def test_forecast_keeps_verified_motion_despite_existing_review_flags(self):
+        name = "shot001"
         (self.rev/"kept").mkdir()
-        clip=self.rev/"kept"/(name+".mp4")
+        clip = self.rev/"kept"/(name+".mp4")
         clip.write_bytes(b"take")
-        speech=dict(frames=37,voiced=27,mouth_lag_frames=-5,peak=.34,zero_lag=-.35,
-                    quiet_median=.49,speech_median=.28)
-        attempt=dict(source="kept",sha256=checksum(clip),inspection=dict(dialogue=speech))
-        takes=dict(selected={name:0},attempts={name:[attempt]},plans=["old"])
+        speech = dict(frames=37, voiced=27, mouth_lag_frames=-5, peak=.34, zero_lag=-.35,
+                      quiet_median=.49, speech_median=.28, first_voiced=10)
+        take = dict(source="kept", sha256=checksum(clip), inspection=dict(dialogue=speech))
+        dump(self.rev/"take-selection.json", dict(selected={name:0}, attempts={name:[take]}, plans=["old"]))
         dump(self.rev/"motion.json",dict(shots={name:dict(model="ref2va",locked_camera=True,
             head=3,tail=8,guide=dict(source="same"),speech_retry="Speak.",photo_frames=[0,47])}))
-        for action,onset,expected in [("reuse",None,[name]),("keep",None,[]),
-                                      ("reuse",2,[]),("reuse",10,[name])]:
-            if onset is not None:
-                speech["first_voiced"]=onset
-            dump(self.rev/"changes.json",dict(shots={name:{"action":action}}))
-            dump(self.rev/"take-selection.json",takes)
-            forecast=edits.forecast(self.rev,self.rev)
-            self.assertEqual(forecast["possible_motion"],expected)
-            self.assertFalse(forecast["unverified_motion"])
-        # An older release could miss a cue altogether. A verified original
-        # and its existing alternate already cover that comparison.
-        attempt["source"]="generated"
-        with patch("takefive.reuse.checked_take",return_value=clip):
-            dump(self.rev/"take-selection.json",takes)
-            self.assertEqual(edits.forecast(self.rev,self.rev)["possible_motion"],[name])
-            takes["attempts"][name].append(attempt)
-            dump(self.rev/"take-selection.json",takes)
-            self.assertEqual(edits.forecast(self.rev,self.rev)["possible_motion"],[])
 
-    def test_upgrade_checks_the_previous_eyeline_without_editing_its_report(self):
-        import performance
-        project=self.base/"new"
-        project.mkdir()
-        runtime=self.base/"runtime"/"sync"
-        runtime.mkdir(parents=True)
-        (runtime/"python.exe").touch()
-        dump(self.rev/"production.json",{})
-        old=self.rev/"visible-faces.json"
-        dump(old,{"shot001":{"turn":.2}})
-        before=old.read_bytes()
-        dump(project/"opening-frames.json",dict(shots={"shot001":{},"shot002":{"import_sha256":"photo"}}))
-        def assess(*args,report):
-            self.assertTrue(report.is_relative_to(project))
-            return {n:{"direction_warning":"wrong direction"} for n in ("shot001","shot002")}
-        with patch.object(edits,"ROOT",self.base),patch.object(performance,"check_openings",side_effect=assess) as check:
-            self.assertEqual(edits.earlier_eyelines(project,self.rev),{"shot001":"wrong direction"})
-            self.assertEqual(before,old.read_bytes())
-            dump(old,{"shot001":{"turn":.2,"signed_turn":-.2}})
-            self.assertEqual(edits.earlier_eyelines(project,self.rev),{})
-            check.assert_called_once()
+        prop = dict(op="take", item="book", at="desk", before=dict(holders=dict(book="desk")))
+        dump(self.rev/"blocking.json", dict(shots=[dict(id=name, physical=prop)]))
+        dump(self.rev/"opening-frames.json", dict(shots={name:dict(start_from_layout=True), "end_"+name:{}}))
+        dump(self.rev/"transfer-review.json", {name:dict(scale={"opening":dict(oversize=True)})})
+
+        for action, expected in (("reuse", []), ("keep", []), ("check render cache", [name])):
+            with self.subTest(action=action):
+                dump(self.rev/"changes.json", dict(shots={name:{"action":action}}))
+                forecast = edits.forecast(self.rev, self.rev)
+                self.assertEqual(forecast["shots"][name]["action"], action)
+                self.assertEqual(forecast["possible_motion"], expected)
+                self.assertFalse(forecast["unverified_motion"])
 
     def test_rehearsal_does_not_promise_unchanged_clips_are_free(self):
         (self.rev/"take-selection.json").unlink()

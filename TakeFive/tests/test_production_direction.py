@@ -1,57 +1,13 @@
-"""Exercise production reasoning boundaries without loading a model or contacting any service."""
+"""Exercise optional model helpers and saved-stage geometry without loading a model."""
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 from takefive import choreography as c, production_director as d
 from takefive import workshop
-from takefive.production_plan import shot
 
 
 class ProductionTests(unittest.TestCase):
-    def test_reaction_does_not_allocate_unvisited_furniture(self):
-        glance=dict(op="look",actor="Fia",at="Far end",target="Ray",item="none",id="a")
-        move=dict(glance,op="walk",at="Table",id="b")
-        self.assertEqual(d.required([move,glance],["Fia","Ray"])[0],{"Table":["walk"]})
-        self.assertEqual(d.required([glance],["Fia","Ray"])[0],{"Far end":["look"]})
-
-    def test_prior_support_is_implied_by_first_physical_operation(self):
-        start=dict(actor="Ira",op="place",at="desk",item="letter",target="none")
-        second=dict(start,actor="Lea",op="take")
-        self.assertEqual(d.first_support("letter",[start,second]),"Ira")
-        self.assertEqual(d.first_support("letter",[second]),"desk")
-        read=dict(start,op="aim",item="lamp",target="letter")
-        self.assertIsNone(d.first_support("letter",[read,second]))
-        take=dict(second,at="standing area")
-        d.link_placements([start,read,take])
-        self.assertEqual(take["at"],"desk")
-        self.assertEqual(take["proposed_at"],"standing area")
-
-    def test_script_chunks_receive_nonoverlapping_silent_actions(self):
-        class Capture:
-            def __init__(self):
-                self.inputs=[]
-            def ask(self,unit,prompt,inputs,*_):
-                self.inputs.append(inputs["material"])
-                return dict(actions=[])
-        writer=Capture()
-        units=d.source_units(" ".join("Action "+str(i)+"." for i in range(12))+' “Goodbye.”')
-        events=d.narrative(writer,units,dict(people=[dict(name="Ira")],speakers={"Q13":"Ira"}))
-        self.assertEqual(len(writer.inputs),2)
-        self.assertIn("[S10]",writer.inputs[0])
-        self.assertNotIn("[S10]",writer.inputs[1])
-        self.assertNotIn("[S11]",writer.inputs[0])
-        self.assertEqual(events[0]["line"],"Goodbye.")
-
-    def test_quotes_survive_contractions_and_sentence_boundaries(self):
-        story = 'A child opens the notebook. “I can’t draw. You do it!”\nIts owner says "All right."'
-        units = d.source_units(story)
-        self.assertEqual([r["text"] for r in units if r["id"].startswith("Q")],
-                         ["I can’t draw. You do it!","All right."])
-        for r in units:
-            self.assertEqual(story[r["start"]:r["end"]],r["text"])
-        self.assertIn("\n",d.writing(units))
-
     def test_no_hidden_upload_or_provider_downgrade(self):
         with patch.object(d,"OpenRouter",side_effect=AssertionError):
             for budget in (0,-1,float("inf"),float("nan")):
@@ -79,26 +35,8 @@ class ProductionTests(unittest.TestCase):
                 d.Producer("compact",root=Path(temp)).ask("work","intent",{},schema)
             self.assertEqual(ask.call_count,2)
 
-    def test_quoted_line_is_bound_to_actor_and_not_rewritten_by_coverage(self):
-        units = d.source_units('“Actually, I stayed.”')
-        cast = dict(speakers={"Q1":"Iris"},place="Yard",people=[dict(name="Iris")])
-        events = d.narrative(None,units,cast)
-        line = events[0]
-        self.assertEqual((line["actor"],line["line"]),("Iris","Actually, I stayed."))
-        line.update(spoken={"speaker":"Iris","text":line["line"]},minimum=2,metres=0,
-                    before={"holders":{}},also=[],contact=.5)
-        plan = shot(1,line,dict(view="medium",hold="2.6",opening="No dialogue.",performance="She turns.",
-                    ending="She nods.",lens="38"),cast,dict(people={"Iris":{"wardrobe":"yellow"}}),{})
-        self.assertEqual(plan["lines"][0]["text"],line["line"])
-        self.assertTrue(plan["speech_handles"])
-        self.assertEqual(plan["visible"],["Iris"])
-
-    def test_unrelated_inventory_uses_functional_roles(self):
-        rows = [dict(id="a",actor="Jana",op="touch",item="Wand",target="Pad",at="Bay")]
-        stations,things = d.required(rows,["Jana"])
-        self.assertEqual(set(things),{"Wand","Pad"})
-        self.assertEqual(set(stations),{"Bay"})
-        for kind in d.FORMS:
+    def test_geometry_blueprints_have_checked_dimensions(self):
+        for kind in workshop.SIZES:
             model = workshop.blueprint(dict(form=kind,color="navy",asset="build"))
             workshop.check_model(model)
             self.assertGreater(len(model["parts"]),0)

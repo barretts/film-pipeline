@@ -4,7 +4,9 @@
 
 ## December 21, 2026 · Editable production
 
-**Working locally.** Open [Studio](../TakeFive/Open-Studio.cmd), choose **New story**, paste prose and use **Direct this story**. A floor sketch is optional. Use **Compare** for the movie and Blender together. **Forecast** shows what an edit is likely to regenerate. Running the director again offers a new folder or overwrite.
+**Current authoring route.** New and revised scripts go through the direct DeepSeek Blender guide launcher. An eight-second guide has been built and reopened without hand editing. Studio continues to open saved cuts. The new guide-to-H3 handoff remains to be connected. [Sol handoff](sol/START.md)
+
+The results below document the earlier editable-film pipeline and its saved movies.
 
 | Production check | Current evidence |
 |---|---|

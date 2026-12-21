@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0,str(ROOT))
-from steering.blocking import direct, validate
+from steering.blocking import validate
 from steering.guide_bundle import export
 from takefive.finishing import checksum
 from takefive.production import ffmpeg, probe, staging
@@ -219,34 +219,21 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("source",type=Path,help="UTF-8 script (.txt) or editable plan (.json)")
     p.add_argument("--out",type=Path,help="Output project directory")
-    p.add_argument("--shots",type=int,help="Shot count for prose without written cuts")
-    p.add_argument("--seed",type=int,default=71937)
-    p.add_argument("--runtime",type=Path,default=Path(os.environ.get("TAKEFIVE_RUNTIME",ROOT/"runtime")))
-    p.add_argument("--plan-only",action="store_true")
-    p.add_argument("--planner-model",help="Use this OpenRouter text model for casting and blocking")
-    p.add_argument("--env-file",type=Path,help="Read OPENROUTER_API_KEY from this file")
-    p.add_argument("--blend",type=Path,help="Render edited rigs or cameras from this existing stage.blend")
+    p.add_argument("--plan-only", action="store_true", help="Read an existing JSON stage plan")
+    p.add_argument("--blend", type=Path, help="Render edited rigs or cameras from this existing stage.blend")
+    from generation import direct_guide
+    direct_guide.options(p)
     args = p.parse_args()
-    os.environ.update(CUDA_VISIBLE_DEVICES="-1",HIP_VISIBLE_DEVICES="-1",ROCR_VISIBLE_DEVICES="-1")
-    rt = args.runtime.resolve()
-    os.environ.setdefault("TAKEFIVE_MODEL",str(rt/"planner.gguf"))
-    os.environ.setdefault("TAKEFIVE_LLAMA_COMPLETION",str(rt/"llama"/"llama-completion.exe"))
-    out = (args.out or ROOT/"output"/"steering"/args.source.stem).resolve()
-    out.mkdir(parents=True,exist_ok=True)
-    raw = args.source.read_text(encoding="utf-8-sig")
-    if args.source.suffix.lower()==".json":
-        plan = json.loads(raw)
-    else:
-        if not raw.strip():
-            p.error("The script is empty")
-        if args.planner_model:
-            from openrouter_client import CloudPlanner, OpenRouter, save
-            planner = CloudPlanner(OpenRouter(args.env_file), args.planner_model)
-            plan = direct(raw,args.shots,args.seed,out/"planner-cache",planner.ask)
-            save(out/("planner-"+digest(plan)[:12]+".json"), {"model":planner.model,"requests":planner.receipts})
-        else:
-            print("Directing the script with the local CPU planner.",flush=True)
-            plan = direct(raw,args.shots,args.seed,ROOT/"work"/"steering-language")
+    if args.source.suffix.lower() != ".json":
+        if args.blend:
+            p.error("Use the saved stage plan to render an existing Blender scene")
+        return direct_guide.from_text(args.source.read_bytes().decode("utf-8"), args, p)
+    if args.submit:
+        p.error("Supply a screenplay to submit it to the Blender guide director")
+    os.environ.update(CUDA_VISIBLE_DEVICES="-1", HIP_VISIBLE_DEVICES="-1", ROCR_VISIBLE_DEVICES="-1")
+    out = (args.out or ROOT / "output" / "steering" / args.source.stem).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    plan = json.loads(args.source.read_text(encoding="utf-8-sig"))
     validate(plan)
     plan_path = out/("plan-"+digest(plan)[:12]+".json")
     dump(plan_path,plan)

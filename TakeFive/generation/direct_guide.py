@@ -167,28 +167,20 @@ def budget_amount(value):
     return amount
 
 
-def main():
-    parser = argparse.ArgumentParser(
-        description="Preview the proposed DeepSeek messages for a Blender guide or submit one budgeted request."
-    )
-    parser.add_argument("script", type=Path, help="The writer's UTF-8 prompt file")
+def options(parser):
     parser.add_argument("--submit", action="store_true", help="Submit one paid request to the pinned DeepSeek model")
     spend = parser.add_mutually_exclusive_group()
     spend.add_argument("--budget-usd", type=budget_amount, help="Approved ceiling for this submission in USD")
     spend.add_argument("--uncapped", action="store_true", help="Explicit authorization to submit without a USD ceiling")
     parser.add_argument("--max-output-tokens", type=int, help="Optional lower limit on completion tokens")
-    parser.add_argument("--env-file", type=Path, help="Read the OpenRouter key from this file")
-    args = parser.parse_args()
+    parser.add_argument("--env-file", "--director-key-file", type=Path, help="Read the OpenRouter key from this file")
 
+
+def from_text(prompt, args, parser):
     if args.submit and args.budget_usd is None and not args.uncapped:
         parser.error("--submit requires --budget-usd or explicit --uncapped authorization")
-
-    try:
-        prompt = args.script.read_bytes().decode("utf-8")
-    except (OSError, UnicodeError) as exc:
-        parser.error(f"Could not read {args.script} as UTF-8. {exc}")
     if not prompt.strip():
-        parser.error(f"The prompt file is empty or contains only whitespace. {args.script}")
+        parser.error("Supply a nonempty UTF-8 script.")
 
     messages = [
         {"role": "system", "content": BLENDER_INSTRUCTIONS},
@@ -219,6 +211,20 @@ def main():
     except (OSError, HTTPException, RuntimeError, ValueError) as exc:
         parser.exit(1, f"{safe_message(exc)}\n")
     print(f"Generated source {source}")
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Preview the proposed DeepSeek messages for a Blender guide or submit one budgeted request."
+    )
+    parser.add_argument("script", type=Path, help="The writer's UTF-8 prompt file")
+    options(parser)
+    args = parser.parse_args()
+    try:
+        prompt = args.script.read_bytes().decode("utf-8")
+    except (OSError, UnicodeError) as exc:
+        parser.error(f"Could not read {args.script} as UTF-8. {exc}")
+    from_text(prompt, args, parser)
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT),str(ROOT/"generation")]
-from steering.blocking import directed_poses, get_beats, split_cuts
+from steering.blocking import directed_poses
 from steering.guide_bundle import guide_length
 from steering.take_inputs import frame_map
 from workflows import Graph, motion_graph
@@ -74,19 +74,7 @@ class SteeringTests(unittest.TestCase):
     def test_model_padding_preserves_the_edit_lengths(self):
         self.assertEqual([guide_length(n) for n in (1,120,121,192,240)],[1,121,121,193,241])
 
-    def test_explicit_cuts_ignore_camera_words_in_spoken_lines(self):
-        text = 'INT. ROOM\nNia says, "Cut to me. Outside, now." Cut to Ren. He nods. Outside, Ren walks away.'
-        beats = split_cuts(text)
-        self.assertEqual(len(beats),3)
-        self.assertIn('"Cut to me. Outside, now."',beats[0])
-        self.assertTrue(beats[2].startswith("Outside,"))
 
-    def test_prose_partition_preserves_every_sentence_and_quote(self):
-        text = 'Nia hears a radio. It says, "Stop. Now." She looks up. Ren opens the door.'
-        with patch("steering.blocking.ask",return_value={"people":[],"places":[]}):
-            _, beats = get_beats(text,3,1,Path("."))
-        self.assertEqual(" ".join(beats),text)
-        self.assertIn('It says, "Stop. Now."',beats[0])
 
     def test_explicit_times_and_interior_poses(self):
         cues = directed_poses("at frame 19 she raises her hand and then she points at 2.5 seconds",120)

@@ -21,7 +21,6 @@ if __package__ in (None,""):
 from takefive import projects, studio_data as data
 from takefive.casting import read_json, save_actor
 from takefive.production import staging
-from takefive.production_director import REMOTE
 from takefive.script import ROOT, WORK, binary, digest
 
 HERE=Path(__file__).resolve().parent/"studio"
@@ -54,52 +53,34 @@ def bounded(value,minimum,maximum):
     return str(n)
 
 
-def command(form,uploads):
+def command(form):
     mode=form["action"]
+    if mode in ("create","new"):
+        if mode=="new":
+            data.fresh(form["key"],form["token"])
+        text=form["text"]
+        if not isinstance(text,str) or not text.strip() or len(text)>50000:
+            raise ValueError("Start with a nonempty script up to 50,000 characters")
+        source=keep(text.encode("utf8"),".txt")
+        args=[sys.executable,"-B","-u",str(ROOT/"generation/direct_guide.py"),str(source)]
+        if form.get("submit") is True:
+            if form.get("send") is not True:
+                raise ValueError("Approve one OpenRouter request before sending the script")
+            args+=["--submit"]
+            if form.get("uncapped") is True:
+                args+=["--uncapped"]
+            else:
+                args+=["--budget-usd="+str(form.get("budget",""))]
+        return args
+
     through=form.get("through","film")
     if through not in projects.STAGES:
         raise ValueError("Choose a production stage")
     args=[sys.executable,"-B","-u",str(ROOT/"generation/make_film.py"),"--episode-files"]
     # Hand off as an argument vector. No command interpreter and no extra options from a project.
-    if mode!="create":
-        folder,info=data.fresh(form["key"],form["token"])
-        args+=["--project",str(folder)]
-    if mode in ("create","new","overwrite"):
-        text=form["text"]
-        if not isinstance(text,str) or not text.strip() or len(text)>50000:
-            raise ValueError("Start with a nonempty script up to 50,000 characters")
-        source=keep(text.encode("utf8"),".txt")
-        if mode=="create":
-            series=projects.tag(form.get("series","").strip())
-            if not series:
-                raise ValueError("Give the series a name")
-            args+=["--editable",str(source),"--series",series]
-            if form.get("prior"):
-                prior,meta=data.lookup(form["prior"])
-                projects.film(prior,meta)
-                args+=["--continue-from",str(prior)]
-        else:
-            if mode=="overwrite" and form.get("confirm")!=data.project_key(folder):
-                raise ValueError("Confirm the exact production folder to replace")
-            args+=["--run-director",mode,str(source)]
-        provider=form.get("director","local")
-        if provider!="local":
-            if provider not in REMOTE or form.get("send") is not True:
-                raise ValueError("Choose a director and explicitly approve sending text to OpenRouter")
-            args+=["--director-budget",bounded(form["budget"],.001,50.)]
-        args+=["--director-model",provider]
-        if form.get("preview",True):
-            args+=["--preview"]
-        if form.get("floor"):
-            path=uploads.get(form["floor"])
-            if not path or path.suffix not in (".png",".jpg",".webp",".json",".jpeg"):
-                raise ValueError("Choose your PNG, JPEG, WebP or saved layout JSON again")
-            args+=["--floor-plan",str(path)]
-        if form.get("note"):
-            args+=["--floor-note="+form["note"]]
-        if form.get("width"):
-            args+=["--room-width",bounded(form["width"],2.,40.)]
-    elif mode=="export":
+    folder,info=data.fresh(form["key"],form["token"])
+    args+=["--project",str(folder)]
+    if mode=="export":
         if not projects.up_to_date(folder,info):
             raise ValueError("Render the saved changes before exporting a phone copy")
         data.revision(folder,info,"published")
@@ -124,7 +105,6 @@ def command(form,uploads):
 class Studio:
     def __init__(self):
         self.lock=threading.RLock()
-        self.advice=threading.Lock()
         self.reports=deque(maxlen=60)
         self.status=dict(running=False,log=[],number=0)
         self.names={}
@@ -157,11 +137,14 @@ class Studio:
         rev=None
         phone=None
         result={}
+        preview=[] if form["action"] in ("create","new") and form.get("submit") is not True else None
         try:
             with subprocess.Popen(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=ROOT,stdin=subprocess.DEVNULL,
                                   env=dict(os.environ,PYTHONIOENCODING="utf-8"),text=True,encoding="utf-8",
                                   errors="replace",creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0)) as child:
                 for line in child.stdout:
+                    if preview is not None:
+                        preview.append(line)
                     text=line.strip()
                     if not text:
                         continue
@@ -180,6 +163,8 @@ class Studio:
                 code=child.wait()
             if code:
                 result["error"]=self.reports[-1] if self.reports else f"Stopped with code {code}"
+            elif preview is not None:
+                result["request"]=json.loads("".join(preview))
             if folder:
                 result["key"]=data.project_key(folder)
             if not code and form["action"]=="export":
@@ -206,8 +191,8 @@ class Studio:
     def submit(self,form):
         with self.lock:
             if self.status["running"]:
-                raise ValueError("A render is already running here. You can still watch your films.")
-            args=command(form,self.uploads)
+                raise ValueError("A job is already running here. You can still watch your films.")
+            args=command(form)
             self.reports.clear()
             self.status=dict(running=True,number=self.status["number"]+1,action=form["action"],
                              key=form.get("key"),shot=form.get("shot"))
@@ -226,18 +211,6 @@ class Studio:
             return self.submit(form)
         if route=="audition":
             return dict(audio=self.media(data.audition(form,CACHE/"auditions")))
-        if route=="suggest":
-            from takefive.edit_advice import suggest
-            data.fresh(form["key"],form["token"])
-            if not self.advice.acquire(blocking=False):
-                raise ValueError("Another shot note is being read. Try again in a moment.")
-            try:
-                film=data.read(form["key"],self.media)
-                if film["token"]!=form["token"]:
-                    raise ValueError("This production changed. Reopen it before asking for an edit.")
-                return suggest(film,form["shot"],form["request"])
-            finally:
-                self.advice.release()
         if route=="save":
             with self.lock:
                 if self.status["running"]:
