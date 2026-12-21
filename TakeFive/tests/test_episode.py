@@ -518,6 +518,8 @@ Jan: Leave it.
         self.assertIsNone(a["view"])
         self.assertEqual(c["view"],a["view"])
         self.assertIn("telephone",b["view"])
+        self.assertIn("from one side",planner.call_args.args[0])
+        self.assertIn("tilted slightly down",b["view"])
         self.assertEqual(d["view"],b["view"])
         self.assertEqual([s["view"] for s in second["shots"]],[b["view"],a["view"]])
         cast(first,ROOT,{}, {})
@@ -546,6 +548,8 @@ Amy: Here.
             reverse_views(other,2,ROOT,use_planner=False)
         planner.assert_not_called()
         self.assertIn("Reverse angle",first["shots"][1]["view"])
+        self.assertIn("from one side",first["shots"][1]["view"])
+        self.assertIn("tilted slightly down",first["shots"][1]["view"])
         self.assertEqual(other["shots"][0]["view"],"A blue window")
         self.assertIsNone(other["shots"][1]["view"])
 

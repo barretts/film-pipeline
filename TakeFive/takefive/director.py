@@ -250,11 +250,12 @@ def reverse_views(plan, seed, cache, *, use_planner):
                 continue
             first = roles[base][0]
             outside = re.search(r"\b(street|exterior|outdoor|garden|beach|park|forest|field|road)\b",place,re.I)
-            angle = ("From the other side of the path, the near landscape in soft focus." if outside else
-                     "Eye-level close view of the opposite wall, practical lighting and architectural details in soft focus.")
+            camera = "Oblique view from one side, camera tilted slightly down with a level horizon. "
+            angle = camera+("From across the path, the near landscape in soft focus." if outside else
+                            "Close view of the opposite wall, practical lighting and architectural details in soft focus.")
             if use_planner and not outside:
-                instruction = ("You are a production designer for a TV drama. Design a close, eye-level reverse angle "
-                               "for a conversation in this location. The camera points directly at the wall BEHIND "
+                instruction = ("You are a production designer for a TV drama. Design a close reverse angle "
+                               f"for a conversation in this location. {camera}Show the wall BEHIND "
                                "the second actor. For wall give a specific wall material and color. For landmark "
                                "invent one practical fixture, decoration or piece of furniture on that wall that "
                                "fits this actor's work or the setting. It must be absent from the first view. "
@@ -268,7 +269,7 @@ def reverse_views(plan, seed, cache, *, use_planner):
                     if not all(clean(answer[k]) for k in ("wall","landmark","lighting")):
                         raise ValueError("Give the reverse angle a wall, landmark and light.")
                 details = ask(instruction,brief,record(wall=TEXT,landmark=TEXT,lighting=TEXT),seed,cache,190,check)
-                angle = (f"Eye-level close view of the opposite wall. {details['wall'].rstrip('.')}. "
+                angle = (f"{camera}Close view of the opposite wall. {details['wall'].rstrip('.')}. "
                          f"{details['landmark'].rstrip('.')}. {details['lighting'].rstrip('.')}.")
             view = "Reverse angle. "+angle
             designed = use_planner and not outside

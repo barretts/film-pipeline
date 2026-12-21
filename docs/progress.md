@@ -154,6 +154,8 @@
 
 - **Local direction and GPU queue.** Reusing a corrected local answer or an existing endpoint costs no correction slot. A CPU text pass blocked the GPU during Afterimage 4 even though no sketch was submitted. The [short rehearsal](../TakeFive/work/editable/queue-cpu-guides.log) now directs on the CPU alongside that job. Raster sketches still wait for local GPU vision where required. With a three-second allowance the new layout request stopped before inference. All 363 tests passed.
 
+- **Camera consistency across launchers.** The older reverse-view prompt asked for a level view aimed squarely at a wall. Newly planned reverse backgrounds now match the angled, slightly tilted actor shot. Saved and authored plates remain unchanged. The 29 episode tests passed. [Key continuity evidence](editable-production-results.md#new-locations-and-actions) identifies a remaining color and duplicate problem.
+
 </details>
 
 ## December 20, 2026 · Editable production plan
