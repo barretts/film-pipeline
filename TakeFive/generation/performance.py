@@ -53,8 +53,9 @@ def restage(project,runtime,stills):
         from takefive.allowance import retry
         retry("photo",name)
         original = stills["shots"][name]
-        portrait = ("Tight chest-up portrait. One actor fills most of the image. Show the entire face "
-                    "nearly front-on. Both eyes and unobstructed lips in focus. Hands below the chest. ")
+        portrait = ("Tight chest-up view. One actor fills most of the image. Keep the camera slightly "
+                    "tilted and off to the same side as the guide. A gentle three-quarter face turn, "
+                    "both eyes and unobstructed lips in focus. Hands below the chest. ")
         alternate[name] = {**original,"prompt":portrait+original["prompt"],
                              "seed":int(digest("portrait",original["seed"])[:8],16)}
         print("Trying a closer opening for",name,info["warning"],flush=True)

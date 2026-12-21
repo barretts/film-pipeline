@@ -261,6 +261,8 @@ print(json.dumps([measure(movie,True,still=path/'ref.png',limit=n) for n in (24,
             attempts = render.call_args.kwargs["replacements"]
             self.assertEqual(list(attempts),["distant"])
             self.assertEqual(attempts["distant"]["references"],["actor","hotel"])
+            self.assertIn("tilted and off to the same side",attempts["distant"]["prompt"])
+            self.assertNotIn("front-on",attempts["distant"]["prompt"])
             self.assertNotEqual(attempts["distant"]["seed"],2)
             self.assertEqual(read_json(root/"restaging.json")["replaced"]["distant"]["key"],"first")
 

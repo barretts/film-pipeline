@@ -136,7 +136,7 @@ def make_camera(shot, room, actors, props):
         if view=="pair":
             other = actors[cam["partner"]]
             target = (loc+other["path"][-1])*.5+Vector((0,0,1.21-(drop+.415*other["seated"])*.5))
-            pos = target+side*4.55+Vector((0,0,.3))
+            pos = target+side*4.55+forward*.52+Vector((0,0,.3))
         elif view=="shoulder":
             near = actors[cam["partner"]]["path"][-1]
             pos = near+forward*.40+side*.40+Vector((0,0,1.57-.415*actors[cam["partner"]]["seated"]))
@@ -193,13 +193,13 @@ def make_camera(shot, room, actors, props):
     elif cam["view"]=="insert" and shot.get("props"):
         flat = shot["placement"] in ("table","palm")
         target = insert_mark(shot,room)+Vector((0,-.064,0) if flat else (0,0,-.061))
-        pos = target+Vector((.04,-.26,.46) if flat else (-.11,-.51,.02))
+        pos = target+Vector((.13,-.39,.34) if flat else (-.11,-.51,.035))
         lens = 41.
         if shot.get("slide"):
-            pos = target+Vector((0,-.018,.67))
+            pos = target+Vector((.14,-.48,.45))
     elif cam["focus"] in ("door","work") and cam["view"]=="insert":
         target = room["marks"][cam["focus"]]+Vector((0,.60,1.36 if cam["focus"]=="door" else 1.02))
-        pos = target+Vector((-.29*room["sign"],-2.16,.035))
+        pos = target+Vector((-.29*room["sign"],-2.16,.14))
         lens = 57.
     elif cam["view"]=="wide" and actors and all(a["b"].get("seat") for a in actors.values()):
         points = [a["path"][0] for a in actors.values()]
@@ -212,10 +212,10 @@ def make_camera(shot, room, actors, props):
         available = target.x-room["offset"]+5.6 if along_y else target.y+6.25
         lens_scale = min(1.,available/distance)
         distance *= lens_scale
-        pos = target+Vector((-distance,0,.50) if along_y else (0,-distance,.50))
+        pos = target+Vector((-distance,-.43,.50) if along_y else (.43,-distance,.50))
         lens = 35.
     elif cam["view"]=="wide" or cam["focus"] not in actors:
-        pos, target = Vector((room["offset"],-6.02,1.57)),Vector((room["offset"],.32,1.06))
+        pos, target = Vector((room["offset"]+.71,-6.02,1.57)),Vector((room["offset"],.32,1.06))
         lens = 36.
     else:
         a = actors[cam["focus"]]

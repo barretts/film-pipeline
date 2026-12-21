@@ -178,10 +178,12 @@ def insert_camera(shot, room, props):
     center.z += max(height*.40,.062 if handling else 0)
     # A tall foreground item can completely hide a smaller item behind it.
     aligned = len(targets)>1 and any(abs((a-b).x)<abs((a-b).y) for a in targets for b in targets)
-    if shot.get("slide") or shot.get("overhead") or aligned:
-        offset = Vector((0,-.035,1))
+    if aligned:
+        offset = Vector((.55,-.63,.76)).normalized()
+    elif shot.get("overhead") or shot.get("slide"):
+        offset = Vector((.21,-.75,.73)).normalized()
     else:
-        offset = Vector((.12,-.77,.84)).normalized()
+        offset = Vector((.26,-.77,.65)).normalized()
     return center+offset*distance,center
 
 

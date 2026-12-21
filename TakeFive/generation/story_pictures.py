@@ -10,8 +10,9 @@ from takefive.screenplay import active_cast, tag
 from steering.rooms import SURFACES, scene_order
 
 
-CAMERAS = {"close":"eye-level close-up","medium":"medium shot","wide":"wide establishing shot",
-           "insert":"tight detail insert"}
+CAMERAS = {"close":"angled close-up with a slight tilt","medium":"medium shot angled slightly down from one side",
+           "wide":"wide establishing shot tilted slightly down from one side",
+           "insert":"oblique detail insert from slightly above"}
 STYLE = "Naturalistic live-action cinema, plausible materials, practical light, realistic proportions."
 SERIAL_STYLE = ("A cinematic live-action drama shot on 35mm film. Warm highlights and rich teal shadows, "
                 "true skin texture, expressive eyes, shallow focus, soft practical lighting, subtle grain.")
@@ -123,7 +124,7 @@ def tabletop(shot,stage,tracked,phase,diagram,room):
     """Photograph only the named subjects. Bind positions and the acting hand to the diagram."""
     references = [diagram]
     texture = filmed_surface(room,tracked)
-    view = "Directly overhead flat lay." if shot.get("overhead") else "Tight detail shot."
+    view = "High-angle detail shot looking diagonally down from one side."
     prompt = [f"{view} Turn the diagram in image 1 into a realistic live-action photograph. "
               f"Maintain that exact composition, camera and scale. Warm {texture} fills every edge."]
     held = False
@@ -158,7 +159,7 @@ def tabletop_movement(shot,stage,tracked):
     if obj["interaction"] not in ("place","lift"):
         return None
     edge = shot.get("hand_edge","right")
-    view = "overhead" if shot.get("overhead") else "tight"
+    view = "tight high-angle three-quarter"
     action = prop_photos.description(stage["props"][name],obj["start"])
     parts = [f"Continuous {view} live action shot, camera fixed. Keep the exact layout of <Picture 1>.",
              f"Exactly one hand at the {edge} edge. It handles only the {action}"]
@@ -235,7 +236,7 @@ def grounded_frames(shot,stage,recipe,diagram,projections):
                 "Keep the exact camera position, framing, scale and layout in image 1. "
                 "Replace the figure with the real person in image 2, retaining their face and clothing exactly.",
                 f"{person['description']} {pose} Eyes directed slightly toward screen {gaze}. "
-                "Both eyes and mouth are in focus, lips relaxed, face mostly frontal."]
+                "Both eyes and mouth are in focus, lips relaxed, gently angled face. Slight camera tilt."]
     for index,name in enumerate(shot["props"],3):
         track = shot.get("objects",{}).get(name)
         if track:
@@ -390,7 +391,7 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None,
                 "Transform image 1 into a live action film photograph. Preserve the exact count and positions "
                 "of the people, the empty floor between them and the long horizontal counter across the back wall.")
         if shot.get("slide") and not projected:
-            recipe["prompt"] = (f"Recreate image {index} as a realistic overhead photograph with the exact "
+            recipe["prompt"] = (f"Recreate image {index} as a realistic photograph from its exact viewpoint with the "
                 f"object from image 1. Entire frame is flat {filmed_surface(room,tracked)}. "
                 +shot["script"]+" Macro cinematography, soft amber lighting, realistic anatomy.")
         if tracked and shot.get("hands"):
@@ -473,7 +474,7 @@ def match_blocking(project,stage,stills,notes=None,motion=None,equivalents=None,
                                     for i,(n,obj) in enumerate(tracked.items(),2))
                 # Give the final pose and product priority. A separate opening
                 # reference supplies background colour without overriding the pose.
-                view = "Directly overhead." if shot.get("overhead") or shot.get("slide") else "Tight detail insert."
+                view = "Oblique detail insert from above and to one side."
                 texture = filmed_surface(room,tracked)
                 grip = next((o["end"]["holder"] for o in tracked.values() if o["end"]["holder"]),None)
                 hand = ""
@@ -632,10 +633,10 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
             if shot.get("countershot"):
                 position = "right" if gaze=="left" else "left"
                 framing += (f". Solo portrait. Face slightly {position} of center, eyes in the upper third. "
-                            f"Nearly frontal, looking a little toward screen {gaze} just beside the lens. "
+                            f"Turned slightly toward screen {gaze}, looking just beside the lens. "
                             "Keep the entire head inside the shot and the foreground clear")
         if shot.get("lens"):
-            framing += ". "+shot["lens"]
+            framing += ". "+re.sub(r"\boverhead\b","high angle from one side",shot["lens"],flags=re.I)
         occupants = ("Only "+", ".join(shot["visible"])+" in view." if shot["visible"] else "No people visible.")
         detail = shot["camera"]=="insert" and not shot["visible"] and not shot.get("classic")
         materials = style.replace("true skin texture, expressive eyes, ","")
@@ -681,7 +682,7 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
         elif not shot.get("coverage") and len(shot["visible"])==1 and (shot.get("view") or "").lower().startswith("wall only."):
             # Return to the same portrait and wall when cutting back to this camera.
             still(key,f"Single close-up portrait photograph of one person. {descriptions} "
-                  f"Face centered, nearly frontal, looking slightly {gaze} of lens, both eyes visible, lips relaxed. "
+                  f"Gentle three-quarter view, camera slightly raised, looking slightly {gaze} of lens, both eyes visible, lips relaxed. "
                   f"Frame from shoulders to top of head. Only one face. Clear foreground. "
                   f"Image 1 is the entire softly defocused background. {setting} "
                   "Preserve the facial identity and clothing exactly.",[location,*cast],persistent=False)
@@ -693,10 +694,10 @@ def episode_recipes(plan, timing, events, seed, style, preview=False, retakes=No
                   "Only the described detail and its immediate background. No people.",
                   persistent=False,look=materials)
         elif shot["camera"]=="insert" and not shot["visible"] and cast:
-            if re.search(r"\bslides?\b.*\bacross\b",shot["action"],re.I):
-                setting = "Directly overhead. The tabletop fills every edge. The object lies flat between two hands."
-            elif "overhead" in (shot.get("lens") or "").lower():
-                setting = "Top-down flat lay, only the object and tabletop fill the entire frame. Empty edges."
+            if "overhead" in (shot.get("lens") or "").lower():
+                setting = "High angle from one side, only the object and tabletop fill the entire frame. Empty edges."
+            elif re.search(r"\bslides?\b.*\bacross\b",shot["action"],re.I):
+                setting = "Angled down from one side. The tabletop fills every edge. The object rests between two hands."
             objects = " ".join(f"Image {j+1}: {label}." for j,label in enumerate(labels))
             motion_props = [o for n,o in shot.get("objects",{}).items() if n in shot["props"] and o["start"]!=o["end"]]
             opening = shot["opening"]
@@ -815,7 +816,7 @@ def recipes(plan, names, timing, seed, style):
         cast = [people[p][0] for p in s["visible"]]
         framing = CAMERAS[s["camera"]]
         if s["mode"] == "onscreen":
-            framing = "single chest-up speaking shot, three-quarter or frontal face, mouth unobstructed"
+            framing = "single chest-up speaking shot, gentle three-quarter face, tilted lens, mouth unobstructed"
         layout = f"Image 1 establishes the layout, fixtures and light of {s['place']}. {setting}."
         identity = " ".join(f"Image {j+2} identifies {p}: {people[p][1]}." for j,p in enumerate(s["visible"]))
         occupants = ("The only visible people are "+", ".join(s["visible"])+".") if cast else "The camera sees no people."
