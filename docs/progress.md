@@ -166,6 +166,8 @@
 
 - **Photographic framing.** [Three close-ups](../TakeFive/work/editable/portrait-hold-study.jpg) reproduced the same empty-hands mistake. Describing the visible crop kept both hands off screen in all three photographs. 20 focused tests passed. [The Filling Station](../TakeFive/Watch/last-stop-test/01-preview.mp4) is verified at 24.5 s after three forecast changes. The scanner, hand and carried can now match across the final inserts. The visible door push and camera drift remain review points.
 
+- **Keep the crop on a retry.** The second portrait request now respects deliberate upper-chest framing. 367 tests passed. All five [phone checks](editable-production-results.md#phone-copies) matched their local source edits. The seven rehearsal versions checked so far have [7,770 camera frames](../TakeFive/work/editable/phone-angles.json), all off-axis with zero roll.
+
 </details>
 
 ## December 20, 2026 · Editable production plan

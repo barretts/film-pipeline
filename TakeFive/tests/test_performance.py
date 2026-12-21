@@ -400,6 +400,7 @@ print(json.dumps([measure(movie,True,still=path/'ref.png',limit=n) for n in (24,
             dump(root/"kept.json",{"images":{"pinned":{}}})
             shots={"first":.75,"second":.81,"pinned":.66,"import":.62}
             stills={"shots":{n:dict(prompt="look left",seed=9) for n in shots}}
+            stills["shots"]["second"].update(upper_chest_crop=True,prompt="Crop at upper chest.")
             stills["shots"]["import"]["import_sha256"]="chosen"
             def write_photos(names,variant):
                 manifest=root/"opening-takes.json"
@@ -411,6 +412,9 @@ print(json.dumps([measure(movie,True,still=path/'ref.png',limit=n) for n in (24,
                 dump(manifest,records)
             def render(project,runtime,replacements):
                 self.assertEqual(set(replacements),{"first","second"})
+                self.assertIn("Hands below",replacements["first"]["prompt"])
+                self.assertNotIn("Hands",replacements["second"]["prompt"])
+                self.assertIn("Crop at upper chest",replacements["second"]["prompt"])
                 write_photos(replacements,"retry")
             def cast(project,stills,faces,phase):
                 path=root/"cast-review.json"

@@ -71,7 +71,11 @@ def restage(project,runtime,stills):
         original = stills["shots"][name]
         portrait = ("Tight chest-up view. One actor fills most of the image. Keep the camera slightly "
                     "tilted and off to the same side as the guide. A gentle three-quarter face turn, "
-                    "both eyes and unobstructed lips in focus. Hands below the chest. ")
+                    "both eyes and unobstructed lips in focus. ")
+        # The first pose may deliberately crop out a carried prop. Preserve
+        # that crop when asking for a more readable face.
+        if not original.get("upper_chest_crop"):
+            portrait += "Hands below the chest. "
         variant="portrait"
         if info.get("direction_warning"):
             side=info["guide_side"]

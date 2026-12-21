@@ -294,6 +294,7 @@ def continuity(shot,frames,picture,take,world):
         if held and all(n not in f.get("visible_props",{}) for f in frames for n in held):
             # Naming the cropped hands can make the photo model put empty
             # hands in the frame, silently undoing a pickup.
+            picture["upper_chest_crop"]=True
             picture["prompt"]=("Tight head and shoulders portrait. The bottom edge cuts across the upper "
                                "chest. The face fills the top half as in image 1. "+picture["prompt"])
             line.append("Maintain the tight crop. Both hands stay outside the picture.")

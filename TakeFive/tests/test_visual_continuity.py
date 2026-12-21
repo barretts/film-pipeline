@@ -161,11 +161,12 @@ class VisualReview(unittest.TestCase):
             return picture,take
         picture,take=stage(sample(-.18))
         self.assertIn("bottom edge cuts across the upper chest",picture["prompt"])
+        self.assertTrue(picture["upper_chest_crop"])
         self.assertNotIn("hands",picture["prompt"])
         self.assertNotIn("start_from_layout",picture)
         for line in take.values():
             self.assertIn("Both hands stay outside",line)
-        self.assertEqual(stage(sample(.35))[0]["prompt"],"Close portrait")
+        self.assertEqual(stage(sample(.35))[0],dict(prompt="Close portrait",references=["guide","actor"]))
         self.assertEqual(stage(sample(-.02))[0]["prompt"],"Close portrait")
         earlier=sample(-.27)
         del earlier["people"]["Pat"]["wrists"]
