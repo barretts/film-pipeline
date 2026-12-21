@@ -14,7 +14,7 @@ ROOT = HERE.parent
 sys.path.insert(0,str(ROOT))
 import h3
 import opening_frames
-from inspect_take import concerns, defects, inspect, rank
+from inspect_take import concerns, defects, early_speech, inspect, rank
 from story_pictures import STYLE, recipes, seed_for
 from takefive.director import draft
 from takefive.finishing import checksum, finish
@@ -100,6 +100,13 @@ def retry_shot(take,check,seed,name):
         take.pop("guide")
         take.pop("speech_retry",None)
         take.update(take.pop("photo_retry"))
+        return
+    # A different seed can make the same speaker anticipate the same line.
+    # When timing alone is suspect and there is a quiet lead, anchor the rest
+    # pose once before speech. Leave the voice, seed and Blender guide intact.
+    if early_speech(take,check):
+        print(name,"holding the opening pose through frame 8 before speaking",flush=True)
+        take["photo_frames"]=[0,8,take["photo_frames"][-1]]
         return
     take["seed"] = seed_for(seed,"second-take",take.get("seed_id",name))
     if (speech.get("speech_warning") or "speech timing" in concerns(check)) and take.get("speech_retry"):

@@ -152,6 +152,8 @@ print(json.dumps([summary(speech,static),summary(speech,moving),summary(speech,s
         flat,active,lost,listener,short = json.loads(out)
         self.assertIn("little mouth movement",flat["speech_warning"])
         self.assertEqual(flat["single_face"],48)
+        self.assertEqual(active["first_voiced"],12)
+        self.assertNotIn("first_voiced",listener)
         self.assertIn("untrackable",lost["speech_warning"])
         for report in (active,listener,short):
             self.assertNotIn("speech_warning",report)
@@ -332,6 +334,36 @@ print(json.dumps([teeth,glare,outside,small,check([11,12,13]),check([11,12,14]),
             self.assertIn("inspect",rows["doors"])
             self.assertIn("inspect",rows["native"])
             self.assertGreaterEqual(rows["doors"]["peak_frame"],8)
+
+    def test_early_retake_uses_the_silent_lead_before_a_locked_line(self):
+        import make_film
+        speech=dict(frames=37,first_voiced=10,voiced=27,mouth_lag_frames=-5,peak=.34,zero_lag=-.35,
+                    quiet_median=.49,speech_median=.28)
+        base=dict(prompt="Speak and look across the table.",speech_retry="Focus on the line.",
+                  seed=137,guide=dict(source="same"),locked_camera=True,model="ref2va",
+                  head=3,tail=8,photo_frames=[0,47])
+        take=base.copy()
+        make_film.retry_shot(take,dict(dialogue=speech),72,"shot005")
+        self.assertEqual(take,dict(base,photo_frames=[0,8,47]))
+        for issue in (dict(black=True),dict(frozen=True),dict(possible_cuts=[8]),
+                      dict(camera=dict(inspect=True,max=1.5,corner_delta_p90=23))):
+            with self.subTest(issue=issue):
+                take=base.copy()
+                make_film.retry_shot(take,dict(dialogue=speech,**issue),72,"shot005")
+                self.assertEqual(take["photo_frames"],[0,47])
+        for change in (dict(locked_camera=False),dict(guide=None),dict(photo_frames=[0]),
+                       dict(photo_frames=[0,8,47]),dict(end_frame=36),dict(photo_frames=[0,33]),
+                       dict(model="fl2va"),dict(hold_opening=True),dict(adapter={"name":"directed"})):
+            with self.subTest(change=change):
+                take=dict(base,**change)
+                make_film.retry_shot(take,dict(dialogue=speech),72,"shot005")
+                self.assertEqual(take["photo_frames"],change.get("photo_frames",[0,47]))
+        for change in (dict(first_voiced=2),dict(mouth_lag_frames=6),dict(speech_warning="check lips"),
+                       dict(first_voiced=7),dict(peak=.2,zero_lag=.15),dict(voiced=9)):
+            with self.subTest(change=change):
+                take=base.copy()
+                make_film.retry_shot(take,dict(dialogue=dict(speech,**change)),72,"shot005")
+                self.assertEqual(take["photo_frames"],[0,47])
 
     def test_midline_premature_opening_needs_more_than_a_noisy_lag_to_retry(self):
         from inspect_take import concerns

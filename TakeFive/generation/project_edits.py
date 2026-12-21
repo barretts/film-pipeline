@@ -354,6 +354,7 @@ def earlier_eyelines(project,source):
 
 
 def forecast(project, source):
+    from inspect_take import early_speech
     from takefive.reuse import checked_take
     comparison = read_json(project/"changes.json")
     rows = comparison["shots"]
@@ -361,6 +362,7 @@ def forecast(project, source):
     selected = read_json(source/"take-selection.json") if (source/"take-selection.json").is_file() else {}
     times,unverified = {},[]
     eyelines=earlier_eyelines(project,source) if run else {}
+    motion=read_json(project/"motion.json")["shots"] if (project/"motion.json").is_file() else {}
     for name,row in rows.items():
         if row["action"] in ("omit","keep"):
             continue
@@ -381,6 +383,14 @@ def forecast(project, source):
                 row["action"]="check render cache"
                 row.setdefault("why",[]).append(eyelines[name])
                 print("Check",name,eyelines[name],flush=True)
+            else:
+                first=attempts[0]
+                check=first.get("inspection",{})
+                if ((first.get("source")=="kept" or "first_voiced" not in check.get("dialogue",{}))
+                        and early_speech(motion.get(name,{}),check,forecast=True)):
+                    row["action"]="check render cache"
+                    row.setdefault("why",[]).append("recheck early speech against the recorded lead")
+                    print("Check",name,row["why"][-1],flush=True)
     affected = [n for n,r in rows.items() if r["action"] not in ("reuse","keep","omit","edit only")]
     count = len(rows)
     estimate = sum(times[n] for n in affected) if all(n in times for n in affected) else None

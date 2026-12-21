@@ -178,6 +178,8 @@ def summary(audio,lips,highlights=None):
     valid = np.isfinite(lips)
     active = audio>.018
     data = {"frames":len(audio),"single_face":int(valid.sum()),"voiced":int(active.sum())}
+    if active.any():
+        data["first_voiced"]=int(np.flatnonzero(active)[0])
     for label,mask in (("speech",active),("quiet",~active)):
         vals = lips[valid & mask]
         if len(vals):

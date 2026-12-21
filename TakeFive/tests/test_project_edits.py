@@ -136,6 +136,27 @@ class EditTests(unittest.TestCase):
         path.write_bytes(b"stale")
         self.assertEqual(edits.forecast(self.rev,self.rev)["unverified_motion"],["shot002"])
 
+    def test_forecast_counts_new_checks_on_early_speech_but_skips_locked_shots(self):
+        name="shot001"
+        (self.rev/"kept").mkdir()
+        clip=self.rev/"kept"/(name+".mp4")
+        clip.write_bytes(b"take")
+        speech=dict(frames=37,voiced=27,mouth_lag_frames=-5,peak=.34,zero_lag=-.35,
+                    quiet_median=.49,speech_median=.28)
+        attempt=dict(source="kept",sha256=checksum(clip),inspection=dict(dialogue=speech))
+        takes=dict(selected={name:0},attempts={name:[attempt]},plans=["old"])
+        dump(self.rev/"motion.json",dict(shots={name:dict(model="ref2va",locked_camera=True,
+            head=3,tail=8,guide=dict(source="same"),speech_retry="Speak.",photo_frames=[0,47])}))
+        for action,onset,expected in [("reuse",None,[name]),("keep",None,[]),
+                                      ("reuse",2,[]),("reuse",10,[name])]:
+            if onset is not None:
+                speech["first_voiced"]=onset
+            dump(self.rev/"changes.json",dict(shots={name:{"action":action}}))
+            dump(self.rev/"take-selection.json",takes)
+            forecast=edits.forecast(self.rev,self.rev)
+            self.assertEqual(forecast["possible_motion"],expected)
+            self.assertFalse(forecast["unverified_motion"])
+
     def test_upgrade_checks_the_previous_eyeline_without_editing_its_report(self):
         import performance
         project=self.base/"new"

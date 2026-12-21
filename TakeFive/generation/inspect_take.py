@@ -55,6 +55,25 @@ def concerns(assessment):
     return issues
 
 
+def early_speech(take,check,*,forecast=False):
+    """Only use frame 8 when the opening pose is safe and the lead is quiet."""
+    speech=check.get("dialogue",{})
+    if concerns(check)!=["speech timing"] or speech["mouth_lag_frames"]>=0:
+        return False
+    if any(check.get(k) for k in ("black","frozen","possible_cuts")) or speech.get("speech_warning"):
+        return False
+    head=take.get("head",0)
+    last=head+speech.get("frames",0)+take.get("tail",0)-1
+    # Older reports omit the onset. Flag a possible retry in the forecast,
+    # but require a fresh measurement before changing the actual take.
+    onset=speech.get("first_voiced")
+    quiet=forecast if onset is None else head+onset>=11
+    return bool(quiet and take.get("guide") and take.get("locked_camera") and take.get("speech_retry")
+                and take.get("model")=="ref2va" and not take.get("hold_opening")
+                and not any(k in take for k in ("adapter","refmod","end_frame"))
+                and take.get("photo_frames")==[0,last])
+
+
 def rank(assessment):
     issues = concerns(assessment)
     # Both attempts can drift. Among otherwise equal locked shots prefer
