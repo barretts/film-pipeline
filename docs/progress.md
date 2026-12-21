@@ -2,6 +2,12 @@
 
 [Start with a text file](../TakeFive/WRITING.md) · [Exact commands](../TakeFive/README.md#produce-a-vertical-series) · [Render costs and checks](production.md) · [Original plan](implementation-plan.md)
 
+## December 21, 2026 · Editable production
+
+Follow the [goal](editable-production-plan.md#objective) and [checks](editable-production-checks.md). Changes below apply to the new path.
+
+- **0 · Baseline.** At `4763533`, 219 tests passed with the earlier uncommitted practical sound cues in the working tree. The [reference film](../TakeFive/output/series/bakery-camera-check/e01/7d943b075c9f1678/film.mp4) passed review (143 frames, two lines, SHA-256 starts `7418f507`). The saved Pump Four rehearsal still flags two mark gaps and two prop framing issues. [Local measurements](../TakeFive/work/editable/baseline/) include the original hashes, test log, review and matching frames. Use [this unannotated input](../TakeFive/examples/pump-four/01.txt) for the new run. The separate structured draft under `scripts` is historical.
+
 ## December 20, 2026 · Editable production plan
 
 The [new plan](editable-production-plan.md#objective) and [acceptance tests](editable-production-checks.md) describe the next build. The writer should get a complete first cut from natural prose and then edit it at any stage. Rendering saved changes and running the director again are distinct operations. A fresh director pass offers a new folder or explicit overwrite. Implementation is pending.

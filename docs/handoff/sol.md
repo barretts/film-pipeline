@@ -2,9 +2,9 @@
 
 Read the [working notes](film-direction-working-notes.md) first. The owner wants to bring a film specification, run commands, and review the result at the stage they requested. Terra remains the pipeline planner when Sol operates the CLI.
 
-## Next implementation work
+## Editable production implementation
 
-Read the [core goal](../editable-production-plan.md#objective) before making design decisions. Apply the [decision check](../editable-production-checks.md#decision-check) to each change and start with [milestone 0](../editable-production-plan.md#build-order). The plan is pending implementation. Editing the saved production should reuse its direction. Rerunning the director deliberately starts fresh in a new folder or overwrites the chosen production. Preserve the local Pump Four rehearsal as failure evidence and use the unannotated brief for the automatic test.
+Read the [core goal](../editable-production-plan.md#objective) before making design decisions. Apply the [decision check](../editable-production-checks.md#decision-check) to each change. Resume from [implementation progress](../progress.md). Render saved edits without a fresh director pass. Rerunning the director deliberately starts fresh in a new folder or overwrites the chosen production. Preserve the local Pump Four rehearsal as failure evidence and use [the unannotated brief](../../TakeFive/examples/pump-four/01.txt) for the automatic test.
 
 ## Current vertical workflow
 
