@@ -83,6 +83,8 @@ def prepare(folder, manifest, story, plan, sources, args):
             ),
             "seed": int(digest("blender-guide-motion", shot, brief)[:8], 16),
         }
+        if getattr(args, "motion_text", None):
+            direction["shots"][name]["prompt"] = args.motion_text[name]
         if shot["frames"] > 1:
             direction["shots"][name]["end_frame"] = shot["frames"] - 1
 

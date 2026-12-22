@@ -21,12 +21,14 @@ def finish_guide(blend, story, args):
     key = digest("direct-blender-film-v4-material-layout", source_hash, story, args.preview, args.sample,
                  plan, args.seed, args.style)
     if args.flux3:
-        from flux3 import SKILL
+        from flux3 import SKILL, MOTION, REVIEW
         if not plan or not args.photo_library:
             raise ValueError("Last Gear needs the cast screenplay and --photo-library production.")
         from export_direct_guide import DRIVER
         key = digest(key, checksum(DRIVER), checksum(SKILL), checksum(args.flux3),
                      checksum(args.photo_library/"continuity.json"))
+        if args.direct_sequence:
+            key = digest(key, checksum(MOTION), checksum(REVIEW))
     root = args.out.resolve() if args.out else WORK / "direct-guide"
     folder = root / ("film-" + key[:16])
     folder.mkdir(parents=True, exist_ok=True)
@@ -43,7 +45,17 @@ def finish_guide(blend, story, args):
                 print(f"Last completed movie {published}", flush=True)
                 return published
 
-        manifest = export(blend, folder, blender=args.blender, preview=args.preview, shot=args.sample)
+        if args.direction_only:
+            from build_direct_guide import run_blender
+            from takefive.script import binary
+            run_blender(str(args.blender or binary("blender")),
+                        [str(blend), "--python", str(DRIVER), "--", str(folder), "metadata", "all"],
+                        folder/"measurements.log")
+            manifest = read_json(folder/"camera-measurements.json")
+            if args.sample:
+                manifest["shots"] = [s for s in manifest["shots"] if s["id"]==args.sample]
+        else:
+            manifest = export(blend, folder, blender=args.blender, preview=args.preview, shot=args.sample)
         if checksum(blend) != source_hash:
             raise ValueError("The Blender guide changed during export. Reopen the saved version.")
         if args.through == "frames":
@@ -54,8 +66,11 @@ def finish_guide(blend, story, args):
         from direct_guide_video import render
         if args.flux3:
             from flux3 import direct
-            args.endpoints = direct(folder, manifest, story, args)
-            key = digest(key, args.endpoints)
+            args.endpoints, args.motion_text = direct(folder, manifest, story, args, plan)
+            if args.direction_only:
+                print("Direction saved in", folder, flush=True)
+                return folder
+            key = digest(key, args.endpoints, args.motion_text)
             if receipt.is_file() and published.is_file():
                 saved = read_json(receipt)
                 if saved["key"] == key and saved["sha256"] == checksum(published):

@@ -157,11 +157,15 @@ def main():
     cli.add_argument("--flux3", type=Path, help="Last Gear six-reference Ume recipe")
     cli.add_argument("--photo-library", type=Path, help="Prior production with frozen references")
     cli.add_argument("--direct-photos", action="store_true", help="Authorize one DeepSeek endpoint request on cache miss")
+    cli.add_argument("--direct-sequence", action="store_true", help="Authorize DeepSeek photos, motion and one continuity review")
+    cli.add_argument("--direction-only", action="store_true", help="Stop after text direction without rendering any frames")
     cli.add_argument("--blender", type=Path, help="Path to the installed Blender executable")
     episodes.options(cli)
     editable.options(cli)
     direct_guide.options(cli)
     args = cli.parse_args()
+    if (args.direction_only or args.direct_sequence) and not (args.flux3 and args.blend and args.through=="film"):
+        cli.error("Sequence direction requires --blend and --flux3 with the default film stage")
 
     if args.list_actors or (not args.story and not args.episode_files and args.save_actor and args.series):
         args.out = args.out or ROOT / "output" / "series"

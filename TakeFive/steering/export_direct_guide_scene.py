@@ -161,6 +161,9 @@ def main():
     directory = Path(destination)
     scene = bpy.context.scene
     manifest = timeline(scene)
+    if quality == "metadata":
+        (directory / "camera-measurements.json").write_text(json.dumps(manifest, indent=2), encoding="utf8")
+        return
     if selected:
         manifest["shots"] = [shot for shot in manifest["shots"] if shot["id"] == selected]
         if not manifest["shots"]:

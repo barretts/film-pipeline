@@ -32,8 +32,8 @@ def orientation_conflicts(text, views):
         if "-" not in side or subject.casefold() not in text.casefold():
             continue
         clauses = re.split(r"[.;\n]", text.lower())
-        scoped = [c for c in clauses if subject.casefold() in c or
-                  (len(views)==1 and re.search(r"\b(camera|view|quarter|angle|perspective)\b", c))]
+        scoped = [c for i,c in enumerate(clauses) if subject.casefold() in c or
+                  (len(views)==1 and (i==0 or re.search(r"\b(camera|view|quarter|angle|perspective)\b", c)))]
         stated = {a+"-"+b for c in scoped for a,b in re.findall(
             r"\b(front|rear)[ ‐‑–-](left|right)\b(?! (?:seat|wheel|tire|door|passenger))", c)}
         if stated != {side}:
@@ -41,41 +41,89 @@ def orientation_conflicts(text, views):
     return conflicts
 
 
-def direct(folder, manifest, story, args):
+MOTION = SKILL.parent.parent/"takefive-director/references/h3-motion.md"
+REVIEW = MOTION.with_name("continuity-review.md")
+
+
+def ask(folder, stage, instructions, context, args):
+    payload = dict(model=MODEL, provider={"allow_fallbacks":False},
+                   response_format={"type":"json_object"},
+                   messages=[dict(role="system",content=instructions.read_text(encoding="utf8")),
+                             dict(role="user",content=json.dumps(context))])
+    request = folder/f"{stage}-request.json"
+    reply = folder/f"{stage}-response.json"
+    if reply.exists() and read_json(request) != payload:
+        raise ValueError(f"Changed {stage} inputs. Keep this production and choose a fresh --out.")
+    if not reply.exists():
+        save(request, payload)
+        if not (args.direct_sequence or (stage=="photo" and args.direct_photos)):
+            raise ValueError("Review photo-request.json. Use --direct-photos for a paid request.")
+        print("Directing", stage, MODEL, flush=True)
+        with OpenRouter(args.env_file).open("/chat/completions", payload, timeout=420) as response:
+            save(reply, json.load(response))
+    result = read_json(reply)
+    print(stage, "DeepSeek USD", result.get("usage",{}).get("cost"), flush=True)
+    return json.loads(result["choices"][0]["message"]["content"])
+
+
+def direct(folder, manifest, story, args, plan):
+    from story_pictures import episode_recipes
     recipe = read_json(args.flux3)
-    path = folder/"prompts.json"
-    frames = {name: dict(view=label, **pose) for name, _, pose, label in endpoints(manifest)}
-    if not path.exists():
-        request = dict(script=story, approved_example=recipe["example"],
-                       references=dict(enumerate(["Blender layout", *recipe["references"]])),
-                       endpoints=frames)
-        payload = dict(model=MODEL, provider={"allow_fallbacks":False},
-                       response_format={"type":"json_object"},
-                       messages=[dict(role="system",content=SKILL.read_text(encoding="utf8")),
-                                 dict(role="user",content=json.dumps(request))])
-        save(folder/"photo-request.json", payload)
-        reply = folder/"photo-response.json"
-        if not reply.exists():
-            if not args.direct_photos:
-                raise ValueError("Review photo-request.json. Use --direct-photos for a paid request.")
-            print("Directing endpoints with", MODEL, flush=True)
-            with OpenRouter(args.env_file).open("/chat/completions", payload, timeout=420) as response:
-                save(reply, json.load(response))
-        result = read_json(reply)
-        print("DeepSeek USD", result.get("usage",{}).get("cost"), flush=True)
-        prompts = json.loads(result["choices"][0]["message"]["content"])
+    path, motion_path = folder/"prompts.json", folder/"motion-prompts.json"
+    frames = {name: dict(view=label, **pose) for shot in manifest["shots"]
+              for name,pose,label in [(shot["id"],shot["first"],shot["label"]),
+                                      ("end_"+shot["id"],shot["last"],shot["label"])]}
+    context = dict(script=story, approved_example=recipe["example"],
+                   references={str(i):v for i,v in enumerate(["Blender layout", *recipe["references"]])},
+                   endpoints=frames)
+    motion, shots = {}, {}
+    if args.direct_sequence:
+        _, bindings, _ = episode_recipes(plan, {}, [], args.seed or 4101, args.style,
+                                         args.preview, authored=True)
+        for shot in manifest["shots"]:
+            name = shot["id"]
+            binding = bindings["shots"][name]
+            pics = dict(zip(binding["cast"],binding["labels"][1:],strict=True))
+            shots[name] = dict(seconds=shot["frames"]/manifest["fps"],
+                               pictures={f"<Picture {i}>":desc for i,desc in enumerate(pics.values(),1)})
+    if path.exists():
+        photos = read_json(path)
+        if args.direct_sequence:
+            motion = read_json(motion_path)
     else:
-        prompts = read_json(path)
-    for name in frames:
-        text = prompts.get(name)
-        if not isinstance(text,str) or any(f"<ref_image_{i}>" not in text for i in range(6)):
-            raise ValueError(f"Review missing direction or reference tags for {name} in {path}")
-        conflicts = orientation_conflicts(text, frames[name]["subject_views"])
-        if conflicts:
-            raise ValueError(f"{name}: {' / '.join(conflicts)}. Stopped before FLUX.")
+        photos = ask(folder, "photo", SKILL, context, args)
+        if args.direct_sequence:
+            save(folder/"draft-photos.json", photos)
+            context.update(photos=photos, shots=shots)
+            motion = ask(folder, "motion", MOTION, context, args)
+            save(folder/"draft-motion.json", motion)
+            report = ask(folder, "review", REVIEW, dict(context,motion=motion), args)
+            save(folder/"continuity-review.json", report)
+            for key, draft, allowed in (("photos",photos,frames),("motion",motion,shots)):
+                changes = report[key]
+                if not isinstance(changes,dict) or changes.keys()-allowed.keys():
+                    raise ValueError(f"Unknown {key} corrections in continuity review")
+                draft.update(changes)
+    for entries, required, stage in ((photos,frames,"photos"),(motion,shots,"motion")):
+        if entries.keys()!=required.keys():
+            raise ValueError(f"Missing or extra {stage} directions")
+        for name,text in entries.items():
+            if not isinstance(text,str):
+                raise ValueError(f"Invalid {stage} direction for {name}")
+            if stage=="photos":
+                expected = {f"<ref_image_{i}>" for i in range(6)}
+            else:
+                expected = {"<Video 1>", *shots[name]["pictures"]}
+            if set(re.findall(r"<(?:ref_image_|Picture |Video )\d+>", text)) != expected:
+                raise ValueError(f"Wrong {stage} references for {name}")
+            conflicts = orientation_conflicts(text, frames[name]["subject_views"])
+            if conflicts:
+                raise ValueError(f"{name}: {' / '.join(conflicts)}. Stopped before FLUX.")
     if not path.exists():
-        save(path, prompts)
-    return prompts
+        if motion:
+            save(motion_path, motion)
+        save(path, photos)
+    return photos, motion
 
 
 def api(route, body=None):
