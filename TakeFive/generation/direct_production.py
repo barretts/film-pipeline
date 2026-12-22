@@ -20,6 +20,12 @@ def finish_guide(blend, story, args):
         plan, sources = compile_script(story, args, None, authored=True)
     key = digest("direct-blender-film-v4-material-layout", source_hash, story, args.preview, args.sample,
                  plan, args.seed, args.style)
+    if args.flux3:
+        from flux3 import SKILL
+        if not plan or not args.photo_library:
+            raise ValueError("Last Gear needs the cast screenplay and --photo-library production.")
+        key = digest(key, checksum(SKILL), checksum(args.flux3),
+                     checksum(args.photo_library/"continuity.json"))
     root = args.out.resolve() if args.out else WORK / "direct-guide"
     folder = root / ("film-" + key[:16])
     folder.mkdir(parents=True, exist_ok=True)
@@ -28,7 +34,7 @@ def finish_guide(blend, story, args):
     receipt = folder / "direct-film.json"
     with exclusive(folder):
         (folder / "script.txt").write_bytes(story.encode("utf-8"))
-        if args.through == "film" and receipt.is_file() and published.is_file():
+        if args.through == "film" and receipt.is_file() and published.is_file() and not args.flux3:
             saved = read_json(receipt)
             info = saved["media"]
             if saved["key"] == key and saved["sha256"] == checksum(published):
@@ -45,9 +51,23 @@ def finish_guide(blend, story, args):
             return artifact
 
         from direct_guide_video import render
+        if args.flux3:
+            from flux3 import direct
+            args.endpoints = direct(folder, manifest, story, args)
+            key = digest(key, args.endpoints)
+            if receipt.is_file() and published.is_file():
+                saved = read_json(receipt)
+                if saved["key"] == key and saved["sha256"] == checksum(published):
+                    from flux3 import compare
+                    compare(folder, manifest)
+                    print(f"Last completed movie {published}", flush=True)
+                    return published
         movie = Path(render(folder, manifest, story, plan, sources, args))
         frames = sum(shot["frames"] for shot in manifest["shots"])
         media = verify_film(movie, frames, manifest["width"], manifest["height"])
+        if args.flux3:
+            from flux3 import compare
+            compare(folder, manifest)
         dump(receipt, {"key": key, "source": str(blend), "source_sha256": source_hash,
                        "sha256": checksum(movie), "media": media, "guide_manifest": "guide-export.json"})
         print(f"Last completed movie {movie}", flush=True)

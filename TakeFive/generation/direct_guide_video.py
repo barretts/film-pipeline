@@ -105,7 +105,11 @@ def render(folder, manifest, story, plan, sources, args):
     queue.mkdir(parents=True, exist_ok=True)
     activity = {}
     with exclusive(queue):
-        opening_frames.render(folder, runtime)
+        if args.flux3:
+            from flux3 import photographs
+            photographs(folder, manifest, args, assets)
+        else:
+            opening_frames.render(folder, runtime)
         freeze(folder, plan, assets)
         job, plan = h3.prepare(folder, folder / "looks", direction, WORK / "story-motion",
                                h3.read(Path(__file__).with_name("machine.json")))
