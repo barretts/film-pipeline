@@ -92,3 +92,9 @@ integrations/toonflow/node_modules/
 /jobs/anime_pose_experiment/
 /comfy-local/input/
 /comfy-local/output/
+
+# Local editor sessions, Blender backups and generated production records
+/inbox/.opencode/
+*.blend1
+/inbox/deepseek_jungle_chase/reference-models/deepseek.json
+/inbox/deepseek_jungle_chase/reference-models/guides/

@@ -18,7 +18,7 @@ def finish_guide(blend, story, args):
             and re.search(r"(?im)^\s*(Cast|Actor|Location|Prop)\s+[^:\n]+:", story)):
         from episodes import compile_script
         plan, sources = compile_script(story, args, None, authored=True)
-    key = digest("direct-blender-film-v5-eevee-layout", source_hash, story, args.preview, args.sample,
+    key = digest("direct-blender-film-v6-preview-grid", source_hash, story, args.preview, args.sample,
                  plan, args.seed, args.style)
     if getattr(args, "guided_quality", "standard") != "standard":
         key = digest(key, args.guided_quality)
@@ -83,6 +83,10 @@ def finish_guide(blend, story, args):
                     compare(folder, manifest)
                     print(f"Last completed movie {published}", flush=True)
                     return published
+        # Keep the full EEVEE stills for FLUX. Conform only the H3 preview to its smaller grid.
+        if args.preview and max(manifest["width"], manifest["height"]) == 1280:
+            manifest = dict(manifest, **{dim: max(32, round(manifest[dim] / 64) * 32)
+                                         for dim in ("width", "height")})
         movie = Path(render(folder, manifest, story, plan, sources, args))
         frames = sum(shot["frames"] for shot in manifest["shots"])
         media = verify_film(movie, frames, manifest["width"], manifest["height"])

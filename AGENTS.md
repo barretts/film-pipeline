@@ -8,3 +8,11 @@ These defaults apply to every task in this repository unless the user explicitly
 - Stop after 15 minutes of active work or the first completed render, whichever comes first. If a requested render is already running, let it finish, verify the output exists and give the user the file. Do not use the wait to start more work.
 - Report defects and stop. Leave further fixes and polish for a separate request.
 - Keep tool output short. Finish with a brief handoff for a fresh chat covering what changed, where the result is and what remains.
+
+## Direct Blender productions
+
+- Keep the path from script to editable Blender scene to film. DeepSeek directs the scene, performances, cameras and cuts. Treat library assets as optional drawing aids. Preserve the writer’s cast, wardrobe, props and continuity across shots.
+- For the director-only cloud workflow, send direction requests to DeepSeek and keep Blender, FLUX 3 stills, H3 video and audio, and assembly local. Use an external image provider only when requested.
+- Default to metadata checks when the user owns visual review. When asked to review footage, compare the same moments in the film, Blender guide and opening and ending stills. Identify the first visible mismatch and distinguish observations from possible causes.
+- See [The Crossing review](THE-CROSSING-REVIEW.md) for the reference cut. Drift has appeared at preview resolution too. Keep the cause open and change one variable per approved comparison. The proposed experiments are not queued work.
+- Preserve accepted takes and give absolute Windows paths to the film and comparison in handoffs.
