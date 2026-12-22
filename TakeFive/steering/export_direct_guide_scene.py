@@ -8,6 +8,34 @@ import bpy
 FPS = 24
 
 
+def projection(scene, frame):
+    from bpy_extras.object_utils import world_to_camera_view
+    from mathutils import Vector
+    scene.frame_set(frame)
+    camera = scene.camera
+    def point(v):
+        x, y, z = world_to_camera_view(scene, camera, v)
+        return [round(x, 3), round(1-y, 3), round(z, 3)]
+    marks, groups = {}, {}
+    for obj in scene.objects:
+        if obj.type == "EMPTY" and obj.name.startswith("M_"):
+            marks[obj.name] = point(obj.matrix_world.translation)
+        if obj.type == "MESH" and not obj.hide_render:
+            for collection in obj.users_collection:
+                if collection.name in ("ENV", "GUIDE", "FX"):
+                    continue
+                points = groups.setdefault(collection.name, [])
+                points.extend(point(obj.matrix_world @ Vector(v)) for v in obj.bound_box)
+    bounds = {}
+    for name, points in groups.items():
+        front = [p for p in points if p[2] > 0]
+        if front:
+            bounds[name] = [op(p[i] for p in front) for op in (min,max) for i in (0,1)]
+    return dict(frame=frame, camera_xyz=list(camera.matrix_world.translation),
+                forward=list(-camera.matrix_world.col[2].xyz), lens_mm=camera.data.lens,
+                markers_xy_depth=marks, bounds_left_top_right_bottom=bounds)
+
+
 def timeline(scene):
     first, stop = scene.frame_start, scene.frame_end + 1
     fps = scene.render.fps / scene.render.fps_base
@@ -36,6 +64,8 @@ def timeline(scene):
             "label": label,
             "source_frame_start": start,
             "source_frame_end": end - 1,
+            "first": projection(scene, start),
+            "last": projection(scene, end - 1),
         })
     return {
         "fps": FPS,

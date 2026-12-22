@@ -3,7 +3,11 @@ name: takefive-director
 description: Direct a TakeFive scene from a screenplay. Use for people talking to each other, over-the-shoulder shots, reverses, eyelines, actor movement, camera placement, living performances, reaction cuts, mid-line dialogue, or preserving screen direction. Converts creative intent into supported screenplay directions and checks the Blender cut.
 ---
 
-# Direct people in the same room
+# DeepSeek scene direction
+
+For a direct animation use [the runtime direction brief](../takefive-blender/references/direct-animation.md). The writer and authored camera timeline take precedence over the dialogue suggestions below. Use [FLUX.3 endpoint direction](../takefive-flux3/SKILL.md) for Last Gear. Evaluate production metadata only when the writer owns visual review.
+
+## Dialogue coverage suggestions
 
 For a new TakeFive production, use an off-axis camera with a little vertical tilt in **every** view. Keep the horizon level. Avoid straight-on, symmetrical and overhead coverage. For contact, use a low three-quarter detail or an oblique high angle. Preserve the item's height and support. If the hand hides it, move the camera to another diagonal. Choose the side from the staged eyeline and keep it through the exchange. The director handles these choices when a writer supplies ordinary prose to Studio.
 

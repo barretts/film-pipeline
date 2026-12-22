@@ -5,6 +5,8 @@ description: Turn a TakeFive script into an editable Blender scene and voiced ve
 
 # Rehearse the script in Blender
 
+For direct DeepSeek animation follow [direct animation](references/direct-animation.md). Last Gear uses an existing blend with camera markers and named tracking empties. Preserve it and read both ends of each cut. The following legacy rehearsal advice only applies to the room planner.
+
 For editable prose, use **Voiced rehearsal** in Studio or `--editable ... --through guides`. Attach the optional sketch or saved layout with `--floor-plan`. A plan is a top view for staging only. For filming, use an off-axis position and positive or negative pitch on every shot. Avoid overhead and square-on coverage. Check `tilt_deg`, `azimuth_deg`, `prop_heights` and `visible_props` in `blocking/timeline.json` against the actual guide. Use a hand, adjacent stock and the working surface to judge physical scale. See [Studio](../../../TakeFive/STUDIO.md) for direct edits. The structured script path is also supported.
 
 Start from the numbered source and its prior continuity. Read [staging and assets](references/staging.md) when choosing a kit, paths, supports, grips or object states. Read [the run guide](references/runs.md) for launcher options, editable overrides, stage outputs and recovery. Use [TakeFive Director](../takefive-director/SKILL.md) for the performance and camera plan.

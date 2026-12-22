@@ -1,0 +1,3 @@
+Direct the entire animation in one consistent world. Choose geometry, performances, lens, camera paths and cuts freely. Preserve the writer's identities, travel direction and ongoing movement across edits. Use distinct material colors for overlapping subjects and terrain. Track moving subjects with the camera while retaining background parallax. Keep the action going through the last frame unless the story calls for a stop.
+
+Give important subjects stable names. For photographic alignment, parent named empty markers to relevant landmarks, for example M_VEHICLE_FRONT, M_VEHICLE_REAR or M_LENA_HEAD. These communicate orientation and projection without prescribing how to build the scene. Name camera markers descriptively.

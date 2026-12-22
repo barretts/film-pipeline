@@ -182,8 +182,9 @@ def from_text(prompt, args, parser):
     if not prompt.strip():
         parser.error("Supply a nonempty UTF-8 script.")
 
+    brief = Path(__file__).resolve().parents[2]/".agents/skills/takefive-blender/references/direct-animation.md"
     messages = [
-        {"role": "system", "content": BLENDER_INSTRUCTIONS},
+        {"role": "system", "content": BLENDER_INSTRUCTIONS + "\n" + brief.read_text(encoding="utf8")},
         {"role": "user", "content": prompt},
     ]
     if not args.submit:
