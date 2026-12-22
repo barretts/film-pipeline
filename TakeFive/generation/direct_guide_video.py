@@ -15,6 +15,11 @@ from takefive.production import assemble, ffmpeg
 from takefive.script import ROOT, WORK, digest, dump, shot_ids
 
 
+def configure_motion(direction, width, height, guided_quality):
+    direction.update(camera_width=width, camera_height=height, engine="batch",
+                     generate_audio=True, guided_quality=guided_quality)
+
+
 def prepare(folder, manifest, story, plan, sources, args):
     shots = manifest["shots"]
     names = shot_ids(manifest)
@@ -42,7 +47,7 @@ def prepare(folder, manifest, story, plan, sources, args):
     photos, direction, assets = episode_recipes(
         plan, timing, [], args.seed if args.seed is not None else 4101, look, args.preview, authored=True)
     photos.update(width=width, height=height)
-    direction.update(camera_width=width, camera_height=height, engine="batch", generate_audio=True)
+    configure_motion(direction, width, height, getattr(args, "guided_quality", "standard"))
     looks = folder / "looks"
     looks.mkdir(exist_ok=True)
     guides = {}
@@ -98,7 +103,7 @@ def prepare(folder, manifest, story, plan, sources, args):
     return names, timing, direction, plan, assets
 
 
-def render(folder, manifest, story, plan, sources, args):
+def render(folder, manifest, story, plan, sources, args, *, supplied_photos=None):
     """Generate one set of takes and assemble them at the Blender shot lengths."""
     folder = Path(folder).resolve()
     runtime = ROOT / "runtime"
@@ -107,7 +112,16 @@ def render(folder, manifest, story, plan, sources, args):
     queue.mkdir(parents=True, exist_ok=True)
     activity = {}
     with exclusive(queue):
-        if args.flux3:
+        if supplied_photos is not None:
+            # Use the same photo anchors and cast bindings for provider comparisons.
+            for key in [*assets, *names, *("end_" + name for name in names if "end_frame" in direction["shots"][name])]:
+                source = supplied_photos[key]
+                dest = folder / "looks" / (key + ".png")
+                if source.suffix.lower() == ".png":
+                    shutil.copyfile(source, dest)
+                else:
+                    ffmpeg("-i", source, "-frames:v", 1, dest)
+        elif args.flux3:
             from flux3 import photographs
             photographs(folder, manifest, args, assets)
         else:

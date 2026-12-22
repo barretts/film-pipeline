@@ -68,6 +68,14 @@ def projection(scene, frame, neighbor):
     marks = {name:point(pos) for name,pos in positions.items()}
     sides = camera_sides(camera, positions, nearby, neighbor-frame, point)
     groups = {}
+    # Keep distinct actor meshes even when they share a collection.
+    render = scene.render
+    deps = bpy.context.evaluated_depsgraph_get()
+    projection_matrix = camera.calc_matrix_camera(
+        deps, x=render.resolution_x, y=render.resolution_y,
+        scale_x=render.pixel_aspect_x, scale_y=render.pixel_aspect_y
+    ) @ camera.matrix_world.normalized().inverted()
+    meshes = {}
     for obj in scene.objects:
         if obj.type == "MESH" and not obj.hide_render:
             for collection in obj.users_collection:
@@ -75,12 +83,23 @@ def projection(scene, frame, neighbor):
                     continue
                 points = groups.setdefault(collection.name, [])
                 points.extend(point(obj.matrix_world @ Vector(v)) for v in obj.bound_box)
+                evaluated = obj.evaluated_get(deps)
+                transform = projection_matrix @ evaluated.matrix_world
+                pixels = []
+                for vertex in evaluated.data.vertices:
+                    x,y,z,w = transform @ vertex.co.to_4d()
+                    if w > 0 and -w <= z <= w and -w <= x <= w and -w <= y <= w:
+                        pixels.append(((1-y/w)*500, (1+x/w)*500))
+                if pixels:
+                    meshes[obj.name] = [round(op(p[i] for p in pixels))
+                                        for op in (min,max) for i in (0,1)]
+                break
     bounds = {}
     for name, points in groups.items():
         front = [p for p in points if p[2] > 0]
         if front:
             bounds[name] = [op(p[i] for p in front) for op in (min,max) for i in (0,1)]
-    return dict(frame=frame, camera_xyz=list(camera.matrix_world.translation),
+    return dict(frame=frame, mesh_boxes=meshes, camera_xyz=list(camera.matrix_world.translation),
                 forward=list(-camera.matrix_world.col[2].xyz), lens_mm=camera.data.lens,
                 subject_views=sides, markers_xy_depth=marks, bounds_left_top_right_bottom=bounds)
 
@@ -128,7 +147,7 @@ def timeline(scene):
 def setup_picture(scene, directory, preview):
     render = scene.render
     aspect = render.resolution_x * render.pixel_aspect_x / (render.resolution_y * render.pixel_aspect_y)
-    longest = 640 if preview else 1024
+    longest = 1280
     shortest = max(32, 32 * round(longest / max(aspect, 1 / aspect) / 32))
     width, height = (longest, shortest) if aspect >= 1 else (shortest, longest)
     # Keep the camera's aspect by fitting the render inside the aligned model dimensions.
@@ -146,12 +165,10 @@ def setup_picture(scene, directory, preview):
     render.film_transparent = False
     render.image_settings.file_format = "PNG"
     render.image_settings.color_mode = "RGB"
-    render.engine = "BLENDER_WORKBENCH"
+    # Keep the authored material nodes, transparency and scene lights in guides.
+    render.engine = "BLENDER_EEVEE"
+    scene.eevee.taa_render_samples = 8 if preview else 32
     render.filepath = str(directory / "frame-####")
-    scene.display.shading.light = "STUDIO"
-    # Material colors separate overlapping subjects in both endpoints and motion.
-    scene.display.shading.color_type = "MATERIAL"
-    scene.display.shading.show_cavity = True
     scene.frame_step = 1
     return width, height
 

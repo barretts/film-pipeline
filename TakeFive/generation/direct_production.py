@@ -18,8 +18,10 @@ def finish_guide(blend, story, args):
             and re.search(r"(?im)^\s*(Cast|Actor|Location|Prop)\s+[^:\n]+:", story)):
         from episodes import compile_script
         plan, sources = compile_script(story, args, None, authored=True)
-    key = digest("direct-blender-film-v4-material-layout", source_hash, story, args.preview, args.sample,
+    key = digest("direct-blender-film-v5-eevee-layout", source_hash, story, args.preview, args.sample,
                  plan, args.seed, args.style)
+    if getattr(args, "guided_quality", "standard") != "standard":
+        key = digest(key, args.guided_quality)
     if args.flux3:
         from flux3 import SKILL, MOTION, REVIEW
         if not plan or not args.photo_library:
@@ -29,6 +31,9 @@ def finish_guide(blend, story, args):
                      checksum(args.photo_library/"continuity.json"))
         if args.direct_sequence:
             key = digest(key, checksum(MOTION), checksum(REVIEW))
+        if args.reviewed_prompts:
+            key = digest(key, checksum(args.reviewed_prompts/"prompts.json"),
+                         checksum(args.reviewed_prompts/"motion-prompts.json"))
     root = args.out.resolve() if args.out else WORK / "direct-guide"
     folder = root / ("film-" + key[:16])
     folder.mkdir(parents=True, exist_ok=True)

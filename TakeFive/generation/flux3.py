@@ -77,7 +77,7 @@ def direct(folder, manifest, story, args, plan):
                    references={str(i):v for i,v in enumerate(["Blender layout", *recipe["references"]])},
                    endpoints=frames)
     motion, shots = {}, {}
-    if args.direct_sequence:
+    if args.direct_sequence or args.reviewed_prompts:
         _, bindings, _ = episode_recipes(plan, {}, [], args.seed or 4101, args.style,
                                          args.preview, authored=True)
         for shot in manifest["shots"]:
@@ -86,7 +86,12 @@ def direct(folder, manifest, story, args, plan):
             pics = dict(zip(binding["cast"],binding["labels"][1:],strict=True))
             shots[name] = dict(seconds=shot["frames"]/manifest["fps"],
                                pictures={f"<Picture {i}>":desc for i,desc in enumerate(pics.values(),1)})
-    if path.exists():
+    if args.reviewed_prompts:
+        photos = read_json(args.reviewed_prompts/"prompts.json")
+        motion = read_json(args.reviewed_prompts/"motion-prompts.json")
+        photos = {k:photos[k] for k in frames}
+        motion = {k:motion[k] for k in shots}
+    elif path.exists():
         photos = read_json(path)
         if args.direct_sequence:
             motion = read_json(motion_path)
@@ -119,7 +124,7 @@ def direct(folder, manifest, story, args, plan):
             conflicts = orientation_conflicts(text, frames[name]["subject_views"])
             if conflicts:
                 raise ValueError(f"{name}: {' / '.join(conflicts)}. Stopped before FLUX.")
-    if not path.exists():
+    if not path.exists() or args.reviewed_prompts:
         if motion:
             save(motion_path, motion)
         save(path, photos)
@@ -133,6 +138,40 @@ def api(route, body=None):
         return json.loads(response.read() or b"{}")
 
 
+def layout_graph(recipe, pose, caption, descriptions=None):
+    graph = deepcopy(recipe["graph"])
+    if not recipe.get("layout"):
+        graph["4"]["inputs"]["text"] = caption
+        return graph
+    canvas = graph["22"]["inputs"]
+    width, height = canvas["width"], canvas["height"]
+    boxes = []
+    elements = []
+    # ComfyUI interprets bare JSON arrays as links between nodes.
+    canvas["editor_state"] = {"__value__": boxes}
+    for spec in recipe["layout"]:
+        if "prefix" in spec:
+            parts = [box for name,box in pose["mesh_boxes"].items() if name.startswith(spec["prefix"])]
+            if not parts:
+                continue
+            top,left,bottom,right = [op(p[i] for p in parts) for i,op in enumerate((min,min,max,max))]
+        else:
+            top,left,bottom,right = 0,0,1000,1000
+        x,y = round(left*width/1000),round(top*height/1000)
+        desc = descriptions[f"obj_{len(boxes)+1}"] if descriptions else spec["desc"]
+        elements.append(dict(type="obj", bbox=[top,left,bottom,right], desc=desc))
+        boxes.append(dict(x=x,y=y,width=max(1,round(right*width/1000)-x),
+                          height=max(1,round(bottom*height/1000)-y),
+                          metadata=dict(type="obj",desc=desc)))
+        tag = f"<ref_image_{spec['ref']}>"
+        caption = caption.replace(tag, f"<obj_{len(boxes)}> {tag}")
+    graph["21"] = dict(class_type="PrimitiveStringMultiline",
+                       inputs=dict(value=json.dumps(elements, indent=2)))
+    canvas["bboxes"] = ["21",0]
+    graph["23"]["inputs"]["prompt"] = caption
+    return graph
+
+
 def photographs(folder, manifest, args, assets):
     recipe = read_json(args.flux3)
     library = args.photo_library
@@ -144,9 +183,8 @@ def photographs(folder, manifest, args, assets):
             raise ValueError(f"Changed source photograph {photo}")
         shutil.copyfile(photo, looks/photo.name)
     receipts = {}
-    for name, guide, _, _ in endpoints(manifest):
-        graph = deepcopy(recipe["graph"])
-        graph["4"]["inputs"]["text"] = args.endpoints[name]
+    for name, guide, pose, _ in endpoints(manifest):
+        graph = layout_graph(recipe, pose, args.endpoints[name])
         graph["16"]["inputs"]["filename_prefix"] = folder.name+"/"+name
         images = [folder/guide, *[looks/(key+".png") for key in recipe["references"]]]
         for i, source in enumerate(images, 6):

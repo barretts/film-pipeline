@@ -7,6 +7,13 @@
     "look_finn_e80d2bf57f",
     "set_jungle-road"
   ],
+  "layout": [
+    {"ref": 5, "desc": "Sunlit tropical jungle and wet logging road with amber dust and palms."},
+    {"ref": 1, "prefix": "JEEP_", "desc": "Burnt-orange open Jeep with black roll cage and rear spare tire."},
+    {"ref": 3, "prefix": "GIRL_", "desc": "Lena seated inside the Jeep on vehicle left, dark ponytail, tan jacket and red scarf."},
+    {"ref": 4, "prefix": "GUY_", "desc": "Finn seated inside the Jeep on vehicle right, khaki cap, sunglasses and olive shirt."},
+    {"ref": 2, "prefix": "DINO_", "desc": "One striped olive-brown Allosaurus pursuing the Jeep."}
+  ],
   "graph": {
     "1": {
       "inputs": {
@@ -40,7 +47,7 @@
     },
     "4": {
       "inputs": {
-        "text": "",
+        "text": ["23", 0],
         "clip": [
           "2",
           0
@@ -135,7 +142,7 @@
           0
         ],
         "images.image0": [
-          "20",
+          "6",
           0
         ],
         "images.image1": [
@@ -235,31 +242,13 @@
         "title": "Save Image"
       }
     },
-    "19": {
-      "inputs": {
-        "images": [
-          "20",
-          0
-        ]
-      },
-      "class_type": "PreviewImage",
-      "_meta": {
-        "title": "Preview Image"
-      }
+    "22": {
+      "class_type": "CreateBoundingBoxes",
+      "inputs": {"width": 1280, "height": 704, "background": ["6", 0], "editor_state": []}
     },
-    "20": {
-      "inputs": {
-        "seed": 71451519074243,
-        "strength": 0.1,
-        "image": [
-          "6",
-          0
-        ]
-      },
-      "class_type": "ImageAddNoise",
-      "_meta": {
-        "title": "Add Noise to Image"
-      }
+    "23": {
+      "class_type": "Flux3LayoutPrompt",
+      "inputs": {"prompt": "", "element": ["22", 2]}
     }
   }
 }

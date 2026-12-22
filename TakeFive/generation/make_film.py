@@ -155,6 +155,7 @@ def main():
     cli.add_argument("--style", default=STYLE, help="Visual direction for a saved production")
     cli.add_argument("--out", type=Path)
     cli.add_argument("--flux3", type=Path, help="Last Gear six-reference Ume recipe")
+    cli.add_argument("--reviewed-prompts", type=Path, help="Reuse a reviewed FLUX and H3 prompt folder without paid calls")
     cli.add_argument("--photo-library", type=Path, help="Prior production with frozen references")
     cli.add_argument("--direct-photos", action="store_true", help="Authorize one DeepSeek endpoint request on cache miss")
     cli.add_argument("--direct-sequence", action="store_true", help="Authorize DeepSeek photos, motion and one continuity review")
