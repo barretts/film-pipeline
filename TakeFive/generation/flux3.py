@@ -1,6 +1,7 @@
 """Last Gear: project the authored cameras into a single text direction request."""
 from copy import deepcopy
 import json
+import re
 from pathlib import Path
 import shutil
 import time
@@ -21,6 +22,23 @@ def endpoints(manifest):
     for shot in manifest["shots"]:
         yield shot["id"], shot["opening"], shot["first"], shot["label"]
         yield "end_"+shot["id"], shot["ending"], shot["last"], shot["label"]
+
+
+def orientation_conflicts(text, views):
+    """Check camera claims without treating a seat or tire as a camera angle."""
+    conflicts = []
+    for subject, view in views.items():
+        side = view["camera_side"]
+        if "-" not in side or subject.casefold() not in text.casefold():
+            continue
+        clauses = re.split(r"[.;\n]", text.lower())
+        scoped = [c for c in clauses if subject.casefold() in c or
+                  (len(views)==1 and re.search(r"\b(camera|view|quarter|angle|perspective)\b", c))]
+        stated = {a+"-"+b for c in scoped for a,b in re.findall(
+            r"\b(front|rear)[ ‐‑–-](left|right)\b(?! (?:seat|wheel|tire|door|passenger))", c)}
+        if stated != {side}:
+            conflicts.append(f"{subject} requires {side}, prompt states {sorted(stated)}")
+    return conflicts
 
 
 def direct(folder, manifest, story, args):
@@ -45,12 +63,18 @@ def direct(folder, manifest, story, args):
                 save(reply, json.load(response))
         result = read_json(reply)
         print("DeepSeek USD", result.get("usage",{}).get("cost"), flush=True)
-        save(path, json.loads(result["choices"][0]["message"]["content"]))
-    prompts = read_json(path)
+        prompts = json.loads(result["choices"][0]["message"]["content"])
+    else:
+        prompts = read_json(path)
     for name in frames:
         text = prompts.get(name)
         if not isinstance(text,str) or any(f"<ref_image_{i}>" not in text for i in range(6)):
             raise ValueError(f"Review missing direction or reference tags for {name} in {path}")
+        conflicts = orientation_conflicts(text, frames[name]["subject_views"])
+        if conflicts:
+            raise ValueError(f"{name}: {' / '.join(conflicts)}. Stopped before FLUX.")
+    if not path.exists():
+        save(path, prompts)
     return prompts
 
 

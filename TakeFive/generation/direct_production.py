@@ -24,7 +24,8 @@ def finish_guide(blend, story, args):
         from flux3 import SKILL
         if not plan or not args.photo_library:
             raise ValueError("Last Gear needs the cast screenplay and --photo-library production.")
-        key = digest(key, checksum(SKILL), checksum(args.flux3),
+        from export_direct_guide import DRIVER
+        key = digest(key, checksum(DRIVER), checksum(SKILL), checksum(args.flux3),
                      checksum(args.photo_library/"continuity.json"))
     root = args.out.resolve() if args.out else WORK / "direct-guide"
     folder = root / ("film-" + key[:16])
