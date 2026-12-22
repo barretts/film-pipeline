@@ -1,5 +1,18 @@
 # Last Gear direction
 
+## Writer-approved preview
+
+The approved run used revision `95a5a9c`. The reviewed FLUX and H3 prompts and the continuity findings are preserved in `last-gear-approved/`. Fresh model calls can produce different wording.
+
+Local outputs under `F:\film-pipeline\TakeFive\work\direct-guide\film-1f4ea580fa4fcdfd` contain 192 frames at 24 fps with eight seconds of native H3 audio.
+
+| File | SHA-256 |
+| --- | --- |
+| film.mp4 | A417C93D4ED4AD8F6A1DE29DF335437C347B2678693631E29525BE0FB1F04F30 |
+| film-and-guide.mp4 | 3D3ED96FABFF3E2D3205DFE67581BF8E1BED83D6BBCFB4B51E19C99D1B60064F |
+
+## Reproduction
+
 From the TakeFive directory in PowerShell, run the text stages on the original animation.
 
 ~~~powershell
