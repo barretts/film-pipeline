@@ -33,10 +33,13 @@ class LocalEngine:
             raise RuntimeError(f"Local ComfyUI HTTP {exc.code}: "+exc.read(5000).decode(errors="replace")) from exc
 
     def run(self, graph, outputs):
+        from takefive.allowance import checkpoint
+        checkpoint()
         ticket = self.api("/prompt", {"prompt":graph,"client_id":str(uuid.uuid4())})
         job = ticket["prompt_id"]
         print(f"Local ComfyUI job {job}",flush=True)
         while True:
+            checkpoint()
             history = self.api("/history/"+job).get(job)
             if history:
                 if history.get("status",{}).get("status_str")=="error":
@@ -62,6 +65,7 @@ class LocalEngine:
 def private_engine(machine, models, job, scratch, cpu=False, *, node_directory=None, extensions=()):
     engine = Path(machine["comfy_directory"]).resolve()
     python = Path(machine["python"]).resolve()
+    scratch = scratch.resolve()
     run = scratch/("engine-"+uuid.uuid4().hex)
     inputs, outputs = run/"input", run/"output"
     inputs.mkdir(parents=True)
@@ -94,8 +98,10 @@ def private_engine(machine, models, job, scratch, cpu=False, *, node_directory=N
         flags = ["--cpu","--disable-xformers","--disable-dynamic-vram"]
     if extensions:
         flags.extend(["--whitelist-custom-nodes", *extensions])
+    if cpu or not machine.get("retain_models"):
+        flags.append("--cache-none")
     args = [str(python),"-B",str(engine/"main.py"),"--listen","127.0.0.1","--port",str(port),"--offline",
-            "--disable-all-custom-nodes","--disable-auto-launch","--preview-method","none","--cache-none",
+            "--disable-all-custom-nodes","--disable-auto-launch","--preview-method","none",
             "--base-directory",str(run),"--input-directory",str(inputs),"--output-directory",str(outputs),
             "--extra-model-paths-config",str(model_paths),"--database-url","sqlite:///:memory:",*flags]
     log = scratch/(run.name+".log")

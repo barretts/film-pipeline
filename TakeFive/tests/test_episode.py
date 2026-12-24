@@ -39,6 +39,22 @@ class EpisodeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"reference changed"):
                 prop_sheet([root,root],[{"prop":info},{"prop":dict(info,reference_sha256="d"*64)}],root/"proof.jpg")
 
+    def test_legacy_photo_cost_requires_matching_image_bytes(self):
+        from takefive.script import digest
+        from takefive.review import legacy_photo_cost
+        from takefive.finishing import checksum
+        with tempfile.TemporaryDirectory() as folder:
+            new = Path(folder)/"new"
+            new.mkdir()
+            dump(new/"graph.json",dict(graph={"1":"test"},references={}))
+            old = Path(folder)/digest({"1":"test"},{})[:18]
+            photo = old/"accepted"/"look"/"first.png"
+            photo.parent.mkdir(parents=True)
+            photo.write_bytes(b"first photo")
+            dump(old/"cost.json",{"seconds":3.8})
+            self.assertEqual(legacy_photo_cost(new,checksum(photo)),3.8)
+            self.assertIsNone(legacy_photo_cost(new,"bad"))
+
     def test_selected_job_costs_use_accepted_take_and_are_separate_from_warm_run(self):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
@@ -63,6 +79,22 @@ class EpisodeTests(unittest.TestCase):
             self.assertIsNone(missing["run_stage_seconds"])
             self.assertIsNone(missing["run_board_wh"])
 
+    def test_interrupted_and_completed_stages_count_once_without_guessing_missing_energy(self):
+        from takefive import studio_data
+        from takefive.review import recorded_stages
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            self.assertIsNone(recorded_stages(root))
+            log=root/"costs.jsonl"
+            log.write_text('{"seconds":12.3,"board_wh":1.2345,"finished":false}\n'
+                           '{"seconds":10,"board_wh":0.8,"finished":true}\n',encoding="utf8")
+            self.assertEqual(studio_data.costs(root)["recorded_stages"],
+                             dict(stages=2,interrupted=1,seconds=22.3,board_wh=2.0345,missing=0))
+            with log.open("ab") as out:
+                out.write(b'{"seconds":2,"board_wh":null,"finished":true}\n{"stage":')
+            self.assertEqual(recorded_stages(root),
+                             dict(stages=3,interrupted=1,seconds=24.3,board_wh=None,missing=2))
+
     def test_preflight_alternate_is_an_edit_even_if_the_shot_recipe_matched(self):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
@@ -86,6 +118,31 @@ class EpisodeTests(unittest.TestCase):
         self.assertIn("Only the specified action",tripod_direction({"lens":"locked tripod","visible":[]}))
         for lens in ("slight dolly right","slow push in","rain reflected in her eyes",""):
             self.assertEqual(tripod_direction({"lens":lens,"visible":["June"]}),"")
+
+    def test_locked_prop_holds_framing_without_directing_a_face(self):
+        for lens in ("locked overhead","fixed overhead on oak","fixed on the lock","tight on a fob, still"):
+            self.assertIn("camera locked off",tripod_direction({"camera":"insert","visible":[],"lens":lens}))
+        for lens in ("fixed focus, slow push in","overhead","dolly right"):
+            self.assertFalse(tripod_direction({"camera":"insert","visible":[],"lens":lens}))
+        plan = screenplay("""Title: The phone
+Cast Ann (Kristin): Copper bob
+Location Theatre: A red carpet beside a glass door.
+Prop key: A single brass key on a red fob.
+Holder key: Theatre
+INT. Theatre
+Camera: insert, locked overhead
+The red fob on the brass @key trembles.
+Ann (off): Listen.
+Hold: 2.0
+""")
+        cast(plan,ROOT,{}, {})
+        _,motion,_ = episode_recipes(plan,{"starts":[0],"lengths":[48]},[],7,
+                                     "Warm light, true skin texture, expressive eyes, grain.",True)
+        cut = motion["shots"]["shot001"]
+        self.assertTrue(cut["locked_camera"])
+        self.assertIn("trembles",cut["prompt"])
+        self.assertNotRegex(cut["prompt"],r"eyes|breathing|blinking|mouth")
+        self.assertEqual(cut["photo_frames"],[0])
 
     def test_native_dialogue_keeps_voices_singles_and_deliberate_moves_separate(self):
         plan = screenplay("""Title: The message
@@ -131,6 +188,15 @@ Tom (off): I see him.
         self.assertEqual(guide["model"],"ref2va")
         self.assertFalse(guide["locked_camera"])
         self.assertEqual(motion["shots"]["shot002"],push)
+        self.assertNotIn("photo_retry",guide)
+        _,automatic,_ = episode_recipes(*args,dialogue_model="fl2va",guided={"shot001"},
+                                       photo_retries={"shot001"})
+        retry = automatic["shots"]["shot001"]["photo_retry"]
+        self.assertEqual(retry,{k:first[k] for k in ("prompt","model","locked_camera")})
+        self.assertNotIn("<Video 1>",retry["prompt"])
+        _,refs,_ = episode_recipes(*args,dialogue_model="ref2va",guided={"shot001"},
+                                   photo_retries={"shot001"})
+        self.assertNotIn("photo_retry",refs["shots"]["shot001"])
         _,motion,_ = episode_recipes(*args,dialogue_model="ref2va")
         self.assertEqual(motion["shots"]["shot001"],dict(first,model="ref2va"))
 
@@ -231,6 +297,45 @@ Iris waits.
         self.assertEqual([a["cue"],b["cue"]],["none","bell"])
         self.assertEqual([s["lines"][0]["text"] for s in (a,b)],["Stay.","No."])
         self.assertNotIn("Stay.",a["action"])
+
+    def test_prose_insert_keeps_the_object_and_written_camera_through_scene_direction(self):
+        from takefive.director import camera_choices
+        from takefive.scene_director import specification
+        from steering.rooms import kit_for
+        self.assertGreater(len(camera_choices("Insert the key into the lock.")),1)
+        self.assertEqual(camera_choices("An insert of the brass key."),["insert"])
+        text = ('Prop invitation: Blue sealed envelope.\n\nA bakery at dawn.\n\n'
+                'In close-up Mara asks, "Did you open it?"\n\n'
+                'An insert shows only the @invitation lying flat on the marble.\n\n'
+                'A tight insert of the @invitation. Cal says, "I never touched it."')
+        story,prior = prose_input(text,None)
+        def ask(system,user,schema,*_):
+            fields = schema["properties"]
+            if "people" in fields:
+                return dict(title="Bakery",places=[dict(name="Bakery",appearance="Marble island")],
+                            people=[dict(name=n,appearance="Short hair",voice="Ryan") for n in ("Mara","Cal")])
+            for key in ["shot02","shot03"]:
+                self.assertEqual(fields[key]["properties"]["camera"]["enum"],["insert"])
+                self.assertEqual(fields[key]["properties"]["visible"]["maxItems"],0)
+            self.assertEqual(fields["shot03"]["properties"]["mode"]["enum"],["offscreen"])
+            return {k:dict(place="Bakery",visible=["Mara","Cal"],speaker=who,camera="medium",
+                           action="Both stand at the counter.",opening="Both look down.",
+                           mode="onscreen",seconds=5,cue="none",delivery="early")
+                    for k,who in zip(fields,("Mara","none","Cal"))}
+        with patch("takefive.director.ask",side_effect=ask):
+            plan = from_draft(draft(story,None,3,ROOT,continuity=prior),prior)
+        self.assertEqual(kit_for("Bakery",plan["state"]["places"]["Bakery"]),"kitchen")
+        a,b,c = plan["shots"]
+        self.assertEqual([a["camera"],b["camera"],c["camera"]],["close","insert","insert"])
+        self.assertEqual(b["visible"],[])
+        self.assertEqual(c["visible"],[])
+        self.assertEqual(c["lines"][0]["mode"],"offscreen")
+        self.assertEqual(b["place"],"Bakery")
+        self.assertEqual(b["props"],{"invitation":""})
+        self.assertNotIn("Both",b["opening"])
+        _,schema,_ = specification(plan)
+        for shot in (a,b,c):
+            self.assertEqual(schema["properties"][shot["id"]]["properties"]["coverage"]["enum"],["written"])
 
     def test_long_prose_keeps_one_cast_and_handoff_across_local_planner_calls(self):
         import json
@@ -413,6 +518,8 @@ Jan: Leave it.
         self.assertIsNone(a["view"])
         self.assertEqual(c["view"],a["view"])
         self.assertIn("telephone",b["view"])
+        self.assertIn("from one side",planner.call_args.args[0])
+        self.assertIn("tilted slightly down",b["view"])
         self.assertEqual(d["view"],b["view"])
         self.assertEqual([s["view"] for s in second["shots"]],[b["view"],a["view"]])
         cast(first,ROOT,{}, {})
@@ -441,6 +548,8 @@ Amy: Here.
             reverse_views(other,2,ROOT,use_planner=False)
         planner.assert_not_called()
         self.assertIn("Reverse angle",first["shots"][1]["view"])
+        self.assertIn("from one side",first["shots"][1]["view"])
+        self.assertIn("tilted slightly down",first["shots"][1]["view"])
         self.assertEqual(other["shots"][0]["view"],"A blue window")
         self.assertIsNone(other["shots"][1]["view"])
 

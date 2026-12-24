@@ -5,7 +5,8 @@ import shutil
 import time
 
 from steering.blocking import PALETTE, directed_poses, validate
-from takefive.screenplay import names_in
+from steering.rooms import framing_error, kit_for, scene_order
+from takefive.screenplay import active_cast, names_in
 from takefive.casting import read_json
 from takefive.finishing import checksum
 from takefive.script import ROOT, WORK, digest, dump
@@ -18,6 +19,11 @@ COLORS = {**PALETTE,"copper":"A74E2B","emerald":"107555","green":"187453","ivory
 def color(words, fallback):
     match = re.search(r"\b("+"|".join(COLORS)+r")\b",words,re.I)
     return COLORS[match[0].lower()] if match else fallback
+
+
+def skin_tone(appearance):
+    dark = re.search(r"\b(?:(?:deep brown|dark brown|dark|brown) skin|black (?:man|woman|person))\b",appearance,re.I)
+    return "855444" if dark else "DCA589"
 
 
 def camera_move(words, walking):
@@ -34,39 +40,60 @@ def camera_move(words, walking):
 
 
 def stage_plan(plan, timing, events):
+    if plan.get("production"):
+        from steering.production_stage import stage_plan as perform
+        return perform(plan,timing,events)
+    from steering.furniture import seat_mark
     state = plan["state"]
     cast,sets,shots = {},{},[]
     staged = set()
-    for shot,start,length in zip(plan["shots"],timing["starts"],timing["lengths"],strict=True):
+    groups = active_cast(plan["shots"])
+    for shot,start,length,roles in zip(plan["shots"],timing["starts"],timing["lengths"],groups,strict=True):
         key,place,visible = shot["id"],shot["place"],shot["visible"]
+        order = scene_order(plan,roles,shot)
         coverage = shot.get("coverage")
         partner = shot.get("partner")
         if coverage=="shoulder":
             visible = [*visible,partner]
-        setting = state["places"][place]["appearance"]
-        outside = re.search(r"\b(street|outdoors|outside|sidewalk|exterior)\b",place,re.I)
-        sets[place] = dict(kind="street" if outside else "interior",description=setting,
-                           door_side="left",door_color="brown",door_hex="70492E",door_id=place)
+        location = state["places"][place]
+        kit = kit_for(place,location,shot.get("exterior"))
+        if place in sets and sets[place]["kit"]!=kit:
+            raise ValueError(f"Use different location names for interior and exterior views of {place}")
+        sets.setdefault(place,dict(kind="street" if kit=="street" else "interior",kit=kit,description=location["appearance"],
+                            door_side="left",door_color="brown",door_hex="70492E",door_id=place))
+        if location.get("furniture"):
+            sets[place]["furniture"] = location["furniture"]
+        objects = shot.get("objects",{})
+        carriers = {p["holder"]:p["hand"] for item in objects.values()
+                    for p in (item["start"],item["end"]) if p["holder"] in visible}
         lines = [{"id":line["id"],"speaker":line["speaker"],"mode":line["mode"],"text":line["text"],
                   "frame":line["at_sample"]//2000-start,"samples":line["samples"],
                   "start_sample":line["at_sample"]-start*2000} for line in events if line["shot"]==key]
         words = shot.get("stage_direction") or shot["action"]
-        placement = ("lock" if re.search(r"\b(?:lock|keyhole)\b",words,re.I) else
+        # A writer can name the keyhole in the camera note. Never interpret
+        # "camera lock" or "locked tripod" as a physical door.
+        door_insert = shot["camera"]=="insert" and re.search(
+            r"\b(?:keyhole|(?:the|brass|door|metal|silver|rusty) lock)\b",shot.get("lens") or "",re.I)
+        placement = ("lock" if door_insert or re.search(r"\b(?:lock|keyhole)\b",words,re.I) else
                      "palm" if re.search(r"\bpalm\b(?![ -]down)",words,re.I) else
                      "hanging" if re.search(r"\b(?:hangs?|swings?|sways?)\b",words,re.I) else "table")
-        reception = bool(re.search(r"\b(?:front|reception) desk\b",setting,re.I))
-        slide = bool(reception and shot["props"] and placement=="table" and shot["camera"]=="insert"
+        reception = kit=="reception"
+        slide = bool(shot["props"] and placement=="table" and shot["camera"]=="insert"
                      and re.search(r"\bslides?\b.*\bacross\b",words,re.I))
+        changes = [item for item in objects.values() if item["start"]!=item["end"]]
+        if objects and changes:
+            slide = any(i["interaction"]=="slide" for i in changes)
+        if shot["props"] and placement=="table" and not any(v in visible for v in shot["props"].values()):
+            sets[place]["support"] = True
         actors = {}
         moving = None
         for i,name in enumerate(visible):
             person = state["people"][name]
             appearance = person["appearance"]
-            clothing = shot["wardrobe"].get(name) or appearance
-            dark = re.search(r"\b(?:deep brown|dark brown|dark|brown) skin\b",appearance,re.I)
+            clothing = shot["wardrobe"].get(name) or shot.get("costumes",{}).get(name) or person["wardrobe"] or appearance
             hair = re.search(r"(\w+)(?:[- ]\w+)? (hair|bob|curls|braids)\b",appearance,re.I)
             cast.setdefault(name,dict(description=appearance,coat=color(clothing,"485776"),
-                skin="855444" if dark else "DCA589",hair=color(hair[0] if hair else "","432A21"),cap=None,
+                skin=skin_tone(appearance),hair=color(hair[0] if hair else "","432A21"),cap=None,
                 shaved=bool(re.search(r"\b(?:shaved head|bald)\b",appearance,re.I)),bob="bob" in appearance.lower(),
                 bare_hands="gloves" not in clothing.lower(),
                 pants="354052",boots="27222A",glasses="glasses" in appearance.lower(),bun="bun" in appearance.lower()))
@@ -99,7 +126,8 @@ def stage_plan(plan, timing, events):
             typing = reception and shot.get("cue")=="typing"
             if approaching:
                 source,dest = "far","work"
-            elif typing:
+            elif typing or (kit in {"reception","counter"} and action in ("talk","listen") and
+                            re.search(r"\bbehind (?:the )?(?:(?:front|reception) )?(?:desk|counter)\b",clause,re.I)):
                 source = dest = "staff"
             if action=="exit":
                 staged.discard((place,name))
@@ -111,7 +139,7 @@ def stage_plan(plan, timing, events):
                     pose["weight"] = .35
             if re.search(r"\b(?:turns|glances|looks) (?:toward|to|at|away|left|right)",clause,re.I):
                 poses.append({"frame":length//2,"pose":"look","weight":.6,"hold_frames":length//4})
-            if name in shot["props"].values() and not any(p["pose"]=="raise_hand" for p in poses):
+            if (name in carriers or name in shot["props"].values()) and not any(p["pose"]=="raise_hand" for p in poses):
                 at = min(12,length//4) if re.search(r"\b(?:lifts?|raises?)\b",clause,re.I) else 0
                 poses.append({"frame":at,"pose":"raise_hand","weight":.78,"hold_frames":length-1-at})
             for line in speech:
@@ -132,12 +160,15 @@ def stage_plan(plan, timing, events):
                 actors[name]["face"] = "carry"
             if re.search(r"\b(?:smiles|smiling)\b",clause,re.I):
                 actors[name]["smile"] = 0 if "still smiling" in clause.lower() else length//2
-            if coverage and partner:
-                other = partner if name!=partner else visible[0]
-                if source!="carry" and not reception:
-                    mark = "staff" if list(state["people"]).index(name)==0 else "work"
+            follow = (len(order)==2 and len(visible)==1 and shot.get("direction")
+                      and action in ("talk","listen") and not shot.get("classic"))
+            if (coverage and partner) or follow:
+                other = next(n for n in order if n!=name)
+                if source!="carry" and action in ("talk","listen") and not typing:
+                    mark = "staff" if order.index(name)==0 else "work"
                     actors[name].update({"from":mark,"to":mark})
                 actors[name]["face"] = other
+                actors[name]["other_mark"] = "work" if order.index(other) else "staff"
             if name==visible[0] and shot.get("performance"):
                 perf = shot["performance"]
                 onset = speech[0]["frame"] if speech else length//2
@@ -150,10 +181,16 @@ def stage_plan(plan, timing, events):
                     poses.append({"pose":pose,"frame":0,"weight":1.,"hold_frames":at})
                 else:
                     poses.append({"pose":pose,"frame":at,"weight":.8 if pose=="nod" else .31})
-            if name in shot["props"].values():
+            if name in carriers or name in shot["props"].values():
                 # Hold a prop on the camera side of the body. The opposite
                 # wrist can be completely outside a portrait reverse shot.
-                actors[name]["prop_hand"] = "L" if list(state["people"]).index(name)%2 else "R"
+                actors[name]["prop_hand"] = carriers.get(name,"L" if order.index(name)%2 else "R")
+        for name,actor in actors.items():
+            if name in shot.get("seats",{}):
+                actor["seat"] = seat_mark(location,shot["seats"][name])
+                actor["action"] = "talk_seated" if actor["action"].startswith("talk") else "listen_seated"
+            if name in shot.get("up",[]):
+                actor["stand"] = True
         view = shot["camera"]
         move = camera_move(shot.get("lens") or words,moving)
         focus = moving or (visible[0] if visible else "work" if view=="insert" else "room")
@@ -164,29 +201,56 @@ def stage_plan(plan, timing, events):
             camera["lens"] = int(shot["direction"]["lens"])
         if len(visible)==1:
             angle = .18 if "prop_hand" in actors[focus] else .35
-            camera["side"] = -angle if list(state["people"]).index(focus)%2==0 else angle
+            camera["side"] = -angle if order.index(focus)%2==0 else angle
+            if actors[focus].get("other_mark"):
+                camera["side"] = angle
             if reception and actors[focus]["face"]=="carry":
                 camera["side"] = -angle
+            # A single actor facing front has no partner to supply the reverse.
+            # Match the portrait's written eyeline without moving the actor.
+            if (len(order)==1 and not coverage and view in ("close","medium")
+                    and not moving and actors[focus]["face"]=="front"):
+                gaze = re.search(r"\bgaze (left|right)\b",shot.get("lens") or "",re.I)
+                if gaze:
+                    camera["side"] = angle if gaze[1].lower()=="left" else -angle
         if coverage:
             camera["coverage"] = coverage
             camera["partner"] = partner
             camera["axis"] = 1
+        hands = names_in(words,state["people"])[:2] if slide else []
+        if changes and view=="insert":
+            hands = list(dict.fromkeys(n for item in changes for n in
+                         (item["actor"],item["recipient"],item["start"]["holder"],item["end"]["holder"])
+                         if n in state["people"]))[:2]
+        cuffs = {n:dict(skin=skin_tone(state["people"][n]["appearance"]),
+                        coat=color(shot.get("costumes",{}).get(n) or state["people"][n]["wardrobe"],"485776")) for n in hands}
         shots.append({"id":key,"script":words,"set":place,"frames":length,"camera":camera,
+                      "beat_id":shot.get("beat_id",key),"seed_id":shot.get("seed_id",shot.get("beat_id",key)),
                       "source_frames":length,"source_actors":digest(actors),
                       "actors":actors,"dialogue":lines,"props":shot["props"],"placement":placement,
                       "slide":slide,
-                      "hands":names_in(words, state["people"])[:2] if slide else [],
-                      "use_guide":bool(shot.get("performance") or moving or move!="still" or slide or any(a.get("typing") for a in actors.values()))})
+                      "hands":hands,"cuffs":cuffs,
+                      "use_guide":bool(shot.get("performance") or moving or move!="still" or slide or changes or any(a.get("typing") for a in actors.values()))})
+        if objects:
+            shots[-1]["objects"] = objects
+            shots[-1]["overhead"] = "overhead" in shot.get("lens","").lower()
+            if view=="insert" and hands and changes and changes[0]["interaction"] in ("lift","place"):
+                # Approach the nearer edge. Reaching across the whole counter
+                # can hide a second object for the entire transfer.
+                contact = changes[0]["end"] if changes[0]["interaction"]=="place" else changes[0]["start"]
+                if contact.get("side")=="left" and contact.get("angle",0)==0:
+                    shots[-1]["hand_edge"] = "left"
     result = {"version":1,"title":plan["title"],"fps":24,"width":216,"height":384,
               "cast":cast,"sets":sets,"shots":shots,"props":{
-                  n:{**spec,"shade":color(spec["appearance"],"D3AC58")} for n,spec in state["props"].items()}}
+                  n:{**{k:v for k,v in spec.items() if k not in ("physical","owner")},
+                     "shade":color(spec["appearance"],"D3AC58")} for n,spec in state["props"].items()}}
     validate(result)
     return result
 
 
 def version():
     sources = [Path(__file__).with_name(n) for n in ("episode.py","blocking.py","film.py","blender_film.py",
-                                                      "blender_stage.py","sets.py","guide_bundle.py")]
+                                                      "blender_stage.py","sets.py","rooms.py","guide_bundle.py","prop_rig.py","furniture.py")]
     return digest([checksum(p) for p in [*sources,ROOT/"takefive"/"stage.py"]])
 
 
@@ -195,6 +259,8 @@ def apply_cuts(plan, edited):
     if [s["id"] for s in edited["shots"]] != [s["id"] for s in plan["shots"]]:
         raise ValueError("Blocking must match the script's shot IDs in order")
     for source,shot in zip(plan["shots"],edited["shots"],strict=True):
+        if shot.get("beat_id",source.get("beat_id"))!=source.get("beat_id"):
+            raise ValueError("Edited blocking belongs to different beats. Rebuild the rehearsal first.")
         expected = set(source["visible"])
         if source.get("coverage")=="shoulder" and not shot["camera"].get("fallback"):
             expected.add(source["partner"])
@@ -204,16 +270,29 @@ def apply_cuts(plan, edited):
             raise ValueError(f"{source['id']}: use 18 to 360 frames for the cut")
         if shot["frames"]!=shot.get("source_frames"):
             source["seconds"] = shot["frames"]/24
+            source.pop("planned_duration",None)
 
 
 def revise(auto, edited):
     if edited is None:
         return auto
+    edited["props"] = auto["props"]
+    for name,room in auto["sets"].items():
+        if room.get("furniture"):
+            edited["sets"][name]["furniture"] = room["furniture"]
     for original,shot in zip(auto["shots"],edited["shots"],strict=True):
         if shot["frames"]!=original["frames"]:
             raise ValueError(f"{shot['id']} needs at least {original['frames']} frames for its recording")
         shot["dialogue"] = original["dialogue"]
         shot["props"] = original["props"]
+        shot.pop("hand_edge",None)
+        if "objects" in original:
+            for field in ("objects","overhead","cuffs","hands","slide"):
+                shot[field] = original[field]
+            if "hand_edge" in original:
+                shot["hand_edge"] = original["hand_edge"]
+        else:
+            shot.pop("objects",None)
         if digest(shot["actors"])==shot.get("source_actors"):
             # Preserve an automatic cue's relation to the cut or the speech
             # when users edit length alone, even across a dialogue bridge.
@@ -232,69 +311,23 @@ def revise(auto, edited):
     return edited
 
 
-def framing_error(shot, samples):
-    camera = shot["camera"]
-    for sample in samples:
-        for point in sample["objects"].values():
-            if not (.02<point[0]<.98 and .02<point[1]<.98 and point[2]>0):
-                return "prop outside the frame"
-        if not camera.get("coverage"):
-            continue
-        people = sample["people"]
-        for name,body in people.items():
-            if camera["coverage"]=="shoulder" and name==camera["partner"]:
-                continue
-            x,y,z = body["face"]
-            if not (.08<x<.92 and .12<y<.94 and z>0 and body["top"][1]<1):
-                return f"{name} outside portrait safe area"
-            if camera["coverage"]=="shoulder":
-                near = people[camera["partner"]]
-                if (abs(near["face"][0]-x)<.20 or
-                    any(abs(a-x)<.10 and b>y-.09 for a,b,_ in near["shoulders"])):
-                    return "listener obscures speaker"
-    return None
 
 
-def verify_framing(stage, timeline, allow_fallback):
-    changed = []
-    for shot in stage["shots"]:
-        cam = shot["camera"]
-        if not cam.get("coverage") and not shot.get("slide"):
-            continue
-        samples = timeline[shot["id"]].get("projection",[])
-        if len(samples)!=3:
-            raise ValueError(f"{shot['id']} missing projection checks")
-        error = framing_error(shot,samples)
-        if not error:
-            continue
-        if not allow_fallback or cam.get("coverage")!="shoulder":
-            raise ValueError(f"{shot['id']} {error}. Restage this shot before generation.")
-        del shot["actors"][cam["partner"]]
-        cam["coverage"] = "angled"
-        cam["fallback"] = error
-        shot["source_actors"] = digest(shot["actors"])
-        changed.append(shot["id"])
-    return changed
 
-
-def render(project, stage, blend=None):
+def render(project, stage, blend=None, *, previous_mix=None):
     from steering.film import build
     cache = WORK/"episode-blocking"
     started = time.monotonic()
-    base,report = build(stage,cache,soundtrack=project/"mix.wav")
-    take = base
-    if blend:
-        take,report = build(stage,cache,blend,soundtrack=project/"mix.wav")
+    sound = dict(soundtrack=project/"mix.wav",previous_mix=previous_mix)
+    take,report = build(stage,cache,blend,**sound)
     timeline = read_json(take/"timeline.json")
-    changed_angles = verify_framing(stage,timeline,blend is None)
-    if changed_angles:
-        print("Trying angled singles for",", ".join(changed_angles),flush=True)
-        base,report = build(stage,cache,soundtrack=project/"mix.wav")
-        take = base
-        verify_framing(stage,read_json(take/"timeline.json"),False)
-        dump(project/"blocking.json",stage)
+    for shot in stage["shots"]:
+        samples = timeline[shot["id"]].get("projection",[])
+        if samples:
+            warning = framing_error(shot,samples)
+            if warning:
+                print("Check camera",shot["id"],warning,flush=True)
     shots = read_json(take/"guides.json")["shots"]
-    before = read_json(base/"guides.json")["shots"]
     output = project/"blocking"
     (output/"guides").mkdir(exist_ok=True,parents=True)
     for rel in report["media"]:
@@ -309,8 +342,7 @@ def render(project, stage, blend=None):
     used = {}
     for shot in stage["shots"]:
         name = shot["id"]
-        changed = before[name]["picture_sha256"]!=shots[name]["picture_sha256"]
-        if changed or shot["use_guide"]:
+        if blend or shot["use_guide"]:
             used[name] = output/shots[name]["picture"]
     dump(output/"review.json",{"take":take.name,"seconds":round(time.monotonic()-started,2),
          "frames":report["settings"]["frames"],"warnings":report["warnings"],"steering":list(used)})

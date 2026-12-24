@@ -1,0 +1,72 @@
+Title: The Spare Key - So Am I
+
+INT. Suite
+[beat:little]
+Camera: close, locked, gaze left
+June catches her breath and peers toward the bedroom door.
+June: Eli, where is he?
+June (tight): Where's my son?
+Hold: 3.6
+End frame: free
+
+[beat:hide]
+Eli lowers his voice, terrified.
+Eli: He's under the bed. He's hiding.
+Hold: 3.0
+
+[beat:foot]
+Motion guide: Blender
+Camera: insert, locked overhead on oak
+The two tiny white hospital @bands still lie side by side on the oak nightstand. A pink stripe on one, a blue stripe on the other.
+June (off, softly): It's okay, sweetheart. It's Mommy.
+Hold: 3.4
+End frame: free
+
+[beat:why]
+June looks up at Eli, anger building.
+June: Rose, why did you tell me to leave him outside?
+Hold: 4.1
+
+INT. Lobby
+[beat:boy]
+Camera: close, quiet locked portrait
+Rose shakes her head almost imperceptibly.
+Rose (slow): I wasn't talking about [cut] the boy.
+Hold: 1.6
+End frame: free
+
+INT. Corridor
+[beat:steps]
+Motion guide: Blender
+Opening seed: 3520274338
+Motion seed: 1144810681
+Camera: insert, tight on the brass lock, still
+The brass @key hangs from the lock in the walnut door. The scarlet diamond fob sways.
+Cue: footsteps
+Hold: 2.1
+End frame: same
+
+INT. Suite
+[beat:asking]
+Eli turns his eyes toward the door, then back to June.
+Eli: Who's out there?
+Hold: 1.9
+
+[beat:truth]
+June watches him, white with fear. Her lips stay closed.
+Rose (radio): Your father.
+Hold: 1.9
+End frame: free
+
+[beat:buried]
+Eli shakes his head in disbelief.
+Eli (beat, quietly): My father's dead.
+Hold: 2.35
+
+INT. Lobby
+[beat:also]
+Camera: close, slow push in
+Rose looks straight ahead. One corner of her mouth lifts.
+Rose (beat, quietly): So am I.
+Hold: 2.45
+End frame: free

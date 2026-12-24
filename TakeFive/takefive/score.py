@@ -67,12 +67,12 @@ def theme(count, episode):
     return bed
 
 
-def mix(source, target, events, episode):
+def mix(source, target, events, episode, *, theme_gain=1.):
     voice,rate = read_wav(source)
     if rate!=RATE or not len(voice):
         raise ValueError("Expected a 48 kHz production mix")
     count = len(voice)
-    music = theme(count,episode)
+    music = theme(count,episode) if theme_gain else np.zeros((count,2))
     # Use the recorded timeline for slow dips under lines, without pumping
     # between syllables. Keep the voice in the middle on phone speakers.
     tick = RATE//100
@@ -83,15 +83,20 @@ def mix(source, target, events, episode):
         envelope[first:last+1] = .54
     smooth = np.hanning(85)
     envelope = np.convolve(np.pad(envelope,42,mode="edge"),smooth/smooth.sum(),mode="valid")
-    music *= .026/max(.001,float(np.sqrt(np.mean(music**2))))
+    music *= theme_gain*.026/max(.001,float(np.sqrt(np.mean(music**2))))
     music *= np.repeat(envelope,tick)[:count,None]
     fade = min(round(RATE*.43),count)
     music[-fade:] *= np.linspace(1,0,fade)[:,None]
+    room = voice.copy()
+    for event in events:
+        if event.get("exterior") or event.get("mode")=="radio":
+            first = event["at_sample"]
+            room[first:first+event["samples"]] = 0.
     for channel in (0,1):
         music[:,channel] += voice
         for delay,level in ((.022,.061),(.041,.037),(.063,.023),(.092,.016)):
             shift = round((delay+.003*channel)*RATE)
-            music[shift:,channel] += voice[:-shift]*level
+            music[shift:,channel] += room[:-shift]*level
     music *= min(1.,.95/np.max(np.abs(music)))
     with wave.open(str(target),"wb") as out:
         out.setparams((2,2,RATE,count,"NONE",""))

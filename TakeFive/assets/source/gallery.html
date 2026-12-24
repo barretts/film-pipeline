@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TakeFive · Prop library</title>
+<style>
+:root{color-scheme:light;--paper:#f7f6f0;--ink:#132e31;--line:#d4dbd4;--sub:#49615e;--accent:#076258;--gold:#f3bf79;--serif:Georgia,'Times New Roman',serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 'Segoe UI',system-ui,sans-serif}
+main,header,footer{max-width:1536px;margin:auto;padding:0 clamp(16px,4vw,68px)}
+header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{min-height:78px}
+.brand{font-size:24px;font-weight:750;letter-spacing:-1.5px}
+.brand i{width:16px;height:21px;margin:0 10px -2px 3px;transform:skew(-15deg);background:linear-gradient(90deg,var(--accent) 0 32%,transparent 32% 45%,var(--accent) 45% 68%,transparent 68% 81%,var(--accent) 81%);display:inline-block}
+button,select,input{color:inherit;font:inherit;border:1px solid var(--line);background:white;padding:10px 14px;border-radius:9px;min-width:0}
+button,select{cursor:pointer}
+button:hover,select:hover{border-color:var(--accent);background:#edf5f0}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #db8732;outline-offset:3px}
+button{font-size:14px;font-weight:600}
+.hero{background:#10383a;color:var(--paper);display:grid;grid-template-columns:43% 57%;overflow:hidden;border-radius:18px}
+.intro{padding:clamp(26px,3.4vw,60px);align-self:center}
+small,.label{display:block;text-transform:uppercase;font-size:12px;letter-spacing:1.5px;font-weight:700}
+.intro small{color:var(--gold)}
+h1,h2,h3,p{margin:0}
+h1,h2{font:400 clamp(44px,5.4vw,84px)/1 var(--serif);letter-spacing:-.055em;margin:16px 0}
+h2{font-size:38px}
+h3{font-size:16px;margin-top:16px}
+.intro p{color:#deece6;max-width:38ch;font-size:clamp(15px,1.22vw,19px);line-height:1.55}
+.hero img{object-fit:cover;width:100%;height:100%;display:block}
+.filters{display:grid;grid-template-columns:minmax(260px,1fr) minmax(250px,.64fr) auto;align-items:end;gap:16px;padding:28px 0 15px}
+label{font-size:14px;font-weight:600}
+label input,label select{display:block;width:100%;font-size:16px;height:48px;margin-top:6px;font-weight:400}
+#clear{height:48px}
+#groups{display:flex;gap:7px;flex-wrap:wrap}
+#groups button{background:transparent;border-radius:25px;padding:7px 13px;font-size:14px}
+#groups button:hover{background:#edf5f0}
+#groups [aria-pressed=true],button.primary{background:var(--accent);color:white;border-color:var(--accent)}
+#groups [aria-pressed=true]:hover,button.primary:hover{background:var(--ink)}
+#status{margin:18px 0;color:var(--sub);font-size:14px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:20px}
+.tile{display:block;background:white;border-radius:12px;border:1px solid var(--line);padding:0;text-align:left;overflow:hidden;transition:box-shadow .15s}
+.tile:hover{box-shadow:0 6px 18px #14292a1c;border-color:var(--accent)}
+.tile img{display:block;aspect-ratio:1;width:100%;background:#9fb0b9}
+.tile .caption{padding:13px;display:block}
+.tile b{display:block;font-size:16px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}
+.measure{font-size:13px;font-variant-numeric:tabular-nums;font-weight:400;color:var(--sub)}
+.label{color:var(--accent);margin-bottom:4px;font-size:10px;letter-spacing:1.1px}
+footer{font-size:14px;color:var(--sub);margin:38px auto;padding-block:23px;border-top:1px solid var(--line)}
+dialog{color:inherit;border:none;padding:0;border-radius:16px;max-height:90vh;background:var(--paper);width:min(870px,94vw);box-shadow:0 20px 120px #0004}
+dialog::backdrop{background:#0b2831af}
+dialog .row{padding:14px 24px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--paper);z-index:1}
+dialog .row button{border-radius:24px;padding:6px 15px}
+.content{padding:24px}
+#help{width:min(590px,94vw)}
+#help ol{margin:0;padding-left:20px}
+#help li{padding-bottom:12px}
+#detail .content{display:grid;grid-template-columns:minmax(180px,1fr) minmax(270px,1.1fr);gap:26px}
+#big{width:100%;border-radius:12px;display:block}
+#title{margin-top:2px}
+#exact{font-size:18px;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.note{color:var(--sub);font-size:14px;margin:8px 0}
+#points{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;margin:6px 0 14px;font-size:14px}
+dt{font-weight:600}
+dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#related button,#surfaces button{margin:6px 5px 0 0}
+#related button{text-align:left}
+#surfaces button{width:100%;text-align:left}
+code{font:14px/1.5 Consolas,monospace;overflow-wrap:anywhere}
+#id{user-select:all}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.tools button{font-size:13px;padding:7px 11px}
+#empty{padding:36px;text-align:center;background:white;border:1px dashed var(--line);border-radius:12px}
+@media(max-width:870px){
+ .filters{grid-template-columns:minmax(0,1fr) auto;gap:12px}
+ .filters label:first-child{grid-column:1/-1}
+ .hero{grid-template-columns:1fr 1.13fr}.hero img{object-fit:contain;background:#78919b}
+ #grid{grid-template-columns:repeat(auto-fill,minmax(164px,1fr));gap:14px}
+}
+@media(max-width:680px){
+ .hero,#detail .content{grid-template-columns:1fr}
+ .hero img{height:auto}.intro{padding:22px}.intro p{max-width:45ch}
+ header{min-height:66px}.brand{font-size:21px}
+ .filters{padding-top:18px}#groups{gap:6px}#groups button{font-size:13px;padding:7px 10px}
+ #grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .tile .caption{padding:10px}.tile b{font-size:14px;white-space:normal}.measure{font-size:12px}
+ #big{max-width:240px;margin:auto}#detail .content{gap:15px;padding:16px}
+ h2{font-size:31px}footer{display:block}#points{font-size:13px}.label{font-size:9px}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><i></i>TakeFive</div>
+<button id="guide" aria-haspopup="dialog">Use in Blender</button>
+</header>
+<main>
+<section class="hero" aria-labelledby="title-main">
+<div class="intro">
+<small id="count">TakeFive · Blender</small>
+<h1 id="title-main">Prop library</h1>
+<p>Find a prop, check its size and see where it fits. Select a model for placement points and matching pieces.</p>
+</div>
+<img alt="A writing desk with flowers, a radio, a journal, a laptop and a slice of cherry cake on a tray" src="data:image/jpeg;base64,@@SCENE@@">
+</section>
+<div class="filters">
+<label>Search the library<input id="search" type="search" placeholder="Try “hotel”, “ring” or “coffee”" autocomplete="off"></label>
+<label>Find pieces that fit on<select id="fit"><option value="">Any surface</option></select></label>
+<button id="clear">Reset</button>
+</div>
+<nav id="groups" aria-label="Catalogs"></nav>
+<div id="status" role="status"></div>
+<noscript>Enable JavaScript for the offline catalog, or open TakeFive.blend in Blender’s Asset Browser.</noscript>
+<section id="grid" aria-label="Assets"></section>
+<p id="empty" hidden>No items match. Try a shorter search or reset the filters.</p>
+</main>
+<footer><span id="version"></span><span>Local catalog · All measurements in centimetres</span></footer>
+
+<dialog id="help" aria-labelledby="guide-heading">
+<div class="row"><small id="guide-heading">Use in Blender</small><button>Close</button></div>
+<div class="content">
+<ol>
+<li>In Blender, choose <b>Edit → Preferences → File Paths → Asset Libraries</b>. Add the folder containing <b>TakeFive.blend</b> and <b>blender_assets.cats.txt</b>. Keep these files together.</li>
+<li>Switch an editor to <b>Asset Browser</b> and choose that library. Use <b>Append</b> for editable copies. Find the model by name or ID and drag it into the viewport.</li>
+<li>For a one-off import, choose <b>File → Append → TakeFive.blend → Object</b>. Select the model by name.</li>
+</ol>
+<p class="note">The origin sits at the bottom centre of each object. The measurements here use centimetres. Blender’s custom properties use local metres. Placement points describe positions and do not snap or animate objects automatically.</p>
+</div>
+</dialog>
+<dialog id="detail" aria-labelledby="title">
+<div class="row"><small id="category"></small><button>Close</button></div>
+<div class="content">
+<div><img id="big" alt=""><div class="tools"><code id="id"></code><button id="copy">Copy ID</button></div><div id="related"></div></div>
+<div>
+<h2 id="title"></h2>
+<p id="exact"></p>
+<p class="note">Width × depth × height in cm</p>
+<div id="surfaces"></div>
+<div id="anchor-info"><h3>Placement points</h3><p class="note">Local X, Y, Z in cm from the base centre</p><dl id="points"></dl></div>
+<div id="fits"></div>
+</div></div>
+</dialog>
+<script id="manifest" type="application/json">@@DATA@@</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const data = JSON.parse($("manifest").textContent);
+const items = data.assets.slice().sort((a,b)=>a.name.localeCompare(b.name,"en"));
+const groups = [...new Set(items.map(item=>item.category))].sort();
+const byId = Object.fromEntries(items.map(a=>[a.id,a]));
+const supports = [];
+const related = [
+  ["handset","phone_base"], ["radio","radio_dock"], ["laptop","laptop_closed"],
+  ["phone_up","phone_down"], ["ring_box","open_ring_box","engagement_ring"],
+  ["invitation","open_invitation"], ["journal","open_journal"],
+  ["cake","cut_cake","cake_slice"], ["photograph","photo_frame","wall_art"],
+  ["monitor","keyboard","mouse"]
+];
+const make = (tag,text,cls) => {
+  const el = document.createElement(tag);
+  if(text) el.textContent = text;
+  if(cls) el.className = cls;
+  return el;
+};
+const button = (text,act,cls) => {
+  const el = make("button",text,cls);
+  el.onclick = act;
+  return el;
+};
+const measure = (values,digits=2) => values.map(v=>Number(v.toFixed(digits))).join(" × ");
+const coords = values => values.map(v=>Number(v.toFixed(3))).join(", ");
+const image = a => "data:image/jpeg;base64,"+a.jpeg;
+const label = name => name.replaceAll("_"," ");
+let active = "All";
+$("count").textContent = items.length+" objects  ·  "+groups.length+" catalogs";
+$("version").textContent = "TakeFive.blend  ·  Blender "+data.blender;
+for (const a of items) {
+  for (const [name,[x,y,z,w,d]] of Object.entries(a.surfaces_cm)) {
+    const title = a.name+" · "+label(name);
+    const key = a.id+"/"+name;
+    const limit = a.clearance_cm[name];
+    supports.push({key,title,parent:a.id,name,x,y,z,w,d,limit});
+    $("fit").add(new Option(title,key));
+  }
+}
+// Compare the full bounding box at two axis-aligned rotations.
+function fit(a,s) {
+  if (!s) return "any";
+  const [w,d,h] = a.size_cm;
+  if (a.id===s.parent || h>(s.limit??Infinity)) return "";
+  if (s.name==="dock" && !((s.parent==="phone_base" && a.id==="handset") ||
+                          (s.parent==="radio_dock" && a.id==="radio"))) return "";
+  if (w<=s.w && d<=s.d) return "direct";
+  return (d<=s.w && w<=s.d) ? "turn" : "";
+}
+function describe(s) {
+  return measure([s.w,s.d])+" cm"+(s.limit ? " · "+Number(s.limit.toFixed(2))+" cm clear above":"");
+}
+function render() {
+  const query = $("search").value.toLowerCase().trim().split(/\s+/);
+  const surface = supports.find(s=>s.key===$("fit").value);
+  const fragment = document.createDocumentFragment();
+  for (const b of $("groups").children) b.setAttribute("aria-pressed",b.textContent===active);
+  for (const a of items) {
+    if(active!=="All" && active!==a.category) continue;
+    const words = [a.name,a.category,a.id,...a.tags,...Object.keys(a.anchors_cm),
+                   ...Object.keys(a.surfaces_cm)].join(" ").toLowerCase();
+    if(!query.every(q=>words.includes(q))) continue;
+    const match = fit(a,surface);
+    if(!match) continue;
+    const tile = button("",()=>detail(a),"tile");
+    tile.dataset.id = a.id;
+    tile.title = a.name;
+    tile.setAttribute("aria-haspopup","dialog");
+    const photo = make("img");
+    photo.alt = "";
+    photo.src = image(a);
+    const caption = make("span",null,"caption");
+    caption.append(make("span",match==="turn"?"Turn 90° · "+a.category:a.category,"label"),
+                   make("b",a.name),make("span",measure(a.size_cm)+" cm","measure"));
+    tile.append(photo,caption);
+    fragment.append(tile);
+  }
+  const n = fragment.childElementCount;
+  $("status").textContent = n+" of "+items.length+" objects  ·  "+(surface ?
+    describe(surface)+"  ·  Approximate fit by dimensions. Check the final pose in Blender." :
+    "Width × depth × height in cm");
+  $("grid").replaceChildren(fragment);
+  $("empty").hidden = n!==0;
+}
+for(const group of ["All",...groups]) {
+  $("groups").append(button(group,()=>{active=group;render();}));
+}
+function reset(key="") {
+  active="All";
+  $("fit").value=key;
+  $("search").value="";
+  render();
+}
+$("clear").onclick = ()=>{reset();$("search").focus();};
+$("fit").onchange = render;
+$("search").oninput = render;
+
+function detail(a) {
+  $("category").textContent = a.category;
+  $("title").textContent = a.name;
+  $("id").textContent = a.id;
+  $("big").src = image(a);
+  $("big").alt = a.name;
+  $("copy").textContent = "Copy ID";
+  $("copy").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(a.id);
+      $("copy").textContent = "Copied";
+    } catch {
+      const selection = getSelection();
+      selection.selectAllChildren($("id"));
+      $("copy").textContent = "Select and copy";
+    }
+  };
+  $("exact").textContent = measure(a.size_cm,4)+" cm";
+  $("points").replaceChildren();
+  $("anchor-info").hidden = !Object.keys(a.anchors_cm).length;
+  for(const [name,xyz] of Object.entries(a.anchors_cm)) {
+    $("points").append(make("dt",name),make("dd",coords(xyz)));
+  }
+  $("related").replaceChildren();
+  const pair = related.find(list=>list.includes(a.id));
+  if (pair) {
+    $("related").append(make("h3","Matching pieces"));
+    for (const id of pair) if(id!==a.id) {
+      $("related").append(button(byId[id].name,()=>detail(byId[id])));
+    }
+  }
+  $("surfaces").replaceChildren();
+  const own = supports.filter(s=>s.parent===a.id);
+  if(own.length) {
+    $("surfaces").append(make("h3","Usable surfaces"),
+      make("p","Select a surface to browse pieces that fit. Centres are local X, Y, Z in cm.","note"));
+    for(const s of own) {
+      const b = button(label(s.name)+" · "+describe(s),()=>{
+        $("detail").close();
+        reset(s.key);
+        $("fit").focus({preventScroll:true});
+        $("fit").scrollIntoView({block:"center"});
+      });
+      b.append(make("br"),make("span","Centre  "+coords([s.x,s.y,s.z]),"measure"));
+      $("surfaces").append(b);
+    }
+  }
+  $("fits").replaceChildren();
+  const options = supports.filter(s=>fit(a,s));
+  if(options.length) {
+    const select = make("select");
+    select.style.width="100%";
+    select.setAttribute("aria-label","Inspect a matching surface");
+    select.add(new Option("View a surface…",""));
+    for(const s of options) select.add(new Option(s.title+(fit(a,s)==="turn"?" (turn 90°)":""),s.key));
+    select.onchange=()=>{if(select.value) detail(byId[select.value.split("/")[0]]);};
+    $("fits").append(make("h3","Where it fits"),
+      make("p","Measured from the bounding box, allowing a 90° turn. Check stability and pose in Blender.","note"),select);
+  }
+  if(!$("detail").open) $("detail").showModal();
+  $("detail").scrollTop = 0;
+}
+$("guide").onclick=()=>$("help").showModal();
+for (const dialog of document.querySelectorAll("dialog")) {
+  dialog.querySelector(".row button").onclick=()=>dialog.close();
+  dialog.addEventListener("click",e=>{if(e.target===dialog) dialog.close();});
+}
+render();
+</script>
+</body>
+</html>

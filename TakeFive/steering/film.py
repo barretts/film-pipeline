@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0,str(ROOT))
-from steering.blocking import direct, validate
+from steering.blocking import validate
 from steering.guide_bundle import export
 from takefive.finishing import checksum
 from takefive.production import ffmpeg, probe, staging
@@ -70,8 +70,9 @@ def audit(dest, plan):
         expected = set(shot["actors"])
         if visible-expected:
             raise ValueError(f"{shot['id']}: unexpected visible character IDs {visible-expected}")
-        if expected-visible:
-            report["warnings"].append(f"{shot['id']}: no visible pixels from {', '.join(sorted(expected-visible))}")
+        required = set(shot.get("expected",expected))
+        if required-visible:
+            report["warnings"].append(f"{shot['id']}: no visible pixels from {', '.join(sorted(required-visible))}")
         keyframes = {}
         for name,b in shot["actors"].items():
             for k in b["poses"]:
@@ -93,11 +94,36 @@ def audit(dest, plan):
     return report
 
 
-def build(plan, out, blend=None, *, soundtrack=None):
+def verified_take(folder, *, voiced=False):
+    """Check the media, including the editable stage, before reusing a render."""
+    try:
+        report = json.loads((folder/"verification.json").read_text(encoding="utf8"))
+        media = report["media"]
+        required = {"stage.blend","draft.mp4","guides.json","timeline.json","storyboard.jpg","depth.mp4"}
+        if voiced:
+            required.add("preview.mp4")
+        if not required <= media.keys():
+            return None
+        for name,expected in media.items():
+            if Path(name).anchor or ".." in Path(name).parts:
+                return None
+            path = folder/name
+            if not path.resolve().is_relative_to(folder.resolve()) or not path.is_file() or checksum(path)!=expected:
+                return None
+        return report
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def build(plan, out, blend=None, *, soundtrack=None, preflight=False, previous_mix=None):
     validate(plan)
     blender = binary("blender")
     version = subprocess.check_output([blender,"--version"],text=True).splitlines()[0]
-    sources = [HERE/n for n in ("film.py","guide_bundle.py","sets.py","blender_film.py","blender_stage.py")] + [ROOT/"takefive"/"stage.py"]
+    sources = [HERE/n for n in ("film.py","guide_bundle.py","sets.py","rooms.py","blender_film.py","blender_stage.py","prop_rig.py")]
+    sources += [ROOT/"takefive"/n for n in ("stage.py","prop_library.py","placement.py")]
+    if plan.get("world"):
+        sources.extend([HERE/"production_blender.py",HERE/"physical_sets.py",ROOT/"takefive"/"acting.py",
+                        ROOT/"takefive"/"choreography.py",ROOT/"takefive"/"workshop.py"])
     levels = {}
     if soundtrack:
         from takefive.audio import read_wav
@@ -106,16 +132,22 @@ def build(plan, out, blend=None, *, soundtrack=None):
             if rate!=48000 or len(pcm)!=shot["frames"]*2000:
                 raise ValueError(f"{shot['id']}: dry recording does not match the Blender cut")
             energy = np.sqrt(np.mean(pcm.reshape(-1,2000)**2,axis=1))
-            levels[shot["id"]] = np.clip((energy-.009)*5,0.,1.).round(3).tolist()
-    key = digest(plan,version,[checksum(f) for f in sources],checksum(blend) if blend else "",
-                 checksum(soundtrack) if soundtrack else "",levels)[:16]
+            if plan.get("clay_mouth_flap",True):
+                levels[shot["id"]] = np.clip((energy-.009)*5,0.,1.).round(3).tolist()
+    # Probe the exact same picture inputs with the old music/effects mix. Changes to
+    # the camera, timing, source files, manual edits or animated mouths miss this key.
+    picture = digest(plan,version,[checksum(f) for f in sources],checksum(blend) if blend else "",levels)
+    key = digest(picture,checksum(soundtrack) if soundtrack else "")[:16]
     takes = out/"takes"
     takes.mkdir(exist_ok=True,parents=True)
     dest = takes/key
-    if dest.exists():
-        report = json.loads((dest/"verification.json").read_text())
-        if all((dest/f).is_file() and checksum(dest/f)==h for f,h in report["media"].items()):
-            return dest,report
+    if report := verified_take(dest,voiced=bool(soundtrack)):
+        return dest,report
+    reuse = None
+    if soundtrack and previous_mix and previous_mix.is_file():
+        prior = takes/digest(picture,checksum(previous_mix))[:16]
+        if prior!=dest:
+            reuse = verified_take(prior,voiced=True)
     with staging(takes) as transaction, staging(out) as userdir:
         tmp = transaction/"take"
         tmp.mkdir()
@@ -126,34 +158,49 @@ def build(plan, out, blend=None, *, soundtrack=None):
         env = dict(os.environ,CUDA_VISIBLE_DEVICES="-1",HIP_VISIBLE_DEVICES="-1",ROCR_VISIBLE_DEVICES="-1",
                    BLENDER_USER_RESOURCES=str(userdir),XDG_CACHE_HOME=str(userdir))
         cmd = [blender,"-b","-noaudio","--factory-startup","--disable-autoexec"]
-        if blend:
-            shutil.copyfile(blend,tmp/"stage.blend")
+        if reuse or blend:
+            shutil.copyfile(prior/"stage.blend" if reuse else blend,tmp/"stage.blend")
             cmd.append(str(tmp/"stage.blend"))
+        mode = "remix" if reuse else "existing" if blend else "build"
         cmd.extend(["--python-exit-code","1","--python",str(HERE/"blender_film.py"),
-                    "--",str(tmp/"plan.json"),str(tmp),"existing" if blend else "build"])
+                    "--",str(tmp/"plan.json"),str(tmp),mode])
+        if preflight:
+            cmd.append("preflight")
         log = tmp/"blender.log"
         with log.open("wb") as stream:
             result = subprocess.run(cmd,cwd=userdir,env=env,stdout=stream,stderr=subprocess.STDOUT)
         if result.returncode:
             shutil.copyfile(log,out/"last-blender-error.log")
             raise RuntimeError(log.read_text(encoding="utf-8",errors="replace")[-3000:])
-        encode(tmp/"clay",tmp/"draft.mp4",plan)
-        encode(tmp/"depth",tmp/"depth.mp4",plan)
-        report = audit(tmp,plan)
+        if preflight and (tmp/"preflight.json").exists():
+            return None,{"projection":json.loads((tmp/"preflight.json").read_text(encoding="utf8"))}
+        if reuse:
+            print("Reusing the Blender pictures and replacing the packed soundtrack.",flush=True)
+            report = reuse
+            report["pictures_from"] = prior.name
+            for name in report["media"]:
+                if name not in ("preview.mp4","stage.blend"):
+                    (tmp/name).parent.mkdir(parents=True,exist_ok=True)
+                    shutil.copyfile(prior/name,tmp/name)
+            report["media"]["stage.blend"] = checksum(tmp/"stage.blend")
+        else:
+            encode(tmp/"clay",tmp/"draft.mp4",plan)
+            encode(tmp/"depth",tmp/"depth.mp4",plan)
+            report = audit(tmp,plan)
+            guides = export(tmp,plan,report)
+            report["media"]["timeline.json"] = checksum(tmp/"timeline.json")
+            report["media"]["guides.json"] = checksum(tmp/"guides.json")
+            for guide in guides["shots"].values():
+                report["media"][guide["depth"]] = guide["depth_sha256"]
+                if "picture" in guide:
+                    report["media"][guide["picture"]] = guide["picture_sha256"]
+                report["media"].update({k["image"]:k["sha256"] for k in guide["keyframes"]})
         if soundtrack:
             ffmpeg("-i",tmp/"draft.mp4","-i",tmp/"mix.wav","-map","0:v","-map","1:a","-c:v","copy",
                    "-c:a","aac","-b:a","160k","-movie_timescale","24000","-movflags","+faststart",tmp/"preview.mp4")
             from takefive.production import verify_film
             verify_film(tmp/"preview.mp4",report["settings"]["frames"],plan["width"],plan["height"])
             report["media"]["preview.mp4"] = checksum(tmp/"preview.mp4")
-        guides = export(tmp,plan,report)
-        report["media"]["timeline.json"] = checksum(tmp/"timeline.json")
-        report["media"]["guides.json"] = checksum(tmp/"guides.json")
-        for guide in guides["shots"].values():
-            report["media"][guide["depth"]] = guide["depth_sha256"]
-            if "picture" in guide:
-                report["media"][guide["picture"]] = guide["picture_sha256"]
-            report["media"].update({k["image"]:k["sha256"] for k in guide["keyframes"]})
         dump(tmp/"verification.json",report)
         if dest.exists():
             # Preserve a previously edited take, even when its original receipt no longer matches.
@@ -162,8 +209,7 @@ def build(plan, out, blend=None, *, soundtrack=None):
         try:
             tmp.rename(dest)
         except FileExistsError:
-            competing = json.loads((dest/"verification.json").read_text())
-            if all(checksum(dest/f)==h for f,h in competing["media"].items()):
+            if competing := verified_take(dest,voiced=bool(soundtrack)):
                 return dest,competing
             raise
     return dest,report
@@ -173,34 +219,21 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("source",type=Path,help="UTF-8 script (.txt) or editable plan (.json)")
     p.add_argument("--out",type=Path,help="Output project directory")
-    p.add_argument("--shots",type=int,help="Shot count for prose without written cuts")
-    p.add_argument("--seed",type=int,default=71937)
-    p.add_argument("--runtime",type=Path,default=Path(os.environ.get("TAKEFIVE_RUNTIME",ROOT/"runtime")))
-    p.add_argument("--plan-only",action="store_true")
-    p.add_argument("--planner-model",help="Use this OpenRouter text model for casting and blocking")
-    p.add_argument("--env-file",type=Path,help="Read OPENROUTER_API_KEY from this file")
-    p.add_argument("--blend",type=Path,help="Render edited rigs or cameras from this existing stage.blend")
+    p.add_argument("--plan-only", action="store_true", help="Read an existing JSON stage plan")
+    p.add_argument("--blend", type=Path, help="Render edited rigs or cameras from this existing stage.blend")
+    from generation import direct_guide
+    direct_guide.options(p)
     args = p.parse_args()
-    os.environ.update(CUDA_VISIBLE_DEVICES="-1",HIP_VISIBLE_DEVICES="-1",ROCR_VISIBLE_DEVICES="-1")
-    rt = args.runtime.resolve()
-    os.environ.setdefault("TAKEFIVE_MODEL",str(rt/"planner.gguf"))
-    os.environ.setdefault("TAKEFIVE_LLAMA_COMPLETION",str(rt/"llama"/"llama-completion.exe"))
-    out = (args.out or ROOT/"output"/"steering"/args.source.stem).resolve()
-    out.mkdir(parents=True,exist_ok=True)
-    raw = args.source.read_text(encoding="utf-8-sig")
-    if args.source.suffix.lower()==".json":
-        plan = json.loads(raw)
-    else:
-        if not raw.strip():
-            p.error("The script is empty")
-        if args.planner_model:
-            from openrouter_client import CloudPlanner, OpenRouter, save
-            planner = CloudPlanner(OpenRouter(args.env_file), args.planner_model)
-            plan = direct(raw,args.shots,args.seed,out/"planner-cache",planner.ask)
-            save(out/("planner-"+digest(plan)[:12]+".json"), {"model":planner.model,"requests":planner.receipts})
-        else:
-            print("Directing the script with the local CPU planner.",flush=True)
-            plan = direct(raw,args.shots,args.seed,ROOT/"work"/"steering-language")
+    if args.source.suffix.lower() != ".json":
+        if args.blend:
+            p.error("Use the saved stage plan to render an existing Blender scene")
+        return direct_guide.from_text(args.source.read_bytes().decode("utf-8"), args, p)
+    if args.submit:
+        p.error("Supply a screenplay to submit it to the Blender guide director")
+    os.environ.update(CUDA_VISIBLE_DEVICES="-1", HIP_VISIBLE_DEVICES="-1", ROCR_VISIBLE_DEVICES="-1")
+    out = (args.out or ROOT / "output" / "steering" / args.source.stem).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    plan = json.loads(args.source.read_text(encoding="utf-8-sig"))
     validate(plan)
     plan_path = out/("plan-"+digest(plan)[:12]+".json")
     dump(plan_path,plan)

@@ -1,0 +1,821 @@
+{
+  "id": "00000000-0000-4000-8000-000000000002",
+  "revision": 0,
+  "last_node_id": 15,
+  "last_link_id": 16,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "UNETLoader",
+      "pos": [
+        40,
+        80
+      ],
+      "size": [
+        360,
+        82
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            10
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "UNETLoader"
+      },
+      "widgets_values": [
+        "minimax_h3_image_pruned_int8_convrot.safetensors",
+        "default"
+      ],
+      "title": "Load Diffusion Model (MiniMax H3 Image)"
+    },
+    {
+      "id": 2,
+      "type": "CLIPLoader",
+      "pos": [
+        40,
+        210
+      ],
+      "size": [
+        360,
+        106
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPLoader"
+      },
+      "widgets_values": [
+        "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+        "minimax",
+        "default"
+      ],
+      "title": "Load CLIP (Qwen3-VL 32B MiniMax H3)"
+    },
+    {
+      "id": 3,
+      "type": "VAELoader",
+      "pos": [
+        40,
+        365
+      ],
+      "size": [
+        360,
+        58
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            2,
+            15
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAELoader"
+      },
+      "widgets_values": [
+        "minimax_h3_image_vae_fp16.safetensors"
+      ],
+      "title": "Load Image VAE (NOT Video VAE)"
+    },
+    {
+      "id": 4,
+      "type": "LoadImage",
+      "pos": [
+        40,
+        520
+      ],
+      "size": [
+        310,
+        314
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            3
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "blocking_shot001.png",
+        "image"
+      ],
+      "title": "image_1: Blender Blocking Layout"
+    },
+    {
+      "id": 5,
+      "type": "LoadImage",
+      "pos": [
+        380,
+        520
+      ],
+      "size": [
+        310,
+        314
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            4
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "prop_jeep.jpg",
+        "image"
+      ],
+      "title": "image_2: Orange Open-Top Jeep"
+    },
+    {
+      "id": 6,
+      "type": "LoadImage",
+      "pos": [
+        40,
+        870
+      ],
+      "size": [
+        310,
+        314
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            5
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "prop_allosaurus.jpg",
+        "image"
+      ],
+      "title": "image_3: Striped Allosaurus"
+    },
+    {
+      "id": 7,
+      "type": "LoadImage",
+      "pos": [
+        380,
+        870
+      ],
+      "size": [
+        310,
+        314
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            6
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "look_lena_c2f5d03f33.jpg",
+        "image"
+      ],
+      "title": "image_4: Lena (Tan Jacket + Red Scarf)"
+    },
+    {
+      "id": 8,
+      "type": "LoadImage",
+      "pos": [
+        40,
+        1220
+      ],
+      "size": [
+        310,
+        314
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            7
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "look_finn_e80d2bf57f.jpg",
+        "image"
+      ],
+      "title": "image_5: Finn (Tan Cap + Sunglasses)"
+    },
+    {
+      "id": 9,
+      "type": "LoadImage",
+      "pos": [
+        380,
+        1220
+      ],
+      "size": [
+        310,
+        314
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            8
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "set_jungle-road.jpg",
+        "image"
+      ],
+      "title": "image_6: Sunlit Jungle Dirt Road"
+    },
+    {
+      "id": 10,
+      "type": "MiniMaxH3ImageConditioning",
+      "pos": [
+        780,
+        120
+      ],
+      "size": [
+        500,
+        480
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 1
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 2
+        },
+        {
+          "name": "images.image_1",
+          "type": "IMAGE",
+          "link": 3,
+          "shape": 7
+        },
+        {
+          "name": "images.image_2",
+          "type": "IMAGE",
+          "link": 4,
+          "shape": 7
+        },
+        {
+          "name": "images.image_3",
+          "type": "IMAGE",
+          "link": 5,
+          "shape": 7
+        },
+        {
+          "name": "images.image_4",
+          "type": "IMAGE",
+          "link": 6,
+          "shape": 7
+        },
+        {
+          "name": "images.image_5",
+          "type": "IMAGE",
+          "link": 7,
+          "shape": 7
+        },
+        {
+          "name": "images.image_6",
+          "type": "IMAGE",
+          "link": 8,
+          "shape": 7
+        },
+        {
+          "name": "images.image_7",
+          "type": "IMAGE",
+          "link": null,
+          "shape": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "links": [
+            9,
+            11
+          ]
+        },
+        {
+          "name": "latent",
+          "type": "LATENT",
+          "links": [
+            13
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "MiniMaxH3ImageConditioning",
+        "cnr_id": "comfy-core"
+      },
+      "widgets_values": [
+        "High-angle overhead cinematic photograph matching the exact camera angle, diagonal road layout, and spatial placement of image 1, transforming the 3D blocking completely into a photorealistic live-action film still. Set on the sunlit, muddy, rutted jungle dirt road bordered by dense tropical palms, thick vines, ferns, and tangled tree trunks from image 6, with warm golden sunbeams and dappled canopy shadows falling diagonally across the road. On the lower-left section of the dirt road, the massive brown-and-green striped Allosaurus from image 3 stands and lunges diagonally toward the upper-right, facing directly toward the Jeep with its head extended and muscular tail sweeping back toward the lower-left. On the upper-right section of the dirt road, the weathered orange open-top Jeep from image 2 is pointed head-on toward the lower-left directly at the Allosaurus, its front grille, bumper, hood, and round headlights facing the dinosaur in a tense standoff, with its spare tires and rear end angled toward the upper-right. Seated inside the open-top Jeep looking forward toward the dinosaur are the woman in a tan denim jacket and red silk scarf from image 4 and the man in a tan baseball cap, dark sunglasses, and olive-green collared shirt from image 5, keeping their faces, hair, and clothing consistent with image 4 and image 5. Keep the exact top-down overhead framing, diagonal road tracks, and lush foreground palm canopy framing the lower-right edge from image 1, with realistic mud splatters on the Jeep tires, kicked-up dust, grounded contact shadows beneath the dinosaur and vehicle, natural 35mm cinema lens depth, fine film grain, and true-to-life color. No 3D blockout shading, no neon colors, no text, no watermarks, no borders.",
+        2752,
+        1536
+      ],
+      "title": "MiniMax H3 Image Conditioning (6 Refs)",
+      "color": "#232",
+      "bgcolor": "#353"
+    },
+    {
+      "id": 11,
+      "type": "ConditioningZeroOut",
+      "pos": [
+        1040,
+        650
+      ],
+      "size": [
+        240,
+        46
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 9
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            12
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ConditioningZeroOut"
+      },
+      "widgets_values": [],
+      "title": "Empty Negative (CFG 1.0)"
+    },
+    {
+      "id": 12,
+      "type": "KSampler",
+      "pos": [
+        1360,
+        120
+      ],
+      "size": [
+        320,
+        262
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 10
+        },
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 11
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 12
+        },
+        {
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 13
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            14
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KSampler"
+      },
+      "widgets_values": [
+        42,
+        "randomize",
+        6,
+        1.0,
+        "euler",
+        "simple",
+        1.0
+      ],
+      "title": "KSampler (6 Steps, CFG 1.0, Euler/Simple)"
+    },
+    {
+      "id": 13,
+      "type": "VAEDecode",
+      "pos": [
+        1730,
+        120
+      ],
+      "size": [
+        180,
+        46
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 14
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 15
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            16
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEDecode"
+      },
+      "widgets_values": [],
+      "title": "VAE Decode"
+    },
+    {
+      "id": 14,
+      "type": "SaveImage",
+      "pos": [
+        1730,
+        220
+      ],
+      "size": [
+        400,
+        380
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 16
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "MiniMaxH3_DinoJeep_Standoff"
+      ],
+      "title": "Save Image"
+    },
+    {
+      "id": 15,
+      "type": "Note",
+      "pos": [
+        1360,
+        430
+      ],
+      "size": [
+        330,
+        290
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "Note"
+      },
+      "widgets_values": [
+        "MINIMAX H3 IMAGE \u2014 QUICK SETUP & TIPS\n1. Requires ComfyUI v0.45.0+ (all nodes are built-in core nodes).\n2. Models (from Comfy-Org/MiniMax-H3-Image):\n   - diffusion_models/: minimax_h3_image_pruned_int8_convrot.safetensors (21 GB)\n     (or smaller 12.5 GB minimax_h3_image_pruned_w4a8.safetensors for 12-16 GB VRAM)\n   - text_encoders/:    qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors (15.7 GB)\n   - vae/:              minimax_h3_image_vae_fp16.safetensors (1.2 GB \u2014 Image VAE, NOT Video VAE)\n3. Resolution (must be multiples of 32; keep >= 4 MP):\n   - Default here: 2752 x 1536 (~4.2 MP, fast draft & strong reference adherence)\n   - Native 16 MP final: 5472 x 3072 (swap VAEDecode to VAEDecodeTiled if VRAM runs low)\n4. Sampling: Keep Steps = 6 and CFG = 1.0 (model is distilled for 6 steps; more steps don't help).\n5. Seeds matter a lot: try 3-5 seeds once the framing locks in."
+      ],
+      "title": "Setup & Resolution Notes",
+      "color": "#333",
+      "bgcolor": "#222"
+    }
+  ],
+  "links": [
+    [
+      1,
+      2,
+      0,
+      10,
+      0,
+      "CLIP"
+    ],
+    [
+      2,
+      3,
+      0,
+      10,
+      1,
+      "VAE"
+    ],
+    [
+      3,
+      4,
+      0,
+      10,
+      2,
+      "IMAGE"
+    ],
+    [
+      4,
+      5,
+      0,
+      10,
+      3,
+      "IMAGE"
+    ],
+    [
+      5,
+      6,
+      0,
+      10,
+      4,
+      "IMAGE"
+    ],
+    [
+      6,
+      7,
+      0,
+      10,
+      5,
+      "IMAGE"
+    ],
+    [
+      7,
+      8,
+      0,
+      10,
+      6,
+      "IMAGE"
+    ],
+    [
+      8,
+      9,
+      0,
+      10,
+      7,
+      "IMAGE"
+    ],
+    [
+      9,
+      10,
+      0,
+      11,
+      0,
+      "CONDITIONING"
+    ],
+    [
+      10,
+      1,
+      0,
+      12,
+      0,
+      "MODEL"
+    ],
+    [
+      11,
+      10,
+      0,
+      12,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      12,
+      11,
+      0,
+      12,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      13,
+      10,
+      1,
+      12,
+      3,
+      "LATENT"
+    ],
+    [
+      14,
+      12,
+      0,
+      13,
+      0,
+      "LATENT"
+    ],
+    [
+      15,
+      3,
+      0,
+      13,
+      1,
+      "VAE"
+    ],
+    [
+      16,
+      13,
+      0,
+      14,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "1. MiniMax H3 Image Loaders (Requires ComfyUI 0.45.0+)",
+      "bounding": [
+        20,
+        20,
+        400,
+        425
+      ],
+      "color": "#3f789e",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "2. Reference Images (image_1 through image_6)",
+      "bounding": [
+        20,
+        465,
+        690,
+        1085
+      ],
+      "color": "#8a5a2b",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 3,
+      "title": "3. Multi-Reference Conditioning & Canvas Size",
+      "bounding": [
+        755,
+        55,
+        550,
+        665
+      ],
+      "color": "#2a7b4f",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 4,
+      "title": "4. Sampler & Output (6-Step Distilled)",
+      "bounding": [
+        1335,
+        55,
+        820,
+        690
+      ],
+      "color": "#5b3f8c",
+      "font_size": 24,
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.7,
+      "offset": [
+        80,
+        80
+      ]
+    }
+  },
+  "version": 0.4
+}

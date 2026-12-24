@@ -1,5 +1,6 @@
 """Render a prepared film with local MiniMax H3 and recorded dialogue."""
 import argparse
+from contextlib import ExitStack
 import json
 import math
 from pathlib import Path
@@ -12,13 +13,14 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 from local_engine import private_engine
-from prepare import voice_stem
-from realistic import accept, saved
+from voice_stem import voice_stem
+from media_cache import accept, saved, content_graph, cached_asset
 from setup_h3 import EXTENSIONS, FL2VA, FL2VA_SHA256, NODES, WEIGHTS, fl2va_receipt
+from setup_h3 import REFMOD, REFMOD_FILES
 from takefive.finishing import checksum, finish
 from takefive.production import staging
 from takefive.script import SHOTS, digest, dump, shot_ids
-from workflows import Graph, slot, steering_frames
+from shot_graph import Graph, slot, steering_frames
 
 
 def read(path):
@@ -71,6 +73,25 @@ def reference_inputs(g, direction, name, shot, length, text, clip, vae, audio_va
     return reference, conditioning
 
 
+def check_refmod(nodes):
+    for file,expected in REFMOD_FILES.items():
+        path = nodes/REFMOD/file
+        if not path.is_file() or checksum(path)!=expected:
+            raise ValueError(f"Missing or changed {file} in {REFMOD}. Check generation/setup_h3.py --refmod.")
+
+
+def identity_reference(g,conditioning,vae,portrait):
+    image = g.add("LoadImage",image=f"cast-{portrait}.png")
+    # Extract in memory from this episode's own actor. No training or silent file writes.
+    identity = g.add("MiniMaxH3RefModExtract",name="takefive",mode="Compressed Reference",
+                     concept_type="identity",vae=vae,ref_resolution=320,pool_h=16,pool_w=16,latent_frames=1,
+                     identity=0,merge=False,motion_only=False,multiplier=1,max_tokens=512,
+                     background_retention=0.0,description="",save=False,**{"refs_image.ref_image_0":image})
+    return g.add("MiniMaxH3RefModApply",conditioning=conditioning,mods=identity,override=False,
+                 retention=1.0,curve_direction="constant",scramble_seed=-1,curve_shape="linear",
+                 curve_value=1.0,graph_preset="(none)")
+
+
 def stage_adapter(models,name,path):
     """Use only local tensor data, with the file digest in the graph/cache identity."""
     from safetensors import safe_open
@@ -121,26 +142,37 @@ def graph_for(direction, name, shot, length, cast):
         end = g.add("LoadImage",image=f"end-{name}.png")
         conditioning = g.add("MiniMaxH3AddGuide",positive=conditioning,latent=slot(reference,1),
                              vae=vae,image=end,frame_idx=shot["end_frame"])
-    voice = g.add("LoadAudio", audio=f"voice-{name}.wav")
-    conditioned_audio = g.add("LCH3AudioSync", latent=slot(reference, 1), positive=conditioning,
-                              audio_vae=audio_vae, audio=voice, start_seconds=0.0, when_short="silence")
+    if portrait := shot.get("refmod"):
+        if first_frame or portrait not in direction["cast_crops"] or not portrait.startswith("face_"):
+            raise ValueError("RefMod needs an actor portrait and REF2VA. Use --guide BEAT=blender.")
+        conditioning = identity_reference(g,conditioning,vae,portrait)
+    latent = slot(reference, 1)
+    if not direction.get("generate_audio"):
+        voice = g.add("LoadAudio", audio=f"voice-{name}.wav")
+        latent = g.add("LCH3AudioSync", latent=latent, positive=conditioning,
+                       audio_vae=audio_vae, audio=voice, start_seconds=0.0, when_short="silence")
+        conditioning = slot(latent, 3)
     if first_frame:
         shifted = g.add("MiniMaxH3SigmaShift", model=model, shift_video=12.0, shift_audio=3.0)
         schedule = g.add("BetaSamplingScheduler", model=shifted, steps=8, alpha=.5, beta=.7)
     else:
         turbo = g.add("LoraLoaderModelOnly", model=model, lora_name="minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors", strength_model=1.0)
-        sparse = g.add("Ref2VAVSAGatePatch", model=turbo, gate_file="fasth3_vsa_gate.safetensors", sparsity=direction["sparsity"])
+        detailed = direction.get("guided_quality")=="detail" and shot.get("model")=="ref2va" and shot.get("guide")
+        sparse = g.add("Ref2VAVSAGatePatch", model=turbo, gate_file="fasth3_vsa_gate.safetensors", sparsity=.45 if detailed else direction["sparsity"])
         shifted = g.add("MiniMaxH3SigmaShift", model=sparse, shift_video=direction["shift_video"], shift_audio=direction["shift_audio"])
-        schedule = g.add("BasicScheduler", model=shifted, scheduler="sgm_uniform", steps=direction["steps"], denoise=1.0)
-    guider = g.add("BasicGuider", model=shifted, conditioning=slot(conditioned_audio, 3))
+        schedule = g.add("BasicScheduler", model=shifted, scheduler="sgm_uniform", steps=6 if detailed else direction["steps"], denoise=1.0)
+    guider = g.add("BasicGuider", model=shifted, conditioning=conditioning)
     noise = g.add("RandomNoise", noise_seed=shot["seed"])
     sampler = g.add("KSamplerSelect", sampler_name="er_sde")
     samples = g.add("SamplerCustomAdvanced", noise=noise, guider=guider, sampler=sampler,
-                    sigmas=schedule, latent_image=conditioned_audio)
+                    sigmas=schedule, latent_image=latent)
     picture = g.add("VAEDecode", samples=slot(samples, 1) if first_frame else samples, vae=vae)
     if "edit_frames" in shot:
         picture = g.add("ImageFromBatch",image=picture,batch_index=shot["head"],length=shot["edit_frames"])
-    video = g.add("CreateVideo", images=picture, fps=24)
+    audio = {}
+    if direction.get("generate_audio"):
+        audio["audio"] = g.add("VAEDecodeAudio", samples=samples, vae=audio_vae)
+    video = g.add("CreateVideo", images=picture, fps=24, **audio)
     dest = g.add("SaveVideo", video=video, filename_prefix="h3-"+name, format="mp4", **{"format.codec": "auto"})
     return g.nodes, dest[0]
 
@@ -197,9 +229,17 @@ def prepare(bundle, looks, direction, jobs, machine):
                 plan["weights"][FL2VA] = FL2VA_SHA256
                 weights = {key:value for key,value in plan["weights"].items()
                            if key == FL2VA or key.startswith(("text_encoders/", "vae/"))}
-            key = digest("h3-reference-v1", graph, media, weights, NODES, machine["tested_comfy_commit"])
+            providers = [NODES,REFMOD_FILES] if shot.get("refmod") else NODES
+            legacy = digest("h3-reference-v1", graph, media, weights, providers, machine["tested_comfy_commit"])
+            key = digest("h3-content-v2",content_graph(graph,media),weights,providers,machine["tested_comfy_commit"])
             plan["shots"][name] = {"frames": frames, "guide_frames": length, "graph": graph,
-                                   "output": output, "media": media, "key": key}
+                                   "output": output, "media": media, "key": key, "legacy_key":legacy}
+            # Saving the same batch before the trim doesn't change the content key or invalidate old takes.
+            if "edit_frames" in shot:
+                from takefive.handles import capture
+                extra=capture(graph,name)
+                if extra:
+                    plan["shots"][name]["capture"]=extra
         job = jobs/digest(plan)[:16]
         if not job.is_dir():
             (stage/"runs").mkdir()
@@ -216,7 +256,33 @@ def prepare(bundle, looks, direction, jobs, machine):
     return job, plan
 
 
-def render_takes(job, plan, models, nodes, selected, *, activity=None):
+class RenderSession(ExitStack):
+    """Reuse only this episode's engine with byte-identical inputs for prompt/seed retries."""
+    engine = None
+
+    def acquire(self,machine,models,nodes,job,plan,*,refmod=False):
+        extensions = (*EXTENSIONS,REFMOD) if refmod else EXTENSIONS
+        if refmod:
+            check_refmod(nodes)
+        identity = (machine,models,nodes,extensions,{name:shot["media"] for name,shot in plan["shots"].items()})
+        if self.engine is not None and identity!=self.identity:
+            self.close()
+            self.engine = None
+        if self.engine is None:
+            self.identity = identity
+            self.engine = self.enter_context(private_engine(machine,models,job,job/"runs",
+                                                           node_directory=nodes,extensions=extensions))
+        return self.engine
+
+
+def batch_order(direction,names):
+    def group(name):
+        shot = direction["shots"][name]
+        return (shot.get("model")!="fl2va",shot.get("adapter",{}).get("name",""))
+    return sorted(names,key=group)
+
+
+def render_takes(job, plan, models, nodes, selected, *, activity=None,session=None,correcting=False):
     if read(models/"installed.json") != WEIGHTS:
         raise ValueError("Install the pinned H3 weights using generation/setup_h3.py first.")
     for rel, (_, expected) in NODES.items():
@@ -237,7 +303,15 @@ def render_takes(job, plan, models, nodes, selected, *, activity=None):
             activity[name] = {"source":"job","seconds":0}
         if saved(job, "picture", name):
             continue
-        previous = saved(cache/plan["shots"][name]["key"], "picture", name)
+        spec = plan["shots"][name]
+        previous = cached_asset(cache/spec["key"],"picture",name)
+        if not previous and "legacy_key" in spec:
+            legacy = saved(cache/spec["legacy_key"],"picture",name)
+            if legacy:
+                previous = accept(legacy,cache/spec["key"],"picture",name,plan)
+                original = cache/spec["legacy_key"]/"cost.json"
+                if original.is_file():
+                    shutil.copyfile(original,cache/spec["key"]/"cost.json")
         if previous:
             accept(previous, job, "picture", name, plan)
             if activity is not None:
@@ -248,17 +322,38 @@ def render_takes(job, plan, models, nodes, selected, *, activity=None):
         machine = dict(plan["runtime"])
         for field in ("python", "comfy_directory"):
             machine[field] = str((ROOT/machine[field]).resolve())
-        with private_engine(machine, models, job, job/"runs", node_directory=nodes, extensions=EXTENSIONS) as engine:
-            print("Inference log", engine.log, flush=True)
+        if plan["direction"].get("engine")=="batch":
+            missing = batch_order(plan["direction"],missing)
+            machine["retain_models"] = True
+        with ExitStack() as stack:
+            pool = session if session is not None else stack.enter_context(RenderSession())
+            enable = any(plan["direction"]["shots"][n].get("refmod") for n in missing)
+            engine = None
             for name in missing:
                 shot = plan["shots"][name]
-                print(f"Generating {name} with MiniMax H3, {shot['guide_frames']} frames", flush=True)
                 started = time.monotonic()
-                result = engine.run(shot["graph"], {shot["output"]: ("picture", name)})[("picture", name)]
+                from takefive.allowance import job as budgeted
+                width=plan["direction"].get("camera_width",360)
+                estimate=round((18+.95*shot["guide_frames"])*(width/360)**1.7)
+                targets={shot["output"]: ("picture", name)}
+                capture=shot.get("capture")
+                if capture:
+                    targets[capture["output"]]=("full",name)
+                correction = ("motion",name) if correcting else None
+                with budgeted("motion",name,estimate,correction=correction):
+                    if engine is None:
+                        engine = pool.acquire(machine,models,nodes,job,plan,refmod=enable)
+                        print("Inference log", engine.log, flush=True)
+                    print(f"Generating {name} with MiniMax H3, {shot['guide_frames']} frames", flush=True)
+                    pictures=engine.run(shot["graph"],targets)
+                    result=pictures[("picture",name)]
                 seconds = round(time.monotonic()-started,2)
                 if activity is not None:
                     activity[name] = {"source":"generated","seconds":seconds}
                 take = accept(result, cache/shot["key"], "picture", name, plan)
+                if capture:
+                    from takefive.handles import remember
+                    remember(take,pictures[("full",name)],capture)
                 dump(cache/shot["key"]/"cost.json", {"seconds":seconds, "frames":shot["guide_frames"]})
                 print("Saved", accept(take, job, "picture", name, plan), flush=True)
     takes = {name: saved(job, "picture", name) for name in selected}

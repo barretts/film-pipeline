@@ -1,5 +1,6 @@
 """Attach a speaking performance to the selected footage without replacing H3 takes."""
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import wave
@@ -8,51 +9,128 @@ from takefive.casting import read_json
 from takefive.finishing import checksum
 from takefive.production import probe, staging
 from takefive.script import WORK, binary, digest, dump
+import visual_review
 
 WORKER = Path(__file__).with_name("sync_mouth.py")
 REVIEW = Path(__file__).with_name("review_sync.py")
 
 
-def check_openings(project, runtime):
-    path = project/"visible-faces.json"
+def check_openings(project, runtime, *, report=None):
+    path = report or project/"visible-faces.json"
     subprocess.run([runtime/"sync"/"python.exe","-I","-B",REVIEW,project,"--openings","--report",path],
                    check=True,stdout=subprocess.DEVNULL)
-    return read_json(path)
+    faces = read_json(path)
+    for info in faces.values():
+        if info.get("direction_warning") and not info["warning"]:
+            info["warning"]=info["direction_warning"]
+    return faces
 
 
 def check_dialogue_takes(project, runtime, direction, takes):
-    files = [path for name,path in takes.items() if direction["shots"][name].get("model") in ("ref2va","fl2va")]
+    files = [path for name,path in takes.items() if (project/(name+"-camera.wav")).exists()]
     python = runtime/"sync"/"python.exe"
-    if not files or not python.is_file():
+    if not files or not python.is_file() or not (project/"motion.json").is_file():
         return {}
     with staging(project) as folder:
         path = folder/"mouths.json"
-        subprocess.run([python,"-I","-B",REVIEW,project,"--takes",*files,"--report",path],
+        # A photo-driven retry has its own camera lock. Review the actual
+        # attempt while keeping the initial motion plan intact.
+        motion = folder/"motion.json"
+        dump(motion,direction)
+        subprocess.run([python,"-I","-B",REVIEW,project,"--takes",*files,"--motion",motion,"--report",path],
                        check=True,stdout=subprocess.DEVNULL)
         return read_json(path)
 
 
+def opening_risk(face):
+    """Prefer a visible actor in the right costume, looking at the listener, with readable lips."""
+    warning=face["warning"]
+    return (warning in ("no trackable face","mouth out of frame"),
+            bool(face.get("cast_warning")) or warning in ("wardrobe or appearance mismatch",
+                                                           "multiple visible faces in a single"),
+            bool(face.get("direction_warning")),
+            bool(warning),
+            max(0.,face.get("turn",0.)-.58),
+            -face.get("mouth_pixels",0.))
+
+
 def restage(project,runtime,stills):
-    """One closer alternative for an untrackable single. Leave listeners untouched."""
+    """One shared attempt per speaker for a clear mouth, appearance and correct screen direction."""
     from opening_frames import render
     first = check_openings(project,runtime)
+    if (project/"production.json").is_file():
+        visual_review.check_cast(project,stills,first,"opening")
+        dump(project/"visible-faces.json",first)
+    pins = project/"kept.json"
+    pinned = read_json(pins) if pins.is_file() else {}
+    kept = set(pinned.get("takes",{})) | set(pinned.get("images",{}))
     alternate = {}
     for name,info in first.items():
-        if not info["warning"]:
+        if not info["warning"] or name in kept or stills["shots"][name].get("import_sha256"):
             continue
         original = stills["shots"][name]
-        portrait = ("Tight chest-up portrait. One actor fills most of the image. Show the entire face "
-                    "nearly front-on. Both eyes and unobstructed lips in focus. Hands below the chest. ")
+        portrait = ("Tight chest-up view. One actor fills most of the image. Keep the camera slightly "
+                    "tilted and off to the same side as the guide. A gentle three-quarter face turn, "
+                    "both eyes and unobstructed lips in focus. ")
+        # The first pose may deliberately crop out a carried prop. Preserve
+        # that crop when asking for a more readable face.
+        if not original.get("upper_chest_crop"):
+            portrait += "Hands below the chest. "
+        variant="portrait"
+        if info.get("direction_warning"):
+            side=info["guide_side"]
+            variant="eyeline-"+side
+            portrait=(f"Three-quarter view. The nose points to the {side.upper()} edge of the picture. "
+                      f"The chin, face and eyes turn toward the unseen listener offscreen {side}. "
+                      f"The tip of the nose is to the {side} of the center of the face. Both eyes visible. "
+                      "Match the foreground pose, camera tilt and background positions in image 1. ")
         alternate[name] = {**original,"prompt":portrait+original["prompt"],
-                           "seed":int(digest("portrait",original["seed"],name)[:8],16)}
-        print("Trying a closer opening for",name,info["warning"],flush=True)
+                             "seed":int(digest(variant,original["seed"])[:8],16)}
+        print("Checking an alternate opening for",name,info["warning"],flush=True)
     if not alternate:
         return []
-    first_receipts = read_json(project/"opening-takes.json")
-    render(project,runtime,replacements=alternate)
-    final = check_openings(project,runtime)
+    manifest=project/"opening-takes.json"
+    first_receipts=read_json(manifest)
+    retained={}
+    with staging(project) as folder:
+        # Opening frames can come from a previous project with no local cache.
+        for name in alternate:
+            file=project/"looks"/(name+".png")
+            if file.is_file():
+                shutil.copyfile(file,folder/file.name)
+        render(project,runtime,replacements=alternate)
+        second=check_openings(project,runtime)
+        if (project/"production.json").is_file():
+            visual_review.check_cast(project,stills,second,"selected")
+        receipts=read_json(manifest)
+        final=second.copy()
+        for name in alternate:
+            if opening_risk(second[name])<opening_risk(first[name]):
+                continue
+            if receipts[name]==first_receipts[name]:
+                continue
+            file=folder/(name+".png")
+            if checksum(file)!=first_receipts[name]["sha256"]:
+                raise ValueError(f"First opening changed during review of {name}")
+            os.replace(file,project/"looks"/file.name)
+            retained[name]=receipts[name]
+            receipts[name]=first_receipts[name]
+            final[name]=first[name]
+        if retained:
+            dump(folder/manifest.name,receipts)
+            os.replace(folder/manifest.name,manifest)
+            report=project/"cast-review.json"
+            if report.is_file():
+                cast=read_json(report)
+                selected=cast.get("selected",{})
+                cast["retry"]={n:selected[n] for n in retained if n in selected}
+                for name in retained:
+                    selected[name]=cast.get("opening",{}).get(name,{"status":"unavailable"})
+                dump(report,cast)
+    dump(project/"visible-faces.json",final)
     dump(project/"restaging.json",{"before":first,"after":final,"recipes":alternate,
-                                "replaced":{n:first_receipts[n] for n in alternate}})
+                                  "replaced":{n:first_receipts[n] for n in alternate},
+                                  "retained_first":retained,"retry":{n:second[n] for n in alternate}})
     return [name for name in alternate if final[name]["warning"]]
 
 

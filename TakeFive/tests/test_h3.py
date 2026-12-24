@@ -94,6 +94,32 @@ class H3Tests(unittest.TestCase):
             with patch("subprocess.check_output",side_effect=[still*2,still+second]):
                 self.assertEqual(same_guide("first","second",count),expected)
 
+    def test_refmod_uses_an_ephemeral_portrait_before_native_audio(self):
+        shot = dict(model="ref2va",cast=["manager"],seed=41,prompt="Welcome.",refmod="face_jo")
+        self.direction["cast_crops"]["face_jo"] = [0,0,1,1]
+        graph,_ = h3.graph_for(self.direction,"manager",shot,107,self.cast)
+        inputs = {node["class_type"]:node["inputs"] for node in graph.values()}
+        ref = inputs["MiniMaxH3RefModExtract"]
+        self.assertFalse(ref["save"])
+        self.assertEqual(ref["identity"],0)
+        source = graph[ref["refs_image.ref_image_0"][0]]
+        self.assertEqual(source["inputs"]["image"],"cast-face_jo.png")
+        before = inputs["LCH3AudioSync"]["positive"]
+        self.assertEqual(graph[before[0]]["class_type"],"MiniMaxH3RefModApply")
+        self.assertFalse(inputs["MiniMaxH3RefModApply"]["override"])
+        for invalid in [dict(shot,model="fl2va"),dict(shot,refmod="manager")]:
+            with self.assertRaisesRegex(ValueError,"RefMod"):
+                h3.graph_for(self.direction,"manager",invalid,107,self.cast)
+
+    def test_detail_only_changes_guided_ref2va_sampling(self):
+        shot = dict(model="ref2va",cast=["manager"],seed=2,prompt="Welcome.")
+        self.direction["guided_quality"] = "detail"
+        for guided in (False,True):
+            graph,_ = h3.graph_for(self.direction,"manager",dict(shot,guide=guided),107,self.cast)
+            inputs = {node["class_type"]:node["inputs"] for node in graph.values()}
+            self.assertEqual(inputs["BasicScheduler"]["steps"],6 if guided else self.direction["steps"])
+            self.assertEqual(inputs["Ref2VAVSAGatePatch"]["sparsity"],.45 if guided else self.direction["sparsity"])
+
     def test_optional_adapter_only_changes_the_model_chain(self):
         shot = {"model":"ref2va","cast":["manager"],"seed":41,"prompt":"Welcome."}
         graph,_ = h3.graph_for(self.direction,"manager",shot,107,self.cast)

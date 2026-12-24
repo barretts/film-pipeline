@@ -178,12 +178,9 @@ def run(args):
     if source.is_dir():
         take = source
     else:
-        cmd = [sys.executable, "-B", "-u", str(Path(__file__).with_name("film.py")), str(source),
-               "--out", str(out), "--planner-model", args.planner_model, "--seed", str(args.seed)]
-        if args.shots is not None:
-            cmd.extend(["--shots", str(args.shots)])
-        if args.env_file:
-            cmd.extend(["--env-file", str(args.env_file)])
+        if source.suffix.lower() != ".json":
+            raise ValueError("Build the Blender guide first. Supply its saved take folder or an existing JSON stage plan.")
+        cmd = [sys.executable, "-B", "-u", str(Path(__file__).with_name("film.py")), str(source), "--out", str(out)]
         subprocess.run(cmd, check=True)
         take = out/read(out/"latest.json")["take"]
     plan = read(take/"plan.json")
@@ -234,11 +231,11 @@ def run(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path, help="UTF-8 script, plan JSON, or an existing Blender take directory")
+    parser.add_argument("source", type=Path, help="Existing Blender take directory or saved JSON stage plan")
     parser.add_argument("--shot", required=True, help="Render this shot ID, for example shot05")
-    parser.add_argument("--shots", type=int, help="Number of cuts when directing a script")
+
     parser.add_argument("--seed", type=int, default=71937)
-    parser.add_argument("--planner-model", default=LUNA)
+
     parser.add_argument("--video-model", default=HEYGEN)
     parser.add_argument("--resolution", default="768p")
     parser.add_argument("--out", type=Path)

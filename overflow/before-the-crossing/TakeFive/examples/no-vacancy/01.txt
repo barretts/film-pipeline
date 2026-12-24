@@ -1,0 +1,61 @@
+Title: No Vacancy - A Late Arrival
+Portraits: all
+Cast Rae (af_bella): A Black woman in her forties, neat short black curls and dark eyes.
+Wardrobe Rae: Fitted teal blazer over a white blouse.
+Cast Dean (am_fenrir): A man in his thirties, fair skin, dark wavy hair and trimmed brown stubble.
+Wardrobe Dean: A brown leather jacket over a navy crew neck.
+Location Atrium: A grand Art Deco hotel lobby with a walnut reception desk, a teal key wall, and brass hooks.
+Prop room_key: A brass hotel key on a large scarlet fob.
+Prop coffee: A turquoise ceramic mug.
+Prop chime: A brass service bell.
+Prop mobile: A black mobile phone.
+Place coffee: reception.ledge left
+Place room_key: reception.ledge center
+Place chime: reception.ledge right
+Place mobile: reception.staff right
+
+INT. Atrium
+[beat:arrival]
+Camera: wide, locked tripod
+Hold: 4.1
+Cue: footsteps
+Dean walks up to the front desk. Rae waits behind the desk.
+
+[beat:message]
+Camera: medium, locked tripod
+Hold: 3.6
+Rae studies his face.
+Rae: Your brother left something for you, Dean.
+
+[beat:history]
+Camera: shoulder over Rae, steady
+Hold: 3.1
+Dean shakes his head.
+Dean: My brother drowned last June.
+
+[beat:slide]
+Camera: insert, locked overhead
+Hold: 3.2
+Rae slides @room_key across the counter toward Dean.
+
+[beat:payment]
+Hold: 3.3
+Rae looks down, then meets his eyes.
+Rae: Then who paid for another night?
+
+[beat:pickup]
+Camera: insert, locked tripod
+Hold: 3
+Dean picks up @room_key and examines it.
+
+[beat:question]
+Camera: medium, steady
+Hold: 2.7
+Dean stares down at @room_key.
+Dean: What room did he pay for?
+
+[beat:cliffhanger]
+Camera: close, gentle push in
+Hold: 3.9
+Rae leans forward.
+Rae: Three oh nine. Your wife's already up there.

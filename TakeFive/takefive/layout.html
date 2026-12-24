@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>%%TITLE%% · Set plan</title>
+<style>
+:root{color-scheme:light;--ink:#182e36;--accent:#ba442e;--wash:#ecf0ec}
+*{box-sizing:border-box} body{margin:0;background:#eff1eb;color:var(--ink);font:15px/1.4 "Segoe UI",Arial,sans-serif}
+main{width:min(1130px,100%);margin:auto;padding:28px 28px 24px}
+header,footer,nav,.field,.leg{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+header{margin:0 0 18px}
+h1{font-size:29px;letter-spacing:-.8px;line-height:1.25;margin:2px 0}
+small,.tag{font:bold 11px/1.4 Consolas,monospace;letter-spacing:1.6px;text-transform:uppercase;color:#4c6468}
+.tag{color:#ad402b}
+button,input,select{font:inherit;color:inherit;background:white;border:1px solid #c1cac8;border-radius:7px;padding:8px 13px}
+button{cursor:pointer;font-weight:600;font-size:14px}
+button:hover,button:focus-visible{border-color:var(--ink)}
+button[aria-pressed=true]{background:#d8e5df;border-color:#779e90}
+#save{background:var(--ink);color:white;border-color:var(--ink)}
+article{border:1px solid #c7ccc8;border-radius:12px;box-shadow:0 4px 12px #1a37260a;background:#fffefa;overflow:hidden}
+svg{display:block;width:100%;height:auto;touch-action:none;user-select:none}
+svg text{font:600 16px "Segoe UI",sans-serif;pointer-events:none}
+svg .tiny{font:700 12px Consolas,monospace;letter-spacing:1.5px}
+svg .route{font-weight:800;fill:white}
+svg g[data-i]{cursor:grab;outline:none} svg g[data-i]:hover .surface,svg g[data-i]:focus-visible .surface{stroke:#c54828;stroke-width:3}
+footer{padding:13px 20px;border-top:1px solid #e1e6e2;font-size:13px}
+.leg{gap:20px}.leg span{display:flex;align-items:center;gap:7px}.dot{background:#d44a2b;width:10px;height:10px;border-radius:50%}
+.line{border-top:2px dashed #c0472f;width:23px}.staff{background:#254d84}
+aside{margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:13px;flex-wrap:wrap;color:#496168;font-size:14px}
+#fields[hidden],#ghost[hidden]{display:none} #fields{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#label{width:152px} #fields input[type=number],#metres{width:82px;padding-inline:7px}
+#map [data-end]{cursor:crosshair}
+#widthForm{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#undo:disabled,#walk:disabled{opacity:.5}
+#remove{color:#9c341f}
+#amount{width:90px;vertical-align:middle;accent-color:#ba442e;padding:0}
+#mix{font-weight:600;font-size:13px}
+details{font-size:14px;color:#314e55;margin-top:14px}
+summary{cursor:pointer;font-weight:600}details p{max-width:78ch;margin:7px 0}
+button:focus-visible,summary:focus-visible,svg [data-i]:focus-visible{outline:3px solid #b14024;outline-offset:3px}
+@media(max-width:620px){main{padding:16px 8px}header{padding:0 4px}button{font-size:13px;padding:7px 9px}.leg{gap:11px}}
+@media print{body{background:white}header nav,aside{display:none}article{box-shadow:none}main{padding:0}}
+</style>
+<main>
+<header><div><div class="tag">TakeFive &nbsp; / &nbsp; Set plan</div><h1>%%TITLE%%</h1><small id="dim"></small></div>
+<nav><button id="ghost" aria-pressed="false">Show sketch</button>
+<label id="mix" hidden>Ink <input id="amount" type="range" min="5" max="100" value="64" aria-label="Sketch opacity"></label>
+<button id="walk" aria-pressed="true">Route</button>
+<button id="reset">Reset</button><button id="layer">Overlay PNG</button><button id="save">Save layout</button></nav></header>
+<article>
+<svg id="map" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Top down shooting plan"></svg>
+<footer><div class="leg"><span><i class="dot"></i><span id="subject">Route</span></span><span><i class="line"></i>Exit</span><span><i class="dot staff"></i>Position</span></div>
+<div id="widthForm"><label>Room width <input id="metres" aria-label="Room width in metres" type="number" step=".01"> m</label><button id="undo" disabled>Undo</button><button id="add">+ Add fixture</button></div></footer>
+</article>
+<aside><span id="tip" role="status">Drag a fixture or use the arrow keys. Select it to change its label, facing or angle. Save the layout to use it with your script.</span>
+<div id="fields" hidden><input aria-label="Fixture name" id="label" maxlength="80"><select id="type" aria-label="Fixture type"></select>
+<label>Faces <select id="side" aria-label="Visitor side"></select></label><label id="spinField">Angle <input type="number" id="spin" step="1" aria-label="Angle in degrees">°</label>
+<label id="spanField">Width <input type="number" id="span" min=".1" max="35" step=".01" aria-label="Fixture width in metres"> m</label>
+<label id="depthField">Depth <input type="number" id="depth" min=".1" max="35" step=".01" aria-label="Island depth in metres"> m</label>
+<label id="heightField">Height <input type="number" id="height" min=".65" max="2.65" step=".01" aria-label="Fixture height in metres"> m</label>
+<button id="remove">Remove</button><button id="done">Done</button></div></aside>
+<div id="length" role="status" style="margin-top:8px;font-size:13px;color:#496168"></div>
+<details><summary>How to draw a useful sketch</summary>
+<p>Draw the room from above. Leave a labelled gap for each door. Use one line for the accessible edge of a shelf or counter and a closed outline for a freestanding island. Put a small circle and a name where a person starts. Keep labels off the lines.</p>
+<p>Tell the director what arrows mean. Room width scales the whole sketch. Select a fixture to drag its two edge points, set its size or choose the side a customer uses. A curved arc shows a door. Its position snaps to the nearest wall. Use <b>Add fixture</b> for any landmark the director missed. Use <b>Undo</b> to step back.</p>
+<p>TakeFive straightens small wobbles and adds real depth. A deliberate diagonal stays diagonal. Numbers show rehearsal stops. A changed layout needs another rehearsal before the route can be shown.</p>
+<p>Use <b>Overlay PNG</b> for a transparent layer aligned to your original drawing. Use <b>Save layout</b> to download editable geometry for the next director run. Attach the JSON with your story, or attach the original sketch for another interpretation.</p></details>
+</main>
+<script id="plan" type="application/json">%%STATE%%</script>
+<script>
+const $=id=>document.getElementById(id), D=JSON.parse($('plan').textContent), svg=$('map'), W=1100, H=W/D.layout.aspect
+let scale=W/D.layout.width_m
+const pos=([x,y])=>[W/2+x*scale,H/2-y*scale]
+let current=structuredClone(D.layout), selected=-1, drag=null, dirty=false, ghost=location.hash==='#sketch', showRoute=true
+const ns=svg.namespaceURI
+function add(tag,attrs={},parent=svg,value){
+  const el=document.createElementNS(ns,tag)
+  Object.keys(attrs).forEach(k=>el.setAttribute(k,attrs[k]))
+  if(value!=null) el.textContent=value
+  parent.appendChild(el)
+  return el
+}
+const rect=(x,y,width,height,fill,attrs={},par)=>add('rect',{x,y,width,height,fill,...attrs},par)
+const label=(x,y,text,fill,attrs={},par)=>add('text',{x,y,'text-anchor':'middle','dominant-baseline':'middle',fill,...attrs},par,text)
+const path=(d,stroke,width,attrs={},par)=>add('path',{d,stroke,'stroke-width':width,fill:'none','stroke-linecap':'round','stroke-linejoin':'round',...attrs},par)
+const line=(a,b,color,w,extra,par)=>path('M'+a.join(' ')+' L'+b.join(' '),color,w,extra,par)
+const center=line=>[(line[0]+line[2])*W/2000,(line[1]+line[3])*H/2000]
+function angle(l){return Math.atan2((l[3]-l[1])*H,(l[2]-l[0])*W)*180/Math.PI}
+const wrap=v=>((v%360)+360)%360
+const ink='#203d47', rust='#bf452a', staff='#254d84'
+const steps=[], isPoint=p=>['mark','sign'].includes(p.type), isBox=p=>['island','seat'].includes(p.type)
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n))
+function remember(){
+ if(steps.length>=60)steps.shift()
+ steps.push({plan:structuredClone(current),selected,dirty})
+}
+// Reconstruct the visitor-facing edge in screen coordinates, with Y pointing down.
+// The exported geometry remains the original normalized strokes, also used by Blender.
+function footprint(p){
+ const l=p.line,dx=(l[2]-l[0])*W/1000,dy=(l[3]-l[1])*H/1000
+ let [x,y]=center(l),a={up:180,down:0,left:90,right:-90}[p.side],w=0,h=0
+ const rad=Math.PI/180, t=p.type
+ if(isPoint(p))return {x,y,w,h,rotation:0}
+ if(t==='entrance'){
+   const sides=[[y,0],[W-x,90],[H-y,180],[x,-90]]
+   a=sides.sort((a,b)=>a[0]-b[0])[0][1]
+   w=1.22*scale;h=.07*scale
+   if(a===0)y=h/2
+   if(a===180)y=H-h/2
+   if(a===90)x=W-h/2
+   if(a===-90)x=h/2
+ }else if(isBox(p)){
+   w=Math.max(.47*scale,Math.abs(dx));h=Math.max(.46*scale,Math.abs(dy))
+   if(Math.abs(a)===90)[w,h]=[h,w]
+ }else{
+   const size=Math.hypot(dx,dy)
+   let r=angle(l)
+   if(Math.cos((r-a)*rad)<0)r+=180
+   if(Math.abs(Math.sin((r-a)*rad))>.94||size<.16*scale)r=a
+   a=Math.abs(Math.sin(2*r*rad))<.44?Math.round(r/90)*90:r
+   const [minWidth,thickness]=({counter:[1.08,.61],window:[.5,.08],wall:[.45,.12]})[t]||[.54,.43]
+   w=Math.max(minWidth*scale,size);h=thickness*scale
+   x+=Math.sin(a*rad)*h/2;y-=Math.cos(a*rad)*h/2
+ }
+ const c=Math.abs(Math.cos(a*rad)),s=Math.abs(Math.sin(a*rad)),bx=(c*w+s*h)/2,by=(c*h+s*w)/2
+ return {x:clamp(x,bx,W-bx),y:clamp(y,by,H-by),w,h,rotation:a,tooBig:bx*2>W+.02*scale||by*2>H+.02*scale}
+}
+function drawFeature(p,i,group){
+ const {x,y,w,h,rotation}=footprint(p)
+ const g=add('g',{'data-i':i,transform:'translate('+x+' '+y+')','aria-label':p.label,tabindex:0},group)
+ const fg=selected===i?rust:ink
+ if(p.type==='mark'||p.type==='sign'){
+   const sign=p.type==='sign',r=sign?0:14,col=sign?rust:staff
+   if(sign){
+     const direction={right:0,left:180,up:270,down:90}[p.side]
+     path('M-13 0 H17 M7 -9 L17 0 L7 9',col,3,{transform:'rotate('+direction+')'},g)
+   }else add('circle',{cx:0,cy:0,r,fill:col,stroke:'#fff','stroke-width':3},g)
+   const align=x>W*.84?'end':'start'
+   label(align==='end'?-21:21,0,p.label,selected===i?rust:col,{'text-anchor':align},g)
+   rect(-18,-17,39,34,'transparent',{},g)
+ }else{
+   g.setAttribute('transform',g.getAttribute('transform')+' rotate('+rotation+')')
+   const door=p.type==='entrance',surface=p.type==='counter',island=p.type==='island',glass=p.type==='window'
+   const fill=surface?'#edb88b':island?'#a6c6aa':glass?'#e0ecfc':'#c4dce1'
+   if(door){
+      rect(-w/2,-h/2-6,w,h+12,'#fffefa',{},g)
+      path('M'+(-w/2)+' 0 v'+w*.75,ink,3,{},g)
+      path('M'+(-w/2)+' '+w*.75+' a'+w*.75+' '+w*.75+' 0 0 0 '+w*.75+' '+(-w*.75),'#65928e',1.6,{'stroke-dasharray':'5 5'},g)
+   }else{
+      rect(-w/2,-h/2,w,h,fill,{rx:5,stroke:fg,'stroke-width':2,class:'surface'},g)
+      if(!surface){
+        for(let t=-w/2+17;t<w/2;t+=18)line([t,-h/2+4],[t,-h/2+10],ink,1,{opacity:.35},g)
+        if(island) line([-w/2+12,0],[w/2-12,0],ink,1,{opacity:.18},g)
+      }
+      line([-w/2+5,h/2-2],[w/2-5,h/2-2],fg,3,{opacity:.55},g)
+   }
+   const at=door?-24:0
+   const txt=label(0,at,p.label,fg,{transform:wrap(rotation)>95&&wrap(rotation)<265?'rotate(180 0 '+at+')':'','paint-order':'stroke',stroke:door?'#fffefa':fill,'stroke-width':5},g)
+   if(txt.getComputedTextLength()>w-14)txt.style.fontSize=Math.max(10,16*(w-14)/txt.getComputedTextLength())+'px'
+   if(selected===i)rect(-w/2-7,-h/2-7,w+14,h+14,'none',{rx:7,stroke:rust,'stroke-width':2,'stroke-dasharray':'5 4'},g)
+ }
+}
+function draw(){
+ scale=W/current.width_m
+ $('metres').value=current.width_m
+ $('dim').textContent=current.width_m.toFixed(2)+' × '+(current.width_m/current.aspect).toFixed(2)+' m     /     overhead'
+ $('undo').disabled=!steps.length
+ $('add').disabled=current.features.length>=48
+ const overflow=current.features.find(p=>footprint(p).tooBig)
+ $('save').disabled=!!overflow
+ svg.replaceChildren()
+ svg.setAttribute('viewBox',[-53,-57,W+106,H+103].join(' '))
+ const defs=add('defs')
+ const grid=add('pattern',{id:'grid',width:scale/2,height:scale/2,patternUnits:'userSpaceOnUse'},defs)
+ path('M0 0 H'+scale/2+' M0 0 V'+scale/2,'#dae4df',1,{},grid)
+ rect(0,0,W,H,'url(#grid)')
+ rect(0,0,W,H,'none',{stroke:ink,'stroke-width':5,rx:3})
+ const group=add('g',{id:'fixtures',opacity:ghost?.74:1})
+ current.features.forEach((p,i)=>drawFeature(p,i,group))
+ if(showRoute&&!dirty)routes()
+ if(ghost&&D.image)add('image',{x:0,y:0,width:W,height:H,href:D.image,opacity:+$('amount').value/100,'pointer-events':'none'})
+ if(selected>=0){
+   const p=current.features[selected]
+   if(!isPoint(p)&&p.type!=='entrance'){
+      const edge=add('g',{'data-i':selected,'aria-hidden':true})
+      const ends=[0,2].map(n=>[p.line[n]*W/1000,p.line[n+1]*H/1000])
+      if(!isBox(p))line(ends[0],ends[1],rust,2,{'stroke-dasharray':'5 4'},edge)
+      ends.forEach(([cx,cy],k)=>add('circle',{cx,cy,r:9,fill:'white',stroke:rust,'stroke-width':3,'data-end':k*2},edge))
+   }
+ }
+ $('mix').hidden=!ghost||!D.image
+ const half=W/2, y=H+22
+ line([half-scale/2,y],[half+scale/2,y],ink,2)
+ for(let i of [-1,0,1])line([half+i*scale/2,y-4],[half+i*scale/2,y+4],ink,1.5)
+ label(half+scale/2+24,y,'1 m',ink,{class:'tiny'})
+ $('walk').disabled=dirty||!D.routes.length
+ $('walk').setAttribute('aria-pressed',!!showRoute&&!dirty)
+ $('ghost').hidden=!D.image
+ $('ghost').textContent=ghost?'Hide sketch':'Show sketch'
+ $('ghost').setAttribute('aria-pressed',ghost)
+ $('length').textContent=overflow?'Shorten '+overflow.label+' before saving.':dirty?'Rehearse the saved layout to recalculate the route.':'Grid spacing 0.5 m'
+}
+function routes(){
+ const stops=[], layer=add('g',{'pointer-events':'none'})
+ D.routes.forEach(r=>{
+   const pts=r.path.map(pos).map(([x,y])=>[Math.max(6,Math.min(W-6,x)),Math.max(6,Math.min(H-6,y))])
+   const out=r.op==='exit'
+   if(pts.length>1&&(out||r.op==='enter')){
+     const entry=out?pts.at(-1):pts[0], next=out?pts.at(-2):pts[1]
+     const shift=Math.abs(entry[0]-next[0])>Math.abs(entry[1]-next[1])?1:0
+     entry[shift]+=out?9:-9
+   }
+   const d='M'+pts.map(a=>a.join(' ')).join(' L')
+   path(d,'#fffefa',9,{},layer)
+   path(d,rust,3.5,{'stroke-dasharray':out?'8 7':'none'},layer)
+   let a=pts.at(-2),b=pts.at(-1)
+   let cx=a[0]*.50+b[0]*.50,cy=a[1]*.50+b[1]*.50
+   if(Math.hypot(a[0]-b[0],a[1]-b[1])>45)
+      path('M-7 -6 L3 0 L-7 6',rust,3.5,{transform:'translate('+cx+' '+cy+') rotate('+Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI+')'},layer)
+   if(!out)stops.push(b)
+ })
+ stops.forEach(([cx,cy],i)=>{
+   add('circle',{cx,cy,r:16,fill:rust,stroke:'white','stroke-width':3},layer)
+   label(cx,cy+1,String(i+1),'white',{class:'route'},layer)
+ })
+}
+function controls(){
+ const p=current.features[selected]
+ if(!p)return
+ const l=p.line,box=isBox(p),point=isPoint(p),door=p.type==='entrance'
+ const w=Math.abs(l[2]-l[0])*current.width_m/1000,d=Math.abs(l[3]-l[1])*current.width_m/current.aspect/1000
+ $('label').value=p.label;$('side').value=p.side;$('type').value=p.type
+ $('spin').value=Math.round(angle(l))
+ $('spinField').hidden=point||box||door
+ $('spanField').hidden=point||door
+ $('depthField').hidden=!box
+ $('heightField').hidden=!['display','island'].includes(p.type)
+ $('height').value=p.height_m??(box?1.15:2.11)
+ $('span').value=(box?w:Math.hypot(w,d)).toFixed(2)
+ $('depth').value=d.toFixed(2)
+ $('remove').disabled=current.features.length===1
+}
+function pick(i){
+ selected=i;$('fields').hidden=i<0
+ $('tip').textContent=i<0?'Select a feature to resize it or move it with the arrow keys. Save the layout to use it with your script.':''
+ controls();draw()
+}
+function point(e){let p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return [p.x/W*1000,p.y/H*1000]}
+svg.onpointerdown=e=>{
+ if(drag)return
+ const g=e.target.closest('[data-i]')
+ if(!g)return pick(-1)
+ const i=+g.dataset.i, end=e.target.dataset.end
+ pick(i);svg.setPointerCapture(e.pointerId)
+ drag={at:point(e),line:current.features[i].line,end:end==null?null:+end,moved:false}
+}
+svg.onpointermove=e=>{
+ if(!drag)return
+ const xy=point(e),p=current.features[selected]
+ let next
+ if(drag.end!==null){
+  next=drag.line.slice()
+  xy.forEach((v,k)=>next[drag.end+k]=clamp(Math.round(v),0,1000))
+ }else{
+  const del=xy.map((v,k)=>clamp(Math.round(v-drag.at[k]),-Math.min(drag.line[k],drag.line[k+2]),1000-Math.max(drag.line[k],drag.line[k+2])))
+  next=drag.line.map((v,i)=>v+del[i%2])
+ }
+ if(next.every((v,i)=>v===p.line[i]))return
+ if(!drag.moved){remember();drag.moved=true}
+ p.line=next
+ dirty=true;draw();controls()
+}
+svg.onlostpointercapture=svg.onpointerup=svg.onpointercancel=()=>drag=null
+svg.onkeydown=e=>{
+ const i=e.target.dataset.i
+ if(i==null)return
+ const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]
+ if(d){
+   const p=current.features[+i]
+   const next=p.line.map((v,n)=>v+d[n%2]*(e.shiftKey?10:2))
+   if(next.every(v=>v>=0&&v<=1000)){remember();p.line=next;dirty=true}
+ }else if(!['Enter',' '].includes(e.key))return
+ e.preventDefault()
+ pick(+i)
+ if(d)svg.querySelector('[data-i="'+i+'"]').focus()
+ else $('label').focus()
+}
+for(let k of ['entrance','display','island','counter','seat','mark','sign','wall','window'])$('type').add(new Option(k,k))
+for(let k of ['up','right','down','left'])$('side').add(new Option(k,k))
+function segment(cx,cy,dx,dy){
+ const a=Math.abs(dx),b=Math.abs(dy)
+ cx=clamp(cx,a,W-a);cy=clamp(cy,b,H-b)
+ return [-1,1].flatMap(k=>[Math.round((cx+k*dx)*1000/W),Math.round((cy+k*dy)*1000/H)])
+}
+for(let k of ['label','type','side'])$(k).onchange=()=>{
+ let p=current.features[selected],v=$(k).value.trim()||p[k]
+ if(v===p[k]){controls();return}
+ remember()
+ if(k==='type'){
+   const c=center(p.line), next={type:v}
+   if(isPoint(next))p.line=segment(...c,0,0)
+   else if(isBox(next))p.line=segment(...c,.55*scale,.35*scale)
+   else if(isPoint(p)||isBox(p))p.line=segment(...c,.65*scale,0)
+   delete p.height_m
+ }
+ p[k]=v
+ if(k!=='label')dirty=true
+ pick(selected)
+}
+for(let k of ['spin','span','depth','height'])$(k).onchange=()=>{
+ const p=current.features[selected],c=center(p.line)
+ if(!$(k).value||!$(k).validity.valid){
+    controls();$('tip').textContent='Check the measurement and try again.';return
+ }
+ if(k==='height'){
+   remember();p.height_m=+$('height').value
+ }else{
+   const a=k==='spin'?+$('spin').value*Math.PI/180:angle(p.line)*Math.PI/180
+   const half=+$('span').value*scale/2
+   const [dx,dy]=isBox(p)?[half,+$('depth').value*scale/2]:[half*Math.cos(a),half*Math.sin(a)]
+   if(Math.abs(dx)*2>W+.01||Math.abs(dy)*2>H+.01){
+      controls();$('tip').textContent='The chosen shape is larger than the room.';return
+   }
+   remember();p.line=segment(...c,dx,dy)
+ }
+ dirty=true;pick(selected)
+}
+$('metres').onchange=()=>{
+ const n=+$('metres').value
+ if(!Number.isFinite(n)||Math.min(n,n/current.aspect)<2.7||Math.max(n,n/current.aspect)>35){
+   $('metres').value=current.width_m
+   $('tip').textContent='Keep the room width and depth between 2.7 and 35 metres.';return
+ }
+ if(n===current.width_m)return
+ remember();current.width_m=n;dirty=true;pick(selected)
+}
+$('add').onclick=()=>{
+ if(current.features.length>=48)return
+ remember()
+ current.features.push({type:'display',label:'New shelf',side:'down',line:segment(W/2,H/2,.6*scale,0)})
+ dirty=true;pick(current.features.length-1);$('label').select()
+}
+$('remove').onclick=()=>{
+ if(selected<0||current.features.length<=1)return
+ remember();current.features.splice(selected,1);dirty=true;pick(-1);$('undo').focus()
+}
+$('undo').onclick=()=>{
+ const before=steps.pop()
+ if(!before)return
+ current=before.plan;dirty=before.dirty;pick(before.selected)
+}
+$('ghost').onclick=()=>{ghost=!ghost;draw()}
+$('amount').oninput=draw
+$('walk').onclick=()=>{showRoute=!showRoute;draw()}
+$('reset').onclick=()=>{remember();current=structuredClone(D.layout);dirty=false;pick(-1)}
+$('done').onclick=()=>pick(-1)
+function download(blob,name){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+$('save').onclick=()=>download(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}),'store.layout.json')
+$('layer').onclick=async()=>{
+ const [w,h]=D.pixels||[1800,Math.round(1800/current.aspect)]
+ const canvas=document.createElement('canvas')
+ canvas.width=w;canvas.height=h
+ const selectedBefore=selected
+ selected=-1;draw()
+ const vector=svg.cloneNode(true)
+ selected=selectedBefore;draw()
+ vector.setAttribute('viewBox',[0,0,W,H].join(' '))
+ vector.setAttribute('width',w);vector.setAttribute('height',h)
+ vector.querySelectorAll('image,defs,:scope > rect').forEach(n=>n.remove())
+ const fixtures=vector.querySelector('#fixtures')
+ fixtures.setAttribute('opacity','.84')
+ fixtures.querySelectorAll('rect.surface').forEach(el=>el.setAttribute('fill-opacity','.58'))
+ current.features.forEach((p,i)=>{
+   if(p.type==='entrance'){
+     const t=fixtures.querySelector('[data-i="'+i+'"] text')
+     t?.setAttribute('x','-50')
+     t?.setAttribute('y','21')
+   }else if(p.type==='sign'){
+     const g=fixtures.querySelector('[data-i="'+i+'"]')
+     const [x,y]=center(p.line)
+     g?.setAttribute('transform','translate('+Math.min(W-22,Math.max(22,x))+' '+Math.min(H-22,Math.max(22,y))+')')
+   }
+ })
+ add('style',{},vector,'text{font:600 15px "Segoe UI",sans-serif}.route{font-weight:800;fill:white}')
+ const src=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(vector)],{type:'image/svg+xml'}))
+ try{
+   const picture=new Image()
+   picture.src=src;await picture.decode()
+   canvas.getContext('2d').drawImage(picture,0,0,w,h)
+   canvas.toBlob(blob=>{if(blob)download(blob,'takefive-overlay.png')},'image/png')
+ }catch(e){$('tip').textContent='Overlay export failed. Open this plan in a current browser and try again.'}
+ finally{URL.revokeObjectURL(src)}
+}
+$('subject').textContent=Array.from(new Set(D.routes.map(row=>row.actor))).join(' / ')||'Route'
+draw()
+</script>
+</html>

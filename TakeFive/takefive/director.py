@@ -1,4 +1,6 @@
-"""Turn a story into cast, locations, and a shot list with the bundled CPU language model."""
+"""Turn a story into cast, locations, and a shot list with a local language model."""
+from contextlib import contextmanager
+from contextvars import ContextVar
 import json
 import os
 from pathlib import Path
@@ -9,6 +11,24 @@ from itertools import combinations
 from .script import ROOT, binary, digest, dump, file_stamp
 from .production import staging
 from .screenplay import PROP_ID, prop_ids
+
+
+LAYERS = ContextVar("takefive_gpu_layers",default=0)
+
+
+@contextmanager
+def acceleration(layers):
+    if not 0<=layers<=999:
+        raise ValueError("Choose 0 to 999 layers for the local planner")
+    token = LAYERS.set(layers)
+    try:
+        yield
+    finally:
+        LAYERS.reset(token)
+
+
+def local_model():
+    return Path(os.environ.get("TAKEFIVE_MODEL", ROOT/"runtime"/"planner.gguf"))
 
 
 def record(**fields):
@@ -55,10 +75,13 @@ def clean(value):
     return " ".join(value.split()).strip()
 
 
-def ask(system, user, schema, seed, directory, tokens, check):
-    model = Path(os.environ.get("TAKEFIVE_MODEL", ROOT/"runtime"/"planner.gguf"))
+def ask(system, user, schema, seed, directory, tokens, check, *, attempts=3):
+    model = local_model()
     exe = binary("llama-completion")
-    key = digest("director-v1",system,user,schema,seed,file_stamp(model),file_stamp(exe))
+    layers = LAYERS.get()
+    stop_thinking = "qwen3" in model.name.casefold()
+    config = [layers,stop_thinking] if layers or stop_thinking else []
+    key = digest("director-v1",system,user,schema,seed,file_stamp(model),file_stamp(exe),*config)
     directory.mkdir(parents=True,exist_ok=True)
     target = directory/(key+".json")
     if target.exists():
@@ -68,10 +91,12 @@ def ask(system, user, schema, seed, directory, tokens, check):
     message = user
     with staging(directory) as scratch:
         dump(scratch/"schema.json",schema)
-        for attempt in range(3):
+        for attempt in range(attempts):
             prompt = f"<|im_start|>system\n{system}<|im_end|>\n<|im_start|>user\n{message}<|im_end|>\n<|im_start|>assistant\n"
+            if stop_thinking:
+                prompt += "<think>\n\n</think>\n\n"
             (scratch/"prompt.txt").write_text(prompt,encoding="utf-8")
-            result = subprocess.run([exe,"-m",str(model),"-ngl","0","-t","6","-c","8192","-n",str(tokens),
+            result = subprocess.run([exe,"-m",str(model),"-ngl",str(layers),"-t","6","-c","8192","-n",str(tokens),
                                      "--temp","0","--seed",str(seed),"-no-cnv","--no-display-prompt","--no-warmup",
                                      "-jf",str(scratch/"schema.json"),"-f",str(scratch/"prompt.txt")],
                                     capture_output=True,timeout=900)
@@ -82,8 +107,9 @@ def ask(system, user, schema, seed, directory, tokens, check):
                 answer,_ = json.JSONDecoder().raw_decode(raw[raw.index("{"):])
                 check(answer)
             except (ValueError,KeyError,TypeError) as error:
-                if attempt == 2:
-                    raise ValueError(f"Local director could not compile the story after three attempts: {error}") from error
+                if attempt + 1 == attempts:
+                    count = "three" if attempts == 3 else str(attempts)
+                    raise ValueError(f"Local director could not compile the story after {count} attempts: {error}") from error
                 print(f"Local director retry {attempt+2}: {error}",flush=True)
                 message = f"{user}\n\nCorrect this issue in the previous draft: {error}. Return a complete new JSON object."
                 continue
@@ -131,10 +157,15 @@ def delivery_modes(context):
 
 
 def camera_choices(context):
-    cues = re.findall(r"\b(close[- ]?up|medium(?: tracking)? shot|wide(?: tracking)? shot|insert shot)\b",context.lower())
+    # "An insert of the key" specifies a cut. "Insert the key" is an action.
+    cues = re.findall(r"\b(close[- ]?up|medium(?: tracking)? shot|wide(?: tracking)? shot|"
+                      r"insert shot|insert(?=\s+(?:of|shows?|on)\b|[:,])|"
+                      r"(?:an|the|a tight|a detail|an overhead) insert)\b",context.lower())
     if not cues:
         return ["wide","medium","close","insert"]
     name = cues[-1]
+    if "insert" in name:
+        return ["insert"]
     return ["close" if name.startswith("close") else name.split()[0]]
 
 
@@ -219,11 +250,12 @@ def reverse_views(plan, seed, cache, *, use_planner):
                 continue
             first = roles[base][0]
             outside = re.search(r"\b(street|exterior|outdoor|garden|beach|park|forest|field|road)\b",place,re.I)
-            angle = ("From the other side of the path, the near landscape in soft focus." if outside else
-                     "Eye-level close view of the opposite wall, practical lighting and architectural details in soft focus.")
+            camera = "Oblique view from one side, camera tilted slightly down with a level horizon. "
+            angle = camera+("From across the path, the near landscape in soft focus." if outside else
+                            "Close view of the opposite wall, practical lighting and architectural details in soft focus.")
             if use_planner and not outside:
-                instruction = ("You are a production designer for a TV drama. Design a close, eye-level reverse angle "
-                               "for a conversation in this location. The camera points directly at the wall BEHIND "
+                instruction = ("You are a production designer for a TV drama. Design a close reverse angle "
+                               f"for a conversation in this location. {camera}Show the wall BEHIND "
                                "the second actor. For wall give a specific wall material and color. For landmark "
                                "invent one practical fixture, decoration or piece of furniture on that wall that "
                                "fits this actor's work or the setting. It must be absent from the first view. "
@@ -237,7 +269,7 @@ def reverse_views(plan, seed, cache, *, use_planner):
                     if not all(clean(answer[k]) for k in ("wall","landmark","lighting")):
                         raise ValueError("Give the reverse angle a wall, landmark and light.")
                 details = ask(instruction,brief,record(wall=TEXT,landmark=TEXT,lighting=TEXT),seed,cache,190,check)
-                angle = (f"Eye-level close view of the opposite wall. {details['wall'].rstrip('.')}. "
+                angle = (f"{camera}Close view of the opposite wall. {details['wall'].rstrip('.')}. "
                          f"{details['landmark'].rstrip('.')}. {details['lighting'].rstrip('.')}.")
             view = "Reverse angle. "+angle
             designed = use_planner and not outside
@@ -311,7 +343,7 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
              else dialogue_slots(story,matches,count))
     fixed_lines = bool(matches or marked)
     keys = [f"shot{i:02}" for i in range(1,count+1)]
-    fields, assigned = {}, {}
+    fields, assigned, written = {}, {}, {}
     quote_context = {m.start():story[matches[j-1].end() if j else 0:m.start()] for j,m in enumerate(matches)}
     for i,key in enumerate(keys):
         if fixed_lines:
@@ -328,8 +360,14 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
             named = [who for who in names if re.search(r"\b"+re.escape(who)+r"\s+(?:says|asks|whispers|replies|answers)\b",context,re.I)]
             if len(named)==1 and i in slots:
                 speakers = named
-        fields[key] = record(place=choice(places),visible=items(choice(names),maximum=len(names)) if names else
-                             {"type":"array","items":TEXT,"maxItems":0},camera=choice(camera_choices(context)),
+        cameras = camera_choices(context)
+        if continuity is not None and len(cameras)==1:
+            written[key] = cameras[0]
+        insert = written.get(key)=="insert"
+        if insert and i in slots:
+            modes = ["radio"] if modes==["radio"] else ["offscreen"]
+        fields[key] = record(place=choice(places),visible=items(choice(names),maximum=len(names)) if names and not insert else
+                             {"type":"array","items":TEXT,"maxItems":0},camera=choice(cameras),
                              opening=TEXT,action=TEXT,speaker=choice(speakers),mode=choice(modes),
                              **({} if fixed_lines else {"line":TEXT}),
                              delivery=choice(["early","after_beat","across_cut"]),
@@ -385,6 +423,12 @@ def draft(story, count, seed, cache, *, continuity=None, performers=None):
     for index,key in enumerate(keys):
         s=dict(shots[key])
         s["line"]=assigned[key] if fixed_lines else clean(s["line"])
+        if key in written:
+            s.update(camera=written[key],camera_lock=True)
+            if written[key]=="insert":
+                s["visible"]=[]
+                if s["line"] and s["mode"]!="radio":
+                    s["mode"]="offscreen"
         if not s["line"]:
             s.update(mode="silent",speaker="none")
         else:

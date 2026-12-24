@@ -12,30 +12,40 @@ from steering import episode as blocking
 from render_cost import measure
 from takefive import reuse
 from story_pictures import episode_recipes, match_blocking, SERIAL_STYLE, STYLE
-from takefive.casting import cast, freeze, load_actor, materialize, read_json, save_actor
+from takefive.casting import assign_views, cast, freeze, load_actor, materialize, read_json, save_actor
 from takefive.director import draft, reverse_views
 from takefive.extension import prefix, prepend
 from takefive.finishing import checksum, finish, sample, write_shot_list
 from takefive.production import staging, verify_film
-from takefive.screenplay import from_draft, prose_input, screenplay, tag
+from takefive.screenplay import casting_notes, from_draft, prose_input, screenplay, tag
 from takefive.script import ROOT, WORK, digest, dump
 from takefive.story_audio import write_performances
 
 
 def options(cli):
     group = cli.add_argument_group("Vertical episodes")
+    cli.set_defaults(studio=False, scene_director=False, director_model=None)
+    group.add_argument("--align-words",action="store_true",help="Time word cuts and caption phrases with local Whisper")
+    group.add_argument("--engine",choices=["safe","batch"],help="Group H3 jobs with batch (preview default), or release between shots with safe")
+    group.add_argument("--guided-quality",choices=["standard","detail"],default="standard",help="Six-step guided dialogue experiment")
+    group.add_argument("--classic-timing",action="store_true",help="Replay original Piper pacing and ordinal seeds")
+    group.add_argument("--quiet-guide",action="store_true",help="Keep proxy lips at rest in Blender steering")
     group.add_argument("--bookends",action="store_true",
                        help="Use both Blender camera endpoints for each shot, including local-only runs")
-    group.add_argument("--director-model",choices=["deepseek/deepseek-v4-flash-0731","qwen/qwen3.8-flash"],
-                       help="Send screenplay text only to OpenRouter for camera and end pose direction")
-    group.add_argument("--scene-director",action="store_true",help="Plan acting, coverage and pacing from screenplay beats")
-    group.add_argument("--director-budget",type=float,default=0.,help="Cumulative USD limit for scene direction including prior camera receipts")
+
+    group.add_argument("--follow-blender",action="store_true",
+                       help="Use Blender cameras, projected eyelines and motion guides for all new shots")
+
     group.add_argument("--sample-lora",type=Path,help="Compare one local H3 .safetensors adapter on --sample only")
+    group.add_argument("--keep",action="append",default=[],metavar="BEAT[@REVISION]",
+                       help="Keep a verified performance from this episode, defaulting to its current revision")
+    group.add_argument("--refmod",action="append",default=[],metavar="BEAT",
+                       help="Experiment with a compressed portrait on a single-actor REF2VA shot")
     group.add_argument("--speech-handles",action="append",default=[],metavar="SHOT",
-                       help="Render extra head and tail around native dialogue and trim to the edit")
+                       help="Render extra animation around native dialogue and trim to the edit. Use a shot, beat or all.")
     group.add_argument("--reuse-unchanged",action="store_true",help="Keep matching saved decisions and replan affected beats locally")
     group.add_argument("--reuse-direction",type=Path,help="Keep lenses and pose notes from a previous director.json with matching cuts")
-    group.add_argument("--director-key-file",type=Path,help="OpenRouter key or env file")
+
     group.add_argument("--vertical", action="store_true",help="Direct a paragraph as a portrait episode")
     group.add_argument("--series",help="Series name. Reuse the preceding episode's cast and sets.")
     group.add_argument("--episode",type=int,default=1,help="Episode number, starting at 1")
@@ -48,13 +58,17 @@ def options(cli):
     group.add_argument("--through",choices=["plan","guides","frames","film"],default="film",
                        help="Stop after planning, the voiced Blender cut, stills or final export")
     group.add_argument("--blocking",type=Path,help="Use an edited blocking.json for shot lengths, actor marks and poses")
+    group.add_argument("--framing",type=Path,help="Apply take-specific crop, moving_region or reaction_lead edits")
     group.add_argument("--blend",type=Path,help="Use an edited stage.blend with matching camera cuts")
     group.add_argument("--sample",metavar="shot001",
                        help="Render one shot with the production sound. Do not publish a new episode.")
     group.add_argument("--library",type=Path,default=ROOT/"output"/"actors")
     group.add_argument("--list-actors",action="store_true")
+    group.add_argument("--turnaround",action="append",metavar="ROLE",default=[],
+                       help="Generate missing three-quarter portraits for one role or all")
     for flag,example in [("cast","Role=performer[@version]"),("save-actor","Role=performer"),
-                         ("guide","shot001=steering.mp4"),
+                         ("actor-view","Role.left=portrait.png"),
+                         ("guide","BEAT=blender|off|steering.mp4"),
                          ("voice","Role=voice"),("recording","shot001-l1=audio.wav"),
                          ("retake","shot001=seed"),("restage","shot001=seed")]:
         group.add_argument("--"+flag,action="append",default=[],metavar=example)
@@ -98,7 +112,19 @@ def deliver(project, args):
         if args.social or args.score:
             from takefive.social import export
             path = export(project,args.episode,overlay=args.social)
-        publish(project)
+        if (project/"scene.json").exists():
+            from takefive.review import review
+            from takefive.dailies import write
+            print("Checking picture, voices and timing.",flush=True)
+            report = review(path)
+            if report["picture_warnings"]:
+                raise ValueError(f"Check these frames before sharing the film: {report['picture_warnings']}")
+            # The episode launcher adds verified cast selectors to the review
+            # after it saves the actors, before it publishes the Watch link.
+            if not getattr(args,"defer_publication",False):
+                print("Review",write(project,path),flush=True)
+        if not getattr(args,"defer_publication",False):
+            publish(project)
     return path
 
 
@@ -110,31 +136,102 @@ def library_action(args, project=None):
         print("Saved",save_actor(project or current(episode_root(args)),args.library,role,actor))
 
 
-def compile_script(story, args, previous, offset=0):
+def compile_script(story, args, previous, offset=0, *, authored=False):
     prior = read_json(previous/"continuity.json") if previous else None
-    assigned, voices = pairs(args.cast), pairs(args.voice)
+    story,requested,portraits = casting_notes(story)
+    assigned, voices = {**requested,**pairs(args.cast)}, pairs(args.voice)
     prose = prose_input(story,prior)
+    performers = {}
+    for role in (assigned if prose is not None else requested):
+        try:
+            version,info,_ = load_actor(args.library,assigned[role])
+        except FileNotFoundError as exc:
+            raise ValueError(f"Cannot find the saved actor {assigned[role]} for {role}. Run Make-Film.cmd --list-actors.") from exc
+        assigned[role] = version
+        performers[role] = {k:info[k] for k in ("appearance","voice")}
     if prose is None:
-        plan = screenplay(story,prior,offset=offset)
+        if getattr(args,"floor_plan",None):
+            raise ValueError("Attach a floor plan to a prose script with --editable. A marked screenplay already owns its staging.")
+        plan = screenplay(story,prior,offset=offset,performers=performers)
+        for role in requested:
+            voices.setdefault(role,plan["state"]["people"][role]["voice"])
+        # Old saved direction includes the original ordinal-dependent default lens.
+        saved = read_json(args.reuse_direction).get("scene_direction",{}) if getattr(args,"reuse_direction",None) else {}
+        if not authored and not getattr(args,"classic_timing",False) and (not saved or (saved.get("version",1)>1 and not saved.get("legacy_seeds"))):
+            for shot in plan["shots"]:
+                if not shot.get("camera_lock") and any(l["mode"]=="onscreen" for l in shot["lines"]):
+                    shot["camera"] = "medium" if int(digest(shot["beat_id"])[:4],16)%3==1 else "close"
     else:
-        story,prior = prose
-        context = None if not prior else {k:prior[k] for k in ("people","places","history","props")}
-        if context:
-            context["history"] = context["history"][-2:]
-            # A stored camera plate is not an extra location or a script fact.
-            context["places"] = {k:{"appearance":v["appearance"]} for k,v in context["places"].items()}
-        performers = {}
-        for role,selector in assigned.items():
-            version,info,_ = load_actor(args.library,selector)
-            assigned[role] = version
-            performers[role] = {k:info[k] for k in ("appearance","voice")}
-        for role,voice in voices.items():
-            performers.setdefault(role,{})["voice"] = voice
-        planned = draft(story,args.shots,args.seed,WORK/"story-plans",continuity=context or {},performers=performers)
-        plan = from_draft(planned,prior,offset=offset)
-    reverse_views(plan,args.seed,WORK/"story-plans",use_planner=prose is not None)
+        raise ValueError("Send prose to the Blender guide director. This reader accepts marked scene files.")
+    if not authored and "production" not in plan:
+        reverse_views(plan,args.seed,WORK/"story-plans",use_planner=prose is not None)
     sources = cast(plan,args.library,assigned,voices,previous)
+    assign_views(plan,sources,getattr(args,"turnaround",[]) or portraits,pairs(getattr(args,"actor_view",[])))
+    if previous:
+        # A selective retake can change the preceding edit while leaving its
+        # continuity state identical. Keep the lineage in the episode key,
+        # outside the individual picture, motion and voice cache keys.
+        plan["continued_from"] = previous.name
     return plan,sources
+
+
+def bind_shots(plan,args):
+    """Translate beat names once. Keep numeric names for existing files and editors."""
+    aliases = {s["beat_id"]:s["id"] for s in plan["shots"]}
+    def resolve(label):
+        return aliases.get(label.removeprefix("beat:"),label)
+    for field in ("retake","restage","guide","recording"):
+        resolved = []
+        for key,value in pairs(getattr(args,field,[])).items():
+            if field=="recording" and (m:=re.fullmatch(r"(.+)(-l\d+)",key)):
+                key = resolve(m[1])+m[2]
+            else:
+                key = resolve(key)
+            resolved.append(key+"="+value)
+        setattr(args,field,resolved)
+    if args.sample:
+        args.sample = resolve(args.sample)
+    args.speech_handles = [resolve(k) for k in getattr(args,"speech_handles",[])]
+    args.keep_sources = {}
+    for item in getattr(args,"keep",[]):
+        token,sep,version = item.partition("@")
+        name = resolve(token)
+        if name in args.keep_sources or sep and not re.fullmatch("[0-9a-f]{16}",version):
+            raise ValueError("Use one --keep BEAT or --keep BEAT@REVISION per shot")
+        args.keep_sources[name] = version
+    args.keep = list(args.keep_sources)
+    # The same shot controls work on an Explorer drop. Explicit CLI trials
+    # take precedence and kept takes retain their own original inputs.
+    supplied = {k:pairs(getattr(args,k)) for k in ("guide","restage","retake")}
+    if plan.get("follow_blender") or getattr(args,"follow_blender",False):
+        if any(v!="blender" for v in supplied["guide"].values()):
+            raise ValueError("--follow-blender conflicts with an external or disabled --guide")
+        plan["follow_blender"] = True
+        for shot in plan["shots"]:
+            name = shot["id"]
+            if name not in args.keep_sources and name not in supplied["guide"]:
+                args.guide.append(name+"=blender")
+                supplied["guide"][name] = "blender"
+    for shot in plan["shots"]:
+        name = shot["id"]
+        for option,value in shot.pop("production",{}).items():
+            if name not in args.keep_sources and name not in supplied[option]:
+                getattr(args,option).append(name+"="+value)
+    args.refmod = [resolve(k) for k in getattr(args,"refmod",[])]
+    framing = {}
+    if getattr(args,"framing",None):
+        import json
+        raw = json.loads(args.framing.read_text(encoding="utf-8-sig"))
+        if not isinstance(raw,dict):
+            raise ValueError("Framing needs an object keyed by shot or beat")
+        for key,row in raw.items():
+            shot = resolve(key)
+            if (shot not in aliases.values() or shot in framing or not isinstance(row,dict)
+                    or not re.fullmatch("[0-9a-f]{64}",str(row.get("for_take","")))
+                    or not set(row)<={"for_take","crop","moving_region","reaction_lead"}):
+                raise ValueError(f"Check framing and for_take SHA-256 for {key}")
+            framing[shot] = row
+    return framing
 
 
 def seeds(values, names):
@@ -145,28 +242,7 @@ def seeds(values, names):
     return result
 
 
-def camera_notes(plan,args):
-    from steering.openrouter_client import OpenRouter, CloudPlanner
-    from takefive.director import record,choice,TEXT
-    import json
-    director = CloudPlanner(OpenRouter(args.director_key_file),args.director_model)
-    fields,beats = {},[]
-    for shot in plan["shots"]:
-        lenses = {"wide":["31","32","35"],"medium":["40","44","48"],
-                  "close":["52","56","58"],"insert":["39","41","43"]}
-        fields[shot["id"]] = record(lens=choice(lenses[shot["camera"]]),ending=TEXT)
-        beats.append({k:shot.get(k) for k in ("id","place","visible","camera","view","lens","action")})
-    def check(data):
-        if any(not 3<=len(row["ending"])<=420 for row in data.values()):
-            raise ValueError("Expected a concise physical end pose for each cut")
-    prompt = ("Direct this vertical drama for Blender. Return a focal length in mm and one short visual sentence "
-              "describing the final pose for each cut. Keep lenses constant on returning angles. Preserve positions, "
-              "background landmarks, clothing, skin tones and eyelines, only the camera changes sides. "
-              "Use only visible people. Inserts show hands and object only. No dialogue or camera instructions in ending.")
-    text = json.dumps({"shots":beats,"locations":{k:v["appearance"] for k,v in plan["state"]["places"].items()}})
-    result = director.ask(prompt,text,record(**fields),args.seed,WORK/"camera-notes",2048,check)
-    print("Camera plan usage",director.receipts[-1]["usage"].get("cost"),flush=True)
-    return result
+
 
 
 def saved_direction(plan, path):
@@ -178,9 +254,38 @@ def saved_direction(plan, path):
     return {s["id"]:{k:s["direction"][k] for k in ("ending","lens")} for s in previous}
 
 
-def run(story, args):
-    from directed_video import episode_guides
+
+
+
+def run(story,args):
+    from takefive import allowance
+    with allowance.enable(args,story):
+        try:
+            return produce(story,args)
+        finally:
+            project=getattr(args,"render_folder",None)
+            if project and not (project/"run.json").is_file():
+                allowance.snapshot(project)
+
+
+
+
+
+def same_anchored_guide(previous,take):
+    """A manual Blender edit owns the pose unless this exact clip already used anchors."""
+    source=take.get("guide",{}).get("source")
+    return bool(source and source==previous.get("guide",{}).get("source") and
+                len(previous.get("photo_frames",()))>1)
+
+
+def produce(story, args):
+
+    from episode_guides import episode_guides
     from make_film import choose_takes, exclusive, inputs_signature
+    # Direction and rehearsal can take a long time. Load the cooperating
+    # photo modules together, before a change on disk can split their versions.
+    from takefive import prop_photos
+    from physical_photos import dress
     started = time.monotonic()
     runtime = ROOT/"runtime"
     folder = episode_root(args)
@@ -188,23 +293,56 @@ def run(story, args):
     if args.extend:
         previous = args.extend.resolve()
         base = prefix(previous,width,height)
+    elif hasattr(args,"previous_revision"):
+        previous,base = args.previous_revision,None
     else:
         previous = current(folder.parent/f"e{args.episode-1:02}") if args.episode>1 else None
         base = None
-    plan, sources = compile_script(story,args,previous,len(base[2]["shots"]) if base else 0)
+    saved = getattr(args,"saved_project",None)
+    if not saved:
+        raise ValueError("Use the Blender guide director for a new screenplay. Rendering here requires a saved project.")
+    import project_edits
+    plan,sources = project_edits.plan_for(args)
+    args.align_words = plan.get("align_words",False)
+    args.guided_quality = plan.get("guided_quality","standard")
+    args.engine = args.engine or plan.get("engine")
+    framing = bind_shots(plan,args)
+    if saved:
+        framing.update(args.project_edits.get("crop",{}))
+    if plan.get("follow_blender"):
+        args.scene_director = True
+    written_ends = {s["id"] for s in plan["shots"] if "end_frame_note" in s}
+    plan["engine"] = getattr(args,"engine",None) or ("batch" if args.preview and not getattr(args,"classic_timing",False) else "safe")
+    plan["align_words"] = getattr(args,"align_words",False)
+    plan["guided_quality"] = getattr(args,"guided_quality","standard")
     if getattr(args,"reuse_unchanged",False) and not args.scene_director:
         raise ValueError("--reuse-unchanged requires --scene-director and --reuse-direction")
-    if getattr(args,"scene_director",False):
-        from takefive.scene_director import direct
-        if args.reuse_direction and args.director_model:
-            raise ValueError("Choose saved direction or a model")
-        notes = direct(plan,args)
-    elif getattr(args,"reuse_direction",None):
-        if getattr(args,"director_model",None):
-            raise ValueError("Choose either --reuse-direction or --director-model")
-        notes = saved_direction(plan,args.reuse_direction)
-    else:
-        notes = camera_notes(plan,args) if getattr(args,"director_model",None) else {}
+    if saved:
+        notes = {s["id"]:s.get("direction",dict(ending=s["action"],override="free"))
+                 for s in plan["shots"]} if any(s.get("direction") for s in plan["shots"]) else {}
+        original = read_json(saved/"motion.json")["shots"]
+        written_ends = {s for s in written_ends if len(original[s]["photo_frames"])<2}
+        for shot in plan["shots"]:
+            name = shot["id"]
+            if name in args.project_edits.get("ending",{}) or name in args.project_edits.get("ending_prompt",{}):
+                if not notes:
+                    notes = {q["id"]:dict(ending=q["action"],override="free") for q in plan["shots"]}
+                notes[name].pop("override",None)
+                notes[name].setdefault("ending",shot["action"])
+                shot.pop("end_frame_note",None)
+                written_ends.add(name)
+
+    if getattr(args,"classic_timing",False):
+        plan["legacy_seeds"] = True
+    if getattr(args,"quiet_guide",False):
+        plan["quiet_guide"] = True
+    from takefive import voices
+    if any(l["voice"] in voices.ENGLISH and l["id"] not in pairs(args.recording) for s in plan["shots"] for l in s["lines"]):
+        plan["voice_runtime"] = voices.signature()
+    for shot in plan["shots"]:
+        shot["seed_id"] = shot["id"] if plan.get("legacy_seeds") else shot["beat_id"]
+        if plan.get("legacy_seeds"):
+            shot["classic"] = True
     if notes:
         for shot in plan["shots"]:
             shot["direction"] = notes[shot["id"]]
@@ -217,6 +355,8 @@ def run(story, args):
     edited = read_json(args.blocking) if args.blocking else None
     if edited is not None:
         blocking.apply_cuts(plan,edited)
+    # Resolve physical state before validating reuse or starting audio and Blender.
+
     names = [s["id"] for s in plan["shots"]]
     if args.sample and args.sample not in names:
         raise ValueError(f"Choose a shot from this script to sample. Received {args.sample}")
@@ -225,30 +365,71 @@ def run(story, args):
             raise ValueError("--sample-lora needs a single --sample shot")
         plan["sample_lora"] = h3.stage_adapter(runtime/"h3-models",args.sample,args.sample_lora)
     for name in getattr(args,"speech_handles",[]):
+        if name=="all":
+            for shot in plan["shots"]:
+                if any(line["mode"]=="onscreen" for line in shot["lines"]):
+                    shot["speech_handles"] = True
+            continue
         if name not in names:
             raise ValueError(f"Unknown speech shot {name}")
         plan["shots"][names.index(name)]["speech_handles"] = True
     retakes, restages = seeds(args.retake,names), seeds(args.restage,names)
     recordings = {k:Path(v).resolve() for k,v in pairs(args.recording).items()}
     requests = pairs(args.guide)
+    if args.refmod:
+        for name in args.refmod:
+            if name not in names or len(plan["shots"][names.index(name)]["visible"])!=1:
+                raise ValueError(f"RefMod needs exactly one visible actor in {name}")
+            if name in args.keep:
+                raise ValueError("Remove --keep when changing RefMod conditioning")
+        h3.check_refmod(runtime/"h3-nodes")
+        plan["refmod"] = dict(shots=sorted(set(args.refmod)),files=h3.REFMOD_FILES)
+    pins = {}
+    kept_voices = {}
+    if args.keep:
+        if set(args.keep) & (set(retakes)|set(restages)|set(requests)) or args.sample in args.keep:
+            raise ValueError("A kept shot cannot also be a retake, restage, guide change or sample")
+        pin_groups = {}
+        for name,version in args.keep_sources.items():
+            source = reuse.selected_revision(folder,version,name,saved) if version else current(folder)
+            pin_groups.setdefault(source,[]).append(name)
+        for source,names_to_keep in pin_groups.items():
+            pins.update(reuse.keep_from(source,plan,names_to_keep))
+        plan["kept"] = {name:pin["row"]["sha256"] for name,pin in pins.items()}
+        kept_voices = {k:path for pin in pins.values() for k,path in pin["voices"].items()}
     forced = {k for k,v in requests.items() if v=="blender"}
+    disabled = {k for k,v in requests.items() if v=="off"}
+    if disabled:
+        raise ValueError("Blender motion guides are required for rendering shots.")
     if set(requests)-set(names):
         raise ValueError("Unknown guide shots: "+", ".join(sorted(set(requests)-set(names))))
-    guides = {k:Path(v).resolve() for k,v in requests.items() if k not in forced}
+    guides = {k:Path(v).resolve() for k,v in requests.items() if k not in forced|disabled}
     guide_hashes = {k:checksum(path) for k,path in guides.items()}
     style = args.style if args.style != STYLE else SERIAL_STYLE
     sync = performance.resolve(runtime,args.lip_sync)
     dialogue_model = None if sync else ("fl2va" if h3.installed_fl2va(runtime/"h3-models") else "ref2va")
     review_faces = bool(sync) or (runtime/"sync"/"python.exe").is_file()
     signature = digest(inputs_signature(runtime),checksum(Path(__file__)),checksum(Path(performance.__file__)),sync,
-                       dialogue_model, checksum(performance.REVIEW) if review_faces else None,
-                       checksum(Path(__file__).with_name("directed_video.py")),
-                       [checksum(ROOT/"takefive"/file) for file in ("screenplay.py","casting.py","extension.py")])
+                       dialogue_model, [checksum(p) for p in (performance.REVIEW,performance.REVIEW.with_name("review_camera.py"))] if review_faces else None,
+                       checksum(Path(__file__).with_name("episode_guides.py")),
+                       [checksum(ROOT/"takefive"/file) for file in ("screenplay.py","casting.py","extension.py","voices.py","alignment.py",
+                            "prop_library.py","placement.py","prop_tracks.py","prop_direction.py","prop_photos.py")])
+    if saved:
+        signature = digest(signature,checksum(Path(project_edits.__file__)),checksum(saved/"director.json"),
+                           checksum(ROOT/"takefive/stage_edits.py"),checksum(ROOT/"takefive/handles.py"))
+    if plan.get("production"):
+        signature = digest(signature,[checksum(ROOT/file) for file in (
+            "takefive/choreography.py","takefive/workshop.py","steering/production_stage.py",
+            "steering/production_blender.py","steering/physical_sets.py","takefive/acting.py","generation/physical_photos.py",
+            "generation/visual_review.py","takefive/floorplan.py","takefive/layout_view.py","takefive/layout.html",
+            "takefive/sightlines.py")])
     key = digest("episode-v1",story,plan,args.seed,style,args.preview,signature,retakes,restages,guide_hashes,
                  blocking.version(),edited,checksum(args.blend) if args.blend else None,sorted(forced),
                  base[0]["sha256"] if base else None,
-                 {k:checksum(path) for k,path in recordings.items()})
+                 {k:checksum(path) for k,path in recordings.items()},
+                 {k:checksum(path) for k,path in kept_voices.items()},framing)
     project = folder/key[:16]
+    args.render_folder = project
     project.mkdir(parents=True,exist_ok=True)
     print("Episode",project,flush=True)
     movie,receipt = project/"film.mp4",project/"run.json"
@@ -271,10 +452,18 @@ def run(story, args):
         (project/"input.txt").write_text(story,encoding="utf-8")
         materialize(project,sources)
         dump(project/"director.json",plan)
+        if "production" in plan:
+            dump(project/"production.json",plan["production"])
+            if plan["production"].get("layout"):
+                dump(project/"layout.json",plan["production"]["layout"])
+                from takefive.layout_view import write as write_layout
+                write_layout(project,plan["production"])
         if "scene_direction" in plan:
             from takefive.scene_director import shot_list
             (project/"direction.md").write_text(shot_list(plan),encoding="utf8")
-        timing,events = write_performances(plan["shots"],project,WORK/"story-voices",args.seed,recordings)
+        timing,events = write_performances(plan["shots"],project,WORK/"story-voices",args.seed,recordings,
+                                           align_words=plan["align_words"],sounds=getattr(args,"sounds",None),
+                                           kept_voices=kept_voices)
         shots = [{**shot,"dialogue":[{"speaker":line["speaker"],"text":line["text"],
                    "source":"on_screen" if line["mode"]=="onscreen" else line["mode"]} for line in shot["lines"]]}
                  for shot in plan["shots"]]
@@ -283,19 +472,30 @@ def run(story, args):
         dump(project/"render.json",{"format":1,"renderer":"TakeFive portrait","width":width,
                                     "height":height,"timing":timing,"shot_keys":{}})
         write_shot_list(project, names, timing["lengths"])
+        if pins:
+            reuse.stage_kept(project,pins,timing,plan)
         stage = blocking.revise(blocking.stage_plan(plan,timing,events),edited)
+        if stage.get("world"):
+            from takefive.acting import check_contacts
+            dump(project/"contacts.json",check_contacts(stage["world"],stage["shots"]))
+        if plan.get("quiet_guide"):
+            stage["clay_mouth_flap"] = False
         for shot in stage["shots"]:
-            if shot["id"] in requests:
-                shot["use_guide"] = shot["id"] in forced
+            shot["use_guide"] = True
         dump(project/"blocking.json",stage)
         guided = {s["id"] for s in stage["shots"] if s["use_guide"]}
         equivalents = {}
         if args.through!="plan":
             print("Building the voiced Blender edit on CPU.",flush=True)
-            generated = blocking.render(project,stage,args.blend)
-            if not args.blend and not edited and (folder/"current.json").exists():
-                equivalents = reuse.stable_guides(current(folder),stage,generated,project)
-                generated.update(equivalents)
+            generated = blocking.render(project,stage,args.blend,
+                                        previous_mix=args.edit_reference/"mix.wav" if saved else None)
+            if saved or (not args.blend and not edited and (folder/"current.json").exists()):
+                manifest = read_json(project/"blocking"/"guides.json")["shots"]
+                pictures = {k:project/"blocking"/v["picture"] for k,v in manifest.items()}
+                compare_to = args.edit_reference if saved else current(folder)
+                if (compare_to/"blocking"/"guides.json").is_file():
+                    equivalents = reuse.stable_guides(compare_to,stage,pictures,project)
+                generated = {k:equivalents.get(k,v) for k,v in generated.items()}
             for source,staged in zip(plan["shots"],stage["shots"],strict=True):
                 if staged["camera"].get("fallback"):
                     source["coverage"] = "angled"
@@ -306,56 +506,136 @@ def run(story, args):
                 if name not in guides:
                     guides[name] = path
                     guide_hashes[name] = checksum(path)
+        timeline = project/"blocking"/"timeline.json"
+        projections = read_json(timeline) if args.through!="plan" and timeline.is_file() else {}
         stills,direction,assets = episode_recipes(plan,timing,events,args.seed,style,args.preview,retakes,
-                                                 dialogue_model=dialogue_model,guided=guided|guides.keys())
+                              dialogue_model=dialogue_model,guided=guided|guides.keys(),projections=projections)
+        direction.update(engine=plan["engine"],guided_quality=plan["guided_quality"])
         if args.through!="plan":
-            match_blocking(project,stage,stills,notes,direction,equivalents)
+            prop_photos.render(project,plan,stage.get("world",{}).get("objects",{}),stills["shots"])
+            match_blocking(project,stage,stills,notes,direction,equivalents,projections)
+            if stage.get("world"):
+                dress(stage,stills,direction,projections)
         episode_guides(project,direction,timing,guides,guide_hashes)
+        if args.through!="plan":
+            missing = set(names) - set(guides) - set(pins)
+            if missing:
+                raise ValueError("Missing Blender motion guides for " + ", ".join(sorted(missing)))
+        if plan.get("follow_blender") and args.through!="plan":
+            from story_pictures import follow_camera
+            for shot in stage["shots"]:
+                name = shot["id"]
+                if name in pins:
+                    continue
+                take = direction["shots"][name]
+                frames = projections.get(name,{}).get("projection",[])
+                if not take.get("guide") or len(frames)!=3 or take.get("model")=="fl2va":
+                    raise ValueError(f"{name} needs its Blender camera and motion guide before rendering")
+                automatic=not args.blend and (saved or not edited)
+                if args.blend and saved:
+                    automatic=same_anchored_guide(original.get(name,{}),take)
+                follow_camera(shot,frames,take,allow_anchor=name not in written_ends and bool(automatic))
+        for name in args.refmod:
+            role = plan["shots"][names.index(name)]["visible"][0]
+            portrait = plan["state"]["people"][role]["portrait"]
+            camera = direction["shots"][name]
+            if camera.get("model")=="fl2va":
+                raise ValueError(f"RefMod needs REF2VA. Use --guide {name}=blender.")
+            direction["cast_crops"][portrait] = [0,0,1,1]
+            camera["refmod"] = portrait
         if "sample_lora" in plan:
             direction["shots"][args.sample]["adapter"] = plan["sample_lora"]
         for name,value in restages.items():
             stills["shots"][name]["seed"] = value
+        if saved and args.through!="plan":
+            project_edits.apply_pictures(project,args,stills,direction)
         dump(project/"opening-frames.json",stills)
         dump(project/"motion.json",direction)
-        baseline = current(folder) if (folder/"current.json").exists() else None
+        baseline = args.edit_reference if saved else current(folder) if (folder/"current.json").exists() else None
         reuse.compare(project,baseline if baseline!=project else None,base)
+        shifts=plan.get("editable_inputs",{}).get("cut_shift",{})
+        if saved:
+            project_edits.forecast(project,baseline)
+            if shifts:
+                from takefive import handles
+                handles.cuts(names,timing,shifts,handles.retained(baseline))
         print(f'{len(names)} shots, {len(events)} lines, {timing["frames"]/24:.2f} seconds',flush=True)
         if args.through=="plan":
             return project/"scene.json"
         if args.through=="guides":
+            from takefive.dailies import write
+            print("Review",write(project),flush=True)
             return project/"blocking"/"preview.mp4"
 
         queue = WORK/"story-gpu"
         queue.mkdir(parents=True,exist_ok=True)
+        from takefive import allowance
+        watch = []
+        editable = bool(getattr(args,"editable",False) or saved)
         with exclusive(queue):
             with measure(project,"stills") as photos:
                 opening_frames.render(project,runtime)
-                review = performance.restage(project,runtime,stills) if review_faces else []
+                if review_faces:
+                    faces = performance.check_openings(project,runtime)
+                    for name,face in faces.items():
+                        if name in names and face.get("warning"):
+                            watch.append(dict(shot=name,issue=face["warning"]))
+                for warning in project_edits.endpoint_warnings(project):
+                    print("Check",warning["shot"],warning["issue"],flush=True)
+                    watch.append(warning)
             freeze(project,plan,assets)
             reuse.check_openings(project,baseline)
             library_action(args,project)
-            if review:
-                print("Check the opening faces for",", ".join(review),flush=True)
-                if args.through=="film" and (not args.sample or args.sample in review):
-                    raise ValueError("Use a closer single or --restage for "+", ".join(review))
             if args.through=="frames":
+                # Surface photo issues while the filmmaker can still change
+                # an endpoint without paying for any motion.
+                starts=dict(zip(names,timing["starts"],strict=True))
+                dump(project/"review-flags.json",[dict(issue,frame=starts[issue["shot"]]) for issue in watch])
                 return project/"looks"
             with measure(project,"motion") as motion:
                 takes = choose_takes(project,runtime,direction,args.seed,only=args.sample)
             flagged = read_json(project/"take-selection.json")["flagged_after_selection"]
             if flagged:
-                raise ValueError("Review the two saved takes and change --retake or --restage for "+", ".join(flagged))
+                from takefive.dailies import write
+                print("Review",write(project),flush=True)
+                watch.extend(dict(shot=n,issue="Check motion and visible speech in the selected take") for n in flagged)
             with measure(project,"speech") as acting:
                 takes = performance.perform(project,takes,runtime,sync)
+            stages = [photos,motion,acting]
+            if plan.get("production"):
+                from visual_review import check_performance
+                with measure(project,"review") as critique:
+                    print("Comparing staged action to retained video locally.",flush=True)
+                    watch.extend(check_performance(project,takes))
+                stages.append(critique)
             reuse.selected(project)
-            costs = [stage["board_wh"] for stage in (photos,motion,acting)]
+            costs = [stage["board_wh"] for stage in stages]
             energy = round(sum(costs),3) if None not in costs else None
-            peak = max((stage["peak_mib"] or 0 for stage in (photos,motion,acting))) or None
+            peak = max((stage["peak_mib"] or 0 for stage in stages)) or None
         if args.sample:
             return sample(project,args.sample,takes[args.sample])
+        if watch:
+            for issue in watch:
+                issue["frame"]=timing["starts"][names.index(issue["shot"])]
+            dump(project/"review-flags.json",watch)
+            print("Draft for review. Check",", ".join(dict.fromkeys(i["shot"] for i in watch)),flush=True)
+        allowance.snapshot(project)
         if base:
             timing = prepend(base,project,previous)
-        cut = finish(project,project/"edits",takes,"TakeFive portrait episode / local H3")
+        for name,row in framing.items():
+            if row["for_take"]!=checksum(takes[name]):
+                raise ValueError(f"{name} changed. Check the selected take before applying framing.")
+        if framing:
+            dump(project/"framing.json",framing)
+        handles_by_name={}
+        if editable and not base:
+            from takefive import handles
+            handles_by_name=handles.material(takes,names,timing)
+            dump(project/"handles.json",handles_by_name)
+        cut = finish(project,project/"edits",takes,"TakeFive portrait episode / local H3",framing=framing,
+                     shifts=shifts,handles=handles_by_name)
+        if shifts:
+            dump(project/"cut-timing.json",read_json(cut/"render.json")["timing"])
         shot_hashes = {p.stem:checksum(p) for p in (cut/"shots").glob("*.mp4")}
         if base:
             for old in base[2]["shots"]:
@@ -374,6 +654,8 @@ def run(story, args):
                 "performance_seconds":acting["seconds"],"lip_sync":"musetalk" if sync else "native",
                 "peak_board_mib":peak,
                 "shots":len(shot_hashes),"edit_sha256":shot_hashes,"edit":cut.relative_to(project).as_posix(),
+                "voice_sha256":{e["id"]:checksum(project/"voices"/(e["id"]+".wav")) for e in events},
+                "review_flags":watch,
                 "retakes":retakes,"restages":restages})
             os.replace(ready,movie)
             os.replace(temp/"run.json",receipt)
