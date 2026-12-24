@@ -16,3 +16,9 @@ These defaults apply to every task in this repository unless the user explicitly
 - Default to metadata checks when the user owns visual review. When asked to review footage, compare the same moments in the film, Blender guide and opening and ending stills. Identify the first visible mismatch and distinguish observations from possible causes.
 - See [The Crossing review](THE-CROSSING-REVIEW.md) for the reference cut. Drift has appeared at preview resolution too. Keep the cause open and change one variable per approved comparison. The proposed experiments are not queued work.
 - Preserve accepted takes and give absolute Windows paths to the film and comparison in handoffs.
+
+## Read before running anything
+
+[TakeFive internals](TAKEFIVE-INTERNALS.md) records the machine contract the guides omit: the vendored interpreter and launcher map, the exact test command (`PYTHONPATH` plus `-t tests`, and why running a test file directly reports a false green), the current suite state, the two separate ComfyUI runtimes and the one that is hardcoded to `E:/ume` on port 8188, which inputs the film cache key does and does not cover, the three parsers that assemble the `Make-Film` CLI, and what each run folder holds. Stale links and fixtures live under `overflow/before-the-crossing/`; archived docs keep pre-move paths.
+
+Before acting as producer on a new film, read [Producer knowledge gaps](PRODUCER-GAPS.md): the unresolved premises, unmeasured stage timings and owner-only decisions that limit autonomous producing, each with the smallest check that closes it. It records what is *not* known, so do not re-derive it; update an entry when it closes.
