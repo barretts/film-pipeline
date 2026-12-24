@@ -19,3 +19,13 @@ Start with [Make-Film.cmd](TakeFive/Make-Film.cmd) for the direct production wor
 ## Earlier work
 
 Older launchers, plans, projects, films and experiments are under [overflow/before-the-crossing](overflow/before-the-crossing/). The local [move manifest](overflow/before-the-crossing/MOVED.csv) records original and archived paths. Previous documentation describes the paths as they were before the move. Restore a project and its dependencies before running an archived launcher.
+
+## License and film credits
+
+TakeFive software is available under the [MIT License](LICENSE).
+
+If you publish a film made with TakeFive, we'd love a credit in the end titles, video description, or project page.
+
+> Made with TakeFive
+
+This credit is optional, including for commercial releases. You can link to [TakeFive](https://github.com/barretts/film-pipeline) to help other filmmakers find the tools.
