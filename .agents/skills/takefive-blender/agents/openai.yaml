@@ -1,0 +1,4 @@
+interface:
+  display_name: "TakeFive Blender"
+  short_description: "Stage rooms, cameras and prop action in a Blender rehearsal"
+  default_prompt: "Use $takefive-blender to rehearse this script, review the staging and stop at the voiced Blender guide."

@@ -1,0 +1,26 @@
+Title: Last Caller - Six Fifteen
+Follow Blender: yes
+
+INT. Lobby
+[beat:return]
+Camera: insert, locked tripod
+Place token: reception.ledge center
+Cue: click
+Hold: 3
+Cal sets @token on the counter.
+
+[beat:time]
+Camera: shoulder over Tess, locked tripod
+Cal leans forward.
+Cal: What time did she ask you to call?
+
+[beat:record]
+Camera: medium, locked tripod
+Cue: typing
+Tess looks down at the recessed screen. Her hands stay below the counter.
+Tess: Six fifteen.
+
+[beat:memory]
+Camera: close, slow push in
+Cal looks away.
+Cal (beat): That's the minute she died.

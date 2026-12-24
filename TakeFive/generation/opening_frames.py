@@ -11,11 +11,11 @@ import time
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from local_engine import private_engine
-from realistic import accept, saved
+from media_cache import accept, saved, content_graph, cached_asset
 from takefive.finishing import checksum
 from takefive.production import staging
 from takefive.script import digest, dump
-from workflows import Graph, flux_still
+from shot_graph import Graph, flux_still
 
 
 def graph_for(name, cfg, width, height):
@@ -23,9 +23,18 @@ def graph_for(name, cfg, width, height):
     model = g.add("UNETLoader", unet_name="flux-2-klein-4b-fp8.safetensors", weight_dtype="default")
     clip = g.add("CLIPLoader", clip_name="qwen_3_4b.safetensors", type="flux2", device="default")
     vae = g.add("VAELoader", vae_name="flux2-vae.safetensors")
-    views = (g.add("LoadImage", image=ref+".png") for ref in cfg["references"])
+    anchored = cfg.get("start_from_layout",False)
+    if anchored:
+        # The first latent fixes the output canvas. Only resize the Blender guide.
+        if not cfg["references"] or not cfg["references"][0].startswith("blocking_"):
+            raise ValueError(f"{name} needs a Blender frame as the first reference")
+        views = [g.add("LoadImage", image=ref+".png") for ref in cfg["references"]]
+        views[0] = g.add("ImageScale",image=views[0],upscale_method="lanczos",
+                         width=width,height=height,crop="disabled")
+    else:
+        views = (g.add("LoadImage", image=ref+".png") for ref in cfg["references"])
     image = flux_still(g,model,clip,vae,views,cfg["prompt"],cfg["seed"],width,height,
-                       start_from_layout=cfg.get("start_from_layout",False))
+                       start_from_layout=anchored)
     node = g.add("SaveImage", images=image, filename_prefix="look-"+name)
     return g.nodes, node[0]
 
@@ -40,6 +49,8 @@ def render(project, runtime, replacements=None):
     looks.mkdir(exist_ok=True)
     manifest = project/"opening-takes.json"
     receipts = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else {}
+    pinned = project/"kept.json"
+    kept = json.loads(pinned.read_text(encoding="utf8"))["images"] if pinned.exists() else {}
     jobs = HERE.parent/"work"/"opening-frames"
     jobs.mkdir(parents=True, exist_ok=True)
     runs = jobs/"runs"
@@ -54,23 +65,55 @@ def render(project, runtime, replacements=None):
         with ExitStack() as session:
             engine = None
             for name, shot in recipe["shots"].items():
+                if imported := shot.get("import_sha256"):
+                    photo = looks/(name+".png")
+                    if checksum(photo)!=imported:
+                        raise ValueError(f"{name}: replacement photo changed")
+                    receipts[name] = dict(key=imported,sha256=imported,references={},seconds=0,source="import")
+                    if name in references:
+                        shutil.copyfile(photo,inputs/photo.name)
+                        if engine is not None:
+                            shutil.copyfile(photo,engine.inputs/photo.name)
+                    continue
+                if name in kept:
+                    photo = looks/(name+".png")
+                    if checksum(photo)!=kept[name]["sha256"]:
+                        raise ValueError(f"Changed locked opening for {name}")
+                    receipts[name] = kept[name]
+                    if name in references:
+                        shutil.copyfile(photo,inputs/photo.name)
+                        if engine is not None:
+                            shutil.copyfile(photo,engine.inputs/photo.name)
+                    continue
                 width, height = shot.get("size", [recipe["width"], recipe["height"]])
                 graph, output = graph_for(name, shot, width, height)
                 sigs = {r:checksum(inputs/(r+".png")) for r in shot["references"]}
-                key = digest(graph, sigs)
+                key = digest("flux-content-v2",content_graph(graph,{k+".png":v for k,v in sigs.items()}))
                 cache = jobs/key[:18]
                 photo = looks/(name+".png")
-                take = saved(cache, "look", name)
+                take = cached_asset(cache, "look", name)
+                if not take:
+                    legacy = saved(jobs/digest(graph,sigs)[:18],"look",name)
+                    if legacy:
+                        take = accept(legacy,cache,"look",name,{})
+                        original = legacy.parents[2]/"cost.json"
+                        if original.is_file():
+                            shutil.copyfile(original,cache/"cost.json")
                 started = None
                 receipt = receipts.get(name,{})
                 if not take and receipt.get("key")==key and photo.is_file() and checksum(photo)==receipt.get("sha256"):
                     take = photo
                 if not take:
-                    if engine is None:
-                        engine = session.enter_context(private_engine(machine,runtime/"generation-models",scratch,runs))
-                    print("Generating photographic opening",name,flush=True)
                     started = time.monotonic()
-                    result = engine.run(graph, {output:("look",name)})[("look",name)]
+                    from takefive.allowance import job
+                    correction = None
+                    if replacements:
+                        correction = ("transfer",name[4:]) if name.startswith("end_") else ("photo",name)
+                    with job("photo",name,18,correction=correction):
+                        if engine is None:
+                            engine = session.enter_context(private_engine(machine,runtime/"generation-models",scratch,runs))
+                        print("Generating photographic opening",name,flush=True)
+                        result = engine.run(graph, {output:("look",name)})[("look",name)]
                     take = accept(result,cache,"look",name,{})
                     seconds = round(time.monotonic()-started,2)
                     dump(cache/"cost.json",{"seconds":seconds})

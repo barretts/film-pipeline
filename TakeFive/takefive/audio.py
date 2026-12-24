@@ -26,18 +26,31 @@ def read_wav(path):
         return np.frombuffer(f.readframes(f.getnframes()), dtype="<i2").astype(float) / 32768, f.getframerate()
 
 
+def resample(samples,rate):
+    if rate==RATE:
+        return samples
+    from scipy.signal import resample_poly
+    factor = math.gcd(rate,RATE)
+    return resample_poly(samples,RATE//factor,rate//factor)[:round(len(samples)*RATE/rate)]
+
+
 def speech(actor, cache):
     model = ROOT / "runtime" / "voices" / (actor["voice"] + ".onnx")
-    piper, rhubarb = binary("piper"), binary("rhubarb")
+    piper = binary("piper")
+    visemes = actor.get("visemes",True)
     if not model.is_file():
         raise ValueError(f"Missing local voice {model.name} in runtime/voices")
-    key = digest("voice-v2", actor["line"], file_stamp(model), file_stamp(str(model) + ".json"),
-                 file_stamp(piper), file_stamp(rhubarb))
+    if visemes:
+        rhubarb = binary("rhubarb")
+        key = digest("voice-v2", actor["line"], file_stamp(model), file_stamp(str(model) + ".json"),
+                     file_stamp(piper), file_stamp(rhubarb))
+    else:
+        key = digest("dry-piper-v1",actor["line"],file_stamp(model),file_stamp(str(model)+".json"),file_stamp(piper))
     pace = actor.get("length_scale",1.)
     if pace!=1.:
         key = digest(key,"length_scale",pace)
     folder = cache / key
-    if not (folder / "mouth.json").is_file():
+    if not (folder / "line.wav").is_file():
         with tempfile.TemporaryDirectory(dir=cache) as temp:
             d = Path(temp)
             text = actor["line"].strip()
@@ -51,17 +64,22 @@ def speech(actor, cache):
                 raise ValueError("Piper produced silence.")
             arr = arr[max(0, voiced[0]-int(sr*.035)):voiced[-1]+int(sr*.07)]
             save_wav(d / "line.wav", arr, sr)
-            subprocess.run([rhubarb, "-f", "json", "--quiet", "--threads", "2", "--dialogFile",
-                            str(d / "line.txt"), "-o", str(d / "mouth.json"), str(d / "line.wav")], check=True)
+            if visemes:
+                subprocess.run([rhubarb, "-f", "json", "--quiet", "--threads", "2", "--dialogFile",
+                                str(d / "line.txt"), "-o", str(d / "mouth.json"), str(d / "line.wav")], check=True)
             ready=d/"ready"
             ready.mkdir()
-            for name in ("line.wav", "mouth.json"):
+            for name in (("line.wav","mouth.json") if visemes else ("line.wav",)):
                 (d/name).rename(ready/name)
             try:
                 ready.rename(folder)
             except OSError:
-                if not (folder/"mouth.json").is_file():
+                if not (folder/"line.wav").is_file():
                     raise
+    if not visemes:
+        path = folder/"line.wav"
+        samples,rate = read_wav(path)
+        return path,resample(samples,rate),[]
     return saved_speech(folder / "line.wav",folder / "mouth.json")
 
 

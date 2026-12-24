@@ -11,7 +11,7 @@ from . import score
 from .audio import RATE, read_wav
 from .casting import read_json, verified
 from .finishing import checksum
-from .production import staging, verify_film
+from .production import probe, staging, verify_film
 from .script import binary, digest, dump
 
 HEADER = """[Script Info]
@@ -79,6 +79,10 @@ def captions(events, audio):
                 stop = max(end,stop)
             else:
                 estimate = start+round((end-start)*sum(weights[:i+1])/sum(weights))
+                words = event.get("word_samples",[])
+                if len(words)==len(event["text"].split()):
+                    offset = sum(len(" ".join(part).split()) for part in chunks[:i+1])
+                    estimate = start+words[offset]
                 radius = min(int(.16*RATE),(end-start)//(4*len(chunks)))
                 ends = range(max(cursor+1,estimate-radius),min(end,estimate+radius)+1,RATE//100)
                 def cost(sample):
@@ -135,16 +139,31 @@ def loudness(wav):
 
 def export(project, episode, *, overlay=True):
     """Master stereo audio independently of optional titles and captions."""
+    from .review import check_timestamps
     start = time.monotonic()
     receipt = read_json(project/"run.json")
     movie = verified(project/"film.mp4",receipt["sha256"])
     media = receipt["media"]
     events = read_json(project/"dialogue.json")
     title = read_json(project/"scene.json")["title"]
+    direction=project/"director.json"
+    edits=read_json(direction).get("editable_inputs",{}) if direction.is_file() else {}
+    # Imported music is already mixed into mix.wav. Never layer a second score over it.
+    gain=0. if edits.get("music") else float(edits.get("gain",{}).get("music",1.))
+    if not 0<=gain<=3:
+        raise ValueError("Choose a music level from 0 to 3")
     width,height = (720,1280) if media["width"]<540 else (1080,1920)
+    def verify_delivery(path):
+        checked = verify_film(path,media["frames"],width,height)
+        check_timestamps(path,media["frames"])
+        track = next(s for s in probe(path)["streams"] if s["codec_type"]=="audio")
+        if (track["time_base"]!=f"1/{RATE}" or int(track["start_pts"])!=0 or
+                int(track["duration_ts"])!=media["frames"]*(RATE//24)):
+            raise ValueError("The stereo soundtrack must start and end on the exact picture timeline")
+        return checked
     inputs = [receipt["sha256"],checksum(project/"mix.wav"),events,title,episode,
               checksum(Path(__file__)),checksum(Path(score.__file__))]
-    key = digest(*inputs,overlay)
+    key = digest(*inputs,overlay,gain)
     folder = project/"exports"/key[:16]
     folder.mkdir(exist_ok=True,parents=True)
     delivery,report = folder/"episode.mp4",folder/"delivery.json"
@@ -152,7 +171,7 @@ def export(project, episode, *, overlay=True):
         prior = read_json(report)
         if prior["key"]==key and all((folder/file).is_file() and checksum(folder/file)==sha
                                       for file,sha in prior["files"].items()):
-            verify_film(delivery,media["frames"],width,height)
+            verify_delivery(delivery)
             print("Reused verified social export.",flush=True)
             return delivery
     with staging(folder) as temp:
@@ -161,7 +180,7 @@ def export(project, episode, *, overlay=True):
             raise ValueError("Production audio has changed length or sample rate")
         cues = captions(events,audio) if overlay else []
         del audio
-        score.mix(project/"mix.wav",temp/"stereo.wav",events,episode)
+        score.mix(project/"mix.wav",temp/"stereo.wav",events,episode,theme_gain=gain)
         vf = (f"scale={width}:{height}:flags=lanczos:out_color_matrix=bt709,setsar=1,"
               "unsharp=5:5:0.24:3:3:0")
         outputs = ["episode.mp4"]
@@ -169,16 +188,22 @@ def export(project, episode, *, overlay=True):
             text_artifacts(temp,cues,title,episode,media["seconds"])
             outputs.extend(["captions.ass","captions.srt"])
             vf += ",ass=captions.ass"
+        # The default 1 kHz movie clock truncates some 24 fps edits by 16
+        # samples. Keep the MP4 edit list and both tracks on exact ticks.
+        # Dynamic loudnorm can return every sample but date its last block
+        # 50 ms late. Derive timestamps from the resampled PCM count.
+        af = loudness(temp/"stereo.wav")+f",aresample={RATE},asetpts=N/SR/TB"
         subprocess.run([binary("ffmpeg"),"-v","error","-xerror","-nostdin","-i",movie.resolve(),
                         "-i","stereo.wav","-map","0:v:0","-map","1:a:0","-vf",vf,
-                        "-af",loudness(temp/"stereo.wav"),"-ar","48000","-ac","2","-c:a","aac","-b:a","192k",
+                        "-af",af,"-ar","48000","-ac","2","-c:a","aac","-b:a","192k",
                         "-c:v","libx264","-pix_fmt","yuv420p","-crf","17","-preset","fast","-colorspace","bt709",
                         "-color_trc","bt709","-color_primaries","bt709","-movflags","+faststart",
+                        "-movie_timescale",str(RATE),"-video_track_timescale","24000",
                         "-metadata","title="+title,"episode.mp4"],check=True,cwd=temp)
-        checked = verify_film(temp/"episode.mp4",media["frames"],width,height)
+        checked = verify_delivery(temp/"episode.mp4")
         files = {file:checksum(temp/file) for file in outputs}
         dump(temp/"delivery.json",{"key":key,"episode":episode,"film":receipt["sha256"],"media":checked,
-                                  "overlay":overlay,"titles":len(cues),"files":files,
+                                  "overlay":overlay,"theme_gain":gain,"titles":len(cues),"files":files,
                                   "seconds":round(time.monotonic()-start,2)})
         for name in [*files,"delivery.json"]:
             os.replace(temp/name,folder/name)

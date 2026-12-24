@@ -75,6 +75,10 @@ def build_rig(name, colors):
             part("Bob",(-.069,0,1.62),(.094,.122,.178),"hair","head")
             for sign in (-1,1):
                 part("Bob side",(.014,.098*sign,1.623),(.062,.025,.141),"hair","head")
+        if colors.get("long_hair"):
+            part("Hair back",(-.119,0,1.48),(.078,.158,.257),"hair","head")
+            for sign in (-1,1):
+                part("Lock",(.043,.13*sign,1.477),(.074,.046,.226),"hair","head")
     if colors.get("bun"):
         part("Hair bun",(-.112,0,1.72),(.07,.065,.067),"hair","head")
     if colors.get("glasses"):
@@ -86,14 +90,24 @@ def build_rig(name, colors):
                 attach(stage.bar("Eyeglass frame",(.119,y+.036*math.cos(alpha),1.67+.029*math.sin(alpha)),
                                  (.119,y+.036*math.cos(beta),1.67+.029*math.sin(beta)),.005,colors["boots"]),"head")
     for side, sign in (("L", 1), ("R", -1)):
-        for bone, color, radius in (("thigh", "pants", .095), ("shin", "pants", .075),
-                                    ("upper_arm", "coat", .081), ("forearm", "coat", .066)):
+        limbs = (("thigh", "pants", .095), ("shin", "pants", .075),
+                 ("upper_arm", "coat", .081), ("forearm", "coat", .066))
+        if colors.get("production"):
+            limbs = (*limbs[:2],("upper_arm","coat",.065),("forearm","skin",.046))
+        for bone, color, radius in limbs:
             key = bone+"."+side
             a, b, _ = bones[key]
             attach(stage.bar(bone, a, b, radius, colors[color]), key)
             part(bone+" joint", a, (radius, radius, radius), color, key)
         if colors.get("bare_hands"):
-            part("Hand", (.010, sign*.235, .843), (.051, .047, .075), "skin", "forearm."+side)
+            if colors.get("production"):
+                hand = "forearm."+side
+                part("Hand", (.010,sign*.235,.844),(.036,.039,.047),"skin",hand)
+                for finger in range(4):
+                    part("Finger", (.015,sign*(.212+finger*.015),.807),(.010,.009,.029),"skin",hand)
+                part("Thumb", (.032,sign*.207,.831),(.012,.011,.034),"skin",hand)
+            else:
+                part("Hand", (.010, sign*.235, .843), (.051, .047, .075), "skin", "forearm."+side)
         else:
             part("Glove", (.010, sign*.235, .843), (.051, .047, .075), "boots", "forearm."+side)
         part("Boot", (.055, sign*.11, .012), (.151, .078, .073), "boots", "boot."+side)
@@ -150,6 +164,12 @@ def apply_pose(rig, position, heading, dist, gait, *, seated=False, gesture=None
     angles["upper_arm."+hand] -= .88*collar
     angles["forearm."+hand] -= 2.88*collar
     rotations = {n: Quaternion((0, 1, 0), a) for n, a in angles.items()}
+    if g.get("grip") and not collar:
+        # Bend the elbow and draw the wrist toward the chest in portrait coverage.
+        upper, fore = "upper_arm."+hand, "forearm."+hand
+        inward = 1 if hand=="R" else -1
+        rotations[upper] = Quaternion((0,0,1),inward*.22) @ Quaternion((0,1,0),-.68)
+        rotations[fore] = Quaternion((0,0,1),inward*.68) @ Quaternion((0,1,0),-2.60)
     if collar:
         # Draw the wrist inward from the shoulder to the collar.
         limb = "forearm."+hand
@@ -196,6 +216,8 @@ def outputs(scene, destination, near, far, actor_count=0):
         tree.links.new(dot.outputs["Value"], light.inputs[0])
         emission = tree.nodes.new("ShaderNodeEmission")
         emission.inputs[0].default_value = mat.diffuse_color
+        if mat.get("changing_costume"):
+            tree.links.new(tree.nodes.new("ShaderNodeObjectInfo").outputs["Color"],emission.inputs[0])
         tree.links.new(light.outputs[0], emission.inputs[1])
         tree.links.new(emission.outputs[0], tree.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
     tree = bpy.data.node_groups.new("Clay and camera depth", "CompositorNodeTree")

@@ -1,0 +1,4 @@
+interface:
+  display_name: "TakeFive Review"
+  short_description: "Compare actual footage to Blender and target retakes"
+  default_prompt: "Use $takefive-review to compare the finished shots with their Blender guides and flag continuity, motion and lip sync issues."

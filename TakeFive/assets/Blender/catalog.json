@@ -1,0 +1,3004 @@
+{
+  "library": "TakeFive.blend",
+  "blender": "5.2.2 LTS",
+  "assets": [
+    {
+      "id": "mug",
+      "name": "Diner mug",
+      "category": "Tableware",
+      "tags": [
+        "cup",
+        "coffee",
+        "ceramic",
+        "handle",
+        "kitchen"
+      ],
+      "size_cm": [
+        11.9393,
+        8.32,
+        9.52
+      ],
+      "anchors_cm": {
+        "grip": [
+          5.3803,
+          0.0,
+          4.85
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "teacup",
+      "name": "Tea and saucer",
+      "category": "Tableware",
+      "tags": [
+        "cup",
+        "china",
+        "drink",
+        "cafe",
+        "porcelain"
+      ],
+      "size_cm": [
+        14.5667,
+        14.5657,
+        6.515
+      ],
+      "anchors_cm": {
+        "grip": [
+          6.6491,
+          -0.0006,
+          4.32
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "takeaway",
+      "name": "Takeaway coffee",
+      "category": "Tableware",
+      "tags": [
+        "cup",
+        "lid",
+        "sleeve",
+        "cafe",
+        "travel"
+      ],
+      "size_cm": [
+        9.4856,
+        9.4844,
+        13.694
+      ],
+      "anchors_cm": {
+        "grip": [
+          -0.0011,
+          -0.0008,
+          5.8
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "water_bottle",
+      "name": "Mineral water",
+      "category": "Tableware",
+      "tags": [
+        "bottle",
+        "glass",
+        "cap",
+        "drink",
+        "water"
+      ],
+      "size_cm": [
+        7.1456,
+        7.258,
+        22.24
+      ],
+      "anchors_cm": {
+        "grip": [
+          -0.0011,
+          0.056,
+          11.0
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "wine_bottle",
+      "name": "Vintage wine",
+      "category": "Tableware",
+      "tags": [
+        "bottle",
+        "wine",
+        "bar",
+        "cork",
+        "label"
+      ],
+      "size_cm": [
+        7.82,
+        7.935,
+        30.305
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          0.0575,
+          22.0
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "wine_glass",
+      "name": "Stemmed wine glass",
+      "category": "Tableware",
+      "tags": [
+        "goblet",
+        "drink",
+        "bar",
+        "glass"
+      ],
+      "size_cm": [
+        8.66,
+        8.66,
+        20.7
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          0.0,
+          5.5
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "tumbler",
+      "name": "Low tumbler",
+      "category": "Tableware",
+      "tags": [
+        "water",
+        "whiskey",
+        "glass",
+        "drink"
+      ],
+      "size_cm": [
+        8.32,
+        8.32,
+        9.2
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          0.0,
+          4.9
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "bowl",
+      "name": "Stoneware bowl",
+      "category": "Tableware",
+      "tags": [
+        "ceramic",
+        "kitchen",
+        "breakfast",
+        "dish"
+      ],
+      "size_cm": [
+        18.42,
+        18.42,
+        7.4
+      ],
+      "anchors_cm": {
+        "grip": [
+          9.05,
+          0.0,
+          7.15
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "plate",
+      "name": "Dinner plate",
+      "category": "Tableware",
+      "tags": [
+        "ceramic",
+        "tray",
+        "dish",
+        "restaurant"
+      ],
+      "size_cm": [
+        25.3,
+        25.3,
+        2.12
+      ],
+      "anchors_cm": {
+        "grip": [
+          12.0,
+          0.0,
+          1.8
+        ]
+      },
+      "surfaces_cm": {
+        "well": [
+          0.0,
+          0.0,
+          0.92,
+          11.5,
+          11.5
+        ]
+      },
+      "clearance_cm": {}
+    },
+    {
+      "id": "teapot",
+      "name": "Porcelain teapot",
+      "category": "Tableware",
+      "tags": [
+        "ceramic",
+        "tea",
+        "kitchen",
+        "kettle"
+      ],
+      "size_cm": [
+        28.5726,
+        16.18,
+        15.48
+      ],
+      "anchors_cm": {
+        "grip": [
+          13.4576,
+          0.0,
+          6.95
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "invitation",
+      "name": "Sealed invitation",
+      "category": "Paper and desk",
+      "tags": [
+        "letter",
+        "envelope",
+        "wax",
+        "wedding",
+        "blue"
+      ],
+      "size_cm": [
+        16.2,
+        11.4,
+        0.78
+      ],
+      "anchors_cm": {
+        "grip": [
+          -6.0,
+          0.0,
+          0.19
+        ],
+        "base": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "open_invitation",
+      "name": "Opened invitation",
+      "category": "Paper and desk",
+      "tags": [
+        "letter",
+        "envelope",
+        "note",
+        "wedding",
+        "blue"
+      ],
+      "size_cm": [
+        16.2,
+        17.51,
+        0.621
+      ],
+      "anchors_cm": {
+        "grip": [
+          -6.0,
+          -3.055,
+          0.19
+        ],
+        "base": [
+          0.0,
+          -3.055,
+          0.0
+        ],
+        "letter": [
+          0.0,
+          1.595,
+          0.6
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "letter",
+      "name": "Confidential letter",
+      "category": "Paper and desk",
+      "tags": [
+        "cream",
+        "envelope",
+        "wax",
+        "seal",
+        "mail"
+      ],
+      "size_cm": [
+        16.2,
+        11.4,
+        0.822
+      ],
+      "anchors_cm": {
+        "grip": [
+          -6.0,
+          0.0,
+          0.19
+        ],
+        "base": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "ticket",
+      "name": "Rail ticket",
+      "category": "Paper and desk",
+      "tags": [
+        "travel",
+        "paper",
+        "voucher",
+        "stub",
+        "train"
+      ],
+      "size_cm": [
+        14.8,
+        6.5,
+        0.19
+      ],
+      "anchors_cm": {
+        "grip": [
+          -5.9,
+          0.0,
+          0.08
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "photograph",
+      "name": "Instant photograph",
+      "category": "Paper and desk",
+      "tags": [
+        "print",
+        "postcard",
+        "picture",
+        "landscape",
+        "evidence"
+      ],
+      "size_cm": [
+        8.9,
+        10.7,
+        0.2735
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          -4.6,
+          0.05
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "folder",
+      "name": "Case folder",
+      "category": "Paper and desk",
+      "tags": [
+        "documents",
+        "file",
+        "evidence",
+        "tab",
+        "manila"
+      ],
+      "size_cm": [
+        32.0,
+        25.99,
+        1.39
+      ],
+      "anchors_cm": {
+        "grip": [
+          -14.1,
+          -0.855,
+          0.7
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "journal",
+      "name": "Pocket journal",
+      "category": "Paper and desk",
+      "tags": [
+        "book",
+        "diary",
+        "notebook",
+        "leather",
+        "closed"
+      ],
+      "size_cm": [
+        14.165,
+        22.065,
+        2.61
+      ],
+      "anchors_cm": {
+        "grip": [
+          -5.9175,
+          0.6825,
+          1.24
+        ],
+        "base": [
+          -6.6975,
+          0.6825,
+          0.0
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "open_journal",
+      "name": "Open journal",
+      "category": "Paper and desk",
+      "tags": [
+        "book",
+        "diary",
+        "paper",
+        "notebook",
+        "reading"
+      ],
+      "size_cm": [
+        28.29,
+        21.92,
+        1.81
+      ],
+      "anchors_cm": {
+        "grip": [
+          12.0,
+          0.625,
+          1.23
+        ],
+        "base": [
+          0.0,
+          0.625,
+          0.0
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "pen",
+      "name": "Fountain pen",
+      "category": "Paper and desk",
+      "tags": [
+        "writing",
+        "signature",
+        "black",
+        "gold",
+        "nib"
+      ],
+      "size_cm": [
+        1.22,
+        14.255,
+        1.239
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          -2.8575,
+          0.6
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "clipboard",
+      "name": "Office clipboard",
+      "category": "Paper and desk",
+      "tags": [
+        "clinic",
+        "report",
+        "file",
+        "chart",
+        "signature"
+      ],
+      "size_cm": [
+        23.0,
+        32.5,
+        1.94
+      ],
+      "anchors_cm": {
+        "grip": [
+          -10.0,
+          0.0,
+          0.53
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "key",
+      "name": "Brass key",
+      "category": "Keepsakes",
+      "tags": [
+        "door",
+        "key",
+        "hardware",
+        "lock"
+      ],
+      "size_cm": [
+        2.498,
+        5.8681,
+        0.5544
+      ],
+      "anchors_cm": {
+        "grip": [
+          -0.0031,
+          1.6873,
+          0.2835
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "hotel_key",
+      "name": "Hotel key and fob",
+      "category": "Keepsakes",
+      "tags": [
+        "door",
+        "key",
+        "hotel",
+        "scarlet",
+        "tag"
+      ],
+      "size_cm": [
+        7.7986,
+        9.0619,
+        0.57
+      ],
+      "anchors_cm": {
+        "grip": [
+          -1.244,
+          4.0887,
+          0.42
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "keycard",
+      "name": "Room card",
+      "category": "Keepsakes",
+      "tags": [
+        "keycard",
+        "hotel",
+        "access",
+        "pass",
+        "plastic"
+      ],
+      "size_cm": [
+        8.56,
+        5.4,
+        0.2395
+      ],
+      "anchors_cm": {
+        "grip": [
+          -3.25,
+          0.0,
+          0.06
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "coin",
+      "name": "Lucky coin",
+      "category": "Keepsakes",
+      "tags": [
+        "change",
+        "brass",
+        "coin",
+        "token"
+      ],
+      "size_cm": [
+        2.626,
+        2.626,
+        0.2835
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          0.0,
+          0.105
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "band",
+      "name": "Wedding band",
+      "category": "Keepsakes",
+      "tags": [
+        "ring",
+        "jewelry",
+        "gold",
+        "marriage"
+      ],
+      "size_cm": [
+        2.3392,
+        2.3388,
+        0.53
+      ],
+      "anchors_cm": {
+        "grip": [
+          -0.0002,
+          1.0498,
+          0.24
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "engagement_ring",
+      "name": "Solitaire ring",
+      "category": "Keepsakes",
+      "tags": [
+        "diamond",
+        "engagement",
+        "wedding",
+        "jewelry"
+      ],
+      "size_cm": [
+        2.2282,
+        2.6686,
+        0.7995
+      ],
+      "anchors_cm": {
+        "grip": [
+          -0.0013,
+          -1.1898,
+          0.1284
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "ring_box",
+      "name": "Ring case closed",
+      "category": "Keepsakes",
+      "tags": [
+        "jewelry",
+        "box",
+        "velvet",
+        "proposal",
+        "shut"
+      ],
+      "size_cm": [
+        6.62,
+        6.785,
+        5.225
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          -0.0175,
+          1.82
+        ],
+        "hinge": [
+          0.0,
+          3.1425,
+          2.71
+        ],
+        "base": [
+          0.0,
+          -0.0175,
+          0.0
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "open_ring_box",
+      "name": "Ring case open",
+      "category": "Keepsakes",
+      "tags": [
+        "jewelry",
+        "box",
+        "engagement",
+        "proposal",
+        "reveal"
+      ],
+      "size_cm": [
+        6.62,
+        10.2436,
+        8.9175
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          -1.7468,
+          1.82
+        ],
+        "hinge": [
+          0.0,
+          1.4132,
+          2.71
+        ],
+        "base": [
+          0.0,
+          -1.7468,
+          0.0
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "pendant",
+      "name": "Oval locket",
+      "category": "Keepsakes",
+      "tags": [
+        "necklace",
+        "gold",
+        "charm",
+        "pendant",
+        "chain"
+      ],
+      "size_cm": [
+        9.2738,
+        14.8669,
+        0.903
+      ],
+      "anchors_cm": {
+        "grip": [
+          -0.0001,
+          7.3265,
+          0.057
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "watch",
+      "name": "Leather wristwatch",
+      "category": "Keepsakes",
+      "tags": [
+        "watch",
+        "time",
+        "analog",
+        "accessory"
+      ],
+      "size_cm": [
+        4.21,
+        21.24,
+        1.5199
+      ],
+      "anchors_cm": {
+        "grip": [
+          -0.095,
+          7.05,
+          0.235
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "bands",
+      "name": "Hospital bands",
+      "category": "Keepsakes",
+      "tags": [
+        "hospital",
+        "baby",
+        "wristbands",
+        "bracelet",
+        "medical",
+        "twins"
+      ],
+      "size_cm": [
+        10.56,
+        5.075,
+        1.38
+      ],
+      "anchors_cm": {
+        "grip": [
+          -2.85,
+          2.4875,
+          0.63
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "car_fob",
+      "name": "Car remote",
+      "category": "Keepsakes",
+      "tags": [
+        "car",
+        "key",
+        "fob",
+        "lock",
+        "vehicle"
+      ],
+      "size_cm": [
+        3.89,
+        9.1363,
+        2.0385
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          1.1131,
+          0.81
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "phone_up",
+      "name": "Mobile phone",
+      "category": "Electronics",
+      "tags": [
+        "smartphone",
+        "cell",
+        "phone",
+        "screen",
+        "message"
+      ],
+      "size_cm": [
+        7.76,
+        15.465,
+        1.1445
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          -1.2875,
+          0.5845
+        ],
+        "screen": [
+          0.0,
+          0.0125,
+          1.1045
+        ],
+        "base": [
+          0.0,
+          0.0125,
+          0.0
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "phone_down",
+      "name": "Mobile phone face down",
+      "category": "Electronics",
+      "tags": [
+        "smartphone",
+        "cell",
+        "phone",
+        "teal",
+        "camera"
+      ],
+      "size_cm": [
+        7.76,
+        15.465,
+        1.1445
+      ],
+      "anchors_cm": {
+        "grip": [
+          -0.0,
+          -1.2875,
+          0.56
+        ],
+        "screen": [
+          -0.0,
+          0.0125,
+          0.04
+        ],
+        "base": [
+          0.0,
+          0.0125,
+          -0.0
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "radio",
+      "name": "Two way radio",
+      "category": "Electronics",
+      "tags": [
+        "walkie",
+        "talkie",
+        "handset",
+        "transceiver",
+        "portable",
+        "security"
+      ],
+      "size_cm": [
+        6.17,
+        4.37,
+        20.64
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.08,
+          0.01,
+          5.86
+        ],
+        "dock": [
+          0.08,
+          0.01,
+          0.0
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "radio_dock",
+      "name": "Radio charging dock",
+      "category": "Electronics",
+      "tags": [
+        "walkie",
+        "talkie",
+        "base",
+        "cradle",
+        "charger",
+        "security"
+      ],
+      "size_cm": [
+        9.48,
+        7.7925,
+        5.68
+      ],
+      "anchors_cm": {
+        "dock": [
+          0.0,
+          0.0263,
+          2.155
+        ]
+      },
+      "surfaces_cm": {
+        "dock": [
+          0.0,
+          0.0263,
+          2.155,
+          6.4,
+          4.56
+        ]
+      },
+      "clearance_cm": {}
+    },
+    {
+      "id": "receiver",
+      "name": "Shortwave receiver",
+      "category": "Electronics",
+      "tags": [
+        "radio",
+        "desk",
+        "transceiver",
+        "tuner",
+        "dial",
+        "broadcast"
+      ],
+      "size_cm": [
+        33.17,
+        23.148,
+        11.75
+      ],
+      "anchors_cm": {
+        "tune": [
+          9.86,
+          -11.451,
+          6.43
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "microphone",
+      "name": "Broadcast microphone",
+      "category": "Electronics",
+      "tags": [
+        "retro",
+        "radio",
+        "studio",
+        "microphone",
+        "mic",
+        "stand"
+      ],
+      "size_cm": [
+        15.06,
+        15.06,
+        27.417
+      ],
+      "anchors_cm": {
+        "capsule": [
+          0.0,
+          -3.475,
+          21.2755
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "laptop",
+      "name": "Laptop open",
+      "category": "Electronics",
+      "tags": [
+        "computer",
+        "office",
+        "keyboard",
+        "screen",
+        "monitor"
+      ],
+      "size_cm": [
+        32.0,
+        27.6746,
+        22.0243
+      ],
+      "anchors_cm": {
+        "screen": [
+          0.0,
+          10.2378,
+          12.0811
+        ],
+        "hinge": [
+          0.0,
+          7.3127,
+          1.695
+        ],
+        "base": [
+          0.0,
+          -3.1573,
+          0.0
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "laptop_closed",
+      "name": "Laptop closed",
+      "category": "Electronics",
+      "tags": [
+        "computer",
+        "notebook",
+        "silver",
+        "shut"
+      ],
+      "size_cm": [
+        32.0,
+        21.465,
+        2.415
+      ],
+      "anchors_cm": {
+        "screen": [
+          0.0,
+          -0.3625,
+          1.644
+        ],
+        "hinge": [
+          0.0,
+          10.4275,
+          1.695
+        ],
+        "base": [
+          0.0,
+          -0.0425,
+          0.0
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "keyboard",
+      "name": "Keyboard",
+      "category": "Electronics",
+      "tags": [
+        "computer",
+        "office",
+        "typing",
+        "workstation"
+      ],
+      "size_cm": [
+        36.1,
+        13.91,
+        2.0355
+      ],
+      "anchors_cm": {
+        "home": [
+          -3.62,
+          0.0,
+          2.03
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "mouse",
+      "name": "Wireless mouse",
+      "category": "Electronics",
+      "tags": [
+        "computer",
+        "pointer",
+        "workstation"
+      ],
+      "size_cm": [
+        6.36,
+        10.576,
+        4.325
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          -0.4851,
+          2.21
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "monitor",
+      "name": "Office monitor",
+      "category": "Electronics",
+      "tags": [
+        "computer",
+        "display",
+        "desktop",
+        "screen",
+        "workplace"
+      ],
+      "size_cm": [
+        53.9,
+        20.2,
+        42.14
+      ],
+      "anchors_cm": {
+        "screen": [
+          0.0,
+          -1.865,
+          26.0
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "handset",
+      "name": "Telephone handset",
+      "category": "Electronics",
+      "tags": [
+        "landline",
+        "phone",
+        "receiver",
+        "cordless",
+        "earpiece"
+      ],
+      "size_cm": [
+        5.74,
+        21.32,
+        4.4615
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          0.0,
+          3.58
+        ],
+        "ear": [
+          0.0,
+          7.79,
+          0.0
+        ],
+        "dock": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "phone_base",
+      "name": "Telephone base",
+      "category": "Electronics",
+      "tags": [
+        "landline",
+        "office",
+        "hotel",
+        "phone",
+        "keypad",
+        "cradle"
+      ],
+      "size_cm": [
+        21.29,
+        23.7,
+        7.06
+      ],
+      "anchors_cm": {
+        "dock": [
+          -5.71,
+          0.0,
+          5.825
+        ],
+        "keypad": [
+          3.76,
+          -2.45,
+          6.47
+        ]
+      },
+      "surfaces_cm": {
+        "dock": [
+          -5.71,
+          0.0,
+          5.825,
+          5.92,
+          21.48
+        ]
+      },
+      "clearance_cm": {}
+    },
+    {
+      "id": "remote",
+      "name": "Remote control",
+      "category": "Electronics",
+      "tags": [
+        "television",
+        "TV",
+        "electronics",
+        "buttons"
+      ],
+      "size_cm": [
+        4.68,
+        17.57,
+        2.4
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          -3.71,
+          1.09
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "usb_drive",
+      "name": "USB drive",
+      "category": "Electronics",
+      "tags": [
+        "flash",
+        "drive",
+        "memory",
+        "stick",
+        "storage",
+        "evidence"
+      ],
+      "size_cm": [
+        1.96,
+        7.1565,
+        0.9635
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          -0.8767,
+          0.43
+        ],
+        "plug": [
+          0.0,
+          3.5433,
+          0.44
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "camera",
+      "name": "Rangefinder camera",
+      "category": "Electronics",
+      "tags": [
+        "photograph",
+        "film",
+        "camera",
+        "lens",
+        "evidence"
+      ],
+      "size_cm": [
+        13.81,
+        8.802,
+        9.09
+      ],
+      "anchors_cm": {
+        "lens": [
+          0.0,
+          -4.439,
+          3.77
+        ],
+        "grip": [
+          -5.32,
+          1.991,
+          3.41
+        ],
+        "shutter": [
+          -4.87,
+          1.991,
+          9.09
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "flashlight",
+      "name": "Flashlight",
+      "category": "Electronics",
+      "tags": [
+        "battery",
+        "light",
+        "torch",
+        "handheld",
+        "search"
+      ],
+      "size_cm": [
+        6.0811,
+        6.0792,
+        16.91
+      ],
+      "anchors_cm": {
+        "grip": [
+          -0.0018,
+          -0.0012,
+          6.19
+        ],
+        "light": [
+          -0.0018,
+          -0.0012,
+          16.98
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "briefcase",
+      "name": "Leather briefcase",
+      "category": "Personal effects",
+      "tags": [
+        "suitcase",
+        "case",
+        "bag",
+        "work",
+        "money",
+        "documents"
+      ],
+      "size_cm": [
+        44.0,
+        12.575,
+        38.0371
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          0.4275,
+          36.91
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "suitcase",
+      "name": "Carry on case",
+      "category": "Personal effects",
+      "tags": [
+        "rolling",
+        "suitcase",
+        "luggage",
+        "hotel",
+        "travel",
+        "wheels"
+      ],
+      "size_cm": [
+        36.105,
+        22.76,
+        101.15
+      ],
+      "anchors_cm": {
+        "grip": [
+          -0.2675,
+          6.0,
+          99.51
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "handbag",
+      "name": "Top handle handbag",
+      "category": "Personal effects",
+      "tags": [
+        "purse",
+        "bag",
+        "leather",
+        "fashion"
+      ],
+      "size_cm": [
+        30.02,
+        13.365,
+        33.6112
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          1.2125,
+          32.82
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "shopping_bag",
+      "name": "Boutique bag",
+      "category": "Personal effects",
+      "tags": [
+        "shopping",
+        "paper",
+        "gift",
+        "bag"
+      ],
+      "size_cm": [
+        26.0,
+        12.5491,
+        40.2426
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          -4.7199,
+          39.91
+        ]
+      },
+      "surfaces_cm": {
+        "inside": [
+          0.0,
+          0.0001,
+          0.22,
+          24.94,
+          10.42
+        ]
+      },
+      "clearance_cm": {
+        "inside": 30.78
+      }
+    },
+    {
+      "id": "duffel",
+      "name": "Overnight bag",
+      "category": "Personal effects",
+      "tags": [
+        "duffel",
+        "travel",
+        "gym",
+        "luggage",
+        "carry"
+      ],
+      "size_cm": [
+        52.2,
+        26.0822,
+        38.4805
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          -4.6073,
+          37.31
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "wallet",
+      "name": "Billfold",
+      "category": "Personal effects",
+      "tags": [
+        "wallet",
+        "leather",
+        "money",
+        "cards",
+        "purse"
+      ],
+      "size_cm": [
+        12.645,
+        9.56,
+        1.89
+      ],
+      "anchors_cm": {
+        "grip": [
+          -4.5025,
+          0.0,
+          0.92
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "glasses",
+      "name": "Reading glasses",
+      "category": "Personal effects",
+      "tags": [
+        "eyeglasses",
+        "spectacles",
+        "eyewear",
+        "frames"
+      ],
+      "size_cm": [
+        13.5259,
+        14.1217,
+        4.7114
+      ],
+      "anchors_cm": {
+        "bridge": [
+          -0.0001,
+          -6.7638,
+          3.1894
+        ],
+        "grip": [
+          6.4699,
+          -6.1438,
+          3.0794
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "lipstick",
+      "name": "Lipstick",
+      "category": "Personal effects",
+      "tags": [
+        "makeup",
+        "cosmetic",
+        "vanity",
+        "red"
+      ],
+      "size_cm": [
+        2.1,
+        2.1,
+        8.8559
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          0.0,
+          2.52
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "perfume",
+      "name": "Perfume bottle",
+      "category": "Personal effects",
+      "tags": [
+        "scent",
+        "vanity",
+        "cosmetics",
+        "atomizer"
+      ],
+      "size_cm": [
+        7.79,
+        4.234,
+        9.375
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          0.082,
+          3.93
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "prescription",
+      "name": "Prescription bottle",
+      "category": "Personal effects",
+      "tags": [
+        "clinic",
+        "medicine",
+        "pills",
+        "pharmacy",
+        "hospital"
+      ],
+      "size_cm": [
+        4.83,
+        4.83,
+        8.805
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          0.0,
+          3.58
+        ],
+        "cap": [
+          0.0,
+          0.0,
+          8.1
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "gift",
+      "name": "Gift box",
+      "category": "Personal effects",
+      "tags": [
+        "parcel",
+        "wrapped",
+        "present",
+        "ribbon",
+        "anniversary"
+      ],
+      "size_cm": [
+        23.37,
+        18.41,
+        16.5926
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          -8.87,
+          5.13
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "umbrella",
+      "name": "Folding umbrella",
+      "category": "Personal effects",
+      "tags": [
+        "rain",
+        "travel",
+        "weather",
+        "umbrella",
+        "hook"
+      ],
+      "size_cm": [
+        11.9545,
+        7.08,
+        34.3186
+      ],
+      "anchors_cm": {
+        "grip": [
+          -2.4372,
+          0.0,
+          27.51
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "teddy",
+      "name": "Teddy bear",
+      "category": "Personal effects",
+      "tags": [
+        "toy",
+        "child",
+        "gift",
+        "nursery",
+        "plush",
+        "bear"
+      ],
+      "size_cm": [
+        21.4812,
+        18.25,
+        28.74
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          2.605,
+          13.77
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "baby_bottle",
+      "name": "Baby bottle",
+      "category": "Personal effects",
+      "tags": [
+        "milk",
+        "infant",
+        "nursery",
+        "feeding"
+      ],
+      "size_cm": [
+        6.24,
+        6.2565,
+        18.01
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          0.0083,
+          8.13
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "bell",
+      "name": "Service bell",
+      "category": "Set dressing",
+      "tags": [
+        "hotel",
+        "reception",
+        "desk",
+        "brass",
+        "ring",
+        "lobby"
+      ],
+      "size_cm": [
+        8.98,
+        8.98,
+        6.765
+      ],
+      "anchors_cm": {
+        "button": [
+          0.0,
+          0.0,
+          6.765
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "lamp",
+      "name": "Bedside lamp",
+      "category": "Set dressing",
+      "tags": [
+        "shade",
+        "lamp",
+        "ceramic",
+        "table",
+        "light",
+        "bedroom"
+      ],
+      "size_cm": [
+        35.4826,
+        35.478,
+        47.467
+      ],
+      "anchors_cm": {
+        "light": [
+          -0.0021,
+          -0.0025,
+          36.75
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "alarm_clock",
+      "name": "Twin bell alarm",
+      "category": "Set dressing",
+      "tags": [
+        "clock",
+        "bedside",
+        "time",
+        "morning",
+        "alarm"
+      ],
+      "size_cm": [
+        17.9826,
+        8.5367,
+        20.855
+      ],
+      "anchors_cm": {
+        "face": [
+          0.0,
+          -2.9627,
+          9.61
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "photo_frame",
+      "name": "Framed photograph",
+      "category": "Set dressing",
+      "tags": [
+        "picture",
+        "portrait",
+        "keepsake",
+        "tabletop",
+        "landscape"
+      ],
+      "size_cm": [
+        21.0,
+        7.97,
+        17.8268
+      ],
+      "anchors_cm": {
+        "image": [
+          0.0,
+          -1.7721,
+          9.4945
+        ],
+        "grip": [
+          9.93,
+          0.0,
+          10.329
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "wall_art",
+      "name": "Mountain print",
+      "category": "Set dressing",
+      "tags": [
+        "framed",
+        "painting",
+        "art",
+        "picture",
+        "wall",
+        "landscape"
+      ],
+      "size_cm": [
+        69.0,
+        2.1785,
+        46.0
+      ],
+      "anchors_cm": {
+        "image": [
+          0.0,
+          -1.0968,
+          23.0
+        ],
+        "wall": [
+          0.0,
+          1.0892,
+          23.0
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "wall_clock",
+      "name": "Wall clock",
+      "category": "Set dressing",
+      "tags": [
+        "time",
+        "analog",
+        "round",
+        "office",
+        "wall"
+      ],
+      "size_cm": [
+        31.06,
+        6.9224,
+        31.06
+      ],
+      "anchors_cm": {
+        "wall": [
+          0.0,
+          3.4612,
+          15.53
+        ],
+        "face": [
+          0.0,
+          -1.9288,
+          15.53
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "candle",
+      "name": "Pillar candle",
+      "category": "Set dressing",
+      "tags": [
+        "wax",
+        "candle",
+        "wick",
+        "brass",
+        "holder"
+      ],
+      "size_cm": [
+        10.56,
+        10.56,
+        11.0577
+      ],
+      "anchors_cm": {
+        "wick": [
+          0.19,
+          0.0,
+          11.04
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "tray",
+      "name": "Room service tray",
+      "category": "Set dressing",
+      "tags": [
+        "hotel",
+        "serving",
+        "tray",
+        "restaurant",
+        "drinks"
+      ],
+      "size_cm": [
+        46.21,
+        32.25,
+        7.8785
+      ],
+      "anchors_cm": {
+        "left": [
+          -22.44,
+          0.0,
+          7.37
+        ],
+        "right": [
+          22.44,
+          0.0,
+          7.37
+        ]
+      },
+      "surfaces_cm": {
+        "inside": [
+          0.0,
+          0.0,
+          1.749,
+          42.84,
+          29.16
+        ]
+      },
+      "clearance_cm": {}
+    },
+    {
+      "id": "books",
+      "name": "Hardback books",
+      "category": "Set dressing",
+      "tags": [
+        "stack",
+        "library",
+        "novels",
+        "reading",
+        "bookshelf"
+      ],
+      "size_cm": [
+        20.7517,
+        26.1284,
+        9.33
+      ],
+      "anchors_cm": {},
+      "surfaces_cm": {
+        "cover": [
+          0.0,
+          0.0,
+          9.33,
+          14.21,
+          21.61
+        ]
+      },
+      "clearance_cm": {}
+    },
+    {
+      "id": "tissues",
+      "name": "Tissue box",
+      "category": "Set dressing",
+      "tags": [
+        "clinic",
+        "hotel",
+        "paper",
+        "tissues",
+        "tear"
+      ],
+      "size_cm": [
+        21.37,
+        12.46,
+        15.9
+      ],
+      "anchors_cm": {
+        "grip": [
+          -1.09,
+          0.0,
+          13.74
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "houseplant",
+      "name": "Potted leaves",
+      "category": "Set dressing",
+      "tags": [
+        "plant",
+        "terracotta",
+        "office",
+        "greenery"
+      ],
+      "size_cm": [
+        34.8563,
+        37.6586,
+        41.5361
+      ],
+      "anchors_cm": {},
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "flowers",
+      "name": "Bouquet",
+      "category": "Set dressing",
+      "tags": [
+        "flowers",
+        "vase",
+        "gift",
+        "floral",
+        "wedding"
+      ],
+      "size_cm": [
+        28.0386,
+        28.6932,
+        46.748
+      ],
+      "anchors_cm": {},
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "desk",
+      "name": "Writing desk",
+      "category": "Furniture",
+      "tags": [
+        "office",
+        "wood",
+        "study",
+        "drawers",
+        "table"
+      ],
+      "size_cm": [
+        139.0,
+        68.0,
+        75.0
+      ],
+      "anchors_cm": {
+        "knees": [
+          -21.0,
+          -32.0,
+          48.0
+        ]
+      },
+      "surfaces_cm": {
+        "top": [
+          0.0,
+          0.0,
+          75.0,
+          135.0,
+          64.0
+        ]
+      },
+      "clearance_cm": {}
+    },
+    {
+      "id": "reception",
+      "name": "Reception counter",
+      "category": "Furniture",
+      "tags": [
+        "front",
+        "desk",
+        "hotel",
+        "lobby",
+        "ledge",
+        "service",
+        "registration"
+      ],
+      "size_cm": [
+        228.0,
+        89.52,
+        110.0
+      ],
+      "anchors_cm": {
+        "guest": [
+          0.0,
+          -66.34,
+          0.0
+        ],
+        "clerk": [
+          0.0,
+          68.66,
+          0.0
+        ]
+      },
+      "surfaces_cm": {
+        "ledge": [
+          0.0,
+          -25.76,
+          110.0,
+          224.0,
+          34.0
+        ],
+        "staff": [
+          0.0,
+          18.16,
+          77.0,
+          202.0,
+          49.0
+        ]
+      },
+      "clearance_cm": {}
+    },
+    {
+      "id": "dining_table",
+      "name": "Dining table",
+      "category": "Furniture",
+      "tags": [
+        "family",
+        "kitchen",
+        "dinner",
+        "table",
+        "oak"
+      ],
+      "size_cm": [
+        165.0,
+        92.0,
+        75.0
+      ],
+      "anchors_cm": {},
+      "surfaces_cm": {
+        "top": [
+          0.0,
+          0.0,
+          75.0,
+          160.0,
+          87.0
+        ]
+      },
+      "clearance_cm": {}
+    },
+    {
+      "id": "cafe_table",
+      "name": "Cafe table",
+      "category": "Furniture",
+      "tags": [
+        "bistro",
+        "patio",
+        "cafe",
+        "marble",
+        "round",
+        "table"
+      ],
+      "size_cm": [
+        74.52,
+        74.52,
+        74.0
+      ],
+      "anchors_cm": {},
+      "surfaces_cm": {
+        "top": [
+          0.0,
+          0.0,
+          74.0,
+          51.0,
+          51.0
+        ]
+      },
+      "clearance_cm": {}
+    },
+    {
+      "id": "island",
+      "name": "Kitchen island",
+      "category": "Furniture",
+      "tags": [
+        "kitchen",
+        "bakery",
+        "counter",
+        "cabinet",
+        "drawers",
+        "prep"
+      ],
+      "size_cm": [
+        180.0,
+        92.0,
+        92.0
+      ],
+      "anchors_cm": {},
+      "surfaces_cm": {
+        "top": [
+          0.0,
+          0.0,
+          92.0,
+          175.0,
+          87.0
+        ]
+      },
+      "clearance_cm": {}
+    },
+    {
+      "id": "coffee_table",
+      "name": "Coffee table",
+      "category": "Furniture",
+      "tags": [
+        "living",
+        "room",
+        "low",
+        "table",
+        "shelf",
+        "walnut"
+      ],
+      "size_cm": [
+        116.0,
+        62.0,
+        42.5
+      ],
+      "anchors_cm": {},
+      "surfaces_cm": {
+        "top": [
+          0.0,
+          0.0,
+          42.5,
+          112.0,
+          58.0
+        ],
+        "shelf": [
+          0.0,
+          0.0,
+          15.33,
+          92.0,
+          50.0
+        ]
+      },
+      "clearance_cm": {
+        "shelf": 23.79
+      }
+    },
+    {
+      "id": "nightstand",
+      "name": "Bedside cabinet",
+      "category": "Furniture",
+      "tags": [
+        "nightstand",
+        "side",
+        "table",
+        "drawer",
+        "bedroom"
+      ],
+      "size_cm": [
+        52.0,
+        47.047,
+        59.0
+      ],
+      "anchors_cm": {},
+      "surfaces_cm": {
+        "top": [
+          0.0,
+          2.0235,
+          59.0,
+          48.0,
+          39.0
+        ]
+      },
+      "clearance_cm": {}
+    },
+    {
+      "id": "bookcase",
+      "name": "Bookcase",
+      "category": "Furniture",
+      "tags": [
+        "shelf",
+        "bookshelves",
+        "storage",
+        "office",
+        "library"
+      ],
+      "size_cm": [
+        92.0,
+        37.0,
+        186.0
+      ],
+      "anchors_cm": {},
+      "surfaces_cm": {
+        "shelf_1": [
+          0.0,
+          -1.5,
+          11.0,
+          82.0,
+          31.0
+        ],
+        "shelf_2": [
+          0.0,
+          -1.5,
+          46.0,
+          82.0,
+          31.0
+        ],
+        "shelf_3": [
+          0.0,
+          -1.5,
+          81.0,
+          82.0,
+          31.0
+        ],
+        "shelf_4": [
+          0.0,
+          -1.5,
+          116.0,
+          82.0,
+          31.0
+        ],
+        "shelf_5": [
+          0.0,
+          -1.5,
+          151.0,
+          82.0,
+          31.0
+        ],
+        "top": [
+          0.0,
+          -1.5,
+          186.0,
+          82.0,
+          31.0
+        ]
+      },
+      "clearance_cm": {
+        "shelf_1": 32.0,
+        "shelf_2": 32.0,
+        "shelf_3": 32.0,
+        "shelf_4": 32.0,
+        "shelf_5": 32.0
+      }
+    },
+    {
+      "id": "chair",
+      "name": "Dining chair",
+      "category": "Furniture",
+      "tags": [
+        "kitchen",
+        "upholstered",
+        "chair",
+        "seat"
+      ],
+      "size_cm": [
+        48.5919,
+        49.9481,
+        87.8682
+      ],
+      "anchors_cm": {
+        "sit": [
+          0.0,
+          -0.2881,
+          47.0
+        ]
+      },
+      "surfaces_cm": {
+        "seat": [
+          0.0,
+          -3.5681,
+          47.0,
+          40.0,
+          34.0
+        ]
+      },
+      "clearance_cm": {}
+    },
+    {
+      "id": "stool",
+      "name": "Counter stool",
+      "category": "Furniture",
+      "tags": [
+        "bar",
+        "seat",
+        "kitchen",
+        "stool"
+      ],
+      "size_cm": [
+        46.3039,
+        46.2784,
+        69.0
+      ],
+      "anchors_cm": {
+        "sit": [
+          -0.0117,
+          -0.014,
+          69.0
+        ]
+      },
+      "surfaces_cm": {
+        "seat": [
+          -0.0117,
+          -0.014,
+          69.0,
+          25.0,
+          25.0
+        ]
+      },
+      "clearance_cm": {}
+    },
+    {
+      "id": "armchair",
+      "name": "Reading armchair",
+      "category": "Furniture",
+      "tags": [
+        "living",
+        "room",
+        "upholstered",
+        "lounge",
+        "seat"
+      ],
+      "size_cm": [
+        96.5,
+        88.2,
+        85.1954
+      ],
+      "anchors_cm": {
+        "sit": [
+          0.0,
+          -8.27,
+          45.1808
+        ]
+      },
+      "surfaces_cm": {
+        "seat": [
+          0.0,
+          -15.19,
+          45.1808,
+          54.0,
+          44.0
+        ]
+      },
+      "clearance_cm": {}
+    },
+    {
+      "id": "sofa",
+      "name": "Three seat sofa",
+      "category": "Furniture",
+      "tags": [
+        "living",
+        "room",
+        "velvet",
+        "couch",
+        "lounge"
+      ],
+      "size_cm": [
+        232.5,
+        88.2,
+        85.1954
+      ],
+      "anchors_cm": {
+        "sit_1": [
+          -68.0,
+          -8.27,
+          45.1808
+        ],
+        "sit_2": [
+          0.0,
+          -8.27,
+          45.1808
+        ],
+        "sit_3": [
+          68.0,
+          -8.27,
+          45.1808
+        ]
+      },
+      "surfaces_cm": {
+        "seat_1": [
+          -68.0,
+          -15.19,
+          45.1808,
+          54.0,
+          44.0
+        ],
+        "seat_2": [
+          0.0,
+          -15.19,
+          45.1808,
+          54.0,
+          44.0
+        ],
+        "seat_3": [
+          68.0,
+          -15.19,
+          45.1808,
+          54.0,
+          44.0
+        ]
+      },
+      "clearance_cm": {}
+    },
+    {
+      "id": "bench",
+      "name": "Lobby bench",
+      "category": "Furniture",
+      "tags": [
+        "hotel",
+        "hall",
+        "entry",
+        "waiting",
+        "seat",
+        "luggage"
+      ],
+      "size_cm": [
+        133.0,
+        46.0,
+        46.0
+      ],
+      "anchors_cm": {
+        "left": [
+          -33.0,
+          0.0,
+          46.0
+        ],
+        "right": [
+          33.0,
+          0.0,
+          46.0
+        ]
+      },
+      "surfaces_cm": {
+        "seat": [
+          0.0,
+          0.0,
+          46.0,
+          123.0,
+          37.0
+        ]
+      },
+      "clearance_cm": {}
+    },
+    {
+      "id": "bed",
+      "name": "Double bed",
+      "category": "Furniture",
+      "tags": [
+        "bedroom",
+        "hotel",
+        "mattress",
+        "duvet",
+        "pillows"
+      ],
+      "size_cm": [
+        170.0,
+        214.42,
+        122.66
+      ],
+      "anchors_cm": {
+        "left": [
+          -38.0,
+          61.71,
+          71.19
+        ],
+        "right": [
+          38.0,
+          61.71,
+          71.19
+        ]
+      },
+      "surfaces_cm": {
+        "duvet": [
+          0.0,
+          -40.29,
+          59.0,
+          154.0,
+          119.0
+        ]
+      },
+      "clearance_cm": {}
+    },
+    {
+      "id": "console",
+      "name": "Entry console",
+      "category": "Furniture",
+      "tags": [
+        "hallway",
+        "sideboard",
+        "slim",
+        "hall",
+        "table"
+      ],
+      "size_cm": [
+        124.0,
+        41.087,
+        84.0
+      ],
+      "anchors_cm": {},
+      "surfaces_cm": {
+        "top": [
+          0.0,
+          1.5435,
+          84.0,
+          120.0,
+          34.0
+        ],
+        "shelf": [
+          0.0,
+          1.5435,
+          20.025,
+          101.0,
+          31.0
+        ]
+      },
+      "clearance_cm": {
+        "shelf": 38.73
+      }
+    },
+    {
+      "id": "cake",
+      "name": "Cherry cake whole",
+      "category": "Kitchen and bakery",
+      "tags": [
+        "chocolate",
+        "dessert",
+        "party",
+        "birthday",
+        "bakery"
+      ],
+      "size_cm": [
+        24.92,
+        24.92,
+        11.3427
+      ],
+      "anchors_cm": {
+        "slice": [
+          0.0,
+          0.0,
+          0.964
+        ],
+        "base": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "cut_cake",
+      "name": "Cherry cake cut",
+      "category": "Kitchen and bakery",
+      "tags": [
+        "chocolate",
+        "dessert",
+        "party",
+        "missing",
+        "slice",
+        "bakery"
+      ],
+      "size_cm": [
+        24.92,
+        24.92,
+        11.3427
+      ],
+      "anchors_cm": {
+        "slice": [
+          0.0,
+          0.0,
+          0.964
+        ],
+        "base": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "cake_slice",
+      "name": "Cherry cake slice",
+      "category": "Kitchen and bakery",
+      "tags": [
+        "chocolate",
+        "dessert",
+        "wedge",
+        "bakery"
+      ],
+      "size_cm": [
+        7.7761,
+        10.16,
+        10.3787
+      ],
+      "anchors_cm": {
+        "slice": [
+          0.0,
+          5.08,
+          0.0
+        ],
+        "grip": [
+          0.0,
+          -0.56,
+          3.19
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "cupcake",
+      "name": "Cherry cupcake",
+      "category": "Kitchen and bakery",
+      "tags": [
+        "vanilla",
+        "pastry",
+        "dessert",
+        "muffin",
+        "bakery"
+      ],
+      "size_cm": [
+        7.2975,
+        7.2975,
+        10.0187
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          0.0,
+          1.82
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "apple",
+      "name": "Red apple",
+      "category": "Kitchen and bakery",
+      "tags": [
+        "fruit",
+        "school",
+        "snack",
+        "kitchen"
+      ],
+      "size_cm": [
+        7.68,
+        7.68,
+        8.2622
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          0.0,
+          3.56
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "loaf",
+      "name": "Country loaf",
+      "category": "Kitchen and bakery",
+      "tags": [
+        "bread",
+        "bakery",
+        "kitchen",
+        "breakfast"
+      ],
+      "size_cm": [
+        24.8132,
+        13.94,
+        9.5935
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          0.0,
+          4.32
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "cinnamon_roll",
+      "name": "Iced bun",
+      "category": "Kitchen and bakery",
+      "tags": [
+        "cinnamon",
+        "roll",
+        "pastry",
+        "snack",
+        "bakery"
+      ],
+      "size_cm": [
+        9.88,
+        9.88,
+        3.863
+      ],
+      "anchors_cm": {
+        "grip": [
+          0.0,
+          0.0,
+          1.78
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "rolling_pin",
+      "name": "Rolling pin",
+      "category": "Kitchen and bakery",
+      "tags": [
+        "baking",
+        "kitchen",
+        "wooden",
+        "tool",
+        "pastry"
+      ],
+      "size_cm": [
+        46.82,
+        6.22,
+        6.22
+      ],
+      "anchors_cm": {
+        "left": [
+          -19.19,
+          0.0,
+          3.11
+        ],
+        "right": [
+          19.19,
+          0.0,
+          3.11
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    },
+    {
+      "id": "board",
+      "name": "Chopping board",
+      "category": "Kitchen and bakery",
+      "tags": [
+        "cutting",
+        "board",
+        "wood",
+        "bakery",
+        "prep",
+        "kitchen"
+      ],
+      "size_cm": [
+        46.08,
+        26.18,
+        2.639
+      ],
+      "anchors_cm": {
+        "grip": [
+          18.805,
+          0.0,
+          1.21
+        ]
+      },
+      "surfaces_cm": {
+        "top": [
+          -3.985,
+          0.0,
+          2.42,
+          35.0,
+          23.0
+        ]
+      },
+      "clearance_cm": {}
+    },
+    {
+      "id": "coffee_pot",
+      "name": "Stovetop coffee pot",
+      "category": "Kitchen and bakery",
+      "tags": [
+        "moka",
+        "espresso",
+        "coffee",
+        "kettle",
+        "cafe",
+        "kitchen"
+      ],
+      "size_cm": [
+        18.9701,
+        11.02,
+        20.34
+      ],
+      "anchors_cm": {
+        "grip": [
+          8.185,
+          0.0,
+          12.78
+        ]
+      },
+      "surfaces_cm": {},
+      "clearance_cm": {}
+    }
+  ]
+}

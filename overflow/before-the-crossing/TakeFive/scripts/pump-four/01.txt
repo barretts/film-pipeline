@@ -1,0 +1,67 @@
+Title: Pump Four
+Follow Blender: yes
+Cast Wes (am_michael): A friendly man of thirty-two with warm brown eyes, short wavy dark brown hair, a square jaw and neat stubble.
+Wardrobe Wes: A forest green short-sleeved uniform polo with a plain white oval name badge.
+Cast Lina (af_heart): A strikingly beautiful woman of twenty-eight with olive skin, luminous hazel eyes, high cheekbones, a few freckles across her nose, and long dark brown hair in a high ponytail. Loose wisps frame her face.
+Wardrobe Lina: A fitted cherry red short-sleeved ribbed T-shirt, faded high-waisted blue jeans and small gold hoop earrings.
+Location Quick Stop: Tiny American gas station convenience store in the last warm light of the afternoon. A red-framed glass entrance beside a window overlooking fuel pumps. A light wood checkout counter with a small chilled drink display at its left end. Across from the clerk a narrow wall of brightly colored snack packets.
+Kit Quick Stop: counter
+Prop bolt: A tall slim bright orange aluminum energy drink can with a single bold white lightning bolt, silver rim and sealed silver pull tab.
+Size bolt: 5.8 x 5.8 x 15 cm
+Prop credit: A cobalt blue contactless credit card with a tiny gold chip and white contactless waves.
+
+INT. Quick Stop
+View Lina: Behind her are tight rows of colorful chip bags in the tiny gas station shop, warm late afternoon light.
+View Wes: Behind the cashier is a window overlooking a white fuel pump with a red stripe in golden evening sunlight.
+[beat:in]
+Camera: wide, tracking
+Cue: shopbell
+Hold: 3
+Lina enters the tiny convenience store through the red-framed glass door. Warm sunlight spills in between the shelves of snacks. She glances toward the cold drinks.
+End frame: free
+
+[beat:cold]
+Camera: insert, locked tripod, close side view of the front row of a small refrigerated display
+Hold: 2
+Lina grabs the orange @bolt from the chilled shelf. Her bare fingers curl around the middle of the cold can and lift it out.
+End frame: One female hand holds the single orange can upright clear of the chilled shelf. Cold droplets glint on its side.
+
+[beat:counter]
+Camera: wide, tracking two-shot
+Cue: footsteps
+Hold: 2.5
+Lina walks to the checkout carrying @bolt. Wes waits behind the counter below the sunlit gas station window.
+End frame: Lina faces the cashier across the wooden counter with the orange drink. He glances down at the can.
+
+[beat:scan]
+Camera: insert, locked tripod, side view of the barcode scanner and the can on the pale wood checkout
+Cue: scanner
+Hold: 2
+Wes scans @bolt with a black handheld barcode scanner. His right hand angles the scanner at the orange can. A thin red stripe sweeps across the can.
+End frame: The orange can stands on the checkout. The cashier has drawn the handheld scanner back to the right.
+
+[beat:question]
+Camera: shoulder over Lina, locked tripod
+Wes looks up from the register and meets her eyes.
+Wes: This and the gas?
+
+[beat:four]
+Camera: shoulder over Wes, locked tripod
+Lina nods once with a quick, warm smile.
+Lina: Yeah, pump four. Thanks.
+
+Asset credit: keycard
+Holder credit: Lina
+[beat:tap]
+Camera: insert, locked tripod, high angle close on a black contactless payment terminal with a lit display and numeric keypad on the light wood counter
+Cue: approved
+Hold: 2.4
+Lina holds @credit flat just above the black payment terminal. She lowers the blue card to tap the contactless reader above the keypad. The reader lights green.
+End frame: Her fingertips hold the blue bank card flat against the top of the black payment terminal. A green checkmark glows above the numeric keypad.
+
+[beat:out]
+Camera: wide, tracking
+Cue: shopbell
+Hold: 3.8
+Lina exits the shop through the red-framed glass door carrying the orange @bolt. Seen from behind, she pushes the door open into warm sunshine and steps outside toward the gas pumps.
+End frame: free

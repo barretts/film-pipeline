@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TakeFive Studio</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="studio.css">
+<script src="studio.js" defer></script>
+</head>
+<body>
+<a class="skip" id="skip" href="#desk" hidden>Skip to the shot editor</a>
+<header>
+  <a class="brand" href="#" id="home" title="Show the project library"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true">
+    <g fill="#f79660"><path d="M3 5h5v26H3zM10 5h5v26h-5zM17 5h5v26h-5zM24 5h5v26h-5z"/><path stroke="#193239" stroke-width="7" d="M2 28L32 8"/><path stroke="#ffcba6" stroke-width="4" d="M2 28L32 8"/></g></svg>TAKEFIVE</a>
+  <label class="grow"><span class="sr">Open a saved production</span><select id="projects"><option value="">Project library</option></select></label>
+  <button type="button" id="reopen">Refresh</button>
+  <button type="button" class="accent" id="new">New film</button>
+</header>
+<div class="notice" role="status" aria-live="polite" id="notice" hidden></div>
+<details id="progress" hidden><summary id="running">Studio job</summary><pre id="logs"></pre></details>
+<main id="homeView">
+  <div class="eyebrow">Production library</div>
+  <h1>Your stories</h1>
+  <p>Start a film from your script. DeepSeek directs the Blender scene that guides each shot.</p>
+  <div id="cards"></div>
+</main>
+<main id="production" hidden>
+  <div class="title">
+    <div><div id="lineage" class="eyebrow"></div><h1 id="title"></h1></div>
+    <div class="actions">
+      <button id="folder">Open folder</button>
+      <button id="phone" title="Create a stereo MP4 from the latest finished film">Export for phone</button>
+      <button id="redirect">Direct this script again</button>
+    </div>
+  </div>
+  <div id="stageInfo"></div>
+  <div class="workspace">
+    <section class="list" aria-label="Scenes and dialogue">
+      <div class="band"><h2>Shot list</h2><span id="length"></span></div>
+      <label class="search"><span class="sr">Find action, speaker or line</span><input type="search" id="find" placeholder="Find a line or action"></label>
+      <nav id="shots"></nav>
+    </section>
+    <section class="watch" aria-label="Review footage">
+      <div class="band">
+        <label class="grow"><span class="sr">Play a film or rehearsal</span><select id="source"></select></label>
+        <button hidden id="compareStage" aria-pressed="false" aria-controls="screen" title="Show the matching Blender rehearsal beside the film">Compare</button>
+        <a id="download" download>Save MP4</a>
+      </div>
+      <div id="screen">
+        <div hidden id="compareLabels"><span>Blender</span><span>Film</span></div>
+        <video hidden muted playsinline id="stagePlayer" aria-label="Matching Blender rehearsal"></video>
+        <video playsinline controls id="player" preload="metadata" aria-label="Production playback"></video>
+        <div id="placeholder">Render the rehearsal to see the action with sound.</div>
+      </div>
+      <div class="transport">
+        <button id="prev" aria-label="Previous shot">‹</button>
+        <button id="play">Play shot</button><button id="loop" aria-pressed="false">Loop</button>
+        <button id="frame" title="Seek to the contact frame">Contact</button>
+        <button id="next" aria-label="Next shot">›</button>
+      </div>
+      <div class="caption" id="caption"></div>
+    </section>
+    <section id="desk" aria-label="Change this production" tabindex="-1">
+      <div class="band"><h2 id="take"></h2><span id="cutTime"></span></div>
+      <nav id="tabs" aria-label="Editing sections"></nav>
+      <article id="controls"></article>
+    </section>
+  </div>
+  <div id="renderBar">
+    <button id="changes">Saved edits</button><button id="forecast" title="Rehearse and check which shots may need work">Forecast</button>
+    <button id="sample">Sample shot</button>
+    <label>Through <select id="through"><option value="film">Finished film</option><option value="guides">Voiced rehearsal</option><option value="frames">Photographs</option><option value="plan">Plan</option></select></label>
+    <label>Local minutes <input id="minutes" type="number" min="1" max="1440" value="240"></label>
+    <button class="primary" id="render">Render changes</button>
+  </div>
+  <details id="estimate" hidden><summary>Change forecast</summary><div id="forecastBody"></div></details>
+  <details><summary>Costs, director and checks</summary><div id="costs"></div></details>
+  <details><summary>What is saved between renders</summary>
+    <p>Save each control to the current production. A forecast builds the voiced rehearsal and checks dependencies. Sample renders one whole shot with its sound. Missing reference photographs may also be made. Render changes updates the chosen stage. Your last finished movie remains playable until another movie succeeds.</p>
+    <p>Use Direct this script again to start a separate run.</p>
+    <label class="check"><input id="refreshRenderer" type="checkbox"> Recheck the same saved direction with the current renderer after an upgrade</label>
+  </details>
+</main>
+<dialog id="writing" aria-labelledby="writeTitle">
+  <form id="storyForm">
+    <div class="band"><div class="eyebrow" id="target"></div><button id="closeWrite" type="button">Close</button></div>
+    <h1 id="writeTitle">New film</h1>
+    <label>Script <textarea id="script" rows="8" maxlength="50000" required placeholder="Describe the scene and how you want it to play."></textarea></label>
+    <label>Or load a text file<input type="file" id="storyFile" accept=".txt,.md,text/plain"></label>
+    <label>DeepSeek V4.1 Flash 1214<select id="guideMode"><option value="preview">Preview request locally</option><option value="budget">Send one request with a spending cap</option><option value="uncapped">Send one request without a spending cap</option></select></label>
+    <div id="remote" hidden>
+      <label id="budgetLabel">Maximum API spend in USD<input type="number" id="budget" step="any" min="0"></label>
+      <label>Stop after<select id="newThrough"><option value="film">Finished preview film</option><option value="guides">Editable Blender guide</option><option value="plan">DeepSeek Python</option></select></label>
+      <label class="check"><input type="checkbox" id="send"> Authorize one paid OpenRouter request with this script.</label>
+    </div>
+    <p id="writeError" class="warn" role="alert"></p><button type="submit" id="start" class="primary">Preview request</button>
+  </form>
+</dialog>
+<dialog id="panel" aria-labelledby="panelTitle"><div class="band"><h2 id="panelTitle"></h2><button id="closePanel">Close</button></div><div id="panelBody"></div></dialog>
+</body>
+</html>

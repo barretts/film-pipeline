@@ -1,0 +1,20 @@
+VIDEO GENERATOR PROMPT | 8 SECONDS | 16:9
+
+Create one uninterrupted 8-second cinematic chase shot in bright daytime. A vintage teal-green open-top safari jeep with no roof speeds along a dusty ochre track through a dense, lush tropical rainforest. In the jeep are two clearly visible adult adventurers: a woman driving in a faded turquoise shirt, dark tied-back hair, and a vivid vermilion scarf streaming in the wind; beside her, a man in a mustard-yellow shirt and dark canvas vest twists around and points urgently behind them.
+
+A huge, anatomically grounded ALLOSAURUS is chasing them. It is a bipedal theropod, not a T. rex: long muscular tail, powerful hind legs, relatively small three-fingered arms, long deep skull, paired brow horns above amber eyes, mottled fern-green scales with a warm ochre underside. It runs hard, its body rises and falls with each heavy stride, its tail whips for balance, and its jaws open in repeated snarls as it gains on the jeep.
+
+CAMERA: low 3/4 side-tracking shot, moving at the jeep's speed so the vehicle and predator remain visible together. Keep both occupants readable. The dinosaur starts several meters behind, closes the distance over the shot, and reaches almost to the rear bumper in the final second. Mild handheld vibration, convincing wheel rotation, suspension bounce, and natural motion blur. No cuts.
+
+ENVIRONMENT: very lush rainforest with layered broad leaves, palms, hanging vines, ferns, thick tree trunks, and deep green understory. Strong warm late-morning sunlight filters through the canopy, casting moving patches of light and shadow across the jeep, dinosaur, and dusty track. Leaves flutter as the vehicles rush past. Rich natural greens contrasted with warm dirt and the jeep's teal paint.
+
+STYLE: premium original adventure-film / high-end game-cinematic realism, expressive readable action, believable weight and motion, detailed but not grim or horror-gory. The overall design should feel like its own world rather than a recreation of an existing dinosaur movie.
+
+TIMING:
+0-2s: establish the moving jeep and reveal the Allosaurus charging into view behind it; scarf and foliage stream in the slipstream.
+2-4s: passenger twists and points; driver braces and steers; dinosaur pounds forward.
+4-6s: dinosaur opens its jaws in a roar and noticeably closes the gap; foreground leaves whip past.
+6-8s: jeep makes a sharp but controlled dodge; camera bumps slightly; Allosaurus lunges and snaps just behind the rear bumper. End at peak tension, with the chase unresolved.
+
+NEGATIVE PROMPT:
+No Jurassic Park or Jurassic World logos, typography, theme-park gates, electric fences, branded vehicles, recognizable film characters, or shot-for-shot film imagery. No T. rex silhouette, no tiny forelimbs on an otherwise T. rex body, no raptors, no extra dinosaurs, no extra passengers, no roof on the jeep, no night, no rain, no city, no modern highway, no blood, no gore, no cartoon comedy, no text, no watermark, no cuts, no morphing anatomy, no duplicated limbs, no distorted faces.

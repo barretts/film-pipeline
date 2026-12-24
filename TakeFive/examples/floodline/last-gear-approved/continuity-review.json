@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "end_shot002_projection_gap",
+      "quote": "its snout now rides just above the Jeep's rear corner, nearly grazing the rear silhouette in projection but still leaving the cabin unobstructed.",
+      "evidence": "end_shot002 M_DINO_SNOUT=[0.555,0.366] while JEEP bounds=[0.346,0.422,0.577,0.753]; the snout is about 0.056 of frame height above the top edge and 0.022 inside the right edge. At shot002 start M_DINO_SNOUT=[0.533,0.393] against JEEP bounds=[0.374,0.406,0.562,0.691], giving a much smaller screen-space gap to the rear/top-right corner.",
+      "reason": "The dinosaur is closer in depth, but in screen projection the end snout gap to the Jeep's rear silhouette is larger than at the shot's start, so 'nearly grazing' overstates the screen-space proximity."
+    },
+    {
+      "id": "motion_shot002_projection_gap",
+      "quote": "the dinosaur presses closer, snout nearly grazing the rear silhouette but cabin clear.",
+      "evidence": "The matching end_shot002 endpoint has M_DINO_SNOUT=[0.555,0.366] and JEEP bounds=[0.346,0.422,0.577,0.753], leaving a visible screen-space gap above the Jeep's top/right rear corner; the start endpoint leaves a smaller gap.",
+      "reason": "The motion prompt repeats the unsupported screen-projection claim of near-grazing contact; the endpoint shows a visible gap, although the dinosaur has moved closer in depth."
+    }
+  ],
+  "photos": {
+    "end_shot002": "At the end of the chase, the low wide-angle 26mm camera has tracked forward behind the Jeep, preserving a medium-wide frame matching <ref_image_0> and a rear-left view of the Jeep as the road from <ref_image_5> continues diagonally away from the lower-right foreground. The burnt-orange Jeep from <ref_image_1> sits slightly left of center and now fills about eight percent of the frame, with its left flank and rear spare tire nearer than the grille and the backs of the two occupants' heads clearly visible; it is still receding along the road at speed, not stopped. Lena from <ref_image_3> remains in the left driver's seat, red scarf and ponytail blown back as she looks over her shoulder, and Finn from <ref_image_4>, khaki cap, sunglasses and green shirt, holds the roll bar on the right passenger side. Behind the Jeep, the Allosaurus from <ref_image_2> presses closer from the lower-right foreground, open jaws aimed after the vehicle, its torso cropped by the lower-right edge and its tail thrown out of frame; its snout now rides just above the Jeep's rear corner in projection, with a small but visible gap to the rear silhouette, and still leaves the cabin unobstructed. Amber dust hangs in the humid afternoon light, wet ruts shine between shafts of sun, and the frame carries grounded shadows, photorealistic live-action photography with no 3D shading and 35mm film grain."
+  },
+  "motion": {
+    "shot002": "Rear-left low wide-angle 26mm chase. Follow <Video 1> for exact camera path, framing, movement and timing: one continuous 2.75-second live-action tracking shot low behind the receding Jeep as the wet rutted road runs diagonally from the lower-right foreground. Start medium-wide: the burnt-orange <Picture 3> Jeep just left of center, left flank and rear spare tire nearer than the grille, backs of both occupants visible, filling about 5% of frame; Lena (<Picture 1>) in the left driver's seat looks over her shoulder while driving flat out, red scarf and ponytail streaming; Finn (<Picture 2>, khaki cap, sunglasses, green shirt) in the right passenger seat grips the roll bar. The <Picture 4> Allosaurus fills the lower-right foreground behind the Jeep, torso cropped by the lower-right edge and tail out of frame, head thrust after the vehicle with jaws open, snout just above and beside the rear corner while the cabin remains unobstructed. The camera tracks forward continuously with the vehicle. By the end the Jeep grows to about 8%, still left of center with spare tire nearer than grille; the dinosaur presses closer, its snout riding just above the Jeep's rear corner in projection with a visible gap to the rear silhouette, cabin still clear. Tires churn gravel, dust boils, passing palms and ruts race through the final frame. Sound: racing engine, deep growl, gravel, heavy footfalls; no dialogue or music. Photoreal live-action, 35mm grain."
+  }
+}

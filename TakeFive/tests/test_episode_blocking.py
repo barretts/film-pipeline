@@ -92,6 +92,9 @@ class EpisodeBlockingTests(unittest.TestCase):
     def test_camera_bookends_use_last_edit_frame_and_the_generated_opening(self):
         stage = self.direct()
         notes = {s["id"]:{"ending":"Stay in the room."} for s in stage["shots"]}
+        first,second = list(notes)[:2]
+        notes[first]["override"] = "Both actors stand still at the counter."
+        notes[second]["override"] = "Retain image 1. Match image 2 for framing."
         stills,motion,_ = episode_recipes(self.plan,self.timing,self.events,42,"film")
         (self.folder/"blocking").mkdir(exist_ok=True)
         dump(self.folder/"blocking"/"guides.json",
@@ -99,12 +102,88 @@ class EpisodeBlockingTests(unittest.TestCase):
         with patch("story_pictures.subprocess.run") as extract:
             match_blocking(self.folder,stage,stills,notes,motion)
         self.assertEqual(extract.call_count,2*len(notes))
+        final = stills["shots"]["end_"+first]["prompt"]
+        self.assertIn("image 1",final)
+        self.assertIn("Image 2",final)
+        self.assertIn(notes[first]["override"],final)
+        self.assertNotIn("Stay in the room.",final)
+        self.assertEqual(stills["shots"]["end_"+second]["prompt"],notes[second]["override"])
         for i,s in enumerate(stage["shots"]):
             name = s["id"]
             last = s["frames"]-1
             self.assertEqual(motion["shots"][name]["end_frame"],last)
             self.assertIn(f"select=eq(n\\,{last})",extract.call_args_list[2*i+1].args[0])
             self.assertEqual(stills["shots"]["end_"+name]["references"],[name,"blocking_end_"+name])
+
+    def test_incidental_insert_omits_wide_room_and_unrelated_cast(self):
+        self.plan = screenplay("""Cast John (Ryan): Brown hair
+Location Office: Two passengers at the desk.
+INT. Office
+Camera: insert, close detail on the wall clock
+A round black station clock hangs on the plaster wall.
+Hold: 1.5
+End frame: free
+""")
+        cast(self.plan,ROOT,{}, {})
+        stage = self.direct()
+        notes = {"shot001":{"override":"free"}}
+        stills,motion,_ = episode_recipes(self.plan,self.timing,self.events,42,"film")
+        (self.folder/"blocking").mkdir()
+        dump(self.folder/"blocking"/"guides.json",{"shots":{}})
+        with patch("story_pictures.subprocess.run") as extract:
+            match_blocking(self.folder,stage,stills,notes,motion)
+            extract.assert_not_called()
+        self.assertEqual(stills["shots"]["shot001"]["references"],[])
+        for item in (stills,motion):
+            prompt = item["shots"]["shot001"]["prompt"]
+            self.assertIn("station clock",prompt)
+            self.assertNotRegex(prompt,"passengers|blinking|hair")
+
+    def test_matching_insert_reuses_opening_at_the_edit_end_before_h3_padding(self):
+        with self.assertRaisesRegex(ValueError,"object insert"):
+            screenplay("Cast May (Kristin): Black hair\nINT. Cafe\nMay: Hello.\nEnd frame: same")
+        self.plan = screenplay(SCRIPT+"End frame: same\n")
+        cast(self.plan,ROOT,{}, {})
+        stage = self.direct()
+        notes = {s["id"]:{"ending":"Stay."} for s in stage["shots"]}
+        notes["shot004"]["override"] = "same"
+        stills,motion,_ = episode_recipes(self.plan,self.timing,self.events,42,"film")
+        (self.folder/"blocking").mkdir(exist_ok=True)
+        dump(self.folder/"blocking"/"guides.json",{"shots":{k:{"picture":k+".mp4"} for k in notes}})
+        with patch("story_pictures.subprocess.run"):
+            match_blocking(self.folder,stage,stills,notes,motion)
+        held = motion["shots"]["shot004"]
+        self.assertTrue(held["hold_opening"])
+        self.assertEqual(held["photo_frames"],[0,self.timing["lengths"][-1]-1])
+        self.assertNotIn("end_shot004",stills["shots"])
+        self.assertNotIn("end_frame",held)
+
+    def test_long_stationary_insert_keeps_its_intermediate_anchors_with_blender(self):
+        import h3
+        from episode_guides import episode_guides
+        from takefive.finishing import checksum
+        from takefive.production import ffmpeg
+        text = SCRIPT.replace("The key swings in the door lock.","The key rests on the counter.")
+        text = text.replace("Camera: insert","Camera: insert, locked overhead")
+        self.plan = screenplay(text+"Hold: 4.8\nEnd frame: same\n")
+        cast(self.plan,ROOT,{}, {})
+        self.direct()
+        _,motion,_ = episode_recipes(self.plan,self.timing,self.events,42,"film",preview=True)
+        shot = motion["shots"]["shot004"]
+        frames = self.timing["lengths"][-1]
+        self.assertEqual(frames,115)
+        expected = [0,23,46,68,91,114]
+        self.assertEqual(shot["photo_frames"],expected)
+        guide = self.folder/"still.mp4"
+        ffmpeg("-f","lavfi","-i","color=blue:s=108x192:r=24","-frames:v",str(frames),"-c:v","libx264",guide)
+        episode_guides(self.folder,motion,self.timing,{"shot004":guide},{"shot004":checksum(guide)})
+        self.assertEqual(shot["photo_frames"],expected)
+        self.assertEqual(shot["guide"]["frames"],124)
+        graph,_ = h3.graph_for(motion,"shot004",shot,124,{})
+        anchors = [n["inputs"]["frame_idx"] for n in graph.values() if n["class_type"]=="MiniMaxH3AddGuide"]
+        self.assertEqual(anchors,expected)
+        self.assertIn("untouched",shot["prompt"])
+        self.assertNotIn("photographed cast",shot["prompt"])
 
     def test_free_ending_keeps_opening_without_forcing_final_pose(self):
         stage = self.direct()
@@ -131,6 +210,21 @@ class EpisodeBlockingTests(unittest.TestCase):
         stage = episode.stage_plan(self.plan,self.timing,self.events)
         return episode.revise(stage,edits)
 
+    def test_solo_gaze_selects_the_matching_blender_side_and_photo(self):
+        for direction,sign in (("left",1),("right",-1)):
+            with self.subTest(direction=direction):
+                self.plan = screenplay(
+                    "Cast Nora (Kristin): Copper bob\nINT. Bakery\n"
+                    "View Nora: Wall only. A blue window.\n"
+                    f"Camera: close, locked tripod, gaze {direction}\nNora: Why?")
+                cast(self.plan,ROOT,{}, {})
+                stage = self.direct()
+                camera = stage["shots"][0]["camera"]
+                self.assertGreater(camera["side"]*sign,0)
+                self.assertEqual(camera["move"],"still")
+                photos,_,_ = episode_recipes(self.plan,self.timing,self.events,4101,"film")
+                self.assertIn(f"looking slightly {direction} of lens",photos["shots"]["shot001"]["prompt"])
+
     def test_track_static_reverse_prop_cutaway_and_bridge(self):
         stage = self.direct()
         self.assertEqual([s["frames"] for s in stage["shots"]],self.timing["lengths"])
@@ -146,6 +240,15 @@ class EpisodeBlockingTests(unittest.TestCase):
         self.assertGreater(line["samples"]+line["start_sample"],c["frames"]*FRAME)
         self.assertEqual((d["actors"],d["dialogue"],d["placement"],d["camera"]["focus"]),({},[],"lock","door"))
         self.assertEqual(stage["props"]["key"]["shade"],"B92432")
+
+    def test_camera_can_place_the_key_in_the_door_without_confusing_tripod_lock(self):
+        cut = self.plan["shots"][-1]
+        cut.update(action="The red fob on the key trembles in the walnut door.",lens="fixed on the brass lock")
+        door = self.direct()["shots"][-1]
+        self.assertEqual((door["placement"],door["camera"]["focus"]),("lock","door"))
+        for lens in ("locked tripod, overhead","camera lock"):
+            cut.update(action="The key rests on the table.",lens=lens)
+            self.assertEqual(self.direct()["shots"][-1]["placement"],"table")
 
     def test_handoff_uses_the_wrist_facing_each_reverse_camera(self):
         self.plan["shots"][1].update(props={"key":"Leon"},action="Leon holds the key.")

@@ -1,11 +1,10 @@
-"""Render an English short film from a paragraph using the installed local models."""
+"""Open or render saved films, or take a new script to the Blender guide director."""
 import argparse
 from contextlib import contextmanager
 from copy import deepcopy
-import os
 from pathlib import Path
+import os
 import re
-import shutil
 import sys
 import time
 
@@ -13,15 +12,10 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0,str(ROOT))
 import h3
-import opening_frames
-from inspect_take import defects, inspect
-from story_pictures import STYLE, recipes, seed_for
-from takefive.director import draft
-from takefive.finishing import checksum, finish
-from takefive.production import staging, verify_film
-from takefive.screenplay import is_screenplay
+from inspect_take import concerns, defects, early_speech, inspect, rank
+from story_pictures import STYLE, seed_for
+from takefive.finishing import checksum
 from takefive.script import WORK, binary, digest, dump, file_stamp
-from takefive.story_audio import write_audio
 
 
 @contextmanager
@@ -40,7 +34,8 @@ def exclusive(project):
                 break
             except OSError:
                 if not waiting:
-                    print("Waiting for the other instance working on this film.",flush=True)
+                    print("Waiting for the local GPU. Another TakeFive job is using it." if project==WORK/"story-gpu"
+                          else "Waiting for the other instance working on this film.",flush=True)
                     waiting = True
                 time.sleep(2)
         try:
@@ -52,42 +47,47 @@ def exclusive(project):
 
 def inputs_signature(runtime):
     source = [Path(__file__),*(HERE/f for f in ("story_pictures.py","inspect_take.py","opening_frames.py",
-              "h3.py","prepare.py","workflows.py","local_engine.py","realistic.py","setup_h3.py","machine.json")),
+              "h3.py","voice_stem.py","shot_graph.py","local_engine.py","media_cache.py","setup_h3.py","machine.json")),
               *(ROOT/"takefive"/f for f in ("director.py","story_audio.py","audio.py","script.py","production.py","finishing.py"))]
     photos = ["diffusion_models/flux-2-klein-4b-fp8.safetensors","text_encoders/qwen_3_4b.safetensors",
               "vae/flux2-vae.safetensors"]
     model = Path(os.environ.get("TAKEFIVE_MODEL",runtime/"planner.gguf"))
     files = [model,*(runtime/"h3-models"/p for p in h3.WEIGHTS),
              *(runtime/"generation-models"/p for p in photos),*sorted((runtime/"voices").glob("*.onnx*")),
-             *(Path(binary(name)) for name in ("llama-completion","piper","rhubarb","ffmpeg","ffprobe"))]
+             *(Path(binary(name)) for name in ("llama-completion","piper","ffmpeg","ffprobe"))]
     return digest({p.name:checksum(p) for p in source},[file_stamp(p) for p in files],h3.WEIGHTS)
 
 
-def compile_story(story, count, seed, style, project):
-    print("Planning cast, locations, action and dialogue on the CPU.",flush=True)
-    plan = draft(story,count,seed,WORK/"story-plans")
-    names = [f"shot{i:02}" for i in range(1,len(plan["shots"])+1)]
-    dump(project/"director.json",plan)
-    print(f"Synthesizing the dialogue and scheduling {len(names)} shots.",flush=True)
-    timing = write_audio(plan,names,project,WORK/"story-voices",seed)
-    scene = {k:plan[k] for k in ("title","people","places")}
-    scene["shots"] = []
-    for key,s in zip(names,plan["shots"],strict=True):
-        dialogue = ([{"speaker":s["speaker"],"text":s["line"],
-                      "source":"on_screen" if s["mode"]=="onscreen" else s["mode"]}] if s["line"] else [])
-        scene["shots"].append({"id":key,**s,"dialogue":dialogue})
-    dump(project/"scene.json",scene)
-    dump(project/"render.json",{"format":1,"renderer":"Unattended local text film","width":1280,
-                                "timing":timing,"shot_keys":{}})
-    (project/"edit.ffconcat").write_text("ffconcat version 1.0\n"+"".join(f"file shots/{n}.mp4\n" for n in names),
-                                         encoding="ascii")
-    stills,direction = recipes(plan,names,timing,seed,style)
-    dump(project/"opening-frames.json",stills)
-    dump(project/"motion.json",direction)
-    return direction, timing
+
+def retry_shot(take,check,seed,name):
+    speech = check.get("dialogue",{})
+
+    # A different seed can make the same speaker anticipate the same line.
+    # When timing alone is suspect and there is a quiet lead, anchor the rest
+    # pose once before speech. Leave the voice, seed and Blender guide intact.
+    if early_speech(take,check):
+        print(name,"holding the opening pose through frame 8 before speaking",flush=True)
+        take["photo_frames"]=[0,8,take["photo_frames"][-1]]
+        return
+    take["seed"] = seed_for(seed,"second-take",take.get("seed_id",name))
+    if (speech.get("speech_warning") or "speech timing" in concerns(check)) and take.get("speech_retry"):
+        take["prompt"] = take["speech_retry"]
+    if speech.get("direction_retry") and take.get("guide"):
+        side=speech["guide_side"]
+        take["prompt"]=(
+            f"S1 keeps the same three-quarter profile as in <Picture 1> for the entire line. "
+            f"Nose and gaze stay pointed to screen {side} at the other person throughout. "
+            "The same cheek stays in view. Natural blinks, small nods and expressive speech. "
+            +take["prompt"])
 
 
 def choose_takes(project, runtime, direction, seed, only=None):
+    with h3.RenderSession() as session:
+        sharing = {"session":session} if direction.get("engine")=="batch" else {}
+        return _choose_takes(project,runtime,direction,seed,only,sharing)
+
+
+def _choose_takes(project,runtime,direction,seed,only,sharing):
     from performance import check_dialogue_takes
     looks = project/"looks"
     keys = [only] if only else list(direction["shots"])
@@ -96,139 +96,148 @@ def choose_takes(project, runtime, direction, seed, only=None):
     machine = h3.read(HERE/"machine.json")
     job, plan = h3.prepare(project,looks,direction,jobs,machine)
     activity = {}
-    takes = h3.render_takes(job,plan,models,nodes,keys,activity=activity)
+    pins = project/"kept.json"
+    kept = h3.read(pins)["takes"] if pins.is_file() else {}
+    pending = [name for name in keys if name not in kept]
+    takes = h3.render_takes(job,plan,models,nodes,pending,activity=activity,**sharing) if pending else {}
+    for name in keys:
+        if name not in kept:
+            continue
+        path = project/"kept"/(name+".mp4")
+        if checksum(path)!=kept[name]["sha256"]:
+            raise ValueError(f"Changed locked take for {name}")
+        takes[name] = path
+        activity[name] = {"source":"kept","seconds":0}
     attempts = {}
     selected = {}
     def assess(name, path, receipt, dialogue):
         shot = receipt["shots"][name]
         inspection = inspect(path,shot["frames"])
         if name in dialogue:
-            inspection["dialogue"] = dialogue[name]
+            inspection["dialogue"] = {k:v for k,v in dialogue[name].items() if k!="camera"}
+            if "camera" in dialogue[name]:
+                inspection["camera"] = dialogue[name]["camera"]
             if reason := dialogue[name].get("speech_warning"):
                 print(name,reason,flush=True)
-        return {"seed":receipt["direction"]["shots"][name]["seed"],"graph_key":shot["key"],
+        inspection["review"] = concerns(inspection)
+        recipe = receipt["direction"]["shots"][name]
+        return {"seed":recipe["seed"],"graph_key":shot["key"],"model":recipe.get("model","ref2va"),
+                "locked_camera":bool(recipe.get("locked_camera") or "Locked tripod camera." in recipe.get("prompt","")),
                 "sha256":checksum(path),"inspection":inspection,**activity[name]}
-    dialogue = check_dialogue_takes(project,runtime,direction,takes)
+    # A pinned take may have been recovered from a photograph. Review
+    # its actual camera without changing the recipe for any other take.
+    review = deepcopy(direction) if kept else direction
+    for name in kept.keys() & takes.keys():
+        if "locked_camera" in kept[name]:
+            review["shots"][name]["locked_camera"] = kept[name]["locked_camera"]
+    dialogue = check_dialogue_takes(project,runtime,review,takes)
     for name,path in takes.items():
         attempts[name] = [assess(name,path,plan,dialogue)]
         selected[name] = 0
-    flagged = [name for name in keys if any(defects(attempts[name][0]["inspection"]))]
-    plans = [job]
-    if flagged:
-        print("Automatic second takes after picture and dialogue checks:",", ".join(flagged),flush=True)
-        alternate = deepcopy(direction)
-        for name in flagged:
-            take = alternate["shots"][name]
-            take["seed"] = seed_for(seed,"second-take",name)
-            if attempts[name][0]["inspection"].get("dialogue",{}).get("speech_warning") and take.get("speech_retry"):
-                take["prompt"] = take["speech_retry"]
-        altjob, altplan = h3.prepare(project,looks,alternate,jobs,machine)
-        plans.append(altjob)
-        retries = h3.render_takes(altjob,altplan,models,nodes,flagged,activity=activity)
-        dialogue = check_dialogue_takes(project,runtime,alternate,retries)
-        for name,path in retries.items():
-            choice = assess(name,path,altplan,dialogue)
-            attempts[name].append(choice)
-            if defects(choice["inspection"]) < defects(attempts[name][0]["inspection"]):
-                takes[name], selected[name] = path, 1
-    report = {"plans":[str(p/"plan.json") for p in plans],"attempts":attempts,"selected":selected,
-              "flagged_after_selection":[n for n in keys if any(defects(attempts[n][selected[n]]["inspection"]))]}
+        if name in kept:
+            attempts[name][0].update({k:kept[name][k] for k in ("seed","graph_key","model","locked_camera")
+                                      if k in kept[name]})
+    report = {"plans":[str(job/"plan.json")],"attempts":attempts,"selected":selected,
+              "flagged_after_selection":[n for n in keys if any(defects(attempts[n][0]["inspection"]))]}
     dump(project/"take-selection.json",report)
     return takes
 
 
-def make(story, label, seed, count, style, output):
-    runtime = ROOT/"runtime"
-    signature = inputs_signature(runtime)
-    key = digest(story,seed,count,style,signature)
-    slug = re.sub(r"[^A-Za-z0-9_-]+","-",label).strip("-")[:60] or "film"
-    project = output/(slug+"-"+key[:12])
-    project.mkdir(parents=True,exist_ok=True)
-    movie, receipt = project/"film.mp4", project/"run.json"
-    with exclusive(project):
-        if movie.is_file() and receipt.is_file():
-            previous = h3.read(receipt)
-            if previous["key"]==key and checksum(movie)==previous["sha256"]:
-                verify_film(movie,previous["media"]["frames"],1280)
-                print("Verified existing film. Reusing the finished render.",flush=True)
-                return movie
-        begin = time.monotonic()
-        (project/"input.txt").write_text(story,encoding="utf-8")
-        direction,timing = compile_story(story,count,seed,style,project)
-        gpu_queue = WORK/"story-gpu"
-        gpu_queue.mkdir(parents=True,exist_ok=True)
-        with exclusive(gpu_queue):
-            print("Generating local cast portraits, locations and opening frames.",flush=True)
-            opening_frames.render(project,runtime)
-            print("Rendering audio-conditioned MiniMax H3 footage.",flush=True)
-            takes = choose_takes(project,runtime,direction,seed)
-        cut = finish(project,project/"edits",takes,"Automatically directed local MiniMax H3 / Piper film")
-        with staging(project) as temporary:
-            ready = temporary/"film.mp4"
-            shutil.copyfile(cut/"film.mp4",ready)
-            media = verify_film(ready,timing["frames"],1280)
-            os.replace(ready,movie)
-            shutil.copyfile(cut/"board.jpg",project/"board.jpg")
-            dump(temporary/"run.json",{"key":key,"sha256":checksum(movie),"input_sha256":checksum(project/"input.txt"),
-                 "seed":seed,"style":style,"implementation":signature,"media":media,"shots":len(takes),
-                 "seconds_to_render":round(time.monotonic()-begin,1),"edit":str(cut.relative_to(project)),
-                 "take_selection":"take-selection.json","dialogue":"dialogue.json","opening_frames":"opening-takes.json"})
-            os.replace(temporary/"run.json",receipt)
-    return movie
-
-
 def main():
+    import direct_guide
+    import editable
     import episodes
+
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("story",nargs="?",type=Path,help="UTF-8 story, or a completed revision to export again")
-    cli.add_argument("--seed",type=int,help="Repeatable starting seed (default 41)")
-    cli.add_argument("--episode-files",type=Path,nargs="*",help=argparse.SUPPRESS)
-    cli.add_argument("--shots",type=int,help="Number of camera shots, 1 to 16")
-    cli.add_argument("--style",default=STYLE,help="Visual direction applied consistently across the film")
-    cli.add_argument("--out",type=Path)
+    cli.add_argument("story", nargs="?", type=Path, help="UTF-8 script or a completed revision to export again")
+    cli.add_argument("--seed", type=int, help="Seed for saved production edits")
+    cli.add_argument("--episode-files", type=Path, nargs="*", help=argparse.SUPPRESS)
+    cli.add_argument("--style", default=STYLE, help="Visual direction for a saved production")
+    cli.add_argument("--out", type=Path)
+    cli.add_argument("--flux3", type=Path, help="Last Gear six-reference Ume recipe")
+    cli.add_argument("--reviewed-prompts", type=Path, help="Reuse a reviewed FLUX and H3 prompt folder without paid calls")
+    cli.add_argument("--photo-library", type=Path, help="Prior production with frozen references")
+    cli.add_argument("--direct-photos", action="store_true", help="Authorize one DeepSeek endpoint request on cache miss")
+    cli.add_argument("--direct-sequence", action="store_true", help="Authorize DeepSeek photos, motion and one continuity review")
+    cli.add_argument("--direction-only", action="store_true", help="Stop after text direction without rendering any frames")
+    cli.add_argument("--blender", type=Path, help="Path to the installed Blender executable")
     episodes.options(cli)
+    editable.options(cli)
+    direct_guide.options(cli)
     args = cli.parse_args()
-    if args.episode_files is not None:
-        from episode_start import start
-        return start(args)
-    if args.seed is None:
-        args.seed = 41
-    if args.list_actors or (not args.story and args.save_actor and args.series):
-        args.out = args.out or ROOT/"output"/"series"
+    if (args.direction_only or args.direct_sequence) and not (args.flux3 and args.blend and args.through=="film"):
+        cli.error("Sequence direction requires --blend and --flux3 with the default film stage")
+
+    if args.list_actors or (not args.story and not args.episode_files and args.save_actor and args.series):
+        args.out = args.out or ROOT / "output" / "series"
         episodes.library_action(args)
         return
-    if not 0 <= args.seed <= 2147483647:
-        cli.error("--seed must be between 0 and 2147483647")
+
     if args.story and args.story.is_dir():
-        if not (args.score or args.social) or not (args.story/"run.json").is_file():
+        if not (args.score or args.social) or not (args.story / "run.json").is_file():
             cli.error("For an export, supply a completed episode revision and --score or --social")
         from takefive.social import export
         project = args.story.resolve()
-        number = re.fullmatch(r"e([0-9]{2,4})",project.parent.name)
-        print(export(project,int(number[1]) if number else args.episode,overlay=args.social),flush=True)
+        number = re.fullmatch(r"e([0-9]{2,4})", project.parent.name)
+        print(export(project, int(number[1]) if number else args.episode, overlay=args.social), flush=True)
         return
+
+    if (args.project and not args.run_director) or args.from_cut or args.render_changes:
+        if args.submit:
+            cli.error("Use a new script or --run-director new to submit to DeepSeek")
+        return editable.start(args)
+
+    original = list(args.episode_files or ())
     if args.story:
-        story, label = args.story.read_text(encoding="utf-8-sig"), args.story.stem
-    elif sys.stdin.isatty():
-        reply = input("Paste a story paragraph or enter its text file path:\n").strip().strip('"')
+        original.append(args.story)
+    if args.run_director:
+        if not args.project or args.run_director != "new":
+            cli.error("Use --project and --run-director new to direct into a separate guide run")
+        if not original:
+            original = [args.project / "source.txt"]
+    if args.floor_plan or args.floor_note or args.room_width is not None or args.continue_from:
+        cli.error("Put scene and continuity directions directly in your script for the Blender director")
+    if args.guide or args.blocking:
+        cli.error("Use --blend for an editable Blender guide")
+    if args.blend and args.submit:
+        cli.error("Choose the saved Blender guide or submit the script for fresh direction")
+    if not original and args.episode_files is not None and sys.stdin.isatty():
+        from episode_start import pick
+        original = pick()
+        if not original:
+            return
+    if len(original)>1:
+        cli.error("Choose a single script for each guide request")
+    if original:
+        source = original[0]
         try:
-            file = Path(reply).is_file()
-        except OSError:
-            file = False
-        story,label = (Path(reply).read_text(encoding="utf-8-sig"),Path(reply).stem) if file else (reply,"film")
+            story = source.read_bytes().decode("utf-8")
+        except (OSError, UnicodeError) as exc:
+            cli.error(f"Could not read {source} as UTF-8. {exc}")
     else:
-        story,label = sys.stdin.read(),"film"
+        story = input("Paste a script for the Blender director:\n") if sys.stdin.isatty() else sys.stdin.read()
     if not story.strip():
-        cli.error("Supply a nonempty film brief")
-    if (args.scene_director or args.bookends or args.director_model or args.vertical or args.series or args.extend or args.preview or args.social or args.score or args.sample
-            or args.through!="film" or args.cast or args.save_actor
-            or args.guide or args.blocking or args.blend or args.retake or args.restage or args.voice or args.recording
-            or args.episode!=1 or args.lip_sync!="auto"
-            or is_screenplay(story)):
-        args.out = args.out or ROOT/"output"/"series"
-        print(episodes.run(story,args),flush=True)
-    else:
-        print(make(story,label,args.seed,args.shots,args.style,(args.out or ROOT/"output"/"text-films").resolve()),flush=True)
+        cli.error("Supply a nonempty UTF-8 script.")
+    try:
+        if args.blend:
+            blend = args.blend.resolve(strict=True)
+            if blend.suffix.lower() != ".blend" or not blend.is_file():
+                cli.error("Choose an existing .blend file")
+            if args.through == "plan":
+                cli.error("Use --through guides to stop at the editable Blender file")
+        else:
+            source = direct_guide.from_text(story, args, cli)
+            if source is None or args.through == "plan":
+                return
+            from build_direct_guide import build
+            blend = build(source, str(args.blender.resolve(strict=True)) if args.blender else binary("blender"))
+        print(f"Editable guide {blend}", flush=True)
+        if args.through == "guides":
+            return
+        from direct_production import finish_guide
+        finish_guide(blend, story, args)
+    except (OSError, RuntimeError, ValueError) as exc:
+        cli.exit(1, f"{exc}\n")
 
 
 if __name__ == "__main__":

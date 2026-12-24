@@ -1,0 +1,213 @@
+{
+  "scene_direction": {
+    "version": 2,
+    "beats": {
+      "shot001": "deny",
+      "shot002": "flour",
+      "shot003": "window",
+      "shot004": "outside",
+      "shot005": "speaker",
+      "shot006": "question",
+      "shot007": "listening",
+      "shot008": "stop",
+      "shot009": "who",
+      "shot010": "sale",
+      "shot011": "property",
+      "shot012": "signature",
+      "shot013": "consent",
+      "shot014": "guilt",
+      "shot015": "receipt",
+      "shot016": "why",
+      "shot017": "father",
+      "shot018": "sister"
+    },
+    "legacy_seeds": false,
+    "skill": "8a504572a60fd0ff2b920313d5499d0583569913c0858b205b08358071782184",
+    "input": "1b9df9dea581dd6c0e7d9495441dbf185d1bd06b7c37162d708461ec11b7b4dc",
+    "model": "local/planner.gguf",
+    "decisions": {
+      "shot001": {
+        "coverage": "angled",
+        "response": "still",
+        "cue": "before",
+        "pacing": "natural",
+        "end": "free",
+        "ending": "Cal stands with his head tilted slightly, searching for words.",
+        "reason": "The angled shot isolates Cal's internal doubt while the locked frame preserves the bakery's morning light."
+      },
+      "shot002": {
+        "coverage": "written",
+        "response": "still",
+        "cue": "before",
+        "pacing": "natural",
+        "end": "free",
+        "ending": "Mara stands rigidly, her bitter smile frozen in the medium shot.",
+        "reason": "The written action emphasizes Mara's cold realization without breaking the locked tripod frame."
+      },
+      "shot003": {
+        "coverage": "tight",
+        "response": "still",
+        "cue": "speech",
+        "pacing": "written",
+        "end": "free",
+        "ending": "Cal looks toward the window, then back at her.",
+        "reason": "Hold the written action and preserve screen direction."
+      },
+      "shot004": {
+        "coverage": "written",
+        "response": "still",
+        "cue": "speech",
+        "pacing": "written",
+        "end": "written",
+        "ending": "A sealed cobalt blue invitation rests flat on the pale marble. A round gold seal catches the morning light.",
+        "reason": "Hold the written action and preserve screen direction."
+      },
+      "shot005": {
+        "coverage": "written",
+        "response": "still",
+        "cue": "before",
+        "pacing": "natural",
+        "end": "free",
+        "ending": "Mara lowers her eyes toward a phone below the counter. Her lips part slightly.",
+        "reason": "Hold the written action and preserve screen direction."
+      },
+      "shot006": {
+        "coverage": "written",
+        "response": "still",
+        "cue": "before",
+        "pacing": "natural",
+        "end": "free",
+        "ending": "Alice leans closer to the telephone below frame. A faint smile appears.",
+        "reason": "Hold the written action and preserve screen direction."
+      },
+      "shot007": {
+        "coverage": "tight",
+        "response": "still",
+        "cue": "before",
+        "pacing": "written",
+        "end": "free",
+        "ending": "Cal stands motionless, his wide eyes reflecting the radio voice of Alice.",
+        "reason": "The tight frame holds Cal in silence, letting the radio dialogue fill the visual space."
+      },
+      "shot008": {
+        "coverage": "shoulder",
+        "response": "lean",
+        "cue": "before",
+        "pacing": "natural",
+        "end": "free",
+        "ending": "Cal leans in urgently, his expression pleading as he interrupts the radio transmission.",
+        "reason": "The shoulder reverse captures Cal's emotional plea while keeping the focus on his desperate gesture."
+      },
+      "shot009": {
+        "coverage": "angled",
+        "response": "listen",
+        "cue": "before",
+        "pacing": "natural",
+        "end": "free",
+        "ending": "Mara steps back, her hands resting on her hips as she turns her head sharply toward Cal.",
+        "reason": "The angled single isolates Mara's defensive posture while she listens to Cal's plea without moving."
+      },
+      "shot010": {
+        "coverage": "tight",
+        "response": "still",
+        "cue": "before",
+        "pacing": "brisk",
+        "end": "free",
+        "ending": "Alice stands rigid in the rain, her scarlet coat collar turned up against the damp air.",
+        "reason": "The tight frame emphasizes Alice's shock as she processes the news of the bakery sale."
+      },
+      "shot011": {
+        "coverage": "shoulder",
+        "response": "lean",
+        "cue": "speech",
+        "pacing": "natural",
+        "end": "free",
+        "ending": "Mara leans forward against the marble island, her eyes locked on Cal with a mix of anger and sorrow.",
+        "reason": "The shoulder reverse captures Mara's emotional weight as she delivers the hard truth about her inheritance."
+      },
+      "shot012": {
+        "coverage": "tight",
+        "response": "still",
+        "cue": "before",
+        "pacing": "natural",
+        "end": "free",
+        "ending": "Cal lowers his gaze to the floor, his hands trembling slightly as he holds the silence.",
+        "reason": "The tight shot focuses on Cal's inability to speak, highlighting the gravity of his accusation."
+      },
+      "shot013": {
+        "coverage": "angled",
+        "response": "listen",
+        "cue": "after",
+        "pacing": "written",
+        "end": "free",
+        "ending": "Mara stands frozen, her mouth slightly open as she absorbs the revelation about the hospital forms.",
+        "reason": "The angled view allows Mara to process the new information while Cal remains off-screen."
+      },
+      "shot014": {
+        "coverage": "tight",
+        "response": "still",
+        "cue": "before",
+        "pacing": "written",
+        "end": "written",
+        "ending": "Cal remains motionless, his chin resting on his hand as he stares blankly at the countertop.",
+        "reason": "The static shot preserves the heavy silence as Cal struggles to find words for his confession."
+      },
+      "shot015": {
+        "coverage": "angled",
+        "response": "lean",
+        "cue": "speech",
+        "pacing": "natural",
+        "end": "free",
+        "ending": "Alice leans forward slightly, her expression softening as she offers a solution to the legal problem.",
+        "reason": "The angled single shows Alice's shift from shock to determination as she speaks to Mara."
+      },
+      "shot016": {
+        "coverage": "tight",
+        "response": "listen",
+        "cue": "before",
+        "pacing": "natural",
+        "end": "free",
+        "ending": "Mara looks down at the counter, her shoulders slumping as she processes Alice's unexpected help.",
+        "reason": "The tight frame captures Mara's confusion and gratitude as she listens to Alice's offer."
+      },
+      "shot017": {
+        "coverage": "written",
+        "response": "still",
+        "cue": "before",
+        "pacing": "natural",
+        "end": "written",
+        "ending": "Alice stands frozen on the street, her scarlet coat collar rising as tears well in her eyes.",
+        "reason": "The stillness allows Alice to fully absorb the weight of her sister's plea before speaking."
+      },
+      "shot018": {
+        "coverage": "written",
+        "response": "still",
+        "cue": "before",
+        "pacing": "written",
+        "end": "written",
+        "ending": "Mara looks up sharply in disbelief. Her lips part slightly.",
+        "reason": "Hold the written action and preserve screen direction."
+      }
+    },
+    "dependencies": {
+      "shot001": "65fd5386e2baf7da82da8367483d3fdbb80e5401edb41d101f59731aeeca38c4",
+      "shot002": "abe547ed5ecd3e98d0ffdacdbcb56dc9e774d91b336983078523752494cc0703",
+      "shot003": "4820c052b16104c9ad47b7f88e3a1fd078a809355052d0985c26d24c04e27ee3",
+      "shot004": "8b6188acfe349468baf79e26c47802b4593373b43912be570665932537324fb8",
+      "shot005": "48677b0eafb40d82249b3effa945548c32dd4a50e6403bd56927434d8d1f4676",
+      "shot006": "7ac153ce608d93438f5ff2be0f3d05812ee786360942940778b15e3d45f6090e",
+      "shot007": "b8fac549fc41a2c7fa37d70568ddc7a06a478a8c8d5d9ccae0647afdbcb6a0a5",
+      "shot008": "97e6e90f4774296ddf07586d507d5323d66b94bb6233a1213e1e4bcfa6a44f74",
+      "shot009": "9743ee66267288f78bea02b556aa6d0661f12bbd297427af05ee923e537d4c09",
+      "shot010": "da4b10e6d458138191d619a84d096a63ab0494531f288486feb3df12fdf544ca",
+      "shot011": "7fafd56f9a2453305cec22c8319ccc871ccf951940db04c7d5d58758454c5b5a",
+      "shot012": "ab844e94f4c4c5a080a4b54783badddf3975b43618ee107c278c6d5ac4b0ffe6",
+      "shot013": "0c78d37f46caab31d29951c9b6b2a382793a202d54bc8837e31b06f531bfdbce",
+      "shot014": "b9569b2982d181c9ffce737cae31d243775926f3a59e2c01fb121bbef3711e19",
+      "shot015": "af9bb484aad27286a1f0f387243128e2ef8a6160b55e9ec03286686c335a152f",
+      "shot016": "bddba940a90c03be236272966028601a04597a7e7edf965dd5d6b0843734d799",
+      "shot017": "b3a1e42241723f0852766c3d04fc382bc1dad2b699dc548eadf65d7a09041637",
+      "shot018": "679141bb14a6f24dd0d7a5b82ace79c9ccd45f26948b0fd87d4d387de3ac41a7"
+    }
+  }
+}

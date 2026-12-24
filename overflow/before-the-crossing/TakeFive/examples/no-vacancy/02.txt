@@ -1,0 +1,54 @@
+Title: No Vacancy - The Wrong Ring
+Location Suite: A quiet Art Deco hotel bedroom, warm oak bedside cabinet, cream sheets and dark teal curtains framing a square blue window. Amber lamplight.
+Kit Suite: bedroom
+Prop promise: A small closed dark green velvet ring box with a fine brass rim.
+Place promise: nightstand.top right
+
+INT. Suite
+[beat:return]
+Camera: insert, locked overhead
+Hold: 3.2
+Cue: click
+Place room_key: nightstand.top left
+Dean sets @room_key on the nightstand beside @promise.
+
+[beat:empty]
+Camera: medium, locked tripod
+Hold: 2.9
+Dean turns to face the doorway.
+Dean: Rae, where is my wife?
+
+[beat:warning]
+Hold: 3.6
+Rae looks away from him.
+Rae: She left you something. By the bed.
+
+[beat:case]
+Camera: insert, locked tripod
+Hold: 2.5
+End frame: same
+The dark green @promise rests on the bedside cabinet.
+
+[beat:reveal]
+Camera: insert, locked tripod
+Hold: 3.1
+Cue: click
+Dean opens @promise to reveal a single diamond ring inside.
+
+[beat:ring]
+Hold: 3.8
+Dean looks up, stunned.
+Dean: That's my mother's ring. We buried it with my brother.
+
+[beat:confession]
+Camera: close, steady
+Hold: 3.7
+Rae takes a breath and meets his eyes.
+Rae: No, Dean. We buried an empty coffin.
+
+[beat:knock]
+Camera: close, locked tripod, Dean's face fills the frame against soft teal curtains
+Cue: knock
+Hold: 2.9
+Dean freezes, then turns his eyes toward the sound at the door.
+Dean (beat, softly): Ben? Is that you?

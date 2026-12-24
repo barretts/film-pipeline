@@ -1,0 +1,79 @@
+{
+  "title": "Pump Four",
+  "width_m": 7.6,
+  "aspect": 1.6,
+  "notes": "A tiny station shop. The top gap opens to the forecourt. Drinks occupy two walls. The service counter turns diagonally. The clerk stands in the upper right corner. The red arrow is a direction to the restroom, outside the action.",
+  "features": [
+    {
+      "label": "Entrance",
+      "type": "entrance",
+      "line": [390, 96, 580, 96],
+      "side": "down"
+    },
+    {
+      "label": "Cold drinks",
+      "type": "display",
+      "line": [65, 285, 383, 285],
+      "side": "down"
+    },
+    {
+      "label": "Lottery",
+      "type": "display",
+      "line": [579, 82, 579, 291],
+      "side": "left",
+      "height_m": 1.25
+    },
+    {
+      "label": "Checkout",
+      "type": "counter",
+      "line": [579, 290, 738, 586],
+      "side": "down"
+    },
+    {
+      "label": "Clerk",
+      "type": "mark",
+      "line": [800, 280, 800, 280],
+      "side": "down"
+    },
+    {
+      "label": "E-cigs",
+      "type": "display",
+      "line": [737, 588, 996, 588],
+      "side": "down",
+      "height_m": 1.14
+    },
+    {
+      "label": "More drinks",
+      "type": "display",
+      "line": [72, 442, 72, 944],
+      "side": "right"
+    },
+    {
+      "label": "Snack island",
+      "type": "island",
+      "line": [165, 506, 397, 665],
+      "side": "up",
+      "height_m": 1.16
+    },
+    {
+      "label": "Incidentals",
+      "type": "display",
+      "line": [146, 904, 433, 904],
+      "side": "up",
+      "height_m": 1.38
+    },
+    {
+      "label": "Shelves",
+      "type": "display",
+      "line": [638, 904, 979, 904],
+      "side": "up",
+      "height_m": 1.38
+    },
+    {
+      "label": "Restroom",
+      "type": "sign",
+      "line": [12, 343, 12, 343],
+      "side": "left"
+    }
+  ]
+}

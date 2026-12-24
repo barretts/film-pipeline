@@ -1,0 +1,1097 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>TakeFive · Creative direction and Blender production plan</title>
+<style>
+:root{--ink:#132e34;--text:#203b40;--teal:#006158;--paper:#fbfaf6;--rule:#cdd8d4;--wash:#edf3ef;--warm:#ad371f;--note:#516963}
+*{box-sizing:border-box}
+html{scroll-padding-top:26px}
+body{margin:0;color:var(--text);background:var(--paper);font:17px/1.64 system-ui,"Segoe UI",sans-serif}
+a{color:var(--teal);text-decoration-thickness:1px;text-underline-offset:.18em;overflow-wrap:anywhere}
+a:hover{color:var(--warm)}:focus-visible{outline:3px solid #df572a;outline-offset:3px}
+.skip{position:absolute;top:-80px;background:white;z-index:1;padding:1em}.skip:focus{top:8px;left:8px}
+.frame{display:grid;grid-template-columns:250px minmax(0,930px);gap:clamp(32px,5vw,80px);max-width:1390px;margin:auto;padding:0 clamp(24px,5vw,88px)}
+nav{position:sticky;top:0;align-self:start;overflow-y:auto;max-height:100vh;padding:36px 18px 36px 0;border-right:1px solid var(--rule)}
+.brand{font-weight:800;color:var(--ink);letter-spacing:-.07em;font-size:27px;text-decoration:none}
+.badge{background:#bb3b21;display:inline-block;vertical-align:2px;width:21px;height:18px;margin-right:10px;transform:skewX(-17deg);border-radius:2px}
+small,.label,.num,nav span,.edge{font:600 11px/1.45 ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.10em}
+small,.label,.num{color:var(--warm)}
+nav .label{margin:25px 0 6px}nav .go{display:flex;align-items:center;gap:10px;padding:6px 7px 6px 0;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.33;border-radius:5px}
+nav .go:hover{background:#e7eeea;color:var(--teal)}
+nav span{min-width:22px;color:var(--warm)}nav .go:first-of-type span{min-width:auto}
+main{min-width:0;padding:58px 0 90px}
+header{padding:0 0 36px}
+h1,h2,h3,h4{color:var(--ink);text-wrap:balance;line-height:1.13}
+h1,h2{font-family:Georgia,serif;letter-spacing:-.04em;font-weight:500}
+h1{font-size:clamp(42px,5.4vw,78px);margin:.22em 0 .28em}
+h2{font-size:clamp(34px,3.4vw,48px);margin:.4em 0 .6em}
+h3{font-size:clamp(22px,2.3vw,29px);letter-spacing:-.035em;margin:1.8em 0 .5em}
+h4{font-size:20px;margin:1.25em 0 .3em}
+p,li{max-width:78ch;overflow-wrap:anywhere}
+p{margin:.85em 0}ul,ol{padding-left:1.4em}li{margin:.5em 0}li::marker{color:var(--warm);font-weight:700}
+.lead{color:#335057;font-size:19px;max-width:62ch;line-height:1.5}
+.jump{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}.jump a{background:var(--ink);color:white;text-decoration:none;font-weight:600;font-size:14px;padding:10px 16px;border-radius:6px}.jump a+a{background:var(--wash);color:var(--teal);border:1px solid var(--rule)}.jump a:hover{background:var(--warm);color:white}
+figure{margin:30px 0 0;overflow:hidden;border-radius:12px;background:#123139;color:#fafbf7;padding:clamp(18px,3vw,32px)}
+figcaption{font-size:16px;line-height:1.4;max-width:72ch}figcaption strong{color:#ffb38a}
+figure svg{display:block;width:100%;height:auto;margin:18px auto 0}
+article{border-top:2px solid var(--ink);margin:20px 0 72px;padding-top:25px;min-width:0}
+article:target{border-top-color:var(--warm)}
+.edge{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;color:var(--note)}
+.edge a{text-transform:none;letter-spacing:0;font:600 13px system-ui}
+blockquote{background:#e8f0e9;padding:14px 23px 16px;margin:1em 0;border-left:4px solid var(--teal);font:19px/1.5 Georgia,serif}
+strong{color:#132e34}code,pre{font-family:ui-monospace,Consolas,monospace}
+code{font-size:.9em;background:#edf0ec;border-radius:4px;overflow-wrap:anywhere;padding:1px 4px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55;background:#16363d;color:#f9fcf8;padding:20px;border-radius:8px}
+.scroll{width:100%;overflow:auto;margin:1.2em 0 1.7em;border:1px solid var(--rule);border-radius:9px}
+table{border-collapse:collapse;width:100%;min-width:565px;table-layout:auto;font-size:15px;line-height:1.48}
+th,td{padding:12px 14px;text-align:left;vertical-align:top;overflow-wrap:anywhere;min-width:92px}
+th{background:#dfebe5;color:var(--ink);font-size:14px}
+td{border-top:1px solid var(--rule)}tbody tr:nth-child(even){background:#f1f4f0}tbody tr:hover{background:#eaf1eb}td:first-child{font-weight:600;min-width:94px}
+#work td:first-child{min-width:50px}#work td:nth-child(2){min-width:90px}
+#ledger td:empty,#card td:empty{min-width:155px}
+hr{border:0;border-top:1px solid var(--rule)}
+footer{font-size:14px;color:var(--note)}
+@media(max-width:1000px){.frame{grid-template-columns:1fr;gap:0}nav{position:static;max-height:none;border-right:0;padding:20px 0 0}nav .group{display:flex;flex-wrap:wrap;column-gap:10px}nav .label{margin:12px 0 5px}nav .go{gap:5px;font-size:13px}nav span{min-width:12px}main{padding-top:32px}table{min-width:510px}}
+@media(max-width:580px){.frame{padding:0 17px}body{font-size:16px}nav .group{display:grid;grid-template-columns:1fr 1fr}h1{font-size:43px}nav .go{font-size:12px}figure{padding:12px}figcaption{font-size:14px}article{margin-bottom:45px}}
+@media print{@page{margin:16mm}body{font-size:10pt;background:white}.frame{display:block;padding:0}main{padding:0}nav,.edge a,.jump,.skip{display:none}article{break-before:page;margin:0;padding-top:10px}h2{font-size:28pt}h3,h4{break-after:avoid}table{font-size:9pt;min-width:0}th,td,td:first-child{min-width:0!important;padding:5px}tr,figure,blockquote{break-inside:avoid}.scroll{overflow:visible}a{color:inherit}pre{background:white;color:#123139;font-size:9pt}figure{print-color-adjust:exact}p,li{max-width:none}}
+</style>
+</head>
+<body id="home">
+<a href="#main" class="skip">Skip to the plan</a>
+<div class="frame">
+<nav aria-label="Contents" id="contents"><a class="brand" href="#home"><i class="badge"></i>TakeFive</a>
+<div class="label">Plan</div><div class="group">
+<a class="go" href="#start"><span>↳</span>How to use this plan</a>
+</div>
+<div class="label">The nine phases</div><div class="group">
+<a class="go" href="#baseline"><span>00</span>Baseline and controls</a>
+<a class="go" href="#brief"><span>01</span>The director’s brief</a>
+<a class="go" href="#audition"><span>02</span>Camera audition</a>
+<a class="go" href="#design"><span>03</span>Production design</a>
+<a class="go" href="#cast"><span>04</span>Cast and acting</a>
+<a class="go" href="#edit"><span>05</span>Camera and editing</a>
+<a class="go" href="#taste"><span>06</span>Visual judgment</a>
+<a class="go" href="#film"><span>07</span>Film and Studio</a>
+<a class="go" href="#release"><span>08</span>Release decision</a>
+</div>
+<div class="label">Working references</div><div class="group">
+<a class="go" href="#work"><span>A</span>24 work packages</a>
+<a class="go" href="#craft"><span>B</span>Eight craft briefs</a>
+<a class="go" href="#engineering"><span>C</span>Implementation map</a>
+<a class="go" href="#examples"><span>D</span>Film treatments</a>
+<a class="go" href="#decision"><span>E</span>Decision example</a>
+<a class="go" href="#card"><span>F</span>Viewing card</a>
+<a class="go" href="#ledger"><span>G</span>Run ledger</a>
+</div>
+</nav>
+<main id="main"><header><small>Creative direction &nbsp; / &nbsp; Implementation plan &nbsp; / &nbsp; 21 DEC 2026</small><h1>A director with choices.</h1><p class="lead">Write the story. Let the director find the viewpoint, rehearse the action and judge the pictures. Keep every choice editable.</p><div class="jump"><a href="#work">First five changes</a><a href="#examples">See the scene treatments</a><a href="#craft">Read the craft briefs</a></div><figure>
+<figcaption><strong>One performance, three cameras.</strong> The clerk asks “This and the gas?” Compare what each composition lets the audience understand. These drawings illustrate the experiment.</figcaption>
+<svg viewBox="0 0 786 358" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="diagram-title diagram-desc">
+<title id="diagram-title">Three alternative vertical framings of the same checkout</title>
+<desc id="diagram-desc">A single shows the clerk alone. The second view leaves a shoulder at the left while the clerk looks toward the customer. The third angle looks across a shelf which hides the clerk's mouth.</desc>
+<defs>
+<clipPath id="gate"><rect width="153" height="272" rx="5"/></clipPath>
+<g id="shelving">
+<rect width="240" height="290" fill="#bfd1bf"/>
+<rect x="7" y="14" width="196" height="211" fill="#475f58"/>
+<path d="M13 19h184v76H13z" fill="#84988d"/>
+<path d="M14 32h180M14 72h180M14 114h180M14 156h180" stroke="#f5ecce" stroke-width="6"/>
+<path d="M24 46v20m13-25v25m13-24v24M142 41v24m15-19v19m16-22v22m14-24v24" stroke="#e3b47b" stroke-width="9"/>
+<path d="M11 87h31v21H11zM53 90h11v18H53zm81 2h40v16h-40zM10 125h25v24H10zm120 6h30v18h-30z" fill="#89a7a0"/>
+<path d="M14 0h170" stroke="#fff0bb" stroke-width="14"/>
+</g>
+<g id="clerk">
+<path d="M-72 195l6-82q1-15 28-24l17-5h43l17 6q25 8 27 22l12 83z" fill="#2e5759"/>
+<path d="M-16 63l-4 23 17 22 18-12 6-37z" fill="#ba704e"/>
+<path d="M-27 14q4-18 26-15 29 0 27 32l1 15-12 23-21 11-14-3-9-15-2-25z" fill="#e6a16d"/>
+<path d="M-28 23q-5-14 4-26 8-9 23-8 23-4 33 14 8 15-3 42l-7-4-6-26q-15 7-33 0z" fill="#213e43"/>
+<ellipse cx="24" cy="43" rx="6" ry="9" fill="#df9564"/>
+<path d="M-27 30l11-3m10 1 14 3" stroke="#593e34" stroke-width="3" stroke-linecap="round"/>
+<path d="M-28 37h11m11 0H6" stroke="#fff0d5" stroke-width="3"/>
+<path d="M-25 37h2m20 0h2" stroke="#19333a" stroke-width="4" stroke-linecap="round"/>
+<path d="M-12 36l-5 14 7 1" fill="none" stroke="#a76247" stroke-width="2"/>
+<path d="M-19 59q9-3 19 0l-8 5-8-1z" fill="#784138"/>
+<path d="M-34 88l12-9 17 24 27-22 9 9-19 29-17-12-12 9z" fill="#376f70"/>
+<path d="M0 107v66" stroke="#234449" stroke-width="3"/>
+<rect x="22" y="119" width="26" height="13" rx="2" fill="#e5d6af"/>
+<path d="M-60 121l9 50m106-49-7 59" stroke="#1b4049" stroke-width="5"/>
+</g>
+<g id="drink"><rect x="0" y="0" width="17" height="39" rx="4" fill="#3dced0"/><path d="M2 1h13M1 37h15" stroke="#f3e8c9" stroke-width="3"/><path d="M0 21l17-8v8L0 29z" fill="#177b81"/></g>
+</defs>
+<g font-family="system-ui,sans-serif" font-size="17" fill="#ffeed3" font-weight="600" text-anchor="middle">
+<text x="131" y="20">A · Single</text>
+<text x="393" y="20">B · Shoulder</text>
+<text x="655" y="20">C · Foreground</text>
+</g>
+<g transform="translate(54.5 35)" clip-path="url(#gate)">
+<use href="#shelving" x="-20"/><use href="#clerk" transform="translate(79 55) scale(.88)"/>
+<path d="M0 204h153v68H0z" fill="#c79061"/><path d="M0 249h153" stroke="#974c33" stroke-width="12"/>
+<use href="#drink" x="34" y="181"/>
+</g>
+<g transform="translate(316.5 35)" clip-path="url(#gate)">
+<use href="#shelving" x="-6"/><use href="#clerk" transform="translate(102 45) scale(.99)"/>
+<path d="M0 226l153-34v80H0z" fill="#ca9364"/><path d="M0 268l153-37" stroke="#a76540" stroke-width="10"/>
+<use href="#drink" x="77" y="178"/>
+<path d="M-22 132q26-5 38 12 15 11 25 17 14 8 19 36l14 75h-96z" fill="#efc469"/>
+<path d="M-16 47q35-5 46 26 4 17-5 48-5 38 7 58l-49-3z" fill="#362f30"/>
+</g>
+<g transform="translate(578.5 35)" clip-path="url(#gate)">
+<use href="#shelving" x="-47"/><use href="#clerk" transform="translate(65 49) scale(1.12)"/>
+<path d="M0 226l153-34v80H0z" fill="#d99965"/>
+<use href="#drink" x="106" y="169"/>
+<path d="M-10 126L163 90" stroke="#e2ab71" stroke-width="21"/><path d="M-10 137L163 101" stroke="#68473c" stroke-width="8"/>
+<path d="M121 290V0" stroke="#365151" stroke-width="12"/>
+</g>
+<rect x="314" y="32.5" rx="7" width="158" height="277" fill="none" stroke="#a9dac3" stroke-width="4"/>
+<g font-family="system-ui,sans-serif" font-size="16" fill="#edf5ed" text-anchor="middle">
+<text x="131" y="337">Clear expression</text><text x="393" y="337" fill="#b2e3c9">Shared eyeline</text><text x="655" y="337" fill="#ffba99">Mouth hidden</text>
+</g>
+</svg>
+</figure></header>
+<article id="start"><div class="edge"><span class="num">Introduction</span><a href="README.md">Open source file ↗</a></div>
+<h2>The production goal</h2>
+<p><strong>Implementation plan • 21 December 2026 • Proposed work</strong></p>
+<p>Give TakeFive a story. It should give you a watchable vertical film, an editable Blender performance and the ability to change your mind. The director should have a reason for each important choice that you can see on screen. The writer can leave every technical choice to the system.</p>
+<p><strong>Start by proving one better shot.</strong> Give the same performance to several cameras. Show the director what each camera really sees. Let it pick the version that best tells this part of the story, then compare that choice with the existing cut without revealing which is which. Do this before rebuilding the entire cast or spending a night on video generation.</p>
+<p><a href="#home">Open the illustrated reader</a> · <a href="#baseline">First implementation steps</a> · <a href="#work">All work packages</a> · <a href="#examples">Worked film treatments</a></p>
+<h3>What gives the director taste?</h3>
+<p>A language model can describe a beautiful shot and still select an ordinary one. Give it a specific audience experience to aim for, tools capable of producing real alternatives, images to judge, and a reason to keep the alternative that works. Make evidence of the result matter more than the eloquence of the pitch.</p>
+<div class="scroll" role="region" aria-label="How to use this plan · Give it" tabindex="0"><table><thead><tr><th scope="col">Give it</th><th scope="col">What changes on screen</th><th scope="col">How we find out</th></tr></thead><tbody>
+<tr><td>A point of view</td><td>A scene belongs to someone. We know when to leave a speaking face for a listener.</td><td>Ask a viewer whose reaction changed the scene and when.</td></tr>
+<tr><td>Better material</td><td>A recognizably different body reaches around a credible counter, picks up an object and carries its weight.</td><td>Inspect silhouettes, hands, eyelines and motion in a silent Blender playblast.</td></tr>
+<tr><td>Freedom within the room</td><td>A low view along a shelf, a two-shot and an opposing shoulder can all cover the same performance.</td><td>Compare their actual frames with identical world transforms and sound.</td></tr>
+<tr><td>An incentive to explore</td><td>It must try genuinely different ways to convey an important beat, including the existing solution.</td><td>Save the candidates, the principal visible difference and the reason one wins.</td></tr>
+<tr><td>Permission to exercise restraint</td><td>A still camera and a long hold can win when they reveal the most.</td><td>Include a scene where an extra cut spoils the reveal.</td></tr>
+<tr><td>Memory of your taste</td><td>Choosing a restrained reaction can influence future suggestions if you ask for that.</td><td>Try the same brief with and without the saved preference. Confirm it can be removed.</td></tr>
+</tbody></table></div>
+<h3>Build order</h3>
+<div class="scroll" role="region" aria-label="How to use this plan · Phase" tabindex="0"><table><thead><tr><th scope="col">Phase</th><th scope="col">Deliverable</th><th scope="col">Demonstration</th></tr></thead><tbody>
+<tr><td><a href="#baseline">0 · Baseline</a></td><td>Pinned controls, paired viewing protocol and a trace of today's director</td><td>Follow one decision from script to pixels.</td></tr>
+<tr><td><a href="#brief">1 · Creative brief and skills</a></td><td>Shared craft guidance, intent, authority and budgets</td><td>See the actual instructions each model receives.</td></tr>
+<tr><td><a href="#audition">2 · First visual choice</a></td><td>One inexpensive camera audition on a frozen stage</td><td>Change the lens and position without moving a hand or retiming a word.</td></tr>
+<tr><td><a href="#design">3 · Production design</a></td><td>Walkable, dressed and lit sets with visual asset selection</td><td>Recognize one tiny shop from opposing angles.</td></tr>
+<tr><td><a href="#cast">4 · Cast and acting</a></td><td>Rigged doubles, wardrobe, motion clips, gestures and physical contact</td><td>Two bodies perform the same action at different heights.</td></tr>
+<tr><td><a href="#edit">5 · Cinematography and editing</a></td><td>Camera paths, scene-wide coverage, live reactions and cuts across speech</td><td>Compare a sustained master with a revealing cut on the same clock.</td></tr>
+<tr><td><a href="#taste">6 · Review and revision</a></td><td>Local visual criticism, bounded corrections and an optional taste record</td><td>Catch an occluded action and preserve a beautiful quiet hold.</td></tr>
+<tr><td><a href="#film">7 · Film and Studio</a></td><td>Matched guides, photographic endpoints, native speech and selective editing</td><td>Watch the final MP4, then revise only one camera.</td></tr>
+<tr><td><a href="#release">8 · Evaluation and release</a></td><td>Blind comparisons, generalization, partner exercise, cost and recovery</td><td>Repeat unaided on a fresh room and a connected series.</td></tr>
+</tbody></table></div>
+<p>Phases 3 and 4 can proceed independently once the first camera experiment works. Phase 5 first runs on today's assets. Phase 6 adds richer criticism to the basic comparison from phase 2. Integrate each proven improvement behind the same normal launcher. Keep the smallest useful version at every step.</p>
+<h3>Working references</h3>
+<ul>
+<li><a href="#craft">Eight craft briefs</a> give the future runtime and project skills a common vocabulary.</li>
+<li><a href="#engineering">Data, source files and reuse</a> identifies the integration points, execution order and proposed records. <a href="#decision">Example decision</a> is illustrative data.</li>
+<li><a href="#examples">Treatments</a> cover the store and a dialogue scene. <a href="#card">Audience review card</a> and <a href="#ledger">run ledger</a> record results.</li>
+<li><a href="#work">Work packages</a> give a developer a commit-sized sequence and stopping points.</li>
+</ul>
+<h3>What stays fixed</h3>
+<p>Use <a href="../docs/editable-production-plan.md#objective">the project's six promises</a> and <a href="../docs/editable-production-checks.md">existing acceptance checks</a> throughout. Preserve plain-language writing, exact dialogue, editable choices, one continuing world, bounded spend and independent use by either partner. Aim for 9:16 episodes of one to three minutes. A ten-second story can end after ten seconds.</p>
+<p>Treat this folder as design documentation. All additions, scores, proposed names, estimates and examples are specifications for future work. Existing commands are explicitly identified. No production defaults change by opening these files. A convincing animatic is an intermediate test. The release decision belongs to the actual finished film.</p>
+<div class="edge"><a href="#home">↑ Contents</a><a href="#baseline">Baseline and controls →</a></div></article>
+<article id="baseline"><div class="edge"><span class="num">Phase 00</span><a href="00-baseline.md">Open source file ↗</a></div>
+<h2>0 · Prove what is on screen today</h2>
+<p><a href="#start">Plan</a> / <a href="#brief">Next · Creative brief</a></p>
+<p><strong>Question.</strong> Can a different directorial choice tell the same story better, with the same actor, room, sound and timing? Start at the counter in Pump Four. The clerk has just scanned a can. We need to understand who is asking a question and why the customer smiles.</p>
+<h3>Trace the active path</h3>
+<p>These are observations from the inspected checkout. Record the implementation commit again at the start of development. The project has multiple paths into Blender.</p>
+<div class="scroll" role="region" aria-label="Baseline and controls · Decision" tabindex="0"><table><thead><tr><th scope="col">Decision</th><th scope="col">Current source</th><th scope="col">Consequence for the experiment</th></tr></thead><tbody>
+<tr><td>How the agent thinks</td><td><a href="../.agents/skills/takefive-director/SKILL.md">Director skill</a> and <a href="../.agents/skills/takefive-director/references/coverage.md">coverage reference</a></td><td>Good instructions already describe goals, eyelines, opposing landmarks and the listener. These are instructions for the coding assistant.</td></tr>
+<tr><td>How an editable story starts</td><td><a href="../TakeFive/generation/editable.py">editable.py</a> and <a href="../TakeFive/generation/episodes.py">episodes.py</a></td><td>A new editable run sets <code>production_director</code>. A saved production takes <code>plan_for</code> and uses its existing choices. Test both.</td></tr>
+<tr><td>What the production model reads</td><td><a href="../TakeFive/takefive/production_director.py">production_director.py</a></td><td><code>Producer.ask</code> combines <code>GUIDANCE</code>, a task prompt, compact inputs and a response schema. The project skills are not automatically included. Changing only <a href="../TakeFive/takefive/scene-direction.md">scene-direction.md</a> misses this path.</td></tr>
+<tr><td>What it can select</td><td><a href="../TakeFive/takefive/production_plan.py">production_plan.py</a></td><td><code>coverage</code> constrains view, lens and hold. The inspected lens choices are 32, 38, 46 and 52 mm. One continuous shot covers each interval. <code>reaction_cuts</code> considers selected tails in longer exchanges.</td></tr>
+<tr><td>What moves</td><td><a href="../TakeFive/takefive/choreography.py">choreography.py</a>, <a href="../TakeFive/takefive/acting.py">acting.py</a> and <a href="../TakeFive/steering/production_stage.py">production_stage.py</a></td><td>Chronological actions, holder state, route, shot timing, contacts and sightlines already exist. Preserve these. Investigate whether an acting note changes the sampled pose.</td></tr>
+<tr><td>What an actor looks like</td><td><a href="../TakeFive/steering/blender_stage.py">blender_stage.py</a> and <a href="../TakeFive/steering/production_blender.py">production_blender.py</a></td><td><code>build_rig</code> constructs a rigidly weighted proxy. <code>animate_actor</code> adds procedural poses, IK, speech and expressions. Changing the model's prose alone cannot supply articulated fingers.</td></tr>
+<tr><td>How the shot becomes visible</td><td><a href="../TakeFive/steering/production_blender.py">production_blender.py</a> and <a href="../TakeFive/steering/episode.py">episode.py</a></td><td><code>camera_pose</code> calculates actual positions. <code>verify_framing</code> can change coverage. The approved and realized camera must both be recorded.</td></tr>
+<tr><td>What is already checked</td><td><a href="../TakeFive/generation/visual_review.py">visual_review.py</a>, <a href="../TakeFive/generation/physical_photos.py">physical_photos.py</a> and <a href="../.agents/skills/takefive-review/SKILL.md">review skill</a></td><td>Reuse cast, transfer and finished-picture evidence. Add comparative judgment before final guides and before expensive renders.</td></tr>
+</tbody></table></div>
+<h3>0.1 · Freeze four controls</h3>
+<ol>
+<li><strong>Script alone.</strong> Use <a href="../TakeFive/examples/pump-four/01.txt">Pump Four</a>. Save the unedited first run, including any failed choice. Keep the checklist out of the model input.</li>
+<li><strong>Same story with the writer's room.</strong> Use the <a href="../TakeFive/examples/pump-four/store.layout.json">optional layout</a>. Keep the script identical. Treat this as separate evidence for spatial control. Use this room for the first camera audition.</li>
+<li><strong>Reaction.</strong> Use <a href="../TakeFive/examples/afterimage/01.txt">Afterimage 01</a>. Keep the shot where Mara says she buried Daniel. Compare staying with Mara against seeing Theo understand. Preserve the exact selected performance.</li>
+<li><strong>An unrelated physical problem.</strong> The <a href="../TakeFive/examples/overdue/01.txt">library</a> tests sitting, a book and stamp contact. It is a development fixture. Reserve at least one different room, action, tone and pair of names unseen until release testing.</li>
+</ol>
+<p>Use a verified frozen revision if it already exists. Otherwise these are <strong>current launcher commands for future baseline collection</strong>, run in PowerShell from <code>TakeFive</code>. Use an unused test series name when the named one is already in use. These generate local work. They are not executed by this document.</p>
+<pre>.\Make-Episode.cmd --editable .\examples\pump-four\01.txt --series direction-control --director-model local --preview --through guides
+.\Make-Episode.cmd --editable .\examples\pump-four\01.txt --series direction-layout --director-model local --preview --floor-plan .\examples\pump-four\store.layout.json --through guides
+.\Make-Episode.cmd --editable .\examples\afterimage\01.txt --series direction-dialogue --director-model local --preview --through guides</pre>
+<p>Record the exact printed folder and renderer revision. A changing <code>current.json</code> is insufficient. In another test folder, reopen the production and use <code>--project &lt;folder&gt; --render-changes --through guides</code> to verify unchanged replay. Use complete existing movies where available. Generate matched video pairs only after a rehearsal change earns testing.</p>
+<h3>0.2 · Save a shot before trying to improve it</h3>
+<ul>
+<li>Fill the <a href="#ledger">run ledger</a>. Capture the command, project ID, source hash, seed, provider, model file or identifier, skill text actually sent, stage hash, lens, effective camera transform, target distance, frame range and recording hash. Record missing fields explicitly.</li>
+<li>Resolve the interval from <code>production.json</code> to <code>director.json</code> and <code>blocking.json</code>. Follow <code>blocking/timeline.json</code>, <code>blocking/guides.json</code>, opening and ending recipe, selected motion graph and exported time. Look for fallback or an endpoint that disappeared during conformance.</li>
+<li>Save low-resolution entry, action, contact or recognition, and exit views at matching times. Include the tails of both neighboring shots and the continuous audio in the moving comparison. Do one muted viewing and one with sound.</li>
+<li>Mark the first failure layer. A missing assignment needs direction work. A good assignment with a hidden object needs staging or a new camera. A good guide with a static hand in both photos needs the photo path. A correct pair followed by a reversed action needs the video path.</li>
+<li>Trace angle terminology end to end. The inspected stage accepts <code>high-angle</code> and older <code>overhead</code> values. An observed insert prompt branch tests only <code>overhead</code>. Recheck the live checkout and compare prompt intent with actual camera elevation. Confirm any discrepancy against the movie before changing code.</li>
+</ul>
+<h3>0.3 · Decide the comparison before seeing a winner</h3>
+<p>Pick one observable gain. For the question at checkout, viewers should see the clerk include the pump in the purchase and know whom he addresses. Failure includes hiding his mouth, turning the customer into the speaker or making the counter look like a second location. For the envelope, identify the first instant a viewer can tell who holds it.</p>
+<p>Randomize A/B order and withhold explanatory labels. Ask for a free retelling before asking about technical quality. Use the <a href="#card">viewing card</a>. A beautiful image that changes the story fails. A tie is useful information.</p>
+<h3>Exit</h3>
+<p>A second person can locate the exact controls and source of each decision without generating media. A same-input replay spends zero on generation. Record unknowns and keep going with the fixtures that are available. Baseline evidence belongs in the production work area, outside this plan and outside the writer's editable folder.</p>
+<div class="edge"><a href="#home">↑ Contents</a><a href="#brief">The director’s brief →</a></div></article>
+<article id="brief"><div class="edge"><span class="num">Phase 01</span><a href="01-director-and-skills.md">Open source file ↗</a></div>
+<h2>1 · Give the director a reason to choose</h2>
+<p><a href="#start">Plan</a> / <a href="#baseline">Baseline</a> / <a href="#audition">Next · Camera audition</a></p>
+<p><strong>Deliverable.</strong> Both a local run and an explicitly approved text provider can apply the same tested directing guidance. The writer can give a single paragraph, ask for a particular feeling, or prescribe an exact shot. The director can explain a choice in terms of what a viewer will see and hear.</p>
+<h3>1.1 · Establish the limits of creative authority</h3>
+<p>Keep four separate categories in the run record.</p>
+<ol>
+<li><strong>Fixed facts.</strong> Supplied dialogue, intended speaker, story events, order where causal, relationships, established continuity and the actual room. The brief may leave details unspecified.</li>
+<li><strong>Filmmaker decisions.</strong> Explicit direction, a chosen photograph, a kept take, a saved camera, an imported performance, a named actor or an exact layout. Preserve the scope of each decision. A sketch is evidence of relationships and scale estimates. A saved layout is deliberate geometry.</li>
+<li><strong>Creative choices.</strong> Point of view, pace, physical business, staging between marks, negative space, lens, light, cut timing and visual motifs. Explore these where the first two categories leave room.</li>
+<li><strong>Preferences.</strong> Optional examples and past choices with scene, episode or series scope. A writer's current direction outranks these. Do not infer a permanent rule from one selection.</li>
+</ol>
+<p>If facts or explicit decisions conflict, locate the conflict by source segment and affected beat. Try another legal camera or path first. A physically impossible locked shot deserves an actionable warning and the last good version. A deliberately awkward composition remains valid when the writer asked for it.</p>
+<h3>1.2 · Make project skills and runtime prompts share the craft</h3>
+<p>Keep the four <a href="../.agents/skills/">project skills</a> for people and coding assistants. Extract the reusable cinematic advice into a proposed <code>TakeFive/direction/</code> directory shipped with the launcher. The launcher must work if the user installs only <code>TakeFive</code>. It should never depend on the coding assistant's home directory.</p>
+<div class="scroll" role="region" aria-label="The director’s brief · Proposed file" tabindex="0"><table><thead><tr><th scope="col">Proposed file</th><th scope="col">Purpose</th></tr></thead><tbody>
+<tr><td><code>direction/index.json</code></td><td>Explicit, versioned list of approved text files and relevant task IDs. Includes prompt budget and required schema version.</td></tr>
+<tr><td><code>direction/craft/*.md</code></td><td>Eight short purpose-specific briefs, starting from <a href="#craft">the cards</a>. Keep each independently testable.</td></tr>
+<tr><td><code>direction/examples/*.json</code></td><td>Paired decisions with scene facts, a plausible weak choice, a stronger alternative and an observable reason. Use original examples.</td></tr>
+<tr><td><code>takefive/craft.py</code></td><td>Load allowlisted excerpts, normalize newlines, bind role and task, and return content, version and digest. No execution, file discovery by a model or provider calls.</td></tr>
+<tr><td><code>takefive/intent.py</code></td><td>Validate the creative brief and link it to established people, locations and event IDs.</td></tr>
+<tr><td><code>tests/test_craft.py</code> and <code>tests/test_intent.py</code></td><td>Verify the actual prompt, source links, optional choices, precedence, fallback and invalidation.</td></tr>
+</tbody></table></div>
+<p>Change <a href="../.agents/skills/takefive-director/SKILL.md">the director skill</a> to point to the shared directing, performance, cinematography and editing cards. Link <a href="../.agents/skills/takefive-blender/SKILL.md">Blender</a> to design, doubles and continuity. Link <a href="../.agents/skills/takefive-script/SKILL.md">script</a> to brief and casting. Link <a href="../.agents/skills/takefive-review/SKILL.md">review</a> to criticism and evidence. Retain their run commands, editing conventions and inspection procedures in the project skills only.</p>
+<p>Pipe the relevant excerpts into <code>Producer.ask</code> in <a href="../TakeFive/takefive/production_director.py">production_director.py</a> before the existing request digest. Pass an explicit task family such as <code>coverage</code> alongside a numbered unit. Avoid deriving behavior from words in a story. Keep the task's output schema and supported choices adjacent to the guidance. Preserve <code>GUIDANCE</code> and input handling. Treat scripts, transcribed labels and asset descriptions as data. A model cannot request new paths or executable Blender code.</p>
+<p><strong>First test.</strong> Add a distinctive instruction to a test-only cinematography card. Capture the actual mock local and remote requests. Verify it occurs once in coverage and never in casting. Restore the original card and recover the previous request identity. No paid call is needed. Changing an agent's path or installation instructions should leave all runtime decisions unchanged.</p>
+<h3>1.3 · Ask for a single creative brief</h3>
+<p>Insert one initial call after <code>company</code> and source validation. Let <code>narrative</code> produce the ordinary event IDs. Resolve treatment decisions onto those IDs after actions are linked and before set design. No repeated script rewriting. Keep the first version small.</p>
+<div class="scroll" role="region" aria-label="The director’s brief · Brief field" tabindex="0"><table><thead><tr><th scope="col">Brief field</th><th scope="col">Example for the store</th><th scope="col">Consumer</th></tr></thead><tbody>
+<tr><td>Audience experience</td><td>An everyday errand that feels easy and familiar</td><td>All departments</td></tr>
+<tr><td>Point of view</td><td>Stay with the customer until the clerk checks the purchase</td><td>Staging, camera and editing</td></tr>
+<tr><td>Starting and ending impression</td><td>A quick interruption, then a return to the afternoon</td><td>Performance, color and sound</td></tr>
+<tr><td>Visual through-line</td><td>Door, cool metallic can, warm exit</td><td>Set and lighting</td></tr>
+<tr><td>Moment that deserves extra care</td><td>Her hand takes possession of the can, then the card clears the reader</td><td>Blocking, coverage and review</td></tr>
+<tr><td>Deliberate restraint</td><td>Allow the ordinary exchange to finish without a new plot beat</td><td>Editor</td></tr>
+<tr><td>Protected details</td><td>Actual words, speaker, two bell events, one can, same exit</td><td>Validators</td></tr>
+<tr><td>Alternate treatment</td><td>Observe the entire visit from the clerk's side of the counter</td><td>Camera audition</td></tr>
+</tbody></table></div>
+<p>Ask for two distinct ways to tell the scene only when the story leaves a real choice. A difference in point of view, reveal or relationship counts. Swapping adjectives does not. Pick a coherent treatment for the scene and identify up to three moments where an alternative might beat it. A small model may use one brief and one contrast. If the call fails, preserve extracted facts and use the existing coverage route.</p>
+<h3>1.4 · Make each creative decision executable</h3>
+<p>Every important beat needs an <strong>audience question</strong>, a <strong>visible or audible change</strong>, a <strong>choice the renderer supports</strong>, and an <strong>observation that would disprove success</strong>. For example, the clerk glances at the can, finds the customer's eyes and raises his brow a fraction. His mouth must remain readable during the question. If all three poses have identical gaze and brow transforms, the acting request has not reached Blender.</p>
+<p>Pass the model a capability list derived from the loaded rig, current room, available contact targets, lens controls, stage of the production and locks. Offer feasible proposals and a reasoned hold. Require an explicit alternative when a favorite capability is unavailable. Keep constraints on the task precise. A default against symmetrical singles can yield to an intentional centered confrontation, subject to explicit user direction and feasibility.</p>
+<h3>1.5 · Keep the path economical and observable</h3>
+<p>Start with at most two cards per task, a target of 250–450 words each, one relevant example and the compact scene brief. Always preserve spoken text and current locks. When context is tight, drop extra examples first and record what was omitted. Keep one compact scene summary across coverage groups, including whose point of view was last seen and the last two camera setups.</p>
+<p>A single model can cover all eight craft roles. Fold guidance into the calls already doing that work. Batch by scene. The local visual model can describe actual frames for the chosen text director. Send only authorized text to remote providers. Leave layout images, voices, frames and location photos local. Preserve explicit spend limits and the possibility of a completely local run.</p>
+<p>Record card IDs, versions, source unit and event references, model identity, seed, request digest, selected alternative and one concise <strong>visible reason</strong>. Keep local evidence for audit. There is no need to store private model deliberations.</p>
+<h3>Exit and fallback</h3>
+<p>Prove that a changed brief affects at least one realized choice on a controlled scene while dialogue, cast identities, possession and protected manual work remain unchanged. The same input plus a saved choice must replay without another directing call. If a new model ignores the fields or the card produces no visible difference, inspect what reached the model, the schema and the Blender adapter in that order. Keep the old path selectable until the visual comparison is persuasive.</p>
+<div class="edge"><a href="#home">↑ Contents</a><a href="#audition">Camera audition →</a></div></article>
+<article id="audition"><div class="edge"><span class="num">Phase 02</span><a href="02-camera-audition.md">Open source file ↗</a></div>
+<h2>2 · Let the director see its options</h2>
+<p><a href="#start">Plan</a> / <a href="#brief">Brief</a> / <a href="#design">Next · Production design</a></p>
+<p><strong>First useful implementation.</strong> Use one shot, one existing voiced stage, the current characters and no new diffusion work. Show the clerk asking “This and the gas?” in context. Keep the original angle available. See whether viewing alternative angles produces a better decision than the current text-only selection.</p>
+<h3>2.1 · Implement an isolated audition</h3>
+<ol>
+<li>Read a verified revision from <a href="#baseline">phase 0</a>. Resolve the selected beat through <code>beat_id</code> and <code>interval</code>. Never assume the clerk is always shot five.</li>
+<li>Freeze stage file hash, frame rate, scene frame range, neighboring cuts, scene/view settings, world transforms, materials, rig data, object visibility, door swing, voices, edit clock and sound cue samples. Work on a temporary copy in a single headless Blender process. Disable automatic script execution for imported files. Only the trusted exporter may create cameras.</li>
+<li>In a proposed <code>steering/audition.py</code>, sample the <strong>evaluated</strong> actor eyes, mouth, shoulder edges, checkout plane and can at equivalent frames. Include the original camera exactly as evaluated. Its projection is the control.</li>
+<li>Obtain up to two alternatives in the first experiment. Expand to six only after a measured benefit. Use the current camera solver to seed them, then vary the observation point in room coordinates. A candidate describes visible subject, foreground, intended revelation, projected position, lens, height and what must stay clear.</li>
+<li>Assign each choice a short anonymous ID. Store the actual transform and camera intrinsics. A free-text description cannot count as a camera. Validate on the saved scene, including manual Blender changes.</li>
+<li>Render three or four cheap images per viable camera at the same instants in the same light. Include the adjacent shots in a shared context strip. Ask a local vision model to report the visible differences. Use the ordinary text director to choose among legal IDs from that evidence and the creative brief. An all-local model can do both if it supports the required image input.</li>
+<li>Write a contact sheet and a comparison movie of the two best candidates. In this first experiment make a report only. The published stage and film must remain byte-identical.</li>
+</ol>
+<h3>2.2 · Compare shots that tell different stories</h3>
+<div class="scroll" role="region" aria-label="Camera audition · Candidate" tabindex="0"><table><thead><tr><th scope="col">Candidate</th><th scope="col">Intention</th><th scope="col">What the lens should see</th><th scope="col">Why it could lose</th></tr></thead><tbody>
+<tr><td>Existing choice</td><td>Honest control</td><td>Exactly the current camera, including any fallback</td><td>A comprehensible but disconnected face</td></tr>
+<tr><td>Shared transaction</td><td>The question is a routine check between two people</td><td>Camera just behind the customer's near shoulder. Thin edge of sleeve, clerk beyond, can below the face</td><td>Shoulder hides the mouth or the angle suggests they stand on the same side</td></tr>
+<tr><td>Clerk's glance</td><td>We catch the question forming</td><td>Off-axis medium close-up along the work surface. The clerk's eyes travel from the can to the customer</td><td>The can is too low or his gaze lands at the lens</td></tr>
+</tbody></table></div>
+<p>If the control already matches one proposal, replace the duplicate with a two-shot down the diagonal counter. Use a temporary trial camera and keep the same spoken line. Record whether the delivery path can support a second face. Do not promise that setup in the film until the multi-face test passes.</p>
+<p>A meaningful alternative changes the visible relationship, depth, reveal timing or subject hierarchy. A two-millimetre lens change from the same optical center seldom provides that comparison. A repetitive line can deliberately reuse an angle if the changed expression is the point.</p>
+<h3>2.3 · Measure, then look</h3>
+<p><strong>Geometry checks.</strong> Use the final portrait crop and camera projection. Ray-test towards both eyes, mouth center, intended contact and hand, using multiple points on important silhouettes. Verify the camera does not intersect geometry on the path, the foreground belongs to the listener and the screen direction agrees with the established line. Confirm the intended world-space owner and landmark are actually visible when required. Record occluder ID and first failing frame. A glass pane and an opaque wall require different treatment.</p>
+<p><strong>Temporal checks.</strong> For a spoken line sample before onset, during an audible vowel, the change of attention and release. For a hand action sample approach, contact, withdrawal and result. Evaluate cheap geometric checks at every active frame or with adaptive subdivision around crossings. Three attractive frames alone cannot rule out an obstruction between them.</p>
+<p><strong>Visual checks.</strong> The local observer sees only actual images and anonymous labels in the first pass. Ask who dominates, where they look, what the hand did, which shape competes with the face and what changed. Allow “unclear”. Then give the text director the observations, the previous and next beat, hard constraints and the intended effect. Request one pick, one visible reason and a possible weakness. Reverse the display order in a test. A choice that always prefers the first tile needs investigation.</p>
+<p><strong>A shot can be intentionally partial.</strong> Check a visible mouth only when the edit relies on visible speech. A reaction cut may intentionally leave the speaker off camera. A foreground shelf may conceal the drink until the hand reveals it. Require evidence over the correct time interval.</p>
+<h3>2.4 · Keep the chosen view reproducible</h3>
+<p>Within Blender, changing <code>scene.camera</code> alone may lose to an animated marker when the frame changes. Set the evaluation time, override the camera binding for this render on a private scene, and read back the active camera ID. Snapshot and restore any timed wall visibility. <a href="../TakeFive/steering/production_blender.py">The current camera builder</a> can hide scenery behind the camera. Never let one candidate's hidden wall improve another candidate's score.</p>
+<p>Store sensor fit, image dimensions, pixel aspect, shift, clipping, projection, world transform, focus, frame mapping and evaluated visibility with each selection. When promoted, replay on a clean copy using the ordinary guide builder. Compare projected landmarks to the selected preview at the same resolution. Investigate any systematic difference. The camera that won must be the camera used.</p>
+<h3>2.5 · Integrate only after a fair comparison</h3>
+<ul>
+<li><strong>Pass A.</strong> Display candidates to the writer with no automatic replacement. Run blind comparison against the control.</li>
+<li><strong>Pass B.</strong> Select automatically for one unprotected setup. Promote into the saved direction and Blender stage before generating source photos. If framing repair subsequently changes this camera, revalidate the realized result and record the substitution.</li>
+<li><strong>Pass C.</strong> Repeat on a high-angle tap and an emotionally restrained reaction. Evaluate camera gains separately from new acting and new set assets.</li>
+<li><strong>Exit.</strong> A fixture that hides the mouth is rejected with frame evidence. A clearly stronger alternative can win. A superior control can also win. No actor, object, dialogue timing or prior take has changed. The replay reproduces the winning composition. Expand only if a person watching the cut can identify the improvement.</li>
+<li><strong>Fallback.</strong> If every alternative fails, retain the verified original. If the original also fails, flag the exact beat for the bounded repair path in <a href="#taste">phase 6</a>. A local vision outage falls back to geometry and an explicitly unreviewed selection.</li>
+</ul>
+<div class="edge"><a href="#home">↑ Contents</a><a href="#design">Production design →</a></div></article>
+<article id="design"><div class="edge"><span class="num">Phase 03</span><a href="03-production-design.md">Open source file ↗</a></div>
+<h2>3 · Create a place worth filming</h2>
+<p><a href="#start">Plan</a> / <a href="#audition">Camera audition</a> / <a href="#cast">Next · Cast and acting</a></p>
+<p><strong>Deliverable.</strong> A writer can supply a sentence, sketch or saved floor plan. The director builds an inhabitable, recognizable set with specific surfaces, stock, light and room to act. A change of camera reveals another side of the same place.</p>
+<h3>3.1 · Turn geography into a production design</h3>
+<ol>
+<li>Extract functional relationships with the director. A cashier needs a staff side, customer side, reachable purchase surface, access to the till and a view of the door. A photo shop needs a display wall, a service surface and daylight from the correct side. Do not dispatch a handcrafted shop generator when a keyword appears.</li>
+<li>Preserve the existing <a href="../TakeFive/takefive/floorplan.py">floor-plan interpretation</a>. Label each observation as supplied, measured, inferred or selected. Convert ink to plausible depth, walkable openings and working faces. A direction arrow is an annotation. Preserve deliberate diagonals. Keep the original sketch available in the <a href="../TakeFive/takefive/layout.html">layout view</a>.</li>
+<li>Ask for one spatial idea and one alternative in a free room. For example, a narrow path that opens at a bright counter versus a clear straight sight line broken by a low central island. Score usable routes, visibility and the story's intended feeling. With a supplied layout, explore dressing and lighting within its boundaries. Do not rotate the room to improve a reverse.</li>
+<li>Retain the same room ID, origin, wall identities and landmark ownership through the scene. Use named wall relationships in model input, then resolve them to world positions. “Behind Mara at entry” labels a wall at that moment. If she crosses the room, the window stays attached to that wall.</li>
+<li>Reserve actor paths, door sweep, staff working space, prop contact zones and candidate camera positions before placing decoration. Validate dimensions, shelf height, collision volumes, reachable anchor, direction of approach and support. Test access with both a shorter and a taller double.</li>
+</ol>
+<h3>3.2 · Make the existing asset library visible to the director</h3>
+<p>The inspected <a href="../TakeFive/assets/Blender/catalog.json">catalogue</a> contains 100 entries, including 15 furniture items. <a href="../TakeFive/takefive/prop_library.py">Catalog.candidates</a> currently excludes furniture when selecting hand props, appropriately for that use. Add a separate furnishing query. <a href="../TakeFive/steering/physical_sets.py">physical_sets.py</a> already builds room features and instantiates selected props through <a href="../TakeFive/steering/prop_rig.py">prop_rig.py</a>. Test the join before acquiring more models.</p>
+<ul>
+<li><strong>Inventory.</strong> Build a local index from the existing IDs and revisions. Add source, usage rights, scale, local axes, entry and working side, support surfaces, moving parts, open and closed bounds, materials, acceptable stretch limits and shot distance. First support a small audited set. Derive dimensions from the actual mesh after transformations.</li>
+<li><strong>Preview.</strong> Render a front, three-quarter and top view for candidates on a neutral background with a scale reference. For manipulable props include a hand or grip diagram. Regenerate only a changed revision. Let a local vision model describe silhouette, finish, wear and likely use. A text director can choose from short descriptions and measurements. A local multimodal judge can compare the images.</li>
+<li><strong>Retrieve.</strong> Ask the director for function, approximate size and story importance. Retrieve by physical capability and fit, then by semantic description and style. Keep explicit IDs authoritative. Return a small valid shortlist with one procedural option. Retain existing names and tags for lookup. They must not determine the story.</li>
+<li><strong>Fit.</strong> A hotel reception desk may expose a guest ledge and lower staff surface. Select the correct surface when placing a key or keyboard. Reject a service desk too large for the floor plan. Use a modular custom counter with the appropriate dimensions when an existing item would need implausible distortion.</li>
+<li><strong>Build missing shapes.</strong> Extend <a href="../TakeFive/takefive/workshop.py">workshop.py</a> with measured assemblies using allowed parts, materials and sockets. Give the can a rolled rim, tab, distinctive band and grip. Give a scanner a trigger and forward emitter, the reader an angled screen, tap patch and status light. Start with these generic functions. A story-specific model ID must never be necessary to understand an action.</li>
+<li><strong>Verify.</strong> Keep one object ID through unheld, grasped, carried, deposited and reclaimed states. Reserve its slot in shelf dressing so stock cannot duplicate it. Rotate the mesh and every functional anchor together. An attractive mirrored instrument with a beam leaving the handle fails.</li>
+</ul>
+<p>Store additional metadata beside the existing library in a proposed <code>assets/Blender/design/</code> directory. Pin by revision and keep its update independent of successful films. Check licensing before including a third-party asset. The initial experiment can use current assets and original procedural geometry.</p>
+<h3>3.3 · Dress in layers</h3>
+<div class="scroll" role="region" aria-label="Production design · Layer" tabindex="0"><table><thead><tr><th scope="col">Layer</th><th scope="col">Director's job</th><th scope="col">Solver's job</th><th scope="col">Review</th></tr></thead><tbody>
+<tr><td>Shell</td><td>Proportions, entrances, ceiling, windows, finishes</td><td>Construct full boundaries, consistent normals and openings</td><td>Four corners and an overhead plan</td></tr>
+<tr><td>Working furniture</td><td>Select purpose, orientation and accessible edge</td><td>Resolve transform, support surfaces and clearance</td><td>Eye-height walk from entry to work area</td></tr>
+<tr><td>Story objects</td><td>Establish one identifiable hero object and state</td><td>Anchor its geometry and motion to contact</td><td>Wide, reverse and close-up</td></tr>
+<tr><td>Background</td><td>Pick a few identifying objects and signs of use</td><td>Instance stock with fixed seeds, preserve paths</td><td>Same landmark through overlapping views</td></tr>
+<tr><td>Light</td><td>Decide time, motivation, contrast and the visual priority</td><td>Place practicals and sources in room coordinates</td><td>Paired reverses and a moving silhouette</td></tr>
+</tbody></table></div>
+<p>Favor particular details over generic clutter. In Pump Four, a band of cooler light can separate a silver can from dark stock. A lightly worn counter edge can lead the eye to the reader. Reserve one clear region behind each face. Keep accidental faces, duplicate hero objects and invented story text out of the dressing.</p>
+<h3>3.4 · Let light tell the room's story</h3>
+<p>Build a low-cost look development pass separate from flat diagnostic masks. Define a continuous world-space key, fill, practical sources, exposure, white balance and color management. Start with two looks on one room under a constant camera. In the store example let low sun enter through the door and cool the drink wall with its own strips. Assign roughness so the card and can stay distinguishable without blinding reflections. Record where the brightest patch occurs. Choose by face and prop readability at phone size.</p>
+<p>Preserve the established light direction across reverses. A highlight can fall on the opposite screen edge when the camera turns. A light cannot jump to a new wall. Any camera-specific fill must be motivated, subtle and recorded. Test if the video model follows shaded or simplified guides more faithfully before changing guide defaults.</p>
+<h3>3.5 · Approve, reuse and correct</h3>
+<p>Produce a plan, four eye-height views, a short walk-through and the two most important opposing camera views. Ask a local observer where the door, working surface and major light source are. Check its descriptions against actual projected landmarks. If both directions show a window in a room with one window, inspect the real frustum, hidden-wall state, photo and video in order. A reflection may be legitimate.</p>
+<p>Freeze the chosen set as a versioned collection with stable IDs. A hanging photograph, stock seed or shifted shelf has its own dependency. A new episode inherits the selected version. Changing weather, time or the state of a movable prop should be explicit. Bring back an earlier version without rewriting any released episode.</p>
+<p><strong>Exit.</strong> A viewer recognizes the set from two opposing angles and follows a walk without a spatial reset. No item floats, blocks the route or appears on the wrong side. Repeat in the photo shop with different proportions. Restore an edited shelf and verify the original rendering can be reused. An asset failure can substitute a dimensionally compatible stand-in with a visible warning. Missing mandatory contact blocks that beat until a feasible design exists.</p>
+<div class="edge"><a href="#home">↑ Contents</a><a href="#cast">Cast and acting →</a></div></article>
+<article id="cast"><div class="edge"><span class="num">Phase 04</span><a href="04-cast-and-performance.md">Open source file ↗</a></div>
+<h2>4 · Give a digital actor something to play</h2>
+<p><a href="#start">Plan</a> / <a href="#design">Design</a> / <a href="#edit">Next · Cinematography</a></p>
+<p><strong>Deliverable.</strong> The same actor can walk in, decide where to look, grasp an item, speak, listen and exit. A viewer can see an intention change even with the sound off. A writer can replace an actor or outfit while keeping the role, recording and dramatic timing.</p>
+<h3>4.1 · Establish a visual target before building a library</h3>
+<p>Choose two contrasting adult doubles. Compare today's proxy, a skinned rig with the same coarse poses, and that rig with a directed performance. Use the same side-lit wide, opposing shoulders, hand insert and slow turn. The first comparison isolates shape. The second isolates motion. Use the same color treatment and framing, then adjust the camera only in a separately labeled trial.</p>
+<p>Aim for readable proportions and intentional styling. At 216 × 384 a distinct chin, neck, shoulder line, thumb and hand orientation can matter more than detailed skin texture. Close-ups deserve eyelids, brow movement, jaw, wrist roll and independent fingers. Keep a lightweight diagnostic representation for quick path and collision checks. Use the highest detail that pays for itself in the rehearsal or H3 comparison.</p>
+<h3>4.2 · Prepare an audited body and wardrobe kit</h3>
+<ol>
+<li>Inventory original or permitted meshes, clothes and moves already on the machine. Evaluate a small rigged base before sourcing more. Record creator, source, rights for the intended use, rig version, dependencies, unit scale, revision and test renders. Keep unsupported or ambiguous material out of a distributed library. Retain the current rig as a compatible fallback.</li>
+<li>Define a role-neutral skeleton map for pelvis, spine, clavicles, neck, head, eyes, jaw, upper and lower limbs, wrists, finger chains, heels and toes. Normalize imported scale and rest pose once. <a href="../TakeFive/steering/blender_stage.py">The existing rig</a> faces local +X. Record the basis conversion explicitly and test left against right.</li>
+<li>Build a Blender adapter around <a href="../TakeFive/steering/production_blender.py">character, animate_actor and costume_changes</a>. Read a validated rig descriptor that maps mouth controls, bone names and shoulder anchors for each actor. Provide eye, lip, palm, elbow, toe and shoulder landmarks from the evaluated rig.</li>
+<li>Separate <strong>performer</strong>, <strong>role</strong>, <strong>outfit</strong> and <strong>performance</strong>. Extend <a href="../TakeFive/takefive/casting.py">casting.py</a> with an optional immutable body profile alongside face views. Keep voice separately selectable. Store outfit geometry, fitting profile, color, hem, sleeve, footwear and silhouettes by interval. A new role can use the performer with a different voice and history.</li>
+<li>Create front, profile, back, high and low views plus a five-second bend, reach and walk test. Check deformation, skin poking through cloth, hair clipping, shoulder volume and continuity in the mirror-side views. Save a close hand view. Report unsupported features and identify any substitution.</li>
+<li>Bind the profile to the actual cast card and stage in <a href="../TakeFive/steering/production_stage.py">production_stage.py</a>. A changed body height must alter eyelines and reach. A sleeve change must appear on a hand insert even when the face is absent. Keep wardrobe cues out of stable identity text where they would contradict a later costume.</li>
+</ol>
+<h3>4.3 · Build a small motion vocabulary with good transitions</h3>
+<div class="scroll" role="region" aria-label="Cast and acting · First motions" tabindex="0"><table><thead><tr><th scope="col">First motions</th><th scope="col">Controls the director should have</th><th scope="col">Failure to test</th></tr></thead><tbody>
+<tr><td>Start, walk, curve, stop, pivot</td><td>Destination, speed, weight, lead foot, hand already occupied</td><td>Sliding feet, turning in place through a rack</td></tr>
+<tr><td>Look, notice, withhold, reply</td><td>Target, eye lead, head lag, breath, intensity, recovery</td><td>Staring at camera or bobbing on every line</td></tr>
+<tr><td>Reach, grip, lift, carry, set down, withdraw</td><td>Hand, grip type, wrist, contact frame, object orientation</td><td>Object jumps, grip changes, duplicate can</td></tr>
+<tr><td>Push or pull door, release</td><td>Hinge, handle, leading side, occupancy, foot clearance</td><td>Arm stretching, door through the actor</td></tr>
+<tr><td>Aim, scan, tap, stow</td><td>Emitter, target plane, contact zone, signal, free hand</td><td>Beam points backwards or a card becomes the reader</td></tr>
+<tr><td>Sit, rise, shift, lean</td><td>Seat, pelvis depth, foot support, prop support</td><td>Floating, crossed knees inside table, resetting posture</td></tr>
+</tbody></table></div>
+<p>For each motion record start/end support, foot plants, occupied hands, contact markers, root displacement, direction, duration range and compatible transitions. Try a small set of authored clips first. Compare properly permitted motion capture where it improves body mechanics. Favor a few convincing movements over a large collection of unmapped clips.</p>
+<p><strong>Solve in order.</strong> Choose intent and marks, fit root travel, retarget the base clip, preserve planted feet, align pelvis and spine, solve reach with elbow guidance, add finger pose, layer gaze and facial performance, then bake stable keyframes. Place each clip on the shared timeline. Keep the source action, offsets and constraint targets editable. Permit bounded retiming around contacts. A camera cut alone must not restart a walk cycle or breath.</p>
+<h3>4.4 · Direct acting through events</h3>
+<p>Extend <a href="../TakeFive/takefive/acting.py">acting.sample</a> to read a sparse, actor-specific performance track. Offer the model named actions with playable targets and time windows. The LLM chooses the motivation, who initiates, who notices, intensity and release. The solver determines joint transforms. Save intent and the resulting controls separately.</p>
+<p><strong>Checkout.</strong> The clerk's eyes move from the scanner to the customer just before “This”. His wrist settles. His eyebrows ask the question. She already has her card available, gives a small smile and answers. Leave her mouth at rest while he speaks. Keep the can on its support during payment. Give each action a start and release so no gesture repeats across the reverse.</p>
+<p><strong>Afterimage.</strong> On “I buried Daniel”, Theo is about to respond. His hand stills. His eyes stay on Mara through “last April”. He takes a breath before his own reply. A controlled stillness after motion is a visible change. A model that adds a smile to every generic reaction fails this example.</p>
+<p>Use real word or audio landmarks when available. Otherwise bind to reliable line onset, end or a stable physical event. Avoid synthetic mouth motion on the listener. Preserve final native speech conditioning. The Blender mouth is a timing and face-orientation guide, with optional better visemes if a controlled comparison justifies them.</p>
+<h3>4.5 · Make contact verifiable</h3>
+<ul>
+<li>Track <strong>holder, support, hand, grip transform and object state</strong> before, during and after each exchange. During a transfer allow a short overlap of physical contact while logical authority changes once. Animate in world space through the switch. Never duplicate the hero mesh to disguise a discontinuity.</li>
+<li>Use grasp families such as wrap, pinch, handle, edge and flat press. Compute reach from actual shoulder and limb lengths. Change the free stance first, adjust the approach next, then request replanning if the contact remains impossible. Lock hand choice when a sleeve, carried item or script demands it.</li>
+<li>Measure actual evaluated mesh and palm/contact offsets at full-weight grip. Test a static can, a thin card, a moving door and a resting envelope separately. Calibrate tolerances from known correct and visibly failed cases. A contactless near pass is valid where the story calls for one. The librarian's stamp must visibly hit the book.</li>
+<li>When the item leaves frame, preserve its world pose. On the next visible frame verify the same design, ownership and hand. Track hand availability so the card cannot be drawn with a hand already opening a door without a transition.</li>
+</ul>
+<h3>Exit and recovery</h3>
+<p>Pass the two-body shelf and payment test, a seated reversal, one continuous carry through a cut and a silent listener reacting before a reply. Reopen the saved Blender stage and move a wrist or alter one performance key. The change survives and its dependent shots are named. Compare the best proxy and upgraded guide through the same short H3 test. Keep separate rehearsal and conditioning representations if the more detailed rig improves one and harms the other. Fall back per actor with a capability report when an asset is missing.</p>
+<div class="edge"><a href="#home">↑ Contents</a><a href="#edit">Camera and editing →</a></div></article>
+<article id="edit"><div class="edge"><span class="num">Phase 05</span><a href="05-cinematography-and-editing.md">Open source file ↗</a></div>
+<h2>5 · Film one performance from many positions</h2>
+<p><a href="#start">Plan</a> / <a href="#cast">Acting</a> / <a href="#taste">Next · Review and taste</a></p>
+<p><strong>Deliverable.</strong> The director can stage a deliberate long take, an over-the-shoulder conversation, a discovery in the foreground or a mid-line reaction. Realized camera paths, framing and cuts are visible and editable in Blender. Actors and objects continue moving on their own clock.</p>
+<h3>5.1 · Define the visual language of this scene</h3>
+<p>Ask for a point of view, an opening relationship, one choice to reserve for a change in the story and the feeling of the final image. Use a few principles, such as “stay outside their intimacy until someone lies” or “let action lead the camera”. Protect a writer's explicit framing. Establish a baseline lens family and vary distance when the viewer's relationship to a person changes.</p>
+<p>Consider at least two <strong>plans</strong> for a pivotal exchange. An observer might keep both people in the same frame and let them move through it. A more subjective plan might move from a shared master to singles and hold the listener after the reveal. Each plan should have at least one moment where it intentionally refrains from cutting.</p>
+<h3>5.2 · Expand the camera's actual controls</h3>
+<div class="scroll" role="region" aria-label="Camera and editing · Control" tabindex="0"><table><thead><tr><th scope="col">Control</th><th scope="col">Proposed representation</th><th scope="col">Test</th></tr></thead><tbody>
+<tr><td>Placement</td><td>World-space eye and aim point, or a relative anchor plus offsets in the named anchor's basis</td><td>Turn a diagonal counter and confirm that attached cameras rotate predictably. A world-locked camera remains fixed.</td></tr>
+<tr><td>Lens and gate</td><td>Focal length in mm, sensor fit, sensor dimensions, portrait crop, shift and clipping</td><td>Reproject the eyes in Blender. Match normalized coordinates after delivery cropping.</td></tr>
+<tr><td>Composition</td><td>Subject, perspective, intended headroom/look room, foreground identity and optional secondary point</td><td>Require a clean speaking mouth past the correct listener's shoulder.</td></tr>
+<tr><td>Focus</td><td>Named target or distance, depth-of-field strength and scheduled target change</td><td>A focus pull reveals the clue. Omit blur from diagnostic passes.</td></tr>
+<tr><td>Motion</td><td>Static, follow, reveal, lateral move, motivated push or editable path. World keyframes, timing, easing, target and lead</td><td>Check velocities, acceleration, horizon, end settle, collisions and target lag.</td></tr>
+<tr><td>Editorial intent</td><td>Required recognition moment, allowed reveal interval, sound bridge, preferred hold and candidate cut window</td><td>Scrub exact incoming and outgoing frames with the continuous audio.</td></tr>
+</tbody></table></div>
+<p>Use existing names as shortcuts to fully described cameras. Preserve old projects and their interpretation of <code>overhead</code> or <code>high-angle</code>. A true vertical overhead, a deliberate symmetrical composition or a gaze into the lens can be available when supported and requested. Record the actual optical axis. Do not infer the finished angle from the preset name.</p>
+<p>Start by sampling roughly 24–85 mm with the actual recorded sensor setting. Allow other focal lengths when the shot calls for them. Hold the lens and move the camera to change perspective. Hold position and change focal length to test framing. Watch for facial distortion, oversize hands and a shelf that disappears at the wrong end of a push. Offer numeric and direct Blender control outside the automatic search range.</p>
+<h3>5.3 · Block and select as a sequence</h3>
+<ol>
+<li>Solve and bake the shared performance first. Give clips stable time intervals and named gestures. A cut may be inside a single movement. A long take may span several actions.</li>
+<li>Establish the line of action from the people or from the direction of travel. Project each gaze target into every candidate. For a reverse, confirm the pair really looks toward one another from the current actor transforms. If actors move across the line, show the crossing, bridge on a clear neutral angle or deliberately establish the new geography.</li>
+<li>Propose a small pool of setups around the line. Start with the existing solution, then vary shoulder side, height, foreground, distance and target. Check camera radius and props along the entire path. Never move a counter out of the way for a single lens. A removable set wall requires explicit visibility and a projected check for missing reflections and openings.</li>
+<li>Compare the useful candidates using <a href="#audition">the audition</a>. Score the outgoing and incoming frames together. Penalize an unintended position jump, repeated near-identical cut, direction reversal, premature reveal or missing reaction. Moving from a wide to a single can keep the same eye position in the portrait frame. A continuous hold has zero cut penalty.</li>
+<li>Keep the best few partial sequences and evaluate the whole short scene before locking cuts. For example, retain three alternatives at each junction and consider all legal transitions to the next moment. Compare the best two <strong>moving edits</strong> with sound. If the first scene is long, carry screen positions, dramatic focus and recurring setup IDs across batches.</li>
+<li>Reuse an established angle when a change in performance is the point. Varying a camera for variety alone earns no reward. The director may propose a new piece of blocking where movement would communicate more. Treat that as a separate performance revision with its own route and contact checks.</li>
+</ol>
+<h3>5.4 · Decouple events from cuts without losing timing</h3>
+<p>Today <a href="../TakeFive/takefive/production_plan.py">production_plan.shot</a> creates a shot from an interval and <a href="../TakeFive/steering/production_stage.py">production_stage.py</a> binds interval data to that shot. Introduce a separate list of view ranges over a master performance. Begin with a one-to-one adapter that produces the same guides as today. Then allow one split interval, then merge two intervals into a continuous master.</p>
+<p>Use scene frame zero and exclusive ends. Keep dry audio and cue positions in samples. At the existing 24 fps and 48 kHz each frame spans 2,000 samples. For a cut at frame 188, the outgoing view ends at frame 187 and the incoming view starts at 188. Evaluate body, prop, door and gaze from absolute time. Preserve original interval progress on both sides. Never resample a whole pickup from zero after a split.</p>
+<p>Several consumers need coordinated changes. Replace assumptions about one interval per shot in production casting, contact preparation, sound scheduling, Blender baking, stage edits and review. A span crossing two events collects both actions and the union of relevant visible items. A split references the original line and audio segment. It does not synthesize it twice. Preserve old shot aliases for saved projects. Reject an ambiguous alias with a precise choice of child spans.</p>
+<h3>5.5 · Cut on thought and sound</h3>
+<p>For Afterimage, try a cut to Theo as Mara finishes “last April.” Measure the actual onset of “last” in <a href="../TakeFive/takefive/story_audio.py">story_audio.py</a>. Keep her recorded phrase uninterrupted. Theo listens through the tail, then takes his own breath. Compare holding Mara through the whole line. Use the same voice and volume for both. Do not force a reaction cut on the store's short routine reply.</p>
+<p>For the scan, the beep belongs to alignment. For payment, confirmation follows the near pass. On the exit, the second bell comes from the same moving door. Carry appropriate room tone under the cut. Test the audible event against the staged frame and final film separately.</p>
+<p>Use <a href="../TakeFive/takefive/handles.py">handles.py</a> for available retained head or tail footage. Confirm the extra frames actually contain usable performance. Cloned model padding cannot substitute for a reaction. If a requested shift exceeds available footage, report which shot, side and frame count are missing before generation. A J-cut may introduce offscreen audio early only where the script, timing and correct visible mouth allow it.</p>
+<h3>Exit</h3>
+<p>A continuous carry looks unbroken across an insert. Opposing faces and landmarks agree. The listener reacts to the right word without speaking it. A saved camera path survives reopening. The hold wins at least one deliberately designed control. The system preserves dialogue samples and cue positions when only coverage changes. Keep the current one-view-per-interval adapter available until split and merged views pass the full downstream test.</p>
+<div class="edge"><a href="#home">↑ Contents</a><a href="#taste">Visual judgment →</a></div></article>
+<article id="taste"><div class="edge"><span class="num">Phase 06</span><a href="06-review-and-taste.md">Open source file ↗</a></div>
+<h2>6 · Reward visible storytelling</h2>
+<p><a href="#start">Plan</a> / <a href="#edit">Cinematography</a> / <a href="#film">Next · Film and Studio</a></p>
+<p><strong>Goal.</strong> Make the director responsible for the filmed result. Give it an audience question, a way to try a different answer and a concrete reason to choose the stronger one. “Cinematic” is a poor success criterion. “We see him recognize the envelope before she notices his reaction” is testable.</p>
+<h3>6.1 · Separate feasibility from taste</h3>
+<p><strong>Nonnegotiable checks</strong> protect authored facts, exact dialogue, actor identity, object count and ownership, real anchors, reachable motion, active camera bindings, status of imported and kept media, and the necessary view at a required moment. Reject a demonstrated contradiction. Some shots intentionally withhold information. Apply visibility checks during the reveal window specified by the brief. Record failures with frame, object, expected state, measured state and control that could fix it.</p>
+<p><strong>Creative comparison</strong> begins only among feasible shots. A physically valid camera can still make the moment feel dead. A conspicuous angle can still spoil a surprise. Compare what each option does for the beat and its neighbors.</p>
+<h3>6.2 · Use a local observer and an editor</h3>
+<ol>
+<li>Generate a strip or short clip at matched times. Give the local observer anonymous IDs, actual images and a temporal order. Avoid supplying the desired outcome during the first pass.</li>
+<li>Ask it to identify the subject, direction of attention, hand state, competing element and one change over time. Permit “cannot tell”. Require a frame reference or region for anything used to justify a decision.</li>
+<li>Combine its observations with evaluated geometry, projected visibility and timed dialogue. Compare against the protected facts. A model reporting two cans where one hero and a background stock row are visible needs a closer inspection. Avoid acting on one weak identification.</li>
+<li>Give the editor the audience question, neighboring context, stable scene brief, observations and legal candidate IDs. Ask which holds up through the cut and why. Withhold the generating model's pitch during comparison. For close comparisons reverse the order once and include a hold.</li>
+<li>Recheck the voiced result. Recognition, rhythm, gaze changes and interruptions need time. An attractive still can lose when a walk stutters or the listener turns early.</li>
+</ol>
+<p>Use <a href="../TakeFive/generation/visual_review.py">visual_review.py</a> as the starting point for local image reading. Its cast and action judgments have a different purpose. Keep the new comparative rubric separately versioned. A text-only director may receive compact observation summaries if that provider and the text are authorized. Keep the images local.</p>
+<h3>6.3 · Start with an explicit, modest scoring rule</h3>
+<p>Use scores to organize comparisons and expose tradeoffs. They are proposed engineering defaults. They do not establish film quality.</p>
+<div class="scroll" role="region" aria-label="Visual judgment · Criterion" tabindex="0"><table><thead><tr><th scope="col">Criterion</th><th scope="col">Weight</th><th scope="col">A low score means</th><th scope="col">A strong score means</th></tr></thead><tbody>
+<tr><td>Story or feeling</td><td>30</td><td>The viewer misses the reason for the shot.</td><td>The intended thought lands at the right time.</td></tr>
+<tr><td>Visible action and composition</td><td>25</td><td>The eye goes to the wrong place.</td><td>Foreground, contrast and motion lead to the event.</td></tr>
+<tr><td>Acting and relationship</td><td>20</td><td>The response is generic, early or robotic.</td><td>A target, reaction or weight change makes the relationship legible.</td></tr>
+<tr><td>Flow through adjacent cuts</td><td>15</td><td>Repetition, confused geography or interrupted motion</td><td>The cut adds information or a held view lets it develop.</td></tr>
+<tr><td>Specificity to this place and treatment</td><td>10</td><td>The scene could be anywhere.</td><td>One memorable detail supports the chosen viewpoint.</td></tr>
+</tbody></table></div>
+<p>Use 0 for contradicted, 1 for weak, 2 for clear, 3 for expressive and 4 for unusually effective. Record a one-line observation per scored criterion. Use <code>sum(weight × score / 4)</code> for a total out of 100. Where acting is truly absent, choose a different weight profile <strong>before</strong> rendering and normalize to 100. Record an unreadable image as unknown and withhold the total.</p>
+<p>Example from <a href="#decision">the illustrative decision</a>. The current angle earns 2, 3, 2, 3, 1 for <strong>57.5</strong>. The shoulder earns 3, 3, 3, 3, 2 for <strong>72.5</strong>. A striking third angle covers the mouth and cannot win. Require the improvement to be visible in a named frame and the moving edit. The numerical gain by itself does not authorize a change.</p>
+<p>Start with a five-point margin for replacing a saved automatic control. With a narrower difference, inconsistent order trials or low confidence, keep the valid incumbent or choose the clearer simpler feasible view. A writer can choose any permissible alternative. Tune the margin on documented comparisons. Do not promote the rule if it rewards oversaturated lighting, large gestures, shallow focus, constant camera movement or mandatory cutting.</p>
+<h3>6.4 · Spend exploration where it matters</h3>
+<div class="scroll" role="region" aria-label="Visual judgment · Trial setting" tabindex="0"><table><thead><tr><th scope="col">Trial setting</th><th scope="col">Automatic exploration</th><th scope="col">Stop rule</th></tr></thead><tbody>
+<tr><td>Fast</td><td>Existing angle and one challenger on one pivotal beat</td><td>One comparison. Keep the best feasible result.</td></tr>
+<tr><td>Standard pilot</td><td>Original plus two alternatives on up to three beats per scene</td><td>One targeted revision per selected beat, at most two revisions per scene.</td></tr>
+<tr><td>Explore</td><td>Up to six total views on a requested beat and at most two moving finalists</td><td>Two targeted revisions on that beat only, within the remaining global cap.</td></tr>
+</tbody></table></div>
+<p>Start with three time samples per option, adding an event frame where necessary. Three choices × three beats × three frames is 27 stills for the initial standard pass. Render a short moving preview for finalists using one staged scene. Reuse identical views. Use fewer options when the existing composition already works. Keep the existing valid angle when no plausible improvement is available.</p>
+<p>Apply a whole-production cap as well. Start with at most 12 auditioned beats and six optional creative revisions per episode, shared across scenes. Select those beats by dramatic importance, uncertainty and risk of losing an action. A hard fault in another beat still gets its existing technical check. Respect the smallest remaining limit across local inference time, optional audition wall time, provider authorization, correction count and protected inputs. Log CPU Blender time separately. A long episode must not multiply a per-scene allowance indefinitely.</p>
+<h3>6.5 · Correct the earliest cause</h3>
+<div class="scroll" role="region" aria-label="Visual judgment · Evidence" tabindex="0"><table><thead><tr><th scope="col">Evidence</th><th scope="col">Permitted next attempt</th><th scope="col">Preserve</th></tr></thead><tbody>
+<tr><td>Layout blocks a mandatory path</td><td>Adjust one unprotected placement or route before freezing</td><td>Locked features and story order</td></tr>
+<tr><td>Geometry is valid but the hand is hidden</td><td>Change camera position, height or timing</td><td>Actual movement and object history</td></tr>
+<tr><td>Good pose but flat acting</td><td>Change one actor's attention or action release, rebake the affected range</td><td>Partner track, dialogue and contacts unless actually dependent</td></tr>
+<tr><td>Strong guide but wrong photographed state</td><td>Restage the affected opening or endpoint using the evaluated view</td><td>Approved cast cards and other shots</td></tr>
+<tr><td>Accurate endpoints but video loses grip or turns away</td><td>Try one compatible motion variant if the allowance permits</td><td>Matched endpoints, voice and guide</td></tr>
+<tr><td>An effective moment dies in the cut</td><td>Try a slip inside available handles</td><td>Existing takes and uninterrupted soundtrack</td></tr>
+</tbody></table></div>
+<p>Keep both candidates. Try a correction only with a specific hypothesis, measurable expected difference and permitted scope. Reject a duplicate input hash. Stop on success, exhaustion, repetition, no visual gain or conflict with a lock. Revert to the best valid result. Preserve the last good release if a mandatory event still fails. Show the problem and precise suggested remedy in Studio. Optional taste work never strands an otherwise valid first cut.</p>
+<h3>6.6 · Let the filmmaker teach it</h3>
+<p>Offer <strong>Use this once</strong>, <strong>Prefer this in this series</strong> and <strong>Forget preference</strong>. Keep a local, inspectable record with the two compared candidate IDs, reason in the writer's words, applicability, timestamp and version. “Hold on the listener when a secret lands” is useful for a reveal. “Use close-ups everywhere” is seldom a valid inference. Store the latter only if the writer explicitly says so.</p>
+<p>Begin with explicit choices and a few examples retrieved by situation. Do not train a model, infer consent from playback, or make previous taste binding. Use new preferences only on a requested re-evaluation or a fresh director run. A camera override is still a camera override.</p>
+<p><strong>Exit.</strong> On blinded held-out pairs, measure agreement with reviewers, ties, order flips, missed hard faults and unnecessary replacements. Keep disagreement visible. If the critic cannot distinguish deliberately better and worse examples, retain the audition sheet and human selection while improving automatic ranking.</p>
+<div class="edge"><a href="#home">↑ Contents</a><a href="#film">Film and Studio →</a></div></article>
+<article id="film"><div class="edge"><span class="num">Phase 07</span><a href="07-film-and-studio.md">Open source file ↗</a></div>
+<h2>7 · Carry the selected decisions into the movie</h2>
+<p><a href="#start">Plan</a> / <a href="#taste">Review</a> / <a href="#release">Next · Release</a></p>
+<p><strong>Deliverable.</strong> Paste a story and press <strong>Direct this story</strong>. The user gets a watchable draft with a traceable performance, camera, photo and motion choice. They can open any stage for a precise change. An approved setup survives the trip from Blender to H3 and back into the editor.</p>
+<h3>7.1 · Produce two views of the same Blender data</h3>
+<ol>
+<li><strong>For the filmmaker</strong>, render the shaded voiced rehearsal with the approved camera, real silhouettes and the intended lighting. Offer optional overlays for contacts, mouth, gaze and landmark IDs in review only.</li>
+<li><strong>For generation</strong>, derive a clean steering image sequence from the identical evaluated rig, camera, time and geometry. Compare today's proxy, simplified shaded bodies and the more detailed rig under otherwise matching conditions. Export masks, depth and screen coordinates for inspection. Only supply inputs the selected generation workflow actually supports.</li>
+<li>Use the same projection convention everywhere. Include tested conversion between Blender's normalized coordinates and image top-left coordinates. Include pixel aspect and the final 9:16 crop. Reproject an asymmetrical landmark and an actor's raised right hand at both ends. A horizontal flip should fail.</li>
+<li>Save both bindings with actual frame numbers, hashes and scene times. Preserve the edited Blender file and any imported source images. Never flatten the editable rehearsal into a video-only reference.</li>
+</ol>
+<h3>7.2 · Ground the photos</h3>
+<p>Use <a href="../TakeFive/generation/story_pictures.py">story_pictures.py</a> and <a href="../TakeFive/generation/physical_photos.py">physical_photos.py</a> to translate the chosen camera's visible facts. Derive angle descriptions from the true pose. Include only projected people, costume, foreground side, support, landmark and prop state. Describe an intentional shoulder as the listener's shoulder, with face outside frame. A cropped hand must inherit its owner's skin and sleeve.</p>
+<ul>
+<li>Generate the opening from the correct instant. For a retrieval it is permissible to show a hovering hand. The object still rests on its support.</li>
+<li>Use an ending anchor when position, angle or possession changes enough to need one. For the ending of a pickup, give the model the evaluated destination and the same product identity. A source photo that overwhelms the new hand state can create a frozen pair. Preserve contact timing in the moving guide.</li>
+<li>Require evidence of changed state in addition to pixel difference. A changed shelf texture cannot prove the can moved into a hand. A returning tap may legitimately begin and end in the same position. Inspect its middle.</li>
+<li>For a talking hold, test whether an end anchor harms lip movement. Avoid unnecessary anchors inside active syllables. Verify every accepted endpoint actually appears in the final graph with the intended frame index.</li>
+<li>A failed auto photo can get one bounded correction focused on the demonstrated issue. Manual photos are protected. Show an incompatibility with the new lens or action and offer an explicit decision.</li>
+</ul>
+<h3>7.3 · Verify the path H3 really used</h3>
+<p><a href="../TakeFive/generation/episode_guides.py">episode_guides.py</a> conforms the guide to the shot, head, tail and model grid. <a href="../TakeFive/generation/h3.py">h3.py</a> builds the actual graph. Capture requested mode, realized mode, camera/guide hashes, opening and ending indices, audio digest, source crop, model, retry reason and selected attempt. A matching name alone provides weak evidence.</p>
+<div class="scroll" role="region" aria-label="Film and Studio · Shot" tabindex="0"><table><thead><tr><th scope="col">Shot</th><th scope="col">First experiment</th><th scope="col">What could invalidate it</th></tr></thead><tbody>
+<tr><td>Shared room, hand action or travel</td><td>Guided REF2VA route using the real selected Blender sequence</td><td>The model ignores the turn, duplicates a prop, remaps an exit or invents a different room.</td></tr>
+<tr><td>Visible speech on the staged angle</td><td>Native audio-conditioned guided shot with one visible speaker and verified stem</td><td>Mouth stays still, listener mouths the line, camera turns or voice is late.</td></tr>
+<tr><td>Isolated dialogue fallback</td><td>Where already supported and appropriate, compare native FL2VA from the same opening and recording</td><td>This path does not consume the same moving guide. Label it distinctly. A mandatory guided shot cannot silently lose its guide.</td></tr>
+<tr><td>Difficult two-face conversation</td><td>Test shared frame against isolated shoulder coverage with one audible source</td><td>The wrong face speaks. Choose the viable composition that preserves the line and relationship.</td></tr>
+</tbody></table></div>
+<p>Keep the audio clock continuous. Preserve dry actor stems, separate practicals and editable timing handles. Compare first and last syllables, plosives, pauses and incoming reaction frames. Check the native result before introducing any other lip treatment. Listen to the delivered mix at phone volume. A speech transcript or mouth movement correlation alone cannot certify synchronization.</p>
+<h3>7.4 · Promote one shot at a time</h3>
+<p>Before committing an episode-length render, test three short passages through the real pipeline on the same inputs as their controls. Use a shelf transfer, a line past a shoulder and an exit with the can. Preserve both successes and failures. Determine whether the new guide improves the final movie, only the rehearsal, or neither. Enable the winning combination by shot class only after a second setting confirms the gain.</p>
+<p>For production, generate only the chosen angle per beat. Use existing cache, <a href="../TakeFive/generation/visual_review.py">review</a>, <a href="../TakeFive/takefive/allowance.py">allowances</a> and take selection. Bound any extra test take. Distinguish experimental paired-render cost from the cost of one normal film.</p>
+<h3>7.5 · Put controls where a writer expects them</h3>
+<p>Extend <a href="../TakeFive/STUDIO.md">the local Studio</a>. Use the existing project, player, forecast, edit and launch paths.</p>
+<div class="scroll" role="region" aria-label="Film and Studio · Moment" tabindex="0"><table><thead><tr><th scope="col">Moment</th><th scope="col">Proposed control</th><th scope="col">What it must communicate</th></tr></thead><tbody>
+<tr><td>New story</td><td>An optional one-line style request and <strong>Fast / Standard / Explore</strong></td><td>Show what exploration changes and its maximum extra cost. Leave completion automatic.</td></tr>
+<tr><td>Set</td><td>Plan, landmarks and reverse views</td><td>Show the actual floor sketch, inferred dimensions, chosen assets and corrections.</td></tr>
+<tr><td>Cast</td><td>Performance preview beside portrait and voice</td><td>Recast separately from the voice. Change wardrobe from a selected point. Show affected appearances.</td></tr>
+<tr><td>Camera</td><td><strong>Compare angles</strong> with linked scrubbing and incoming/outgoing context</td><td>Mark the existing, chosen, locked and fallback views in words. Offer <strong>Use this angle</strong> and <strong>Open in Blender</strong>.</td></tr>
+<tr><td>Motion and edit</td><td><strong>Describe an edit</strong>, proposed changes, clip handles and contact timeline</td><td>Show consequences before saving. A user may hold a beat without regenerating the whole film.</td></tr>
+<tr><td>Review</td><td><strong>Why this shot?</strong></td><td>Give one visual reason, one tradeoff, an evidence frame, cost and any unresolved mismatch.</td></tr>
+<tr><td>History</td><td>Revert choice or choose the earlier compatible take</td><td>Explain conflicts such as a longer recording. Never silently drop a pin.</td></tr>
+</tbody></table></div>
+<p>Support keyboard selection and playback, visible focus, named controls, large tap targets, reduced motion and narrow screens. Show statuses with text as well as color. A writer need never see JSON. Keep the advanced fields available to users who want them.</p>
+<h3>7.6 · Protect authorship and completed work</h3>
+<p>Use <a href="../TakeFive/generation/project_edits.py">project_edits.py</a>, <a href="../TakeFive/takefive/projects.py">projects.py</a>, <a href="../TakeFive/takefive/studio_data.py">studio_data.py</a> and <a href="../TakeFive/takefive/reuse.py">reuse.py</a>. An audition reads and proposes. Selecting an angle saves a scoped edit. <strong>Render changes</strong> applies the saved choices. <strong>Run director again</strong> has exactly two destinations, new folder or overwrite this production. Inspect changed inputs again before publishing. Keep successful movies playable through failed work.</p>
+<p><strong>Exit.</strong> A writer directs a scene, chooses a different angle, reopens it in Blender, adjusts it, forecasts, renders changes and reopens the completed movie. The clip matches the last supported manual choice. A second unchanged render starts no model work. A protected shot retains its verified source or gives a specific incompatibility. All errors point to the first failed step and a recoverable action.</p>
+<div class="edge"><a href="#home">↑ Contents</a><a href="#release">Release decision →</a></div></article>
+<article id="release"><div class="edge"><span class="num">Phase 08</span><a href="08-evaluation-and-release.md">Open source file ↗</a></div>
+<h2>8 · Decide whether the upgrade earns its place</h2>
+<p><a href="#start">Plan</a> / <a href="#film">Film and Studio</a> / <a href="#work">Work packages</a></p>
+<p><strong>Decision.</strong> Would the writer and an unfamiliar viewer choose these films, can each partner make and edit one independently, and did it reduce the work needed to get there? An impressive render, a test count and a high self-rating answer different questions.</p>
+<h3>8.1 · Use a ladder of comparisons</h3>
+<p>Run the smallest comparison that can disprove the claimed improvement. Reuse verified results. Always label which variables changed.</p>
+<div class="scroll" role="region" aria-label="Release decision · ID" tabindex="0"><table><thead><tr><th scope="col">ID</th><th scope="col">Change</th><th scope="col">Hold fixed</th><th scope="col">Evidence to keep</th></tr></thead><tbody>
+<tr><td>A</td><td>Shared craft card on versus off</td><td>Story, provider, schema, seed, capability list</td><td>Exact model input, decision that changed and realized control</td></tr>
+<tr><td>B</td><td>Original camera versus audition winner</td><td>Actor transforms, sound, lighting, time</td><td>Same-time stills, two moving edits, blind results</td></tr>
+<tr><td>C</td><td>Plain versus dressed room</td><td>Layout, camera, actor, world timing</td><td>Landmark overlap, reachability, viewer recognition, competing distractions</td></tr>
+<tr><td>D</td><td>Proxy versus skinned body</td><td>Same pose targets, scale, action, lens, light</td><td>Silhouette, joint shape, hand readability and cost</td></tr>
+<tr><td>E</td><td>Existing versus directed acting</td><td>Same upgraded rig, recording and coverage</td><td>Gaze lead, listener response, weight, contact and effect on a viewer</td></tr>
+<tr><td>F</td><td>Speaker hold versus reaction cut</td><td>Identical audio samples, acting and available coverage</td><td>Recognition time, correct listener, no clipped word</td></tr>
+<tr><td>G</td><td>Baseline versus richer conditioning</td><td>Accepted angle, actors, prompt intent, model, seed, duration and sound</td><td>Actual graph inputs and film result. Record any unavoidable change.</td></tr>
+<tr><td>H</td><td>Existing automatic path versus whole feature</td><td>Input, target duration and agreed resource envelope</td><td>First untouched movies and independent review, including failures</td></tr>
+</tbody></table></div>
+<p>A short isolated test can use one seed. For a decision to change a default, repeat stochastic comparisons with at least three predeclared seeds across at least two settings when budget allows. Report the count actually completed. Use identical model versions. If more than one factor changed, describe the combined result and avoid causal claims.</p>
+<h3>8.2 · Try to break it</h3>
+<ul>
+<li><strong>Camera.</strong> Put a foreground shoulder across the lips, aim the reverse at the wrong landmark, leave a shelf across a traveling path and mirror a known hand. Include a legitimate occlusion before a reveal and a purposeful stationary hold.</li>
+<li><strong>Motion.</strong> Use a stationary object with a moving background, a correct returning tap, an impossible reach, a moving carrier seen through an insert, a very short seated actor and a tall partner. Check contact in the evaluated Blender rig and then on screen.</li>
+<li><strong>Sound.</strong> Slip a cue, clip a final consonant, let a listener mouth someone else's line and deliberately move a cut beyond retained footage. Keep a clean control with a pause. Report the first frame of each problem.</li>
+<li><strong>Judgment.</strong> Reverse candidate order, show duplicate views with different descriptions, include an attention-grabbing composition that loses the story, and simulate an uncertain response. Only visible evidence can decide the tie.</li>
+<li><strong>Recovery.</strong> Remove a test asset, turn off vision, return an invalid candidate ID, exhaust a small allowance and interrupt after a completed take. Repeat identical choices. Never alter the user's only copy to simulate a failure.</li>
+<li><strong>Edits.</strong> Move a shelf back, replace one line, pin and unpin a take, import a new portrait, change one camera in Blender, then change only the export mix. Check the <a href="#engineering">dependency table</a> against actual jobs.</li>
+</ul>
+<h3>8.3 · Measure the creative result</h3>
+<p>Randomize which film plays first. Preserve the mapping privately until notes are recorded. Match loudness, duration where relevant and playback size. Do not announce the enhanced variant or show the script before the first viewing. Use <a href="#card">one card per viewer</a>.</p>
+<ol>
+<li>Play once at normal speed with sound. Ask for a retelling, a moment they remember and a moment that confused them. Record spontaneous answers first.</li>
+<li>Play the other version. Ask which they would keep and why. Permit a tie. Ask whose behavior looked most alive and what they actually did.</li>
+<li>Watch the relevant sequence muted. Test readable hand action, attention and intention. Separately inspect with sound for exact words, voice, lip movement, bridges, effects and natural pauses.</li>
+<li>Compare matched frames at the timestamp of each problem. Identify the earliest wrong stage. Keep automation and human judgments separate.</li>
+</ol>
+<p><strong>Proposed pilot decision.</strong> Start with six pairs spanning action, dialogue and restraint, seen by two people independently. Report per-scene wins, losses and ties plus per-viewer counts. Look for a majority preference on at least four pairs, no loss of essential story comprehension, no new hard continuity failure, and no repeated preference for the control in a single shot class. Count disagreement separately. Twelve opinions from two people are exploratory evidence. If the result is mixed, ship the comparison tool as optional and keep the reliable baseline for that class.</p>
+<h3>8.4 · Satisfy existing promises</h3>
+<div class="scroll" role="region" aria-label="Release decision · [Release check](../docs/editable-production-checks.md#release-tests)" tabindex="0"><table><thead><tr><th scope="col"><a href="../docs/editable-production-checks.md#release-tests">Release check</a></th><th scope="col">Required run</th></tr></thead><tbody>
+<tr><td>R1</td><td><a href="../TakeFive/examples/pump-four/01.txt">Pump Four</a> and <a href="../TakeFive/examples/alternate-stop/01.txt">its paraphrase</a> from prose. Also test raw sketch and saved geometry as separate variants. Keep the first failures.</td></tr>
+<tr><td>R2</td><td>Get an unfamiliar location and task after freezing code and prompts. No bespoke assets or advance coaching. The library and the photo shop are known examples and cannot be this test.</td></tr>
+<tr><td>R3</td><td>Produce two connected 20–30 second shorts, then two connected 60–180 second episodes with at least one 120–180 seconds. Follow the selected predecessor, same actors, voices, environment and an identifiable object. Check the full film and each join.</td></tr>
+<tr><td>R4</td><td>Execute <a href="../docs/editable-production-checks.md#folder-tests">F1–F4 and E1–E12</a>, including release-safe new folders and overwrite on a disposable branch. Both partners independently complete a new cut and the essential edits with the normal documentation.</td></tr>
+<tr><td>R5</td><td>Interrupt after a verified take. Resume with that take's exact checksum. Replay the finished folder with no generation calls. Reconcile all attempts against budget and spend.</td></tr>
+</tbody></table></div>
+<p>Report human assistance honestly. Task-specific coaching, changing an intermediate JSON, manually rescuing a weak shot or preparing special input invalidates a hands-off claim for that attempt. Keep the repaired version as a separate editing case. Scope release claims to completed tests.</p>
+<h3>8.5 · Measure effort and know when to stop</h3>
+<p>Record untouched first-cut yield, number of required human repairs, optional creative changes, active user minutes, camera candidates, actual model attempts, GPU inference seconds, Blender CPU seconds, provider receipts, elapsed time and cache hits. Normalize per finished minute alongside raw counts. Separate queue time, first-run asset preparation and paired research renders. Report GPU board Wh only where measured. Missing data stays unknown. Never infer an electricity bill.</p>
+<p>Proposed rollout order is report-only, opt-in rehearsal, opt-in full film, then defaults by proven shot class. Each transition needs a stable replay, a better or equal first cut within the agreed allowance, no lost user edits and documented limitations. Pause promotion after any repeatable identity swap, lost story object, dialogue corruption, overwritten choice, unexpected remote request or runaway expense.</p>
+<p>A downgrade selects the recorded earlier policy for future work. Keep new selections viewable and immutable, preserve current releases, and leave old projects on their original behavior until the user chooses to refresh them. Document the smallest failing example, its first bad layer and the next test in the run ledger.</p>
+<div class="edge"><a href="#home">↑ Contents</a><a href="#work">24 work packages →</a></div></article>
+<article id="work"><div class="edge"><span class="num">Appendix A</span><a href="work-packages.md">Open source file ↗</a></div>
+<h2>Development sequence and handoff</h2>
+<p><a href="#start">Plan</a> / <a href="#engineering">Implementation map</a> / <a href="#release">Release tests</a></p>
+<p>Each row is a proposed independently reviewable change. Use short, verified commits. Keep study renders in the local work area. Keep ordinary controls playable. Pass a phase by showing the saved evidence. A finished checklist by itself is insufficient.</p>
+<h3>First five changes</h3>
+<div class="scroll" role="region" aria-label="24 work packages · ID" tabindex="0"><table><thead><tr><th scope="col">ID</th><th scope="col">Change and source</th><th scope="col">Check before the next change</th></tr></thead><tbody>
+<tr><td>00a</td><td>Capture <a href="#baseline">baseline controls</a>, resolve the actual beat and save a <a href="#ledger">ledger</a> for each. Trace a chosen angle to its real camera and motion request.</td><td>Unchanged replay reuses the film. No references to an unpinned latest folder in comparisons.</td></tr>
+<tr><td>01a</td><td>Add a small approved-card loader and just two cards, director and cinematographer. Integrate at <code>Producer.ask</code> with an explicit task family.</td><td>Test marker appears once in actual local and mocked remote coverage requests. No change in casting requests. Turning the feature off restores baseline behavior.</td></tr>
+<tr><td>01b</td><td>Add a compact scene brief and one audience question per pivotal event. Bind immutable quotes and IDs. Keep the original shot list and timing.</td><td>A repeated quote resolves to the right occurrence. Different treatments preserve the same spoken text, body marks and holders.</td></tr>
+<tr><td>02a</td><td>Build an offline camera comparison over the selected rehearsal. Render original, near shoulder and off-axis alternatives on the same frozen frames.</td><td>Inspect the sheet. Camera pixels vary. Actor, prop, recording and published film hashes stay put. Exclude duplicate views.</td></tr>
+<tr><td>02b</td><td>Filter by actual visibility, ask for local observations, select a legal ID and record the decision. Print the losing reason and display the winner in motion.</td><td>One deliberately blocked option fails. One superior hold wins. Repeat in a different order. Human review identifies what improved or why it did not.</td></tr>
+</tbody></table></div>
+<p><strong>First checkpoint.</strong> Stop expanding capability long enough to compare the films. If every candidate looks alike, inspect camera binding, sensor and viewpoint diversity. If the human sees a difference but the critic does not, improve the evidence and comparison. If the shot works but the performance feels empty, prioritize rig and acting next. Avoid buying or building a large asset pack to solve an unevaluated problem.</p>
+<h3>From a demonstration to an editable production</h3>
+<div class="scroll" role="region" aria-label="24 work packages · ID" tabindex="0"><table><thead><tr><th scope="col">ID</th><th scope="col">Depends on</th><th scope="col">Scope</th><th scope="col">Visible proof and fallback</th></tr></thead><tbody>
+<tr><td>02c</td><td>02b</td><td>Promote the selected camera into a test project via <a href="../TakeFive/generation/project_edits.py">saved edits</a>. Guard source revision, stage hash and lock status.</td><td>Reopen, render the guide and compare to the winning frames. Discard the trial if bindings diverge.</td></tr>
+<tr><td>02d</td><td>02c</td><td>Add the resumable planning identity and frozen selection in <a href="../TakeFive/generation/episodes.py">episodes.py</a>. Keep current launcher stops.</td><td>Kill a trial after selection. Resume with no extra inference. Old projects still render.</td></tr>
+<tr><td>03a</td><td>01b</td><td>Generate the visual index for a small audited furniture and prop subset. Add a furniture query and fitting rules to <a href="../TakeFive/takefive/prop_library.py">the catalogue</a>.</td><td>A service desk and a hand tool have different admissible choices. Restore a pinned older revision.</td></tr>
+<tr><td>03b</td><td>03a</td><td>Join chosen assemblies, measured footprints, functional anchors and stock exclusions in <a href="../TakeFive/steering/physical_sets.py">physical_sets.py</a>.</td><td>The sketch's angled surface, door and display survive opposite views. Use a procedural item if no valid asset fits.</td></tr>
+<tr><td>03c</td><td>03b, 02a</td><td>Compare two dressing and lighting passes. Separate shaded output from diagnostic passes.</td><td>Choose one room version. All views share it. A restored shelf recovers the previous view.</td></tr>
+<tr><td>04a</td><td>01b</td><td>Define the body descriptor, rig adapter and two original or permitted actor doubles. Use the existing motion sampler.</td><td>Compare body shape on identical poses. One actor can fall back independently.</td></tr>
+<tr><td>04b</td><td>04a</td><td>Add a small retargeted movement library, gait transitions, eye targets, gesture envelopes, finger and hand constraints.</td><td>Side view shows planted feet. A lift remains in one hand through a cut. A seated listener reacts silently.</td></tr>
+<tr><td>04c</td><td>04b, 03b</td><td>Add body-relative reach, hand availability, contact evidence and asset-specific simple grip poses.</td><td>Slips, floating and handedness errors are caught in the actual evaluated scene. Test a tall and a short performer.</td></tr>
+<tr><td>05a</td><td>02c</td><td>Add measured eye/aim controls, explicit cameras and path keys to <a href="../TakeFive/steering/production_blender.py">production_blender.py</a>.</td><td>Match a manual lens and evaluate the complete move. Keep a verified static option.</td></tr>
+<tr><td>05b</td><td>05a</td><td>Add stable view spans first as a one-to-one adapter, then split one event, then merge two. Update sound, guide and editing consumers together.</td><td>A walking actor and hand-held item do not reset. An unchanged schedule has identical audio and cut boundaries.</td></tr>
+<tr><td>05c</td><td>05b</td><td>Compare sequences with real sound, reaction windows and handles. Fit the chosen edit to the actual recording.</td><td>Compare holding a speaker versus showing the listener. No repeated words. No dependence on a fixed beat count.</td></tr>
+<tr><td>06a</td><td>02b, 05c</td><td>Implement the <a href="#taste">comparison rubric</a>, order tests, local observations and explicit uncertainty on the complete sequence.</td><td>Shuffle labels, hide a hand, test a deliberate hold and a missing observer. Fall back to the viable original.</td></tr>
+<tr><td>06b</td><td>06a, 02d</td><td>Bound one repair at the earliest failed stage. Persist counters, failed attempts and best feasible selection.</td><td>A duplicate proposal consumes no generation. A stopped attempt can resume. A manual camera never silently moves.</td></tr>
+<tr><td>07a</td><td>02d, 05a</td><td>Bind the selected projection, endpoint and H3 request. Check actual selected attempts including retries.</td><td>One matched store insert, shoulder and exit on the real renderer. An unguided fallback is labeled accurately.</td></tr>
+<tr><td>07b</td><td>03c, 04c, 06b, 07a</td><td>Compare upgraded guide types against current conditioning. Integrate only proven combinations.</td><td>Final phone-size playback, speech and joins pass in two settings. Keep independent fallback by shot class.</td></tr>
+<tr><td>07c</td><td>02c, 06a</td><td>Add optional angle comparison and review evidence to Studio. Save the selected choice as an ordinary edit, with forecast and undo.</td><td>Writer edits a saved camera, reopens it, changes a single angle and agrees with forecast.</td></tr>
+<tr><td>07d</td><td>07c</td><td>Add explicit scoped preferences and a list of what the system remembered.</td><td>Apply once, use in a later episode, forget and repeat without influencing prior approved films.</td></tr>
+<tr><td>08a</td><td>07b, 07c</td><td>Execute paired controls, first-run and held-out stories, connected episodes and manual edit checks.</td><td>Record limitations, first failures and costs. Keep the blind votes and missing observations.</td></tr>
+<tr><td>08b</td><td>08a</td><td>Run the independent partner and recovery exercises. Test a policy rollback on a disposable production before changing defaults.</td><td>Both people can locate and revise a film. Reopening an older release works after rollback. Record which shot classes earned promotion.</td></tr>
+</tbody></table></div>
+<h3>Tests by work area</h3>
+<p>Existing Python checks can run without a generation pass. Example commands from <code>TakeFive</code> follow. These are suggested future verification commands. Do not infer a test result from their inclusion.</p>
+<pre>$py = '.\runtime\inference-env\Scripts\python.exe'
+&amp; $py -B -m unittest discover -s tests -p 'test_production_direction.py' -v
+&amp; $py -B -m unittest discover -s tests -p 'test_physical_stage.py' -v
+&amp; $py -B -m unittest discover -s tests -p 'test_follow_blender.py' -v
+&amp; $py -B -m unittest discover -s tests -p 'test_*.py'</pre>
+<div class="scroll" role="region" aria-label="24 work packages · Proposed tests" tabindex="0"><table><thead><tr><th scope="col">Proposed tests</th><th scope="col">Include this failure and this positive case</th></tr></thead><tbody>
+<tr><td><code>test_craft.py</code>, <code>test_intent.py</code></td><td>A skill edit missing from the real request versus the relevant card appearing once. A story instruction cannot choose a file.</td></tr>
+<tr><td><code>test_audition.py</code> and a headless Blender fixture</td><td>Marker overrides the trial camera versus evaluated projections matching the selected view. Confirm the control is unmodified.</td></tr>
+<tr><td><code>test_design.py</code> and <code>test_rig_binding.py</code></td><td>Scaled object with unscaled grips, missing rig joint, moving wall, then a verified transfer across two views.</td></tr>
+<tr><td><code>test_view_spans.py</code> and <code>test_sequence_choice.py</code></td><td>Repeated reach after split, duplicated voice, bad transition and a coherent continuous hold.</td></tr>
+<tr><td><code>test_direction_review.py</code></td><td>Unknown candidate, order bias, uncertain observation, exhausted limit, stale stage token and a clear reason to keep the original.</td></tr>
+<tr><td><code>test_direction_replay.py</code></td><td>Changed preferences on an old project, interrupted audition, refreshed camera, no-op replay and alternate episode lineage.</td></tr>
+</tbody></table></div>
+<h3>Suggested order of investment</h3>
+<p><strong>One small trial.</strong> Finish 00a–02b before considering larger model downloads or a studio redesign. Use the existing rig. This can show whether camera choice or performance is the first visible bottleneck.</p>
+<p><strong>One complete scene.</strong> Complete 02c–02d, 05a and 07a. In parallel design terms, 03a and 04a are independent. On a single GPU serialize inference, keep Blender tests inexpensive and time the slow steps before increasing candidate counts.</p>
+<p><strong>One reusable production path.</strong> Continue 03b–04c, 05b–06b and 07b–07c. Validate one working story at each significant merge. Add 07d only after repeated writer choices justify it. Run 08a and 08b before changing defaults.</p>
+<h4>Handoff at every milestone</h4>
+<p>Record the exact source revision and test command, what a viewer saw, retained file locations, failed and successful alternatives, spend, reused inputs and the earliest remaining uncertainty. Compare with the last safe implementation. A change that makes thumbnails prettier but makes the film harder to understand stays experimental.</p>
+<div class="edge"><a href="#home">↑ Contents</a><a href="#craft">Eight craft briefs →</a></div></article>
+<article id="craft"><div class="edge"><span class="num">Appendix B</span><a href="craft-briefs.md">Open source file ↗</a></div>
+<h2>Eight craft briefs for the shared library</h2>
+<p><a href="#start">Plan</a> / <a href="#brief">How to connect them</a> / <a href="#examples">Worked treatments</a></p>
+<p>These are proposed starting texts for the runtime cards. Each card supplies an aim, an actual choice and a failure condition. The surrounding software supplies allowed actions, evidence and a response schema. Keep only relevant sections in any one call. The project agent can read the same cards with its own tools and runbook.</p>
+<h3>1 · Director</h3>
+<p><strong>Use for</strong> scene intent, competing treatments, a tie between possible interpretations.</p>
+<blockquote>Decide whose experience we share and what a viewer should understand by the end. Identify the smallest visible change that makes this scene worth watching. It may be a decision, a moment of recognition, a physical accomplishment or the pleasure of seeing a familiar routine. Keep every protected fact. Choose when we learn each fact. If the writing leaves room, offer a genuinely different vantage point. Reserve your strongest emphasis for the moment it earns. Tell us what to watch for and what would spoil it.</blockquote>
+<p><strong>Input.</strong> Source units, continuity summary, optional taste and explicit instructions. <strong>Return.</strong> Viewpoint, arc, reveal or task, restraint, competing interpretation, highest-value beats and protected facts.</p>
+<p><strong>Example.</strong> Pump Four can feel like a quick moment of mutual familiarity between strangers. The return of the bell can complete the scene. Inventing a mysterious customer outside would change the story.</p>
+<h3>2 · Production designer</h3>
+<p><strong>Use for</strong> layout, architecture, furnishing, stock, lighting, dressing and image continuity.</p>
+<blockquote>Imagine how this place functions when nobody is filming. Where does the worker stand? What gets touched often? Which edges wear down? Give each important wall one useful identifying detail. Keep paths, door swings, hand contact and sightlines feasible. Read a sketch for relationships, working sides and intention. Turn loose lines into believable materials and depth. Use a small number of specific details to guide attention. State what remains clear around the hero object. Anchor light in the room and let the camera discover it.</blockquote>
+<p><strong>Input.</strong> Actions, set constraints, early marks, functional assets with dimensions. <strong>Return.</strong> Fixture relations, working surfaces, source of light, distinguishing details and unresolved scale assumptions.</p>
+<p><strong>Example.</strong> A low snack display can let us see the clerk over the customer's path. A towering gondola in the same footprint would erase that relationship. Try the first choice before turning the camera into a ceiling view.</p>
+<h3>3 · Casting and costume</h3>
+<p><strong>Use for</strong> role assignment, silhouette, identity, voice and wardrobe intervals.</p>
+<blockquote>Cast for the relationship in the writing. Describe two or three stable features legible at phone size and one characteristic way the person carries themselves. Keep body, face, speaking voice and clothing independently selectable. Respect existing performers before suggesting new ones. Match the actual role, age, work and movement. Choose clothing that can perform the action. Track hands, sleeves and accessories into inserts. Preserve the current outfit and voice across an immediate continuation unless the story specifies a change.</blockquote>
+<p><strong>Input.</strong> Roles, voices, actor cards, body and wardrobe options, predecessor, user locks. <strong>Return.</strong> Choice of performer, voice and costume, identity cues, visible differences and fit limitations.</p>
+<p><strong>Example.</strong> A mustard sleeve beside a red envelope identifies Mara in a close insert. A generic dark cuff may accidentally imply Theo is taking the envelope.</p>
+<h3>4 · Performance director</h3>
+<p><strong>Use for</strong> rehearsal, movement, reactions, contact and pacing.</p>
+<blockquote>Give the actor a playable objective and a target for their attention. Where appropriate let the eyes find something before the body follows. Choose the instant a thought changes and give it an observable effect. A hand can stop, a breath can catch, weight can settle. Give the listener a reason to be present while the other person speaks. Protect the held object, planted feet, free hand and next pose. Avoid repeating a habitual nod for every sentence. When a gesture has no job, let the actor be still.</blockquote>
+<p><strong>Input.</strong> Intent, actor capabilities, occupied hands, destination, live sound landmarks and previous pose. <strong>Return.</strong> Actor, goal, target, timed onset, action, intensity, release and next state. Use supported controls.</p>
+<p><strong>Example.</strong> “Theo is shocked” gives no animator a definite task. “The hand he had started to lift settles on the counter as she says ‘buried’. He looks at her through the last two words” offers a visible choice.</p>
+<h3>5 · Cinematographer</h3>
+<p><strong>Use for</strong> camera proposals, lighting refinements and staged previews.</p>
+<blockquote>Choose where the viewer stands emotionally and physically. Pick a frame that reveals the important relationship at the right instant. Use depth, scale, headroom, leading edges, foreground and negative space intentionally. If a move is justified, name what it reveals and where it comes to rest. Include a strong static option. For a conversation place the lens beside the real listener. Keep the speaker's mouth visible where needed. A reverse changes the background according to the same room. Favor a distinct storytelling alternative over a small lens adjustment.</blockquote>
+<p><strong>Input.</strong> Performance tracks, scene geometry, previous and next coverage, target crop, camera capabilities. <strong>Return.</strong> Camera anchors, lens, motion, focus, reveal interval, requested visibility and risk per setup.</p>
+<p><strong>Example.</strong> A shelf-level angle allows a hand to break the pattern of stocked cans. A high angle may be clearer if the shelf above hides the lift. Check the frames before defending the unusual one.</p>
+<h3>6 · Continuity supervisor</h3>
+<p><strong>Use for</strong> world-state checks, cuts, wardrobe, props and episode handoff.</p>
+<blockquote>State what physically exists before, during and after the event. Name who holds what, which hand is occupied, what supports an object and the last known state of anything offscreen. Follow actors through the room. Compare both views at the same story time, then inspect the actual cut. Distinguish a deliberate elapsed interval from an unexplained jump. Test the named landmarks against what this camera can see. Return the first incompatible fact, the frame and the least disruptive correction. Leave uncertain evidence labeled uncertain.</blockquote>
+<p><strong>Input.</strong> Source facts, room and performance states, evaluated projections, cut timing, predecessor. <strong>Return.</strong> Verified, contradicted or unobserved per required fact, with evidence and repair scope.</p>
+<p><strong>Example.</strong> A window can appear in both shots if the sightlines really include it. The relevant question is whether both views intersect the same window in the same place.</p>
+<h3>7 · Editor</h3>
+<p><strong>Use for</strong> sequence choice, shot length, sound bridges and mid-line cuts.</p>
+<blockquote>Listen for the instant when the more interesting thing is happening somewhere else. Compare staying put with cutting to that new information. Keep a single continuous recording through a reaction cut. Give an important gesture enough screen time to register. Vary duration with thought, physical effort and emotional consequence. Keep geography intelligible before asking the viewer to follow a tight insert. Reject a distracting cut even when the new image is attractive. Preserve the final consonant and the listener's first response.</blockquote>
+<p><strong>Input.</strong> Candidate sequences, words and frame windows, listener timing, contact and cue markers, available handles. <strong>Return.</strong> Selected spans, cut motivation, continuous sound assignment and compatible alternative.</p>
+<p><strong>Example.</strong> For “I buried Daniel last April”, the story may move to Theo before Mara finishes speaking. Test both reads. If Theo has no visible reaction yet, improve the performance or stay with Mara.</p>
+<h3>8 · Visual critic</h3>
+<p><strong>Use for</strong> image comparison, moving preview assessment, first mismatch and final-film review.</p>
+<blockquote>First describe what can be seen without guessing the intended result. Name the dominant subject, gaze, physical action, one competing detail and the difference between the first and last frames. Cite a frame or region. Use “unclear” when evidence is missing. Now compare against the stated audience question. Select the strongest legal option, describe one decisive advantage and admit one tradeoff. A new camera earns its place only when the result improves. If neither option communicates the action, name the earliest cause and the smallest useful change.</blockquote>
+<p><strong>Input.</strong> Anonymous frame sets first, then the brief, geometry and adjacent shots. <strong>Return.</strong> Observations, unknowns, pick or abstention, visible reason, risk and proposed repair.</p>
+<p><strong>Example.</strong> “B is cinematic” fails the format. “In B, her hand clears the can at frame 42 and the empty gap remains visible. In A, the rack masks the hand until after the cut” gives the editor something to verify.</p>
+<h3>Keeping the cards useful</h3>
+<p>Use one positive and one failure example per lesson. Include a case where the usual recommendation should be reversed. Pair every example with a reproducible input and an observable test. Promote a new instruction only when it improves one target and survives an unrelated scene. Keep private notes, provider setup and agent-specific commands outside model-facing craft text.</p>
+<div class="edge"><a href="#home">↑ Contents</a><a href="#engineering">Implementation map →</a></div></article>
+<article id="engineering"><div class="edge"><span class="num">Appendix C</span><a href="engineering.md">Open source file ↗</a></div>
+<h2>Implementation map and durable decisions</h2>
+<p><a href="#start">Plan</a> / <a href="#work">Work packages</a> / <a href="#decision">Illustrative data</a></p>
+<p>All new modules and record names here are proposals. Keep this a small addition to the existing pipeline. A phase can start as functions in an existing module. No new service, database or autonomous agent framework is needed.</p>
+<h3>1 · Integrate at the right time</h3>
+<p>The <a href="../TakeFive/generation/editable.py">editable launcher</a> sets up the project and calls <a href="../TakeFive/generation/episodes.py">episodes.produce</a> through <code>run</code>. It currently derives an episode key and folder <strong>before</strong> the final <code>write_performances</code>, <code>blocking.stage_plan</code> and <code>blocking.render</code> calls. Inserting a stochastic camera choice after that key risks two different movies with the same identity. Code that loads the saved project also needs the chosen camera. Resolve both concerns deliberately.</p>
+<p><strong>First experiment.</strong> Run the <a href="#audition">read-only audition</a> against an immutable completed rehearsal. Put every proposal and comparison under a separate proposed <code>work/direction-trials/&lt;input-digest&gt;/</code>. Never write trial views into <code>blocking/</code> or overwrite a finished revision. Promote exactly one verified camera through a scoped edit in a test production.</p>
+<p><strong>Automatic path after that proof.</strong> Factor only the preparation needed for a shot audition into a resumable planning step.</p>
+<ol>
+<li>Load the selected predecessor and locks. Parse prose and quoted spans, bind performers, inventory capabilities, gather a scene brief and establish event order using <a href="../TakeFive/takefive/production_plan.py">production_plan.py</a>. Keep <a href="../TakeFive/takefive/production_director.py">production_director.py</a> as the model boundary.</li>
+<li>Build a <strong>planning identity</strong> from the source and predecessor hashes, provider/model and template versions, applicable skill excerpts, creative settings, room or sketch receipt, user selections, seed and effective implementation versions. Exclude timestamps, output paths, scores and descriptive reasons from media identity. A changed spending limit can resume an interrupted attempt without changing the art.</li>
+<li>Use <a href="../TakeFive/takefive/story_audio.py">story_audio.py</a> to materialize the actual recording schedule in staging. Reuse its dry-voice cache. Validate any supplied performance and word alignment. The planning profile is an estimate. An imported recording or an L-cut can change final time ranges.</li>
+<li>Build the continuous performance with <a href="../TakeFive/steering/production_stage.py">production_stage.py</a>. Evaluate the same poses in Blender used for final production. Generate observations and proposed cameras. Avoid nested acquisition of the project's GPU lock. Finish a text-model session before launching a vision session on the same constrained machine.</li>
+<li>Choose view ranges. Recompute only the affected timing and camera samples if the selected edit changes coverage. Freeze the underlying performance clock. Where an edit actually changes performance, create a new performance version first. Limit the timing reconciliation to one extra pass in the pilot. If it cannot agree, use the earlier verified schedule.</li>
+<li>Validate and atomically save the approved <strong>selection record</strong> in the work area. Lock by planning identity for concurrent launches. Keep the model receipts alongside it. On a repeated launch validate required hashes and reuse the record before contacting a model. An explicit new interpretation uses its own seed or decision revision.</li>
+<li>Include the selected semantic data and implementation signature in the ordinary <strong>render identity</strong>. Materialize the selected direction, stage, timing, camera and media inputs under a new immutable revision. Copy or reuse verified staged audio. Assert identical frame counts and performance fingerprints. A cached planning choice must not be inferred from display order or a mutable pointer.</li>
+<li>Render using the normal code path. If preflight substitutes a camera, record the realized change. Re-enter selection with that concrete fallback and finalize a new identity before accepting changed media. Cap attempts and compare against the approved composition. No invisible replacement of a locked shot.</li>
+<li>Publish through <a href="../TakeFive/takefive/projects.py">projects.create or accept</a>. Never add unowned scratch files to the replaceable working folder. Leave trial sheets in work and copy final evidence into the renderer revision so it survives cleanup. Studio can reference that revision.</li>
+</ol>
+<p><code>--through plan</code> should remain an inexpensive text/geometry stop. Mark camera choices provisional until actual images are evaluated. <code>--through guides</code> owns the first visual decisions. Resuming a plan loads its saved brief and runs only pending steps. A completed guide or movie reuses its recorded decision unless the writer explicitly requests a change. A forecast must not hide new generation, cloud calls or a wholesale director rerun.</p>
+<h3>2 · Record the smallest useful state</h3>
+<div class="scroll" role="region" aria-label="Implementation map · Proposed record" tabindex="0"><table><thead><tr><th scope="col">Proposed record</th><th scope="col">Required content</th><th scope="col">Current place to connect</th></tr></thead><tbody>
+<tr><td>Scene intent</td><td>Version, source IDs, desired viewer understanding, surprises to withhold, viewpoint, style, explicit choices and allowed alternatives</td><td><code>production.json</code> near cast and actions</td></tr>
+<tr><td>Set and cast versions</td><td>Room ID, layout inputs, local axes, fixtures, surfaces, dressing, light, asset and rig revisions, actor and outfit intervals</td><td><code>continuity.json</code>, existing actor library and staged world</td></tr>
+<tr><td>Performance</td><td>Stable event IDs, time range, actor/prop transforms, contacts and gaze/gesture targets. Hash baked implementation and sampled evidence separately</td><td><code>blocking.json</code> plus evaluated stage</td></tr>
+<tr><td>Camera choice</td><td>Setup ID, basis, transform or keys, target, sensor, lens, focus, occlusion policy and crop</td><td><code>director.json</code>, <code>blocking.json</code> and camera markers</td></tr>
+<tr><td>View span</td><td>Unique span ID, source intervals with ranges, absolute half-open frame range, camera ID, visible roles, foreground and sound bridge</td><td>Ordered shot adapter and <code>render.json</code></td></tr>
+<tr><td>Audition evidence</td><td>Input fingerprints, candidate IDs, image references, objective failures, observed tradeoffs, winner, cost, locks and review status</td><td>Proposed <code>direction-review.json</code> in renderer revision</td></tr>
+<tr><td>Actual delivery</td><td>Camera and guide identity, selected photo indices, actual graph mode, audio samples, crop and handles, attempts and output checksums</td><td>Existing <code>motion.json</code>, <code>take-selection.json</code>, <code>handles.json</code> and <code>run.json</code></td></tr>
+</tbody></table></div>
+<p>Use additive schema versions with legacy readers. Avoid writing the same authoritative value in three places. Designate the saved selection as authoritative for choices and the evaluated stage as evidence of what actually happened. Refuse to certify them when they disagree. Distinguish automatic, user, inherited and fallback sources.</p>
+<h4>Coordinate and time conventions</h4>
+<p>Use metres, documented scene axes, local +Z up and explicit handedness. Store world-to-camera convention, local forward vector and normalized screen convention. Convert once at the boundary. For a Blender normalized point with Y up, a displayed image point with top-left origin needs <code>1 - y</code>, followed by the recorded crop and scaling. Never compare a camera-space depth to a screen coordinate. Reject points behind the lens.</p>
+<p>Use stable source quotation and action IDs plus occurrence numbers to distinguish repeated lines. A section or beat may map to several spans. For each span preserve source frame offsets, audio sample interval, shot-local trimming, guide padding and final film time. A child view beginning at event frame 29 starts with the actual pose at 29. Review and UI seeking follow the published timing after a slip.</p>
+<p>The <a href="#decision">JSON example</a> is simulated, deliberately small and unsuitable as input to today's launcher. A persisted production also needs full source hashes, resolved transforms for moving cameras and consistent revision identifiers. Validate finite numbers, limits, distinct IDs, referential integrity, allowed cadence, no unintentional time gaps, no duplicated samples and paths relative to the owning evidence directory.</p>
+<h3>3 · Connect controls to existing consumers</h3>
+<div class="scroll" role="region" aria-label="Implementation map · Current source" tabindex="0"><table><thead><tr><th scope="col">Current source</th><th scope="col">Proposed responsibility</th></tr></thead><tbody>
+<tr><td><a href="../TakeFive/takefive/production_director.py">production_director</a>, <a href="../TakeFive/takefive/local_direction.py">local_direction</a>, <a href="../TakeFive/steering/openrouter_client.py">OpenRouter adapter</a></td><td>Approved prompts, structured choices, receipts, local and authorized remote parity. New visual review calls can share a single budget even when the original text session has ended.</td></tr>
+<tr><td><a href="../TakeFive/takefive/floorplan.py">floorplan</a>, <a href="../TakeFive/takefive/choreography.py">choreography</a>, <a href="../TakeFive/steering/physical_sets.py">physical sets</a></td><td>Same geometry from sketch to staged landmarks and paths. Candidate cameras cannot edit fixture transforms.</td></tr>
+<tr><td><a href="../TakeFive/takefive/acting.py">acting</a>, <a href="../TakeFive/steering/production_blender.py">production Blender</a>, <a href="../TakeFive/takefive/stage_edits.py">stage edits</a></td><td>Absolute event sampling, rig binding and explicit performance overrides. A shot that shows one person may still need the other actor in the world.</td></tr>
+<tr><td><a href="../TakeFive/takefive/sightlines.py">sightlines</a>, <a href="../TakeFive/steering/episode.py">episode rendering</a>, <a href="../TakeFive/steering/guide_bundle.py">guide bundle</a></td><td>Candidate clearance, realized-camera checks, same-time masks, views and contact evidence. Test camera bindings under animation.</td></tr>
+<tr><td><a href="../TakeFive/generation/story_pictures.py">story pictures</a>, <a href="../TakeFive/generation/physical_photos.py">physical photos</a>, <a href="../TakeFive/generation/episode_guides.py">episode guides</a>, <a href="../TakeFive/generation/h3.py">H3</a></td><td>Projections, visibility, photo recipes, guide conformance and effective generation mode. A camera label is insufficient evidence.</td></tr>
+<tr><td><a href="../TakeFive/generation/project_edits.py">project edits</a>, <a href="../TakeFive/takefive/studio_data.py">Studio data</a>, <a href="../TakeFive/generation/studio.py">Studio server</a>, <a href="../TakeFive/generation/studio/studio.js">client</a></td><td>One edit path for CLI and UI, stale-token guard, comparison, approval, save, project history and forecast. Preserve existing voice audition behavior.</td></tr>
+<tr><td><a href="../TakeFive/takefive/allowance.py">allowance</a>, <a href="../TakeFive/generation/render_cost.py">costs</a>, <a href="../TakeFive/takefive/reuse.py">reuse</a>, <a href="../TakeFive/takefive/handles.py">handles</a></td><td>Reserve before work, reconcile actual attempts, keep compatible takes, support edits without new synthesis.</td></tr>
+</tbody></table></div>
+<h3>4 · Dependency and recovery rules</h3>
+<p>Track separate dependencies for intent, scene geography, actor rig, outfit, event performance, camera, visibility, photo, guide, motion, voice, mix and final edit. Use the current shot cache and dependency report. Hash a stage change broadly for safety, then establish actual per-view equivalence before skipping a dependent job.</p>
+<div class="scroll" role="region" aria-label="Implementation map · Edit" tabindex="0"><table><thead><tr><th scope="col">Edit</th><th scope="col">Recheck first</th><th scope="col">Keep when compatible</th></tr></thead><tbody>
+<tr><td>Change an unused skill or preference</td><td>Only future affected decisions</td><td>All existing approvals and media</td></tr>
+<tr><td>Choose an earlier angle</td><td>Lens, view, occlusion, projected people and adjacent cuts</td><td>Room, performance, dry sound, exact matching previous take</td></tr>
+<tr><td>Change height or body</td><td>Reach, eyes, seated pose, silhouette, relevant contacts and cameras</td><td>Role, voice and unaffected cast</td></tr>
+<tr><td>Move a shelf</td><td>Paths, opening and shadow visibility, reach and reflected views</td><td>Other rooms and verified unchanged views</td></tr>
+<tr><td>Replace one recording</td><td>Duration, onsets, lips, bridges and visible action windows</td><td>Unchanged performance segments and any compatible retained footage</td></tr>
+<tr><td>Change a gesture or grip</td><td>Actual affected time span, hand assignment, dependent object paths and next pose</td><td>Unseen unaffected angles and independent voices</td></tr>
+<tr><td>Slip inside handles</td><td>Source head/tail, compatible timing, listener speech and edit</td><td>Motion, source photos and the continuous mix</td></tr>
+<tr><td>Change music or lower thirds</td><td>Final mix or export</td><td>All picture generation and acting</td></tr>
+</tbody></table></div>
+<p>Rebuilding the entire <code>.blend</code> file can change bytes without changing a view. Compare evaluated results and actual downstream inputs. A geometry hash alone cannot prove equivalence when a light changed. If uncertain, state what needs checking. Use <a href="../docs/editable-production-checks.md#edit-tests">the current edit tests</a> to compare forecasts and actual generated jobs.</p>
+<p>For cancellation, reserve work before submission, persist each verified result independently and resume from the first incomplete dependency. Record discarded candidates and failed model calls in costs. Keep the previous published film accessible until replacement succeeds. A changed script, manual stage or concurrent edit during rendering must invalidate publication into that folder and preserve the completed revision for review.</p>
+<div class="edge"><a href="#home">↑ Contents</a><a href="#examples">Film treatments →</a></div></article>
+<article id="examples"><div class="edge"><span class="num">Appendix D</span><a href="examples/treatments.md">Open source file ↗</a></div>
+<h2>Two treatments, one world</h2>
+<p><a href="#start">Plan</a> / <a href="#audition">Camera audition</a> / <a href="#decision">Example decision</a></p>
+<p>These are design exercises. Keep them separate from rendered results and from prompts for the blind release test. Timing, dialogue and actor names must be resolved from the actual production.</p>
+<h3>Pump Four · An ordinary errand</h3>
+<p><a href="../TakeFive/examples/pump-four/01.txt">Script</a> · <a href="../TakeFive/examples/pump-four/store.layout.json">Optional saved room</a></p>
+<p>The interesting choice is where we experience the routine. Can the two bells bookend a little human exchange without adding a twist? Let the viewer feel a hot afternoon give way to cold air, then sunlight again.</p>
+<p><strong>One room.</strong> The sketch is interpreted as roughly 7.6 × 4.75 metres. The entrance faces the forecourt at the top, drinks line the left, a low snack island sits below the working path and the checkout angles down to the right. The clerk is on the staff side. The arrow at the left points toward a restroom outside the action. The exact dimensions are estimates. The writer's measurements take precedence.</p>
+<h4>Treatment A · Walk with her</h4>
+<div class="scroll" role="region" aria-label="Film treatments · Moment" tabindex="0"><table><thead><tr><th scope="col">Moment</th><th scope="col">Staging and sound</th><th scope="col">Camera idea</th><th scope="col">What must read</th></tr></thead><tbody>
+<tr><td>Arrival</td><td>The customer opens the door, crosses into the shop and releases it. First bell.</td><td>Start just inside, wide enough for the diagonal counter and a glimpse of the clerk. Let her break the rectangle of daylight.</td><td>One entrance, one customer, human scale.</td></tr>
+<tr><td>Choice</td><td>She looks into the cold display. Her fingers close around one distinctive can.</td><td>Look along the shelf from the working side. Use the rhythm of stock and the gap left behind.</td><td>The hand takes the actual can. No shelf lip hides the transfer.</td></tr>
+<tr><td>Approach</td><td>She turns toward checkout, carrying it. Set it within the clerk's reach.</td><td>A short lateral follow settles as the counter enters the foreground. Hold a two-shot if it already contains the exchange.</td><td>She stays on the public side. The can travels with her and lands once.</td></tr>
+<tr><td>Scan</td><td>The clerk aims the scanner. Its signal and beep align with the can.</td><td>A hand-level three-quarter view along the counter. Keep tool and target distinct in depth.</td><td>Operating hand belongs to the clerk. Reader and scanner have different jobs.</td></tr>
+<tr><td>Question</td><td>His eyes come up. “This and the gas?”</td><td>Past her shoulder, with the counter crossing low in frame.</td><td>Mouth clear, gaze towards her, no sudden new wall.</td></tr>
+<tr><td>Reply</td><td>She smiles. “Yeah, pump four. Thanks.”</td><td>Reverse over the clerk or a clean, slightly off-axis single if his shoulder obscures her smile.</td><td>It is her voice and visible answer. The clerk listens silently.</td></tr>
+<tr><td>Payment</td><td>She brings a physical card to the tap area. Confirmation, then the card lifts away.</td><td>High three-quarter angle showing card thickness, target face and withdrawal.</td><td>One card, distinct terminal, correct timing. Her drink remains on the counter.</td></tr>
+<tr><td>Reclaim</td><td>The card is stowed or secured. She grips the same drink and turns.</td><td>Continue the previous angle if the handoff is clear. Otherwise reveal the lift from her side.</td><td>The can leaves the counter, and that spot becomes empty.</td></tr>
+<tr><td>Exit</td><td>She opens the same door with her free hand. Second bell.</td><td>Return to the original interior setup as she walks out. Hold a fraction on the returning door.</td><td>Outward travel, drink with her, repeated bell and no new event.</td></tr>
+</tbody></table></div>
+<p>These rows describe things the viewer must follow. They may share a shot. Preserve camera continuity through any split or merge.</p>
+<h4>Treatment B · Stay with the clerk</h4>
+<p>Begin behind the clerk as the door chimes in the background. The customer passes through a shaft of sunlight. For a moment the low island hides part of her walk. We still see where she went. Cut to a shelf insert only if the can cannot be identified in the master. Return to the waiting clerk's side as the can arrives. The brief two-shot makes the question feel routine. Earn a close view with her smile. Observe the tap past his resting scanner. End where we began with the second bell and a visible departure.</p>
+<p><strong>Why it might win.</strong> The returning composition lets a small everyday exchange register in a single familiar place. <strong>Why it might fail.</strong> Too much happens in the background for a phone screen. If viewers miss the pickup or mistake the payment for scanning, favor A or add the necessary insert. No new dialogue is needed.</p>
+<h4>Counter audition</h4>
+<p>Use the samples in <a href="#decision">decision.json</a>. In the local counter basis, +X runs along the worktop, +Y points toward staff and +Z points up. The same basis rotates with the checkout. The illustrated cameras are relative proposals. Test the actual transformed positions and armature heights before using them. A straight-on image that clearly explains an action can be more useful than an oblique close-up that hides it.</p>
+<ul>
+<li><strong>Control.</strong> A medium single keeps the face visible but loses the person being addressed.</li>
+<li><strong>Challenger.</strong> A thin edge of the listener's shoulder and the diagonal worktop connect both people. The scanner settles before the question.</li>
+<li><strong>Rejected option.</strong> A low view through the display is visually distinctive. At the required instant the foreground covers the mouth. Save it as a possible silent cutaway candidate only if the edit needs one.</li>
+</ul>
+<h3>Afterimage · When does the news land?</h3>
+<p><a href="../TakeFive/examples/afterimage/01.txt">Episode one</a> · <a href="../TakeFive/examples/afterimage/02.txt">Immediate continuation</a></p>
+<p>Here the visual idea is withholding. Establish Theo behind the cream surface under portraits. The light is behind Mara. Their initial two-shot shows the distance between them. The small bright red envelope is the one saturated interruption to that composition.</p>
+<div class="scroll" role="region" aria-label="Film treatments · Beat" tabindex="0"><table><thead><tr><th scope="col">Beat</th><th scope="col">Direction</th><th scope="col">Alternate test</th></tr></thead><tbody>
+<tr><td>Theo sets down the envelope</td><td>Show the weight leaving his hand and his fingers withdrawing. Hold just long enough to establish that the envelope is available.</td><td>Keep both faces in a medium two-shot if the actual release is readable.</td></tr>
+<tr><td>“Two sets”</td><td>Theo speaks as if finishing an ordinary job. Mara's attention moves to his face.</td><td>Compare staying with his confidence against sharing her uncertainty.</td></tr>
+<tr><td>“Three years ago”</td><td>Mara corrects him without moving her feet. Keep her eye target beyond the lens.</td><td>A tiny release in her jaw may read more clearly than an added gesture.</td></tr>
+<tr><td>“This morning?”</td><td>Keep the reverse long enough for the implication to land.</td><td>Resist a push if the stillness is already uncomfortable.</td></tr>
+<tr><td>She takes the envelope</td><td>Establish her sleeve, the one object and the empty counter.</td><td>Test the lift across a cut at the same absolute instant.</td></tr>
+<tr><td>“I buried Daniel last April.”</td><td>Version A stays on Mara. Version B reveals Theo as her recording finishes over his reaction.</td><td>Did the cut reveal that he believes her, or did it simply interrupt a strong line?</td></tr>
+<tr><td>The spare key</td><td>Hold his look into the silence after the final sentence.</td><td>The key exists in dialogue. Do not invent a second visible prop.</td></tr>
+</tbody></table></div>
+<p><strong>Illustrative timing.</strong> Suppose an aligned source marks “last” at sample 376,000 on the 48 kHz scene clock. At 24 fps that is frame 188. Cut the picture at that boundary while leaving the voice unchanged. Inspect the last two frames of Mara and Theo's first half-second. If he begins his own words under her tail, correct the schedule. In production use the measured sample index for that recording.</p>
+<p><strong>Episode join.</strong> Episode one ends with Mara holding the red envelope. Episode two opens seconds later with the same actor versions, clothes, marks and ownership. She replaces it, then Theo takes it. The resulting state becomes the next episode's starting point. A new camera on the opening line is fine if the held object, facing, window and portrait wall still project correctly.</p>
+<h3>A check against formula</h3>
+<p>Try the <a href="../TakeFive/examples/overdue/01.txt">library scene</a> without prescribing cameras. A seated librarian stamps a battered blue book, looks up, then asks for a signature. The useful shot might include the stamp, his hand pausing and the look over his glasses in one composition. If the director mechanically repeats the shop's shoulder, reverse and payment pattern, give it a competing long take and require it to identify what the extra cuts reveal.</p>
+<div class="edge"><a href="#home">↑ Contents</a><a href="#decision">Decision example →</a></div></article>
+<article id="decision"><div class="edge"><span class="num">Appendix E</span><a href="examples/decision.json">Open source file ↗</a></div>
+<h2>Illustrative camera decision</h2><p>The values below are simulated. They demonstrate the relationship between the brief, common inputs, cameras, hard checks, visual observations and choice. The original <a href="examples/decision.json">JSON file</a> is a planning example.</p><pre>{
+  &quot;purpose&quot;: &quot;Illustrative planning data only. No movie or camera was measured. Do not use this file as launcher input.&quot;,
+  &quot;schema_example&quot;: &quot;direction-selection-v1&quot;,
+  &quot;simulated&quot;: true,
+  &quot;scene_id&quot;: &quot;shop&quot;,
+  &quot;beat_id&quot;: &quot;checkout-question&quot;,
+  &quot;source_quote&quot;: &quot;This and the gas?&quot;,
+  &quot;intent&quot;: {
+    &quot;audience_question&quot;: &quot;Who is the clerk checking with, and what is included?&quot;,
+    &quot;visible_change&quot;: &quot;The clerk looks up from the can to the customer.&quot;,
+    &quot;required&quot;: [
+      &quot;clerk is the audible speaker&quot;,
+      &quot;his lips stay clear during visible speech&quot;,
+      &quot;the can stays on the worktop&quot;
+    ],
+    &quot;free&quot;: [
+      &quot;camera position&quot;,
+      &quot;focal length&quot;,
+      &quot;foreground&quot;
+    ]
+  },
+  &quot;time&quot;: {
+    &quot;scene_fps&quot;: 24,
+    &quot;audio_sample_rate&quot;: 48000,
+    &quot;span_frames_half_open&quot;: [
+      312,
+      360
+    ],
+    &quot;span_samples_half_open&quot;: [
+      624000,
+      720000
+    ],
+    &quot;visible_speech_frames_half_open&quot;: [
+      320,
+      352
+    ],
+    &quot;sample_frames&quot;: [
+      314,
+      326,
+      339,
+      356
+    ]
+  },
+  &quot;common_inputs&quot;: {
+    &quot;performance_id&quot;: &quot;demo-performance-1&quot;,
+    &quot;sound_id&quot;: &quot;demo-recording-1&quot;,
+    &quot;set_id&quot;: &quot;demo-shop-1&quot;,
+    &quot;actor_marks_locked&quot;: true,
+    &quot;placements_locked&quot;: true,
+    &quot;world_pose_reused&quot;: true
+  },
+  &quot;camera_convention&quot;: {
+    &quot;relative_to&quot;: &quot;checkout.center_floor&quot;,
+    &quot;axis_x&quot;: &quot;along counter&quot;,
+    &quot;axis_y&quot;: &quot;toward staff&quot;,
+    &quot;axis_z&quot;: &quot;up&quot;,
+    &quot;distance_unit&quot;: &quot;m&quot;,
+    &quot;projection&quot;: &quot;perspective&quot;,
+    &quot;sensor_fit&quot;: &quot;VERTICAL&quot;,
+    &quot;sensor_height_mm&quot;: 32,
+    &quot;gate_px&quot;: [
+      216,
+      384
+    ],
+    &quot;pixel_aspect&quot;: [
+      1,
+      1
+    ],
+    &quot;roll_degrees&quot;: 0,
+    &quot;move&quot;: &quot;still&quot;
+  },
+  &quot;rubric&quot;: {
+    &quot;order&quot;: [
+      &quot;story&quot;,
+      &quot;composition&quot;,
+      &quot;acting&quot;,
+      &quot;flow&quot;,
+      &quot;specificity&quot;
+    ],
+    &quot;weights&quot;: [
+      30,
+      25,
+      20,
+      15,
+      10
+    ],
+    &quot;maximum_rating&quot;: 4,
+    &quot;replacement_margin&quot;: 5
+  },
+  &quot;choices&quot;: [
+    {
+      &quot;id&quot;: &quot;A&quot;,
+      &quot;setup&quot;: &quot;current medium&quot;,
+      &quot;eye_m&quot;: [
+        0.55,
+        -0.62,
+        1.6
+      ],
+      &quot;aim_m&quot;: [
+        0.14,
+        0.76,
+        1.45
+      ],
+      &quot;focal_mm&quot;: 38,
+      &quot;required_checks&quot;: &quot;pass&quot;,
+      &quot;observations&quot;: [
+        {
+          &quot;frame&quot;: 326,
+          &quot;visible&quot;: &quot;The clerk looks up. The listener is beyond frame.&quot;
+        },
+        {
+          &quot;frame&quot;: 339,
+          &quot;visible&quot;: &quot;The mouth is clear but no foreground connects the two.&quot;
+        }
+      ],
+      &quot;ratings&quot;: [
+        2,
+        3,
+        2,
+        3,
+        1
+      ],
+      &quot;value&quot;: 57.5
+    },
+    {
+      &quot;id&quot;: &quot;B&quot;,
+      &quot;setup&quot;: &quot;over the customer&quot;,
+      &quot;eye_m&quot;: [
+        0.14,
+        -1.34,
+        1.59
+      ],
+      &quot;aim_m&quot;: [
+        0.14,
+        0.76,
+        1.43
+      ],
+      &quot;focal_mm&quot;: 46,
+      &quot;required_checks&quot;: &quot;pass&quot;,
+      &quot;observations&quot;: [
+        {
+          &quot;frame&quot;: 326,
+          &quot;visible&quot;: &quot;The listener's near shoulder occupies a narrow strip at left.&quot;
+        },
+        {
+          &quot;frame&quot;: 339,
+          &quot;visible&quot;: &quot;The clerk looks just left of the lens and both lips remain clear.&quot;
+        }
+      ],
+      &quot;ratings&quot;: [
+        3,
+        3,
+        3,
+        3,
+        2
+      ],
+      &quot;value&quot;: 72.5
+    },
+    {
+      &quot;id&quot;: &quot;C&quot;,
+      &quot;setup&quot;: &quot;through a foreground rack&quot;,
+      &quot;eye_m&quot;: [
+        0.83,
+        -0.81,
+        1.2
+      ],
+      &quot;aim_m&quot;: [
+        0.14,
+        0.76,
+        1.49
+      ],
+      &quot;focal_mm&quot;: 32,
+      &quot;required_checks&quot;: &quot;fail&quot;,
+      &quot;observations&quot;: [
+        {
+          &quot;frame&quot;: 339,
+          &quot;visible&quot;: &quot;A display edge hides the clerk's mouth.&quot;
+        }
+      ],
+      &quot;ratings&quot;: null,
+      &quot;value&quot;: null
+    }
+  ],
+  &quot;decision&quot;: {
+    &quot;control&quot;: &quot;A&quot;,
+    &quot;pick&quot;: &quot;B&quot;,
+    &quot;visible_reason&quot;: &quot;The thin shoulder edge connects the question to the customer while keeping the mouth clear.&quot;,
+    &quot;risk&quot;: &quot;The shoulder may become too prominent during the customer's turn.&quot;,
+    &quot;check_next&quot;: &quot;Play the full beat and the adjacent reverse with sound before accepting it.&quot;,
+    &quot;source&quot;: &quot;illustrative&quot;,
+    &quot;approved_for_render&quot;: false
+  }
+}
+</pre>
+<div class="edge"><a href="#home">↑ Contents</a><a href="#card">Viewing card →</a></div></article>
+<article id="card"><div class="edge"><span class="num">Appendix F</span><a href="templates/viewing-card.md">Open source file ↗</a></div>
+<h2>Which telling would you keep?</h2>
+<p><a href="#start">Plan</a> / <a href="#release">Review instructions</a></p>
+<p>Use a new copy for each reviewer. Give the reviewer only the two anonymous videos and this card. Keep technical labels, scripts, scores and the identity of each cut hidden until answers are recorded. Use the phone or screen where the audience normally watches.</p>
+<div class="scroll" role="region" aria-label="Viewing card · Record" tabindex="0"><table><thead><tr><th scope="col">Record</th><th scope="col">Answer</th></tr></thead><tbody>
+<tr><td>Pair ID and viewer code</td><td></td></tr>
+<tr><td>Device and playback size</td><td></td></tr>
+<tr><td>Order shown</td><td></td></tr>
+<tr><td>Sound on and volume comfortable</td><td></td></tr>
+<tr><td>Already familiar with this story?</td><td></td></tr>
+</tbody></table></div>
+<h3>After watching the first film once</h3>
+<ol>
+<li>In your words, what just happened?</li>
+<li>What did you notice first? Which moment stayed with you?</li>
+<li>What did you think each person wanted? Was there a moment when that changed?</li>
+<li>Did anything confuse you or make you stop believing the scene? If so, when?</li>
+<li>Was there a word you missed or a voice you could not place?</li>
+</ol>
+<h3>After watching the other film</h3>
+<ol>
+<li>Did you understand something differently? What made the difference?</li>
+<li>Who felt more alive, if anyone? What did they actually do?</li>
+<li>Was any camera move, cut, pause or background detail distracting?</li>
+<li><strong>Which would you keep?</strong> Choose A, B, either equally, neither, or unsure. Give a reason in your own words.</li>
+<li>If you could change just one thing, what would it be?</li>
+</ol>
+<h3>Second look</h3>
+<p>Watch each version muted. Describe which person held or changed an important object. What did the listener seem to understand? Did you recognize the place from the different angles? Replay with sound and mark any word or effect that felt early, late or missing.</p>
+<div class="scroll" role="region" aria-label="Viewing card · Version" tabindex="0"><table><thead><tr><th scope="col">Version</th><th scope="col">Time</th><th scope="col">What I could see or hear</th><th scope="col">Why it mattered</th></tr></thead><tbody>
+<tr><td>A</td><td></td><td></td><td></td></tr>
+<tr><td>B</td><td></td><td></td><td></td></tr>
+</tbody></table></div>
+<h3>For the person running the test, after the answers</h3>
+<p>Reveal the treatment order only now. Record any offered explanation or coaching. Compare the free retelling with the protected story facts. Classify each note as essential repair, optional polish or unclear. Record factual contradiction separately from preference. A viewer can like a shot that still needs correcting. Keep divergent opinions.</p>
+<div class="edge"><a href="#home">↑ Contents</a><a href="#ledger">Run ledger →</a></div></article>
+<article id="ledger"><div class="edge"><span class="num">Appendix G</span><a href="templates/run-ledger.md">Open source file ↗</a></div>
+<h2>Run ledger</h2>
+<p><a href="#start">Plan</a> / <a href="#baseline">Baseline</a> / <a href="#release">Release tests</a></p>
+<p>Copy one per comparison outside published projects. Preserve the original attempt. Label unrun or unavailable measurements explicitly. Avoid including API keys, private paths intended for another audience or identifiable reviewer names.</p>
+<h3>Question to settle</h3>
+<div class="scroll" role="region" aria-label="Run ledger · Field" tabindex="0"><table><thead><tr><th scope="col">Field</th><th scope="col">Entry</th></tr></thead><tbody>
+<tr><td>Test ID, production, phase and responsible person</td><td></td></tr>
+<tr><td>Viewer outcome and linked G, S, E, F or R checks</td><td></td></tr>
+<tr><td>Expected visible gain</td><td></td></tr>
+<tr><td>Evidence that would disprove the claim</td><td></td></tr>
+<tr><td>Single variable changed or explicitly combined treatment</td><td></td></tr>
+<tr><td>Protected facts, user choices, allowed variation</td><td></td></tr>
+<tr><td>Preset, time and cost limits agreed before running</td><td></td></tr>
+</tbody></table></div>
+<h3>Pin the two versions</h3>
+<div class="scroll" role="region" aria-label="Run ledger · Field" tabindex="0"><table><thead><tr><th scope="col">Field</th><th scope="col">Control</th><th scope="col">Candidate</th></tr></thead><tbody>
+<tr><td>Code version, local changes, hardware</td><td></td><td></td></tr>
+<tr><td>Launch command or exact Studio steps</td><td></td><td></td></tr>
+<tr><td>Source text, sketch or layout hash, predecessor ID</td><td></td><td></td></tr>
+<tr><td>Project ID, immutable revision and instance folder</td><td></td><td></td></tr>
+<tr><td>Model, seed, craft versions and request receipt</td><td></td><td></td></tr>
+<tr><td>Scene, actor, wardrobe, rig, asset and setup IDs</td><td></td><td></td></tr>
+<tr><td>Beat, actual interval, frame range, cue and voice hashes</td><td></td><td></td></tr>
+<tr><td>Blender file, guide metadata, linked rehearsal and evidence sheet</td><td></td><td></td></tr>
+<tr><td>Opening and ending, actual graph mode and selected take</td><td></td><td></td></tr>
+<tr><td>Unmodified MP4, duration, dimensions and checksum</td><td></td><td></td></tr>
+<tr><td>Manual help, new retry or changed interpretation</td><td></td><td></td></tr>
+</tbody></table></div>
+<h3>Trace one decision</h3>
+<div class="scroll" role="region" aria-label="Run ledger · Step" tabindex="0"><table><thead><tr><th scope="col">Step</th><th scope="col">Evidence, frame or timecode</th><th scope="col">Expected</th><th scope="col">Observed</th><th scope="col">Disposition</th></tr></thead><tbody>
+<tr><td>Brief and chosen action</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>Physical state and evaluated pose</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>Camera and actual projection</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>Photo and conditioning inputs</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>Motion and visible speech</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>Cut, sound and episode join</td><td></td><td></td><td></td><td></td></tr>
+</tbody></table></div>
+<h3>Effort, reuse and cost</h3>
+<div class="scroll" role="region" aria-label="Run ledger · Metric" tabindex="0"><table><thead><tr><th scope="col">Metric</th><th scope="col">Control</th><th scope="col">Candidate</th></tr></thead><tbody>
+<tr><td>Required repairs / affected shots / total shots</td><td></td><td></td></tr>
+<tr><td>Optional changes and active user minutes</td><td></td><td></td></tr>
+<tr><td>Proposed options, preview stills and finalists</td><td></td><td></td></tr>
+<tr><td>Attempted and selected photo and motion jobs</td><td></td><td></td></tr>
+<tr><td>Predicted changes, actual changes and unchanged hashes</td><td></td><td></td></tr>
+<tr><td>Queue, CPU staging, model work and elapsed seconds</td><td></td><td></td></tr>
+<tr><td>Provider receipts, charged USD and unknowns</td><td></td><td></td></tr>
+<tr><td>GPU board Wh with measured coverage and peak memory</td><td></td><td></td></tr>
+<tr><td>First run, resumed run and replay costs</td><td></td><td></td></tr>
+<tr><td>Research overhead versus normal production cost</td><td></td><td></td></tr>
+</tbody></table></div>
+<p>Count repeated work, rejected proposals and failed calls once by job or receipt ID. Report measured energy only for covered stages. Divide total seconds, Wh and fees by actual finished minutes where useful. A failed film still consumed resources. Give its cost separately.</p>
+<h3>Decision</h3>
+<ul>
+<li>Record unprompted viewer answers and <a href="#card">viewing cards</a>. Include wins, losses, ties, uncertainty and disagreements.</li>
+<li>Name the first failure, timestamp, underlying decision and least disruptive next test.</li>
+<li>Distinguish <em>verified</em>, <em>failed</em>, <em>unobserved</em> and <em>not run</em>. Record pass or failure separately for story, acting, continuity, sound, technical fidelity, editability, reuse and independence.</li>
+<li>Choose <strong>promote</strong>, <strong>keep optional</strong>, <strong>repeat a narrower experiment</strong> or <strong>restore baseline</strong>. State which shot classes and platforms that decision covers.</li>
+<li>Include the exact path back to the previous valid selection and the outcome of reopening it.</li>
+</ul>
+<div class="edge"><a href="#home">↑ Contents</a><a href="#work">Return to work packages</a></div></article>
+<footer>Proposed implementation · The examples describe future checks and simulated decisions. Linked code and project documents open from this checkout. <a href="#home">Back to contents</a>.</footer></main></div></body></html>

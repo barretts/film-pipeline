@@ -1,0 +1,121 @@
+Title: Second Slice - Saturday at Four
+Portraits: all
+Cast Mara (af_bella): A Black woman of thirty-five with deep brown skin, warm wide-set brown eyes, soft round cheeks, and dark natural curls gathered in a high puff.
+Wardrobe Mara: A mustard yellow double-breasted chef jacket with small yellow buttons. Tiny gold hoops.
+Cast Cal (am_fenrir): A white man of forty-two with a weathered square face, short dark brown hair silver at both temples, a neatly trimmed dark mustache and pale blue eyes.
+Wardrobe Cal: A navy blue linen shirt with a soft open collar and rolled sleeves.
+Location Bakery: The back kitchen of a family bakery at dawn. A long pale marble island separates the baker from her visitor. On one side a rain-blue window between dark green cupboards. Opposite it a honey oak rack of cream mixing bowls in warm light. Copper pendant lights.
+Kit Bakery: kitchen
+Prop invitation: One sealed cobalt blue paper envelope with a round gold wax seal, smooth and unmarked.
+Size @invitation: 16 x 1 x 10 cm
+Holder invitation: Bakery
+
+INT. Bakery
+View Mara: Wall only. A rain-blue window framed by dark green kitchen cabinets. Warm copper light falls on the baker.
+View Cal: Wall only. Reverse angle. A softly focused honey oak rack of ivory mixing bowls and an amber pendant lamp, early morning.
+
+[beat:opening]
+Motion guide: Blender
+Mara stands on the right facing Cal across the island. Cal faces her from the left. Neither looks away. The sealed cobalt blue @invitation lies flat between them on the pale marble island, gold seal facing up.
+Cue: rain
+Hold: 2.3
+End frame: free
+
+[beat:cakes]
+Mara gives a small, lopsided smile. She studies his face.
+Mara (softly): You know what I love about wedding cakes?
+Mara (tight): Nobody orders one by accident.
+Hold: 5.1
+
+[beat:early]
+Motion seed: 23903
+Motion guide: Off
+Cal glances down at the counter and lifts his eyebrows.
+Cal: It's six in the morning. Can we do this later?
+Hold: 3.9
+
+[beat:order]
+Motion guide: Blender
+Camera: insert, locked overhead
+A sealed cobalt blue @invitation rests flat on the pale marble. A round gold seal catches the morning light.
+Mara (off): Three tiers. Lemon sponge. Two hundred guests at Saint Jude's.
+Hold: 4.8
+End frame: same
+
+[beat:saturday]
+Opening seed: 23905
+Motion seed: 24905
+Motion guide: Off
+Mara watches him. Her smile goes.
+Mara: Saturday at four. Sound familiar?
+Hold: 3.0
+
+[beat:planner]
+Cal swallows and forces a shrug.
+Cal (quietly): Send it back to the planner. Tell her we're booked.
+Hold: 4.1
+
+[beat:bride]
+Motion guide: Blender
+Mara leans across the island, her eyes fixed on him.
+Mara: The bride came in herself. She even left me an invitation.
+Hold: 4.3
+
+[beat:seal]
+Motion guide: Off
+Motion seed: 22518
+Cal looks down in alarm.
+Cal (quick): Did you open it?
+Hold: 1.95
+
+[beat:confession]
+Mara shakes her head once and meets his gaze.
+Mara: I didn't have to. I know your handwriting.
+Hold: 3.8
+
+[beat:waited]
+Cal's eyes drop in shame. His lips stay closed.
+Mara (off): Five years I've waited for you to pick a date.
+Hold: 4.0
+
+[beat:divorce]
+Mara tries to steady her voice.
+Mara: You said your divorce wasn't final.
+Hold: 2.9
+
+[beat:same]
+Camera: shoulder over Mara, locked tripod
+Cal meets her gaze. His jaw tightens.
+Cal (quietly): It never was. I'm marrying [cut] my wife again.
+Hold: 1.65
+
+[beat:reaction]
+Mara listens, stunned. She blinks very slowly, lips closed.
+Hold: 2.15
+End frame: free
+
+[beat:memory]
+Camera: close, locked tripod, gaze right
+Cal looks straight at her. His voice softens. He is alone in frame.
+Cal: She lost ten years, Mara. She thinks it's the day before our wedding.
+Hold: 5.25
+
+[beat:lisbon]
+Mara recoils slightly.
+Mara (low): You told me Alice moved to Lisbon.
+Hold: 3.25
+
+[beat:monday]
+Cal lowers his voice. His shoulders sag.
+Cal: She woke up on Monday. The first thing she asked for was me.
+Hold: 5.45
+
+[beat:phone]
+Mara holds his gaze, fighting back tears.
+Mara (quietly): Then tell me why she just called to ask [cut] if I'd be her maid of honor.
+Hold: 3.05
+
+[beat:sting]
+Cal goes still. His eyes move toward the exit. His mouth stays shut.
+Hold: 2.8
+End frame: free

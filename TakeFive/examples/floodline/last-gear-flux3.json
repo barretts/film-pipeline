@@ -1,0 +1,254 @@
+{
+  "example": "High-angle overhead cinematic action still matching the exact camera angle and layout of <ref_image_0>, fully photorealistic live-action photography with no 3D shading. On the upper-right of the muddy jungle dirt road from <ref_image_5>, the weathered orange open-top Jeep from <ref_image_1> speeds away diagonally toward the upper-right—the Jeep is occupied by two clearly visible people seated in the open cabin, not empty. Seen from above inside the Jeep: in the left driver's seat, the woman from <ref_image_3> with her dark ponytail, tan jacket, and bright red scarf gripping the steering wheel; in the right passenger seat beside her, the man from <ref_image_4> wearing his tan baseball cap, sunglasses, and olive-green shirt holding the roll bar. Behind the Jeep on the lower-left of the road, the brown-and-green striped Allosaurus from <ref_image_2> sprints diagonally toward the upper-right in full pursuit, body low, jaws open, tail stretched back toward the lower-left. Thick dust and mud kick up behind the spinning Jeep tires and the dinosaur's feet. Sunlit jungle palms, vines, dappled golden light across the rutted dirt road from <ref_image_5>, foreground green canopy framing the lower-right edge from <ref_image_0>, grounded shadows, 35mm film grain.",
+  "references": [
+    "prop_jeep",
+    "prop_allosaurus",
+    "look_lena_c2f5d03f33",
+    "look_finn_e80d2bf57f",
+    "set_jungle-road"
+  ],
+  "layout": [
+    {"ref": 5, "desc": "Sunlit tropical jungle and wet logging road with amber dust and palms."},
+    {"ref": 1, "prefix": "JEEP_", "desc": "Burnt-orange open Jeep with black roll cage and rear spare tire."},
+    {"ref": 3, "prefix": "GIRL_", "desc": "Lena seated inside the Jeep on vehicle left, dark ponytail, tan jacket and red scarf."},
+    {"ref": 4, "prefix": "GUY_", "desc": "Finn seated inside the Jeep on vehicle right, khaki cap, sunglasses and olive shirt."},
+    {"ref": 2, "prefix": "DINO_", "desc": "One striped olive-brown Allosaurus pursuing the Jeep."}
+  ],
+  "graph": {
+    "1": {
+      "inputs": {
+        "unet_name": "FLUX.3\\flux3_image_klein_int8_convrot.safetensors",
+        "weight_dtype": "default"
+      },
+      "class_type": "UNETLoader",
+      "_meta": {
+        "title": "Load Diffusion Model (FLUX 3 Image Klein Distilled)"
+      }
+    },
+    "2": {
+      "inputs": {
+        "clip_name": "qwen3vl_4b_int8_convrot.safetensors",
+        "type": "flux3",
+        "device": "default"
+      },
+      "class_type": "CLIPLoader",
+      "_meta": {
+        "title": "Load CLIP (Qwen3-VL 4B - type: flux3)"
+      }
+    },
+    "3": {
+      "inputs": {
+        "vae_name": "flux2-vae.safetensors"
+      },
+      "class_type": "VAELoader",
+      "_meta": {
+        "title": "Load VAE (flux2-vae)"
+      }
+    },
+    "4": {
+      "inputs": {
+        "text": ["23", 0],
+        "clip": [
+          "2",
+          0
+        ]
+      },
+      "class_type": "CLIPTextEncode",
+      "_meta": {
+        "title": "Positive Prompt (<ref_image_0> to <ref_image_5>)"
+      }
+    },
+    "5": {
+      "inputs": {
+        "text": "",
+        "clip": [
+          "2",
+          0
+        ]
+      },
+      "class_type": "CLIPTextEncode",
+      "_meta": {
+        "title": "Negative Prompt (Empty for CFG 1.0 Distilled)"
+      }
+    },
+    "6": {
+      "inputs": {
+        "image": ""
+      },
+      "class_type": "LoadImage",
+      "_meta": {
+        "title": "<ref_image_0>: Blender Blocking Layout"
+      }
+    },
+    "7": {
+      "inputs": {
+        "image": ""
+      },
+      "class_type": "LoadImage",
+      "_meta": {
+        "title": "<ref_image_1>: Orange Open-Top Jeep"
+      }
+    },
+    "8": {
+      "inputs": {
+        "image": ""
+      },
+      "class_type": "LoadImage",
+      "_meta": {
+        "title": "<ref_image_2>: Striped Allosaurus"
+      }
+    },
+    "9": {
+      "inputs": {
+        "image": ""
+      },
+      "class_type": "LoadImage",
+      "_meta": {
+        "title": "<ref_image_3>: Lena (Tan Jacket + Red Scarf)"
+      }
+    },
+    "10": {
+      "inputs": {
+        "image": ""
+      },
+      "class_type": "LoadImage",
+      "_meta": {
+        "title": "<ref_image_4>: Finn (Tan Cap + Sunglasses)"
+      }
+    },
+    "11": {
+      "inputs": {
+        "image": ""
+      },
+      "class_type": "LoadImage",
+      "_meta": {
+        "title": "<ref_image_5>: Sunlit Jungle Dirt Road"
+      }
+    },
+    "12": {
+      "inputs": {
+        "resolution": "resize",
+        "resolution.megapixels": 1.0,
+        "positive": [
+          "4",
+          0
+        ],
+        "negative": [
+          "5",
+          0
+        ],
+        "vae": [
+          "3",
+          0
+        ],
+        "images.image0": [
+          "6",
+          0
+        ],
+        "images.image1": [
+          "7",
+          0
+        ],
+        "images.image2": [
+          "8",
+          0
+        ],
+        "images.image3": [
+          "9",
+          0
+        ],
+        "images.image4": [
+          "10",
+          0
+        ],
+        "images.image5": [
+          "11",
+          0
+        ]
+      },
+      "class_type": "ReferenceMultiLatent",
+      "_meta": {
+        "title": "Set Reference Multi Latent (6 Refs @ ~1 MP)",
+        "cnr_id": "comfy-core"
+      }
+    },
+    "13": {
+      "inputs": {
+        "width": 1280,
+        "height": 704,
+        "batch_size": 1
+      },
+      "class_type": "EmptyFlux2LatentImage",
+      "_meta": {
+        "title": "Empty Flux 2 Latent (1280x704)"
+      }
+    },
+    "14": {
+      "inputs": {
+        "seed": 139572023321553,
+        "steps": 16,
+        "cfg": 1.0,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "denoise": 1.0,
+        "model": [
+          "1",
+          0
+        ],
+        "positive": [
+          "12",
+          0
+        ],
+        "negative": [
+          "12",
+          1
+        ],
+        "latent_image": [
+          "13",
+          0
+        ]
+      },
+      "class_type": "KSampler",
+      "_meta": {
+        "title": "KSampler (16 Steps, CFG 1.0, Euler/Simple)"
+      }
+    },
+    "15": {
+      "inputs": {
+        "samples": [
+          "14",
+          0
+        ],
+        "vae": [
+          "3",
+          0
+        ]
+      },
+      "class_type": "VAEDecode",
+      "_meta": {
+        "title": "VAE Decode"
+      }
+    },
+    "16": {
+      "inputs": {
+        "filename_prefix": "LastGear",
+        "images": [
+          "15",
+          0
+        ]
+      },
+      "class_type": "SaveImage",
+      "_meta": {
+        "title": "Save Image"
+      }
+    },
+    "22": {
+      "class_type": "CreateBoundingBoxes",
+      "inputs": {"width": 1280, "height": 704, "background": ["6", 0], "editor_state": []}
+    },
+    "23": {
+      "class_type": "Flux3LayoutPrompt",
+      "inputs": {"prompt": "", "element": ["22", 2]}
+    }
+  }
+}

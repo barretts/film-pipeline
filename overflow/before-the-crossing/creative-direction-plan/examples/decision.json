@@ -1,0 +1,193 @@
+{
+  "purpose": "Illustrative planning data only. No movie or camera was measured. Do not use this file as launcher input.",
+  "schema_example": "direction-selection-v1",
+  "simulated": true,
+  "scene_id": "shop",
+  "beat_id": "checkout-question",
+  "source_quote": "This and the gas?",
+  "intent": {
+    "audience_question": "Who is the clerk checking with, and what is included?",
+    "visible_change": "The clerk looks up from the can to the customer.",
+    "required": [
+      "clerk is the audible speaker",
+      "his lips stay clear during visible speech",
+      "the can stays on the worktop"
+    ],
+    "free": [
+      "camera position",
+      "focal length",
+      "foreground"
+    ]
+  },
+  "time": {
+    "scene_fps": 24,
+    "audio_sample_rate": 48000,
+    "span_frames_half_open": [
+      312,
+      360
+    ],
+    "span_samples_half_open": [
+      624000,
+      720000
+    ],
+    "visible_speech_frames_half_open": [
+      320,
+      352
+    ],
+    "sample_frames": [
+      314,
+      326,
+      339,
+      356
+    ]
+  },
+  "common_inputs": {
+    "performance_id": "demo-performance-1",
+    "sound_id": "demo-recording-1",
+    "set_id": "demo-shop-1",
+    "actor_marks_locked": true,
+    "placements_locked": true,
+    "world_pose_reused": true
+  },
+  "camera_convention": {
+    "relative_to": "checkout.center_floor",
+    "axis_x": "along counter",
+    "axis_y": "toward staff",
+    "axis_z": "up",
+    "distance_unit": "m",
+    "projection": "perspective",
+    "sensor_fit": "VERTICAL",
+    "sensor_height_mm": 32,
+    "gate_px": [
+      216,
+      384
+    ],
+    "pixel_aspect": [
+      1,
+      1
+    ],
+    "roll_degrees": 0,
+    "move": "still"
+  },
+  "rubric": {
+    "order": [
+      "story",
+      "composition",
+      "acting",
+      "flow",
+      "specificity"
+    ],
+    "weights": [
+      30,
+      25,
+      20,
+      15,
+      10
+    ],
+    "maximum_rating": 4,
+    "replacement_margin": 5
+  },
+  "choices": [
+    {
+      "id": "A",
+      "setup": "current medium",
+      "eye_m": [
+        0.55,
+        -0.62,
+        1.6
+      ],
+      "aim_m": [
+        0.14,
+        0.76,
+        1.45
+      ],
+      "focal_mm": 38,
+      "required_checks": "pass",
+      "observations": [
+        {
+          "frame": 326,
+          "visible": "The clerk looks up. The listener is beyond frame."
+        },
+        {
+          "frame": 339,
+          "visible": "The mouth is clear but no foreground connects the two."
+        }
+      ],
+      "ratings": [
+        2,
+        3,
+        2,
+        3,
+        1
+      ],
+      "value": 57.5
+    },
+    {
+      "id": "B",
+      "setup": "over the customer",
+      "eye_m": [
+        0.14,
+        -1.34,
+        1.59
+      ],
+      "aim_m": [
+        0.14,
+        0.76,
+        1.43
+      ],
+      "focal_mm": 46,
+      "required_checks": "pass",
+      "observations": [
+        {
+          "frame": 326,
+          "visible": "The listener's near shoulder occupies a narrow strip at left."
+        },
+        {
+          "frame": 339,
+          "visible": "The clerk looks just left of the lens and both lips remain clear."
+        }
+      ],
+      "ratings": [
+        3,
+        3,
+        3,
+        3,
+        2
+      ],
+      "value": 72.5
+    },
+    {
+      "id": "C",
+      "setup": "through a foreground rack",
+      "eye_m": [
+        0.83,
+        -0.81,
+        1.2
+      ],
+      "aim_m": [
+        0.14,
+        0.76,
+        1.49
+      ],
+      "focal_mm": 32,
+      "required_checks": "fail",
+      "observations": [
+        {
+          "frame": 339,
+          "visible": "A display edge hides the clerk's mouth."
+        }
+      ],
+      "ratings": null,
+      "value": null
+    }
+  ],
+  "decision": {
+    "control": "A",
+    "pick": "B",
+    "visible_reason": "The thin shoulder edge connects the question to the customer while keeping the mouth clear.",
+    "risk": "The shoulder may become too prominent during the customer's turn.",
+    "check_next": "Play the full beat and the adjacent reverse with sound before accepting it.",
+    "source": "illustrative",
+    "approved_for_render": false
+  }
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "TakeFive Script"
+  short_description: "Write serialized vertical scripts with persistent cast and props"
+  default_prompt: "Use $takefive-script to turn my premise into a numbered TakeFive screenplay and check its continuity."

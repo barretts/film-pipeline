@@ -149,21 +149,6 @@ class SceneTests(unittest.TestCase):
         with patch("takefive.story_audio.performance",side_effect=[tone(17000,400),tone(28000,2350)]):
             self.assertAlmostEqual(word_boundary(line,signal,None),14400,delta=1200)
 
-    def test_occluded_shoulder_falls_back_once(self):
-        from steering.episode import verify_framing
-        shot = {"id":"cut","camera":{"coverage":"shoulder","partner":"A","focus":"B"},
-                "actors":{"A":{},"B":{}}}
-        stage = {"shots":[shot]}
-        face = dict(face=[.5,.6,2],top=[.5,.8,2],shoulders=[])
-        sample = dict(objects={},people={"A":face,"B":face})
-        timeline = {"cut":{"projection":[sample]*3}}
-        self.assertEqual(verify_framing(stage,timeline,True),["cut"])
-        self.assertEqual(shot["camera"]["coverage"],"angled")
-        self.assertNotIn("A",shot["actors"])
-        face["top"][1] = 1.1
-        with self.assertRaisesRegex(ValueError,"safe area"):
-            verify_framing(stage,timeline,False)
-
     def test_checked_in_hotel_plan_is_replayable_offline(self):
         from takefive.scene_director import shot_list
         self.args.reuse_direction = ROOT/"examples/spare-key/01-direction.json"

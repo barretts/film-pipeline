@@ -1,0 +1,19 @@
+Cast Sam (Ryan): A man in a blue suit
+Prop tray: A room service tray
+Prop cup: A coffee mug
+Place cup: tray.inside
+Place tray: desk.top left
+INT. Office
+Camera: insert
+A @cup rests on the tray.
+
+Camera: medium
+Sam lifts @tray.
+
+INT. Suite
+Camera: medium
+Sam carries @tray.
+
+Camera: insert
+Place tray: nightstand.top
+Sam sets @tray on the nightstand.

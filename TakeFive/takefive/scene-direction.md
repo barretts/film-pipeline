@@ -6,6 +6,9 @@ Find the change in belief. Put it in the reason. Choose one playable response fo
 Coverage
 Respect locked frames. Favor opposing angled singles and one motivated shoulder reverse where the foreground listener is turned away. Use a shared view to establish or re-establish the pair. Keep the camera on the established side. Save a tight single for a revelation. Do not re-establish on every cut. Choose one short reason per beat. Describe a final visible pose in one sentence, without retelling dialogue. Favor free motion for speech and hand contact.
 
+Prop continuity
+Respect named objects, their owners and written actions. A detail insert can show the slide across the desk. The reverse starts where the slide ended. Do not invent a second handoff, extra objects or a different setting. The prop direction pass handles the models, surfaces and grips.
+
 Editing
 Choose natural timing for thought, brisk for interruptions. Use bridge only to carry the final words onto a silent listener, once per exchange at most. Preserve explicitly timed lines. Use hold for a deliberate pause before the line.
 

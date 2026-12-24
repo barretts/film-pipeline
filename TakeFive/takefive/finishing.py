@@ -42,6 +42,10 @@ def normalize(source, out, width, frames, framing=None, *, height=None):
     matrix = ":out_color_matrix=bt709:out_range=tv" if colors else ""
     vf=(f"fps={FPS},{crop}scale={width}:{height}:force_original_aspect_ratio=increase{matrix},"
         f"crop={width}:{height},setsar=1")
+    if first:=settings.get("first_frame",0):
+        if type(first) is not int or first<0 or first+frames>int(video["nb_frames"]):
+            raise ValueError(f"Insufficient retained frames for {source.name}")
+        vf=f"trim=start_frame={first},setpts=PTS-STARTPTS,"+vf
     if colors:
         vf += ",setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709"
     encode=["-an","-frames:v",str(frames),"-c:v","libx264","-preset","fast","-crf","17",
@@ -125,7 +129,7 @@ def sample(bundle, name, source):
     return destination
 
 
-def finish(bundle,out,takes,description,framing=None):
+def finish(bundle,out,takes,description,framing=None,*,shifts=None,handles=None):
     bundle,out=bundle.resolve(),out.resolve()
     if not takes:
         raise ValueError("Supply at least one replacement named after its shot, such as manager.mp4.")
@@ -141,7 +145,11 @@ def finish(bundle,out,takes,description,framing=None):
     crops={}
     for name,settings in (framing or {}).items():
         if name in hashes and (not isinstance(settings,dict) or settings.get("for_take",hashes[name])==hashes[name]):
-            crops[name]=settings
+            crops[name]=dict(settings)
+    if shifts:
+        from .handles import apply
+        takes=apply(takes,names,spec,shifts,crops,handles)
+        hashes={k:checksum(path) for k,path in takes.items()}
     portrait = spec.get("height",0)>spec["width"]
     method = "portrait-709-v2" if portrait else "finish-v4"
     cut_key=digest(method,spec,checksum(bundle/"mix.wav"),checksum(bundle/"scene.json"),hashes,description)
@@ -162,6 +170,9 @@ def finish(bundle,out,takes,description,framing=None):
             shutil.copy2(bundle/"edit.ffconcat",tmp/"edit.ffconcat")
         for path in (*bundle.glob("input.*"),*bundle.glob("*-camera.wav"),*bundle.glob("scene.blend")):
             shutil.copy2(path,tmp/path.name)
+        if shifts:
+            from .handles import camera_stems
+            camera_stems(tmp,names,spec)
         if (bundle/"voices").is_dir():
             shutil.copytree(bundle/"voices",tmp/"voices")
         (tmp/"shots").mkdir()

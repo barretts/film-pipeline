@@ -1,0 +1,17 @@
+Cast Ada (Kristin): Curly brown hair.
+Cast Ben (Ryan): Dark hair.
+Location Loft: A sunny apartment.
+Prop mug: A ceramic cup.
+Kit Loft: kitchen
+Prop bag: A small travel bag.
+Holder mug: Loft
+Holder bag: Loft
+
+INT. Loft
+Camera: wide
+Hold: 2
+Ada sits at the table. Ben sits opposite Ada.
+
+Camera: insert
+Hold: 2
+The @mug stands on the table next to @bag.
