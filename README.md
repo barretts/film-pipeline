@@ -39,3 +39,13 @@ Drag a UTF-8 prose paragraph onto [Make-Film.cmd](TakeFive/Make-Film.cmd) to sta
 Keep `TakeFive` together. It contains the launchers, source, models, runtime, takes and working files. The root `tools` and `logs` support the project audit hook.
 
 Older projects, environments, experiments and previous startup instructions are in [overflow](overflow/). Original paths are mirrored there. To restore an old workflow, move its files and dependencies back to their original relative paths, checking for conflicts first. Some launchers and environments depend on those paths. Keep a local backup because Git excludes generated media and models.
+
+## License and film credits
+
+TakeFive software is available under the [MIT License](LICENSE).
+
+If you publish a film made with TakeFive, we'd love a credit in the end titles, video description, or project page.
+
+> Made with TakeFive
+
+This credit is optional, including for commercial releases. You can link to [TakeFive](https://github.com/barretts/film-pipeline) to help other filmmakers find the tools.
