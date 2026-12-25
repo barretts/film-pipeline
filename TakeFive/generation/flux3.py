@@ -1,14 +1,17 @@
 """Last Gear: project the authored cameras into a single text direction request."""
 from copy import deepcopy
+from decimal import Decimal, InvalidOperation
 import json
+import os
 import re
 from pathlib import Path
 import shutil
 import time
 import urllib.request
+from uuid import uuid4
 
-from direct_guide import MODEL
-from steering.openrouter_client import OpenRouter, save
+from direct_guide import MODEL, prepare_submission
+from steering.openrouter_client import OpenRouter, safe_message, save
 from takefive.casting import read_json
 from takefive.finishing import checksum
 from takefive.production import ffmpeg
@@ -24,25 +27,63 @@ def endpoints(manifest):
         yield "end_"+shot["id"], shot["ending"], shot["last"], shot["label"]
 
 
-def orientation_conflicts(text, views):
-    """Check camera claims without treating a seat or tire as a camera angle."""
+PARTS = "seat|wheel|tire|tyre|door|passenger|headlight|headlamp|taillight|fender|bumper|mirror|window"
+
+
+def orientation_conflicts(text, views, ending=None):
+    """Check camera claims without treating a seat or tire as a camera angle.
+
+    A moving shot may also name the side its camera finishes on, so pass the ending views with motion.
+    """
     conflicts = []
     for subject, view in views.items():
         side = view["camera_side"]
-        if "-" not in side or subject.casefold() not in text.casefold():
+        # Whole words only. A "car" is not named by "scarf".
+        named = re.compile(r"(?<!\w)"+re.escape(subject)+r"(?!\w)", re.IGNORECASE)
+        if "-" not in side or not named.search(text):
             continue
         clauses = re.split(r"[.;\n]", text.lower())
-        scoped = [c for i,c in enumerate(clauses) if subject.casefold() in c or
+        scoped = [c for i,c in enumerate(clauses) if named.search(c) or
                   (len(views)==1 and (i==0 or re.search(r"\b(camera|view|quarter|angle|perspective)\b", c)))]
         stated = {a+"-"+b for c in scoped for a,b in re.findall(
-            r"\b(front|rear)[ ‐‑–-](left|right)\b(?! (?:seat|wheel|tire|door|passenger))", c)}
-        if stated != {side}:
-            conflicts.append(f"{subject} requires {side}, prompt states {sorted(stated)}")
+            r"\b(front|rear)[ ‐‑–-](left|right)\b(?! (?:"+PARTS+"))", c)}
+        allowed = {side, (ending or {}).get(subject, view)["camera_side"]}
+        if not stated or stated-allowed:
+            conflicts.append(f"{subject} requires {' or '.join(sorted(allowed))}, prompt states {sorted(stated)}")
     return conflicts
 
 
 MOTION = SKILL.parent.parent/"takefive-director/references/h3-motion.md"
 REVIEW = MOTION.with_name("continuity-review.md")
+
+
+def reading(result):
+    """Return the JSON object a direction reply carries."""
+    try:
+        choice, = result["choices"]
+        value = json.loads(choice["message"]["content"])
+    except (KeyError, TypeError, ValueError):
+        value = None
+    if not isinstance(value, dict):
+        error = result.get("error") if isinstance(result, dict) else None
+        detail = error.get("message", error) if isinstance(error, dict) else error
+        raise ValueError(safe_message(detail or "It holds no JSON object."))
+    return value
+
+
+def charged(folder):
+    """USD already spent directing this production, counting replies that were set aside."""
+    total = Decimal(0)
+    for path in (*folder.glob("*-response.json"), *folder.glob("*-rejected-*.json")):
+        saved = read_json(path)
+        try:
+            cost = Decimal(str(saved["usage"]["cost"]))
+        except (KeyError, TypeError, InvalidOperation):
+            cost = Decimal("NaN")
+        if not cost.is_finite() or cost < 0:
+            raise ValueError(f"Cannot apply --budget-usd. {path.name} records no cost.")
+        total += cost
+    return total
 
 
 def ask(folder, stage, instructions, context, args):
@@ -52,18 +93,57 @@ def ask(folder, stage, instructions, context, args):
                              dict(role="user",content=json.dumps(context))])
     request = folder/f"{stage}-request.json"
     reply = folder/f"{stage}-response.json"
-    if reply.exists() and read_json(request) != payload:
-        raise ValueError(f"Changed {stage} inputs. Keep this production and choose a fresh --out.")
-    if not reply.exists():
+    answer = None
+    if reply.exists():
+        saved = read_json(request)
+        # Spending caps vary between runs. The model and its messages identify the request.
+        if any(saved.get(part) != payload[part] for part in ("model","messages","response_format")):
+            raise ValueError(f"Changed {stage} inputs. Keep this production and choose a fresh --out.")
+        result = read_json(reply)
+        try:
+            answer = reading(result)
+        except ValueError:
+            # Saved before replies were checked. Set it aside and ask again.
+            os.replace(reply, folder/f"{stage}-rejected-{uuid4().hex[:8]}.json")
+    if answer is None:
         save(request, payload)
         if not (args.direct_sequence or (stage=="photo" and args.direct_photos)):
             raise ValueError("Review photo-request.json. Use --direct-photos for a paid request.")
+        router = OpenRouter(args.env_file)
+        budget, tokens = args.budget_usd, args.max_output_tokens
+        if budget is not None or tokens is not None:
+            # --budget-usd covers the whole sequence, so each request gets what remains.
+            if budget is not None:
+                budget -= charged(folder)
+            capped, reserve = prepare_submission(router.json("/models"), payload["messages"], budget, tokens)
+            payload = dict(capped, response_format=payload["response_format"])
+            save(request, payload)
+            print(f"At most {payload['max_completion_tokens']:,} completion tokens."
+                  + (f" Estimated ceiling USD {reserve}." if reserve is not None else ""), flush=True)
         print("Directing", stage, MODEL, flush=True)
-        with OpenRouter(args.env_file).open("/chat/completions", payload, timeout=420) as response:
-            save(reply, json.load(response))
-    result = read_json(reply)
-    print(stage, "DeepSeek USD", result.get("usage",{}).get("cost"), flush=True)
-    return json.loads(result["choices"][0]["message"]["content"])
+        with router.open("/chat/completions", payload, timeout=420) as response:
+            result = json.load(response)
+        try:
+            answer = reading(result)
+        except ValueError as exc:
+            # Keep the receipt out of the cache so the next run asks again.
+            kept = folder/f"{stage}-rejected-{uuid4().hex[:8]}.json"
+            save(kept, result)
+            raise ValueError(f"DeepSeek returned an unusable {stage} reply. {exc} "
+                             f"Saved as {kept.name}. Run again for a new one.") from None
+        save(reply, result)
+    print(stage, "DeepSeek USD", (result.get("usage") or {}).get("cost"), flush=True)
+    return answer
+
+
+def frozen_references(library, assets):
+    """Read the library's frozen checksums and require one for every photograph this film uses."""
+    frozen = read_json(library/"continuity.json")["references"]
+    missing = sorted(set(assets)-frozen.keys())
+    if missing:
+        raise ValueError(f"{library} has no frozen photograph for {', '.join(missing)}. "
+                         "Choose a --photo-library that covers this cast, props and sets.")
+    return frozen
 
 
 def direct(folder, manifest, story, args, plan):
@@ -78,19 +158,25 @@ def direct(folder, manifest, story, args, plan):
                    endpoints=frames)
     motion, shots = {}, {}
     if args.direct_sequence or args.reviewed_prompts:
-        _, bindings, _ = episode_recipes(plan, {}, [], args.seed or 4101, args.style,
-                                         args.preview, authored=True)
+        from direct_guide_video import cut_beats
+        plan = cut_beats(plan, [shot["id"] for shot in manifest["shots"]], args.sample)
+        _, bindings, assets = episode_recipes(plan, {}, [], args.seed or 4101, args.style,
+                                              args.preview, authored=True)
+        # Find a missing reference here, before any paid direction.
+        frozen_references(args.photo_library, assets)
         for shot in manifest["shots"]:
             name = shot["id"]
             binding = bindings["shots"][name]
-            pics = dict(zip(binding["cast"],binding["labels"][1:],strict=True))
+            # H3 numbers every cast entry, including two that share a photograph.
+            cast = zip(binding["cast"],binding["labels"][1:],strict=True)
             shots[name] = dict(seconds=shot["frames"]/manifest["fps"],
-                               pictures={f"<Picture {i}>":desc for i,desc in enumerate(pics.values(),1)})
+                               pictures={f"<Picture {i}>":desc for i,(_,desc) in enumerate(cast,1)})
     if args.reviewed_prompts:
         photos = read_json(args.reviewed_prompts/"prompts.json")
         motion = read_json(args.reviewed_prompts/"motion-prompts.json")
-        photos = {k:photos[k] for k in frames}
-        motion = {k:motion[k] for k in shots}
+        # A missing key is reported by the completeness check below.
+        photos = {k:photos[k] for k in frames if k in photos}
+        motion = {k:motion[k] for k in shots if k in motion}
     elif path.exists():
         photos = read_json(path)
         if args.direct_sequence:
@@ -121,7 +207,8 @@ def direct(folder, manifest, story, args, plan):
                 expected = {"<Video 1>", *shots[name]["pictures"]}
             if set(re.findall(r"<(?:ref_image_|Picture |Video )\d+>", text)) != expected:
                 raise ValueError(f"Wrong {stage} references for {name}")
-            conflicts = orientation_conflicts(text, frames[name]["subject_views"])
+            ending = frames["end_"+name]["subject_views"] if stage=="motion" else None
+            conflicts = orientation_conflicts(text, frames[name]["subject_views"], ending)
             if conflicts:
                 raise ValueError(f"{name}: {' / '.join(conflicts)}. Stopped before FLUX.")
     if not path.exists() or args.reviewed_prompts:
@@ -172,10 +259,19 @@ def layout_graph(recipe, pose, caption, descriptions=None):
     return graph
 
 
+def follow(pid):
+    """Wait for a Ume job. Return its history entry, or None once Ume no longer has it."""
+    while not (result := api("history/"+pid).get(pid)):
+        if not any(job[1]==pid for jobs in api("queue").values() for job in jobs):
+            return api("history/"+pid).get(pid)
+        time.sleep(4)
+    return result
+
+
 def photographs(folder, manifest, args, assets):
     recipe = read_json(args.flux3)
     library = args.photo_library
-    frozen = read_json(library/"continuity.json")["references"]
+    frozen = frozen_references(library, assets)
     looks = folder/"looks"
     for name in assets:
         photo = library/"looks"/(name+".png")
@@ -200,21 +296,24 @@ def photographs(folder, manifest, args, assets):
         if prior.get("key")==key and dest.exists() and prior.get("sha256")==checksum(dest):
             receipts[name] = prior
             continue
-        if any(api("queue").values()):
-            raise RuntimeError("Ume is busy. Resume this run when idle.")
-        print("FLUX.3", name, flush=True)
-        pid = api("prompt", {"prompt":graph})["prompt_id"]
-        save(record, dict(key=key, prompt=graph, id=pid))
-        while not (result := api("history/"+pid).get(pid)):
-            time.sleep(4)
-            if not any(job[1]==pid for jobs in api("queue").values() for job in jobs):
-                result = api("history/"+pid).get(pid)
-                if not result:
-                    raise RuntimeError(f"Ume lost job {pid}")
-                break
+        # An interrupted run leaves its job with Ume. Collect that one before asking for another.
+        pid = prior.get("id") if prior.get("key")==key else None
+        result = follow(pid) if pid else None
+        if not result or result["status"]["status_str"]!="success":
+            if any(api("queue").values()):
+                raise RuntimeError("Ume is busy. Resume this run when idle.")
+            print("FLUX.3", name, flush=True)
+            pid = api("prompt", {"prompt":graph})["prompt_id"]
+            save(record, dict(key=key, prompt=graph, id=pid))
+            result = follow(pid)
+            if not result:
+                raise RuntimeError(f"Ume lost job {pid}")
         if result["status"]["status_str"]!="success":
             raise RuntimeError(f"Ume failed on {name}, job {pid}")
-        image = result["outputs"]["16"]["images"][0]
+        try:
+            image = result["outputs"]["16"]["images"][0]
+        except (KeyError, IndexError):
+            raise RuntimeError(f"Ume saved no image for {name}, job {pid}") from None
         shutil.copyfile(UME/"output"/image["subfolder"]/image["filename"], dest)
         receipts[name] = dict(key=key, id=pid, prompt=graph, sha256=checksum(dest))
         save(record, receipts[name])
@@ -232,6 +331,9 @@ def compare(folder, manifest):
         filters.append(f"[{i}:v]trim=end_frame={shot['frames']},setpts=PTS-STARTPTS[g{i}]")
     filters.append("".join(labels)+f"concat=n={len(labels)}:v=1:a=0,setsar=1[g]")
     filters.append("[0:v][g]vstack=inputs=2:shortest=1[v]")
+    # Publish only a finished encode. A cache hit trusts the file once it exists.
+    draft = folder/"film-and-guide.partial.mp4"
     ffmpeg("-i",folder/"film.mp4",*inputs,"-filter_complex",";".join(filters),
            "-map","[v]","-map","0:a:0","-c:a","copy","-c:v","libx264","-crf",15,
-           "-pix_fmt","yuv420p","-r",24,folder/"film-and-guide.mp4")
+           "-pix_fmt","yuv420p","-r",24,draft)
+    os.replace(draft, folder/"film-and-guide.mp4")

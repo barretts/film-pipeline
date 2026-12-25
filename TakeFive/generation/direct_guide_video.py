@@ -20,6 +20,17 @@ def configure_motion(direction, width, height, guided_quality):
                      generate_audio=True, guided_quality=guided_quality)
 
 
+def cut_beats(plan, names, sample=None):
+    """Give every authored camera cut its screenplay beat. One beat may cover several cuts."""
+    if sample:
+        plan = dict(plan, shots=[s for s in plan["shots"] if s["id"] in names])
+    if len(plan["shots"]) == 1 and len(names) > 1:
+        plan = dict(plan, shots=[dict(plan["shots"][0], id=n) for n in names])
+    if shot_ids(plan) != names:
+        raise ValueError("The screenplay beats and authored camera cuts differ. Check the shot assignments.")
+    return plan
+
+
 def prepare(folder, manifest, story, plan, sources, args):
     shots = manifest["shots"]
     names = shot_ids(manifest)
@@ -36,12 +47,7 @@ def prepare(folder, manifest, story, plan, sources, args):
     if plan is None:
         plan = dict(title="Blender-guided film", state=dict(people={}, places={}, props={}, references={}),
                     shots=[dict(id=n, place="", visible=[], lines=[], action=story.strip()) for n in names])
-    elif args.sample:
-        plan = dict(plan, shots=[s for s in plan["shots"] if s["id"] in names])
-    if len(plan["shots"]) == 1 and len(names) > 1:
-        plan = dict(plan, shots=[dict(plan["shots"][0], id=n) for n in names])
-    if shot_ids(plan) != names:
-        raise ValueError("The screenplay beats and authored camera cuts differ. Check the shot assignments.")
+    plan = cut_beats(plan, names, args.sample)
     materialize(folder, sources)
     look = SERIAL_STYLE if args.style == STYLE else args.style
     photos, direction, assets = episode_recipes(
@@ -141,7 +147,10 @@ def render(folder, manifest, story, plan, sources, args, *, supplied_photos=None
     inputs, filters = [], []
     for i, (name, frames) in enumerate(zip(names, timing["lengths"], strict=True)):
         inputs.extend(["-i", takes[name]])
-        filters.append(f"[{i}:a]aresample=48000,atrim=end_sample={frames*2000},asetpts=N/SR/TB[a{i}]")
+        # A take can end a few samples before its last frame. Fill up to one frame with
+        # silence. A larger shortfall still fails the length check below.
+        filters.append(f"[{i}:a]aresample=48000,apad=pad_len=2000,atrim=end_sample={frames*2000},"
+                       f"asetpts=N/SR/TB[a{i}]")
     filters.append("".join(f"[a{i}]" for i in range(len(names))) +
                    f"concat=n={len(names)}:v=0:a=1[mix]")
     mix = folder / "mix.wav"
