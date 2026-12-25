@@ -71,6 +71,9 @@ def command(form):
         if form.get("submit") is True:
             if form.get("send") is not True:
                 raise ValueError("Approve one OpenRouter request before sending the script")
+            # The Studio authorization covers building the reply. make_film refuses without it.
+            if through!="plan":
+                args+=["--run-generated"]
             args+=["--submit"]
             if form.get("uncapped") is True:
                 args+=["--uncapped"]

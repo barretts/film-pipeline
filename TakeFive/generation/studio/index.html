@@ -92,7 +92,7 @@
     <div id="remote" hidden>
       <label id="budgetLabel">Maximum API spend in USD<input type="number" id="budget" step="any" min="0"></label>
       <label>Stop after<select id="newThrough"><option value="film">Finished preview film</option><option value="guides">Editable Blender guide</option><option value="plan">DeepSeek Python</option></select></label>
-      <label class="check"><input type="checkbox" id="send"> Authorize one paid OpenRouter request with this script.</label>
+      <label class="check"><input type="checkbox" id="send"> Authorize one paid OpenRouter request with this script. Unless you stop after DeepSeek Python, the script it returns runs in Blender on this PC without review.</label>
     </div>
     <p id="writeError" class="warn" role="alert"></p><button type="submit" id="start" class="primary">Preview request</button>
   </form>

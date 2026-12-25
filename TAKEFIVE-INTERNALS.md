@@ -73,11 +73,13 @@ Fourteen cache keys carry a hand-maintained version string; enumerate them with 
 
 ## CLI is assembled from three parsers
 
-`generation\make_film.py` owns `--seed --episode-files --style --out --flux3 --reviewed-prompts --photo-library --direct-photos --direct-sequence --direction-only --blender`. `generation\episodes.py:30-63` adds `--guided-quality {standard,detail} --preview --through {plan,guides,frames,film} --blend --sample --gpu-minutes`. `generation\direct_guide.py:176` adds `--env-file` (alias `--director-key-file`). Reading only `make_film.py` makes half the flags look invented.
+`generation\make_film.py` owns `--seed --episode-files --style --out --flux3 --reviewed-prompts --photo-library --direct-photos --direct-sequence --direction-only --blender --run-generated`. `generation\episodes.py:30-63` adds `--guided-quality {standard,detail} --preview --through {plan,guides,frames,film} --blend --sample --gpu-minutes`. `generation\direct_guide.py:176` adds `--env-file` (alias `--director-key-file`). Reading only `make_film.py` makes half the flags look invented.
 
 Money and GPU spend is opt-in: without `--direct-photos` or `--direct-sequence`, a cache miss on direction raises `Review photo-request.json. Use --direct-photos for a paid request.` `--reviewed-prompts` reuses a reviewed `prompts.json`/`motion-prompts.json` folder with no paid call.
 
 `--budget-usd` and `--max-output-tokens` also cap the sequence direction. The budget covers all three requests: each one is sized from what remains after the costs recorded in the run folder, rejected replies included.
+
+`--submit` returns Blender Python that runs with the user's access. Past `--through plan`, `make_film.py` refuses before the paid request unless `--run-generated` is given. The Studio passes it under its own authorization checkbox. The reviewed route is `--through plan`, then `Build-Blender-Guide.cmd`, then `--blend`.
 
 ## Run folder contents
 
