@@ -100,6 +100,8 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(studio.command(dict(remote,send=True,uncapped=True))[-2:],["--submit","--uncapped"])
         guides=studio.command(dict(remote,send=True,through="guides"))
         self.assertEqual(guides[guides.index("--through")+1],"guides")
+        self.assertIn("--run-generated",guides)
+        self.assertNotIn("--run-generated",studio.command(dict(remote,send=True,through="plan")))
         with self.assertRaisesRegex(ValueError,"how far"):
             studio.command(dict(draft,through="frames"))
         with self.assertRaises(ValueError):

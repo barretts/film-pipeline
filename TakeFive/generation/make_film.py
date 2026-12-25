@@ -161,6 +161,8 @@ def main():
     cli.add_argument("--direct-sequence", action="store_true", help="Authorize DeepSeek photos, motion and one continuity review")
     cli.add_argument("--direction-only", action="store_true", help="Stop after text direction without rendering any frames")
     cli.add_argument("--blender", type=Path, help="Path to the installed Blender executable")
+    cli.add_argument("--run-generated", action="store_true",
+                     help="Authorize running the Blender Python that --submit returns, unreviewed, on this PC")
     episodes.options(cli)
     editable.options(cli)
     direct_guide.options(cli)
@@ -201,6 +203,10 @@ def main():
         cli.error("Use --blend for an editable Blender guide")
     if args.blend and args.submit:
         cli.error("Choose the saved Blender guide or submit the script for fresh direction")
+    if args.submit and args.through != "plan" and not args.run_generated:
+        # The reply is Python that Blender runs with this user's access. Decide before paying for it.
+        cli.error("Building the guide runs the returned Blender Python on this PC. Add --run-generated to "
+                  "authorize that. To review it first, use --through plan, then Build-Blender-Guide.cmd and --blend")
     if not original and args.episode_files is not None and sys.stdin.isatty():
         from episode_start import pick
         original = pick()
