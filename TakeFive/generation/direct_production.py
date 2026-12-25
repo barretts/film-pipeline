@@ -8,6 +8,18 @@ from takefive.production import verify_film
 from takefive.script import WORK, digest, dump
 
 
+def completed(receipt, published, key):
+    """Confirm that the saved film still matches its receipt, checksum and media."""
+    if not (receipt.is_file() and published.is_file()):
+        return False
+    saved = read_json(receipt)
+    if saved["key"] != key or saved["sha256"] != checksum(published):
+        return False
+    info = saved["media"]
+    verify_film(published, info["frames"], info["width"], info["height"])
+    return True
+
+
 def finish_guide(blend, story, args):
     from export_direct_guide import export
     from make_film import exclusive
@@ -42,13 +54,9 @@ def finish_guide(blend, story, args):
     receipt = folder / "direct-film.json"
     with exclusive(folder):
         (folder / "script.txt").write_bytes(story.encode("utf-8"))
-        if args.through == "film" and receipt.is_file() and published.is_file() and not args.flux3:
-            saved = read_json(receipt)
-            info = saved["media"]
-            if saved["key"] == key and saved["sha256"] == checksum(published):
-                verify_film(published, info["frames"], info["width"], info["height"])
-                print(f"Last completed movie {published}", flush=True)
-                return published
+        if args.through == "film" and not args.flux3 and completed(receipt, published, key):
+            print(f"Last completed movie {published}", flush=True)
+            return published
 
         if args.direction_only:
             from build_direct_guide import run_blender
@@ -76,13 +84,12 @@ def finish_guide(blend, story, args):
                 print("Direction saved in", folder, flush=True)
                 return folder
             key = digest(key, args.endpoints, args.motion_text)
-            if receipt.is_file() and published.is_file():
-                saved = read_json(receipt)
-                if saved["key"] == key and saved["sha256"] == checksum(published):
+            if completed(receipt, published, key):
+                if not (folder/"film-and-guide.mp4").is_file():
                     from flux3 import compare
                     compare(folder, manifest)
-                    print(f"Last completed movie {published}", flush=True)
-                    return published
+                print(f"Last completed movie {published}", flush=True)
+                return published
         # Keep the full EEVEE stills for FLUX. Conform only the H3 preview to its smaller grid.
         if args.preview and max(manifest["width"], manifest["height"]) == 1280:
             manifest = dict(manifest, **{dim: max(32, round(manifest[dim] / 64) * 32)

@@ -38,6 +38,7 @@ $env:PYTHONPATH = "$PWD"
 - `-t tests` is required. `-t .` fails with `Start directory is not importable` because `tests\` has no `__init__.py`.
 - `PYTHONPATH` is required. Without it, `import takefive` fails: script mode puts `tests\` on `sys.path`, not the repo root.
 - **False-green trap:** 31 of 36 `test_*.py` files have no `unittest.main()` guard. Running one directly (`python tests\test_allowance.py`) exits 0 having run zero tests and printed nothing. **ran**
+- `tests\test_flux3.py` (12 tests, added after that run) covers the direction requests, spending caps, orientation check and Ume resume. It passes on macOS under a scratch Python 3.11 and has not yet been run on the production PC.
 - `tests\apartment.txt`, `bakery-camera.txt`, `tray.txt` are fixtures; `tests\check_prop_stage.py` is a helper, not a test.
 
 ### Why 27 tests are red at HEAD
@@ -50,23 +51,23 @@ $env:PYTHONPATH = "$PWD"
 | Route | Engine | Port | Started by | Configured in |
 |---|---|---|---|---|
 | H3 video/audio, `realistic.py` LTX-2.3 | `runtime\comfyui\main.py` child, `generation\local_engine.py:private_engine`, `--offline` | ephemeral, from a bound socket | the pipeline | `generation\machine.json` (`tested_comfy_version` `0.38.0`, commit `65787d668397d230bf5839d69a0a7239e2dad378`) |
-| FLUX 3 "Last Gear" endpoints (`generation\flux3.py`) | external Ume install | hardcoded `127.0.0.1:8188` (`flux3.py:136`) | you, by hand, before the run | nowhere in-repo; `UME = Path("E:/ume")` at `flux3.py:18` |
+| FLUX 3 "Last Gear" endpoints (`generation\flux3.py`) | external Ume install | hardcoded `127.0.0.1:8188` (`flux3.py:223`) | you, by hand, before the run | nowhere in-repo; `UME = Path("E:/ume")` at `flux3.py:21` |
 
-Consequences of the second row: the FLUX stage fails with a raw `URLError` if Ume is not running; inputs are copied into `E:\ume\input\TakeFive\<film folder>\`; the stage demands exclusive access and aborts mid-run with `Ume is busy. Resume this run when idle.` (`flux3.py:180`), then resumes per endpoint from its own receipts.
+Consequences of the second row: the FLUX stage fails with a raw `URLError` if Ume is not running; inputs are copied into `E:\ume\input\TakeFive\<film folder>\`; the stage demands exclusive access and aborts mid-run with `Ume is busy. Resume this run when idle.` (`flux3.py:304`), then resumes per endpoint from its own receipts. A job submitted by an interrupted run is collected by the id saved in its receipt, and is resubmitted only if Ume no longer has it or it failed. The idle check and the submit are separate calls, so another Ume client can still queue between them.
 
 ## Cache and identity contract
 
 Every stage is content-addressed. Keys come from `digest(...)`, outputs carry receipts, and a cache hit is re-verified rather than trusted.
 
-- The run folder is named `film-<key[:16]>`; its receipt is `direct-film.json` (`key`, `source_sha256` of the `.blend`, `sha256` of the film, media probe). A hit re-hashes `film.mp4` and re-runs `verify_film` before returning it (`generation\direct_production.py:46-51`).
+- The run folder is named `film-<key[:16]>`; its receipt is `direct-film.json` (`key`, `source_sha256` of the `.blend`, `sha256` of the film, media probe). A hit re-hashes `film.mp4` and re-runs `verify_film` before returning it (`completed`, `generation\direct_production.py:11`), on the plain and the `--flux3` path alike. A `--flux3` hit re-encodes `film-and-guide.mp4` only when that file is missing.
 - `make_film.exclusive(folder)` serializes concurrent runs on the same key.
-- The pipeline aborts if the `.blend` changes during export (`direct_production.py:65`).
-- A `--photo-library` reference that no longer matches `continuity.json` raises `Changed source photograph`.
-- Paid DeepSeek stages write `request`/`reply` JSON pairs. A changed payload raises `Changed <stage> inputs. Keep this production and choose a fresh --out.` instead of re-billing, and `provider={"allow_fallbacks": False}` pins the model.
+- The pipeline aborts if the `.blend` changes during export (`direct_production.py:73`).
+- A `--photo-library` reference that no longer matches `continuity.json` raises `Changed source photograph`. A reference the library never froze is named in a `ValueError`, checked before the paid sequence direction.
+- Paid DeepSeek stages write `<stage>-request.json`/`<stage>-response.json` pairs. Changed messages raise `Changed <stage> inputs. Keep this production and choose a fresh --out.` instead of re-billing, and `provider={"allow_fallbacks": False}` pins the model. A reply that holds no JSON object is saved as `<stage>-rejected-<id>.json` and is never cached, so the next run asks again (`flux3.ask`).
 - FLUX endpoints have their own key (`digest(graph, [image checksums…])`) plus a per-endpoint `<name>.json` receipt, so an aborted run resumes without regenerating finished endpoints.
 
 **The one gap to know.** The top-level film key is
-`digest("direct-blender-film-v6-preview-grid", blend, story, preview, sample, plan, seed, style)` (`direct_production.py:21`), extended by `guided_quality`, or by the Blender driver, FLUX skill, recipe, `continuity.json`, and the motion/review prompt files when `--flux3` is used. It does **not** hash `direct_guide_video.py`, `story_pictures.py`, `h3.py`, `episodes.py` or `takefive\*`. Editing those silently returns the previously cached film unless the `v6` string is bumped. Self-hashing keys already exist as precedent at `generation\episodes.py:412` and `takefive\alignment.py:22`.
+`digest("direct-blender-film-v6-preview-grid", blend, story, preview, sample, plan, seed, style)` (`direct_production.py:33`), extended by `guided_quality`, or by the Blender driver, FLUX skill, recipe, `continuity.json`, and the motion/review prompt files when `--flux3` is used. It does **not** hash `direct_guide_video.py`, `story_pictures.py`, `h3.py`, `episodes.py` or `takefive\*`. Editing those silently returns the previously cached film unless the `v6` string is bumped. Self-hashing keys already exist as precedent at `generation\episodes.py:412` and `takefive\alignment.py:22`.
 
 Fourteen cache keys carry a hand-maintained version string; enumerate them with `rg -o "digest\(\"[a-z0-9._-]*v[0-9]" generation steering takefive`.
 
@@ -75,6 +76,8 @@ Fourteen cache keys carry a hand-maintained version string; enumerate them with 
 `generation\make_film.py` owns `--seed --episode-files --style --out --flux3 --reviewed-prompts --photo-library --direct-photos --direct-sequence --direction-only --blender`. `generation\episodes.py:30-63` adds `--guided-quality {standard,detail} --preview --through {plan,guides,frames,film} --blend --sample --gpu-minutes`. `generation\direct_guide.py:176` adds `--env-file` (alias `--director-key-file`). Reading only `make_film.py` makes half the flags look invented.
 
 Money and GPU spend is opt-in: without `--direct-photos` or `--direct-sequence`, a cache miss on direction raises `Review photo-request.json. Use --direct-photos for a paid request.` `--reviewed-prompts` reuses a reviewed `prompts.json`/`motion-prompts.json` folder with no paid call.
+
+`--budget-usd` and `--max-output-tokens` also cap the sequence direction. The budget covers all three requests: each one is sized from what remains after the costs recorded in the run folder, rejected replies included.
 
 ## Run folder contents
 
